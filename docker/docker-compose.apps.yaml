@@ -1,0 +1,103 @@
+networks:
+  cool-platform-net:
+    name: cool-platform-net
+    driver: bridge
+    external: true
+
+services:
+  gateway:
+    image: ${IMAGE_REGISTRY:-cool-platform}/gateway:${IMAGE_TAG:-latest}
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_JWKS_URL: http://core:8300/.well-known/jwks.json
+      ADVERTISE_NAME: gateway
+    volumes:
+      - ../app/gateway/configs:/data/conf:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      core:
+        condition: service_started
+    restart: unless-stopped
+
+  core:
+    image: ${IMAGE_REGISTRY:-cool-platform}/core:${IMAGE_TAG:-latest}
+    container_name: core
+    ports:
+      - "8300:8300"
+      - "9300:9300"
+    environment:
+      IDGEN_WORKER_ID: "1"
+    volumes:
+      - ./generated-configs/core:/data/conf:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      openfga:
+        condition: service_started
+    restart: unless-stopped
+
+  mindcore:
+    image: ${IMAGE_REGISTRY:-cool-platform}/mindcore:${IMAGE_TAG:-latest}
+    container_name: mindcore
+    ports:
+      - "8400:8400"
+      - "9400:9400"
+    environment:
+      IDGEN_WORKER_ID: "2"
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: REPLACE_ME{REDIS_PASSWORD:-123456}
+    volumes:
+      - ./generated-configs/mindcore:/data/conf:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  message:
+    image: ${IMAGE_REGISTRY:-cool-platform}/message:${IMAGE_TAG:-latest}
+    container_name: message
+    ports:
+      - "8500:8500"
+      - "9500:9500"
+    environment:
+      IDGEN_WORKER_ID: "3"
+    volumes:
+      - ./generated-configs/message:/data/conf:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  storage:
+    image: ${IMAGE_REGISTRY:-cool-platform}/storage:${IMAGE_TAG:-latest}
+    container_name: storage
+    ports:
+      - "8103:8103"
+      - "9103:9103"
+    environment:
+      IDGEN_WORKER_ID: "4"
+    volumes:
+      - ./generated-configs/storage:/data/conf:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+    restart: unless-stopped

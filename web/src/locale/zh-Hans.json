@@ -1,0 +1,14 @@
+{
+  "剩余{num}余额": "剩余{num}余额",
+  "knowledge": {
+    "blockDetails": "分块详情",
+    "correctionDetails": "解析详情"
+  },
+  "common": {
+    "cancel": "取消",
+    "save": "保存",
+    "copySuccess": "复制成功",
+    "copyFailed": "复制失败",
+    "saveSuccess": "保存成功"
+  }
+}

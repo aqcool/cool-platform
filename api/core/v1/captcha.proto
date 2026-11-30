@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+// CaptchaType 验证码类型枚举
+enum CaptchaType {
+  // 未指定（随机类型）
+  CAPTCHA_TYPE_UNSPECIFIED = 0;
+  // 数字验证码
+  CAPCHA_TYPE_DIGIT = 1;
+  // 字符串验证码
+  CAPTCHA_TYPE_STRING = 2;
+  // 算数验证码
+  CAPTCHA_TYPE_MATH = 3;
+  // 中文验证码
+  CAPTCHA_TYPE_CHINESE = 4;
+  // 文字点选验证码
+  CAPTCHA_TYPE_CLICK = 5;
+  // 图形点选验证码
+  CAPTCHA_TYPE_CHAP_CLICK = 6;
+  // 滑动拼图验证码
+  CAPTCHA_TYPE_SLIDE = 7;
+  // 区域滑动验证码
+  CAPTCHA_TYPE_SLIDE_REGION = 8;
+  // 旋转验证码
+  CAPTCHA_TYPE_ROTATE = 9;
+}
+
+// CaptchaResponse 验证码响应
+message CaptchaResponse {
+  // 验证码唯一标识（用于验证）
+  string captcha_key = 1 [json_name = "captcha_key"];
+  // 验证码类型
+  string captcha_type = 2 [json_name = "captcha_type"];
+  // 验证码图片（base64 编码）
+  string captcha_image = 3 [json_name = "captcha_image"];
+  // 缩略图（base64 编码，行为验证码使用）
+  optional string thumb = 4 [json_name = "thumb"];
+  // 验证码块高度（滑动/旋转验证码使用）
+  optional int32 height = 5 [json_name = "height"];
+  // 验证码块宽度（滑动/旋转验证码使用）
+  optional int32 width = 6 [json_name = "width"];
+  // 初始 X 坐标（滑动验证码使用）
+  optional int32 x = 7 [json_name = "x"];
+  // 初始 Y 坐标（滑动验证码使用）
+  optional int32 y = 8 [json_name = "y"];
+  // 旋转角度（旋转验证码使用）
+  optional int32 angle = 9 [json_name = "angle"];
+  // 缩略图尺寸（旋转验证码使用）
+  optional int32 thumb_size = 10 [json_name = "thumb_size"];
+}
+
+// GenerateCaptchaRequest 生成验证码请求
+message GenerateCaptchaRequest {
+  // 可选。验证码类型（不指定则随机）
+  CaptchaType captcha_type = 1;
+}
+
+// VerifyCaptchaRequest 验证验证码请求
+message VerifyCaptchaRequest {
+  // 必填。验证码类型
+  string captcha_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // 必填。验证码 key（生成时返回）
+  string captcha_key = 2 [(google.api.field_behavior) = REQUIRED];
+  // 必填。验证码值（用户输入或坐标/角度）
+  string captcha_value = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// VerifyCaptchaResponse 验证验证码响应
+message VerifyCaptchaResponse {
+  // 是否验证通过
+  bool success = 1;
+}
+
+// CaptchaService 验证码服务
+service CaptchaService {
+  // GenerateCaptcha 生成验证码
+  rpc GenerateCaptcha(GenerateCaptchaRequest) returns (CaptchaResponse) {
+    option (google.api.http) = {
+      post: "/v1/captcha/generate"
+      body: "*"
+    };
+  }
+
+  // VerifyCaptcha 验证验证码
+  rpc VerifyCaptcha(VerifyCaptchaRequest) returns (VerifyCaptchaResponse) {
+    option (google.api.http) = {
+      post: "/v1/captcha/verify"
+      body: "*"
+    };
+  }
+}

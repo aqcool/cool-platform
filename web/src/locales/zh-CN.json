@@ -1,0 +1,135 @@
+{
+  "auth": {
+    "login": {
+      "title": "登录",
+      "identity": {
+        "label": "邮箱 / 用户名 / 手机号",
+        "labelUsername": "用户名",
+        "labelUsernamePhone": "用户名 / 手机号",
+        "labelUsernameEmail": "用户名 / 邮箱",
+        "placeholder": "请输入邮箱、用户名或手机号",
+        "placeholderUsername": "请输入用户名",
+        "placeholderUsernamePhone": "请输入用户名或手机号",
+        "placeholderUsernameEmail": "请输入用户名或邮箱"
+      },
+      "password": {
+        "label": "密码",
+        "placeholder": "请输入密码",
+        "forgot": "忘记密码？",
+        "rememberDevice": "记住此设备（30天内免验证）",
+        "failed": "密码错误",
+        "remainingAttempts": "第 {failed} 次失败，剩余 {remaining} 次机会",
+        "locked": "账户已临时锁定，请稍后再试",
+        "lockedMinutes": "请在 {minutes} 分钟后重试"
+      },
+      "verifyCode": {
+        "title": "验证码验证",
+        "inputPlaceholder": "请输入6位验证码",
+        "sendCode": "发送验证码",
+        "resend": "重新发送",
+        "countdown": "{seconds}s 后重发",
+        "sentTo": "已发送至 {target}",
+        "errors": {
+          "invalid": "验证码错误",
+          "expired": "验证码已过期，请重新获取",
+          "locked": "验证码错误次数过多，请稍后再试",
+          "rateLimited": "发送次数过多，请稍后再试",
+          "cooldown": "请等待 {seconds} 秒后重试"
+        }
+      },
+      "twoFactor": {
+        "title": "两步验证",
+        "totpLabel": "认证器验证码",
+        "totpPlaceholder": "请输入6位动态码",
+        "backupLabel": "备用码",
+        "backupPlaceholder": "请输入8位备用码",
+        "useBackup": "使用备用码",
+        "useAuthenticator": "使用认证器"
+      },
+      "mfaChoice": {
+        "title": "选择验证方式",
+        "subtitle": "请选择一种方式完成身份验证",
+        "useBackup": "使用备用码"
+      },
+      "mfaSetup": {
+        "title": "设置多因素认证",
+        "subtitle": "选择一种方式保护您的账户安全",
+        "required": "安全设置要求",
+        "requiredDescription": "您的组织要求启用多因素认证，请选择一种方式设置",
+        "skip": "稍后再设置",
+        "skipNote": "（您可以稍后在账户设置中配置）",
+        "recommended": "推荐"
+      },
+      "passkey": {
+        "title": "Passkey 登录",
+        "subtitle": "使用您的 Passkey 进行无密码登录",
+        "authenticate": "使用 Passkey 验证",
+        "authenticating": "验证中...",
+        "usePassword": "使用密码登录",
+        "notSupported": "您的浏览器不支持 Passkey，请使用密码登录",
+        "notAvailable": "您的设备不支持 Passkey，请使用密码登录"
+      },
+      "actions": {
+        "submit": "登录",
+        "submitting": "登录中...",
+        "checking": "安全环境检查中...",
+        "register": "立即注册"
+      },
+      "errors": {
+        "invalidCredentials": "账号或密码错误",
+        "accountLocked": "账户已锁定，请联系管理员",
+        "accountDisabled": "账户已禁用",
+        "sessionExpired": "会话已过期，请重新登录",
+        "sessionInvalid": "会话无效，请重新登录",
+        "sessionMismatch": "登录流程异常，请重新开始",
+        "rateLimited": "操作过于频繁，请稍后再试",
+        "captchaRequired": "请完成验证码验证",
+        "captchaFailed": "验证码验证失败",
+        "mfaRequired": "需要多因素认证",
+        "mfaFailed": "多因素认证失败",
+        "networkError": "网络连接失败，请检查网络",
+        "serviceUnavailable": "服务暂时不可用，请稍后再试",
+        "unknown": "操作失败，请重试"
+      },
+      "terms": {
+        "agreed": "我已阅读并同意",
+        "service": "服务协议",
+        "privacy": "隐私条款",
+        "and": "和"
+      }
+    },
+    "logout": {
+      "title": "退出登录"
+    }
+  },
+  "common": {
+    "loading": "加载中...",
+    "confirm": "确认",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "close": "关闭",
+    "back": "返回",
+    "next": "下一步",
+    "retry": "重试",
+    "success": "操作成功",
+    "failed": "操作失败"
+  },
+  "password": {
+    "strength": {
+      "label": "密码强度",
+      "weak": "弱",
+      "fair": "一般",
+      "strong": "强",
+      "veryStrong": "非常强"
+    },
+    "requirements": {
+      "minLength": "至少 {length} 个字符",
+      "uppercase": "包含大写字母 (A-Z)",
+      "lowercase": "包含小写字母 (a-z)",
+      "number": "包含数字 (0-9)",
+      "symbol": "包含特殊字符 (!@#$%...)"
+    }
+  }
+}

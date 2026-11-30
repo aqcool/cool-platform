@@ -1,0 +1,708 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: ""
+    version: 0.0.1
+paths:
+    /v1/file/abort-multipart-upload:
+        post:
+            tags:
+                - FileService
+            description: AbortMultipartUpload aborts a multipart upload.
+            operationId: FileService_AbortMultipartUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.AbortMultipartUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/file/batch-delete:
+        post:
+            tags:
+                - FileService
+            description: BatchDeleteFiles deletes multiple files.
+            operationId: FileService_BatchDeleteFiles
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.BatchDeleteFilesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/file/batch-download-urls:
+        post:
+            tags:
+                - FileService
+            description: BatchGetDownloadUrls gets download URLs for multiple files.
+            operationId: FileService_BatchGetDownloadUrls
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.BatchGetDownloadUrlsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.BatchGetDownloadUrlsResponse'
+    /v1/file/complete-multipart-upload:
+        post:
+            tags:
+                - FileService
+            description: CompleteMultipartUpload completes a multipart upload.
+            operationId: FileService_CompleteMultipartUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.CompleteMultipartUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/file/confirm-upload:
+        post:
+            tags:
+                - FileService
+            description: ConfirmUpload confirms a file upload.
+            operationId: FileService_ConfirmUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.ConfirmUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/file/create-folder:
+        post:
+            tags:
+                - FileService
+            description: CreateFolder creates a new folder.
+            operationId: FileService_CreateFolder
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.CreateFolderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.CreateFolderResponse'
+    /v1/file/delete:
+        post:
+            tags:
+                - FileService
+            description: DeleteFile deletes a file by ID.
+            operationId: FileService_DeleteFile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.DeleteFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/file/delete-folder:
+        post:
+            tags:
+                - FileService
+            description: DeleteFolder deletes a folder by ID (including all descendants).
+            operationId: FileService_DeleteFolder
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.DeleteFolderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/file/detail:
+        get:
+            tags:
+                - FileService
+            description: GetFile retrieves a file by ID.
+            operationId: FileService_GetFile
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/file/download-url:
+        get:
+            tags:
+                - FileService
+            description: GetDownloadUrl gets the download URL for a file.
+            operationId: FileService_GetDownloadUrl
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+                - name: expiresIn
+                  in: query
+                  description: Optional. The expiration time in seconds (default 3600).
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.DownloadInfo'
+    /v1/file/initiate-multipart-upload:
+        post:
+            tags:
+                - FileService
+            description: InitiateMultipartUpload initiates a multipart upload for large files.
+            operationId: FileService_InitiateMultipartUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.InitiateUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.MultipartUploadInfo'
+    /v1/file/initiate-upload:
+        post:
+            tags:
+                - FileService
+            description: InitiateUpload initiates a file upload.
+            operationId: FileService_InitiateUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.InitiateUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.UploadInfo'
+    /v1/file/list:
+        get:
+            tags:
+                - FileService
+            description: ListFiles returns a list of files.
+            operationId: FileService_ListFiles
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: parentId
+                  in: query
+                  description: Optional. The parent resource ID. 0 for root.
+                  schema:
+                    type: string
+                - name: type
+                  in: query
+                  description: 'Optional. Filter by type: "folder", "file", or empty for all.'
+                  schema:
+                    type: string
+                - name: orderBy
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.ListFilesResponse'
+    /v1/file/move:
+        post:
+            tags:
+                - FileService
+            description: MoveFile moves a file to a new directory.
+            operationId: FileService_MoveFile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.MoveFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/file/move-folder:
+        post:
+            tags:
+                - FileService
+            description: MoveFolder moves a folder to a new parent.
+            operationId: FileService_MoveFolder
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.MoveFolderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/file/update:
+        post:
+            tags:
+                - FileService
+            description: UpdateFile updates an existing file.
+            operationId: FileService_UpdateFile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.UpdateFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.File'
+    /v1/tenant-storage-config/delete:
+        post:
+            tags:
+                - TenantStorageConfigService
+            description: DeleteTenantStorageConfig deletes the tenant storage configuration.
+            operationId: TenantStorageConfigService_DeleteTenantStorageConfig
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.DeleteTenantStorageConfigRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/tenant-storage-config/detail:
+        get:
+            tags:
+                - TenantStorageConfigService
+            description: GetTenantStorageConfig retrieves the tenant storage configuration.
+            operationId: TenantStorageConfigService_GetTenantStorageConfig
+            parameters:
+                - name: tenantId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.TenantStorageConfig'
+    /v1/tenant-storage-config/update:
+        post:
+            tags:
+                - TenantStorageConfigService
+            description: UpdateTenantStorageConfig creates or updates the tenant storage configuration.
+            operationId: TenantStorageConfigService_UpdateTenantStorageConfig
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/storage.v1.UpdateTenantStorageConfigRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storage.v1.TenantStorageConfig'
+components:
+    schemas:
+        storage.v1.AbortMultipartUploadRequest:
+            required:
+                - fileId
+                - uploadId
+            type: object
+            properties:
+                fileId:
+                    type: string
+                uploadId:
+                    type: string
+            description: AbortMultipartUploadRequest is the request for aborting multipart upload.
+        storage.v1.BatchDeleteFilesRequest:
+            required:
+                - ids
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+            description: BatchDeleteFilesRequest is the request for batch deleting files.
+        storage.v1.BatchGetDownloadUrlsRequest:
+            required:
+                - ids
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+                expiresIn:
+                    type: integer
+                    format: int32
+            description: BatchGetDownloadUrlsRequest is the request for batch getting download URLs.
+        storage.v1.BatchGetDownloadUrlsResponse:
+            type: object
+            properties:
+                downloadUrls:
+                    type: object
+                    additionalProperties:
+                        $ref: '#/components/schemas/storage.v1.DownloadInfo'
+            description: BatchGetDownloadUrlsResponse is the response for batch getting download URLs.
+        storage.v1.CompleteMultipartUploadRequest:
+            required:
+                - fileId
+                - uploadId
+                - parts
+            type: object
+            properties:
+                fileId:
+                    type: string
+                uploadId:
+                    type: string
+                parts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/storage.v1.CompletedPart'
+            description: CompleteMultipartUploadRequest is the request for completing multipart upload.
+        storage.v1.CompletedPart:
+            type: object
+            properties:
+                partNumber:
+                    type: integer
+                    format: int32
+                etag:
+                    type: string
+            description: CompletedPart represents a completed part.
+        storage.v1.ConfirmUploadRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                sha256:
+                    type: string
+                    description: Optional. The actual SHA256 hash after upload.
+            description: ConfirmUploadRequest is the request for confirming upload.
+        storage.v1.CreateFolderRequest:
+            required:
+                - name
+            type: object
+            properties:
+                parentId:
+                    type: string
+                    description: Required. The parent folder ID. 0 for root.
+                name:
+                    type: string
+            description: CreateFolderRequest is the request for creating a folder.
+        storage.v1.CreateFolderResponse:
+            type: object
+            properties:
+                file:
+                    $ref: '#/components/schemas/storage.v1.File'
+            description: CreateFolderResponse is the response for creating a folder.
+        storage.v1.DeleteFileRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteFileRequest is the request for deleting a file.
+        storage.v1.DeleteFolderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteFolderRequest is the request for deleting a folder.
+        storage.v1.DeleteTenantStorageConfigRequest:
+            required:
+                - tenantId
+            type: object
+            properties:
+                tenantId:
+                    type: string
+            description: DeleteTenantStorageConfigRequest is the request for deleting tenant storage config.
+        storage.v1.DownloadInfo:
+            type: object
+            properties:
+                downloadUrl:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+            description: DownloadInfo contains download information.
+        storage.v1.File:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                type:
+                    type: string
+                    description: 'The type of resource: "folder" or "file".'
+                parentId:
+                    type: string
+                    description: The parent resource ID. 0 for root.
+                level:
+                    type: integer
+                    format: int32
+                tree:
+                    type: string
+                name:
+                    type: string
+                ext:
+                    type: string
+                mimeType:
+                    type: string
+                size:
+                    type: string
+                bucket:
+                    type: string
+                objectKey:
+                    type: string
+                sha256:
+                    type: string
+                    description: The SHA256 hash (for files).
+                status:
+                    type: integer
+                    description: 'The file status. 0: pending, 1: uploaded.'
+                    format: int32
+                bizType:
+                    type: integer
+                    description: 'The business type. 1: general, 2: avatar, 3: document.'
+                    format: int32
+                visibility:
+                    type: integer
+                    description: 'The visibility. 1: private, 2: tenant, 3: public.'
+                    format: int32
+                uploadedBy:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        storage.v1.InitiateUploadRequest:
+            required:
+                - parentId
+                - name
+                - size
+                - mimeType
+            type: object
+            properties:
+                parentId:
+                    type: string
+                name:
+                    type: string
+                size:
+                    type: string
+                mimeType:
+                    type: string
+                bizType:
+                    type: integer
+                    format: int32
+                visibility:
+                    type: integer
+                    format: int32
+                sha256:
+                    type: string
+                    description: Optional. The SHA256 hash (for deduplication).
+            description: InitiateUploadRequest is the request for initiating upload.
+        storage.v1.ListFilesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/storage.v1.File'
+                total:
+                    type: integer
+                    format: int32
+        storage.v1.MoveFileRequest:
+            required:
+                - id
+                - targetParentId
+            type: object
+            properties:
+                id:
+                    type: string
+                targetParentId:
+                    type: string
+            description: MoveFileRequest is the request for moving a file.
+        storage.v1.MoveFolderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                newParentId:
+                    type: string
+                    description: The new parent folder ID. Set to 0 to move to root.
+            description: MoveFolderRequest is the request for moving a folder.
+        storage.v1.MultipartUploadInfo:
+            type: object
+            properties:
+                uploadId:
+                    type: string
+                fileId:
+                    type: string
+                partSize:
+                    type: string
+                parts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/storage.v1.PartInfo'
+            description: MultipartUploadInfo contains multipart upload information.
+        storage.v1.PartInfo:
+            type: object
+            properties:
+                partNumber:
+                    type: integer
+                    format: int32
+                uploadUrl:
+                    type: string
+            description: PartInfo contains part upload information.
+        storage.v1.TenantStorageConfig:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                endpoint:
+                    type: string
+                    description: The S3 endpoint.
+                accessKey:
+                    type: string
+                secretKey:
+                    type: string
+                bucket:
+                    type: string
+                region:
+                    type: string
+                useSsl:
+                    type: boolean
+                    description: Whether to use SSL.
+                uploadExpire:
+                    type: integer
+                    format: int32
+                downloadExpire:
+                    type: integer
+                    format: int32
+                isCustom:
+                    type: boolean
+                    description: Whether to use custom config (false means use system default).
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        storage.v1.UpdateFileRequest:
+            required:
+                - file
+            type: object
+            properties:
+                file:
+                    $ref: '#/components/schemas/storage.v1.File'
+            description: UpdateFileRequest is the request for updating a file.
+        storage.v1.UpdateTenantStorageConfigRequest:
+            required:
+                - config
+            type: object
+            properties:
+                config:
+                    $ref: '#/components/schemas/storage.v1.TenantStorageConfig'
+            description: UpdateTenantStorageConfigRequest is the request for updating tenant storage config.
+        storage.v1.UploadInfo:
+            type: object
+            properties:
+                uploadId:
+                    type: string
+                fileId:
+                    type: string
+                uploadUrl:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+            description: UploadInfo contains upload information.
+tags:
+    - name: FileService
+    - name: TenantStorageConfigService

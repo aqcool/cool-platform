@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+message Blacklist {
+  int64 id = 1;
+  string ip = 2;
+  string remark = 3;
+  // The status. 0: disabled, 1: enabled.
+  int32 status = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ListBlacklistsResponse {
+  repeated Blacklist items = 1;
+  int32 total = 2;
+}
+
+service BlacklistService {
+  // ListBlacklists returns a list of blacklist entries.
+  rpc ListBlacklists(ListBlacklistsRequest) returns (ListBlacklistsResponse) {
+    option (google.api.http) = {
+      get: "/v1/blacklist/list"
+    };
+  }
+  // GetBlacklist retrieves a blacklist entry by ID.
+  rpc GetBlacklist(GetBlacklistRequest) returns (Blacklist) {
+    option (google.api.http) = {
+      get: "/v1/blacklist/detail"
+    };
+  }
+  // CheckIP checks if an IP is in the blacklist.
+  rpc CheckIP(CheckIPRequest) returns (CheckIPResponse) {
+    option (google.api.http) = {
+      get: "/v1/blacklist/check"
+    };
+  }
+  // CreateBlacklist creates a new blacklist entry.
+  rpc CreateBlacklist(Blacklist) returns (Blacklist) {
+    option (google.api.http) = {
+      post: "/v1/blacklist/create"
+      body: "*"
+    };
+  }
+  // UpdateBlacklist updates an existing blacklist entry.
+  rpc UpdateBlacklist(Blacklist) returns (Blacklist) {
+    option (google.api.http) = {
+      post: "/v1/blacklist/update"
+      body: "*"
+    };
+  }
+  // DeleteBlacklist deletes a blacklist entry by ID.
+  rpc DeleteBlacklist(DeleteBlacklistRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/blacklist/delete"
+      body: "*"
+    };
+  }
+}
+
+message GetBlacklistRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CheckIPRequest {
+  string ip = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CheckIPResponse {
+  // Whether the IP is in the blacklist.
+  bool is_blacklisted = 1;
+}
+
+message ListBlacklistsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteBlacklistRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}

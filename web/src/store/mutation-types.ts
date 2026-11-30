@@ -1,0 +1,8 @@
+export const ACCESS_TOKEN = 'ACCESS-TOKEN'; // 用户token
+export const REFRESH_TOKEN = 'REFRESH-TOKEN'; // 刷新token
+export const CURRENT_USER = 'CURRENT-USER'; // 当前用户信息
+export const CURRENT_CONFIG = 'CURRENT-CONFIG'; // 当前基础配置
+export const CURRENT_LOGIN_CONFIG = 'CURRENT-LOGIN-CONFIG'; // 当前登录配置
+export const TABS_ROUTES = 'TABS-ROUTES'; // 标签页
+export const CURRENT_DICT = 'CURRENT-DICT'; // 当前用户字典配置
+export const CurrentLocale = 'Current-Locale'; // 当前语言

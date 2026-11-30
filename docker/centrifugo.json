@@ -1,0 +1,65 @@
+{
+  "client": {
+    "token": {
+      "hmac_secret_key": "REPLACE_ME"
+    },
+    "allowed_origins": ["*"],
+    "subscribe_to_user_personal_channel": {
+      "enabled": true,
+      "personal_channel_namespace": "user"
+    }
+  },
+  "http_api": {
+    "key": "REPLACE_ME"
+  },
+  "admin": {
+    "password": "REPLACE_ME",
+    "secret": "REPLACE_ME",
+    "enabled": true
+  },
+  "proxies": [
+    {
+      "name": "im_subscribe",
+      "endpoint": "http://host.docker.internal:8500/centrifugo/subscribe",
+      "timeout": "1s"
+    },
+    {
+      "name": "im_publish",
+      "endpoint": "http://host.docker.internal:8500/centrifugo/publish",
+      "timeout": "1s"
+    }
+  ],
+  "channel": {
+    "namespaces": [
+      {
+        "name": "conversation",
+        "subscribe_proxy_enabled": true,
+        "subscribe_proxy_name": "im_subscribe",
+        "publish_proxy_enabled": true,
+        "publish_proxy_name": "im_publish",
+        "history_size": 100,
+        "history_ttl": "24h",
+        "force_recovery": true,
+        "presence": true,
+        "join_leave": false,
+        "allow_subscribe_for_client": true,
+        "allow_publish_for_subscriber": true
+      },
+      {
+        "name": "user",
+        "presence": true,
+        "history_size": 50,
+        "history_ttl": "12h",
+        "allow_subscribe_for_client": false,
+        "allow_publish_for_subscriber": true
+      },
+      {
+        "name": "system",
+        "history_size": 20,
+        "history_ttl": "48h",
+        "allow_subscribe_for_client": false,
+        "allow_publish_for_subscriber": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas 小程序页面设计画板</title>
+    <style>
+      :root {
+        --blue: #2563eb;
+        --cyan: #22c7c7;
+        --green: #16b36b;
+        --orange: #f97316;
+        --red: #f05252;
+        --ink: #1e293b;
+        --muted: #64748b;
+        --line: #e6ebf2;
+        --page: #f6f8fb;
+        --card: #ffffff;
+        --shadow: 0 18px 42px rgba(30, 41, 59, 0.1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #eef2f7;
+        font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      }
+
+      .board {
+        width: 1760px;
+        min-height: 2360px;
+        margin: 0 auto;
+        padding: 58px 60px 80px;
+        background:
+          linear-gradient(90deg, rgba(47, 125, 246, 0.045) 1px, transparent 1px),
+          linear-gradient(rgba(47, 125, 246, 0.04) 1px, transparent 1px),
+          #f5f8fb;
+        background-size: 28px 28px;
+      }
+
+      .headline {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 36px;
+        gap: 42px;
+      }
+
+      .headline h1 {
+        margin: 0;
+        font-size: 44px;
+        line-height: 1.15;
+      }
+
+      .headline p {
+        width: 980px;
+        margin: 14px 0 0;
+        color: #657386;
+        font-size: 18px;
+        line-height: 1.75;
+      }
+
+      .flow {
+        display: flex;
+        gap: 8px;
+        padding: 13px 15px;
+        border: 1px solid #e3e8f0;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.86);
+        color: #566274;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+
+      .flow i {
+        width: 10px;
+        height: 10px;
+        margin: 5px 2px 0 10px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      .flow i:first-child {
+        margin-left: 0;
+      }
+
+      .flow .g {
+        background: var(--green);
+      }
+
+      .flow .o {
+        background: var(--orange);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 380px);
+        gap: 46px 40px;
+        align-items: start;
+      }
+
+      .wrap {
+        display: grid;
+        gap: 12px;
+      }
+
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 28px;
+        color: #536173;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .caption span {
+        color: #8c96a5;
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .phone {
+        position: relative;
+        width: 380px;
+        height: 820px;
+        overflow: hidden;
+        border-radius: 24px;
+        background: var(--page);
+        border: 1px solid #d9e1ec;
+        box-shadow: var(--shadow);
+      }
+
+      .nav {
+        position: relative;
+        height: 64px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #fff;
+        border-bottom: 1px solid #edf1f6;
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .back {
+        position: absolute;
+        left: 16px;
+        top: 10px;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: #2d3848;
+        font-size: 28px;
+        line-height: 1;
+      }
+
+      .capsule {
+        position: absolute;
+        right: 14px;
+        top: 12px;
+        width: 86px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        border: 1px solid #edf0f5;
+        border-radius: 20px;
+        color: #111;
+        font-size: 20px;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      }
+
+      .content {
+        height: 756px;
+        overflow: hidden;
+        padding: 18px;
+        background: var(--page);
+      }
+
+      .content.white {
+        background: #fff;
+      }
+
+      .search {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 18px;
+        border-radius: 12px;
+        background: #f1f3f8;
+        color: #7f8794;
+        font-size: 16px;
+      }
+
+      .search b {
+        color: #222a36;
+        font-size: 28px;
+        line-height: 1;
+        font-weight: 400;
+      }
+
+      .hero {
+        min-height: 176px;
+        margin: 2px 0 18px;
+        padding: 22px;
+        border-radius: 18px;
+        color: #fff;
+        background:
+          radial-gradient(circle at 88% 20%, rgba(255, 255, 255, 0.52), transparent 18%),
+          linear-gradient(130deg, #2f7df6, #25c8c0);
+      }
+
+      .hero h2 {
+        margin: 0 0 8px;
+        font-size: 26px;
+      }
+
+      .hero p {
+        margin: 0;
+        opacity: 0.88;
+        font-size: 14px;
+      }
+
+      .hero .nums {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .hero .nums div {
+        padding-left: 2px;
+      }
+
+      .hero b {
+        display: block;
+        font-size: 24px;
+      }
+
+      .hero span {
+        font-size: 12px;
+        opacity: 0.78;
+      }
+
+      .quick {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px 10px;
+        padding: 16px 0 18px;
+        background: #fff;
+      }
+
+      .quick-item {
+        position: relative;
+        min-height: 96px;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 10px;
+        color: #222a36;
+        font-size: 15px;
+      }
+
+      .qicon {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 24px;
+        font-weight: 800;
+        background: linear-gradient(145deg, var(--blue), #53d0ff);
+      }
+
+      .qicon.asset {
+        width: 62px;
+        height: 62px;
+        border-radius: 16px;
+        background: linear-gradient(145deg, #e8f1ff 0%, #f8fbff 100%);
+        box-shadow: inset 0 0 0 1px rgba(47, 125, 246, 0.08);
+        overflow: visible;
+      }
+
+      .qicon.asset img {
+        width: 54px;
+        height: 54px;
+        object-fit: contain;
+        display: block;
+      }
+
+      .quick-item:nth-child(2) .qicon,
+      .quick-item:nth-child(5) .qicon {
+        background: linear-gradient(145deg, #e7fbf3 0%, #f8fffc 100%);
+      }
+
+      .quick-item:nth-child(3) .qicon,
+      .quick-item:nth-child(6) .qicon {
+        background: linear-gradient(145deg, #fff4df 0%, #fffdfa 100%);
+      }
+
+      .dot-badge {
+        position: absolute;
+        right: 1px;
+        top: 1px;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 12px;
+        background: var(--red);
+        color: #fff;
+        font-size: 13px;
+        line-height: 22px;
+      }
+
+      .subgrid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px 4px;
+        margin: 22px -4px 16px;
+        padding: 2px 0;
+      }
+
+      .subitem {
+        display: grid;
+        grid-template-rows: 46px 18px;
+        justify-items: center;
+        align-items: center;
+        gap: 6px;
+        min-height: 70px;
+        color: #4f5867;
+        font-size: 12px;
+        line-height: 18px;
+        text-align: center;
+      }
+
+      .lineicon {
+        width: 36px;
+        height: 36px;
+        border: 3px solid #3d4450;
+        border-radius: 8px;
+        opacity: 0.9;
+      }
+
+      .subicon {
+        width: 44px;
+        height: 44px;
+        padding: 5px;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #eef5ff 0%, #ffffff 100%);
+        box-shadow: inset 0 0 0 1px rgba(47, 125, 246, 0.06);
+        object-fit: contain;
+        display: block;
+      }
+
+      .notice-line {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        border: 1px solid #eceff4;
+        border-radius: 12px;
+        background: #fff;
+        color: #303948;
+        font-size: 14px;
+      }
+
+      .notice-line span {
+        min-width: 88px;
+        color: var(--blue);
+        font-weight: 700;
+      }
+
+      .banner {
+        height: 116px;
+        margin-top: 16px;
+        padding: 18px;
+        border-radius: 16px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 85% 45%, rgba(47, 125, 246, 0.32), transparent 25%),
+          linear-gradient(120deg, #eef4ff, #dce9ff 56%, #f7fbff);
+      }
+
+      .banner.asset {
+        height: 132px;
+        padding: 18px;
+        background:
+          linear-gradient(90deg, rgba(238, 245, 255, 0.98) 0%, rgba(238, 245, 255, 0.92) 42%, rgba(238, 245, 255, 0.2) 100%),
+          url("assets/mini-program/archive-field-art.png") right center / auto 100% no-repeat,
+          #eef4ff;
+      }
+
+      .banner.asset img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .banner.asset h3 {
+        margin: 0 0 8px;
+        color: #174ea6;
+        font-size: 21px;
+        line-height: 1.25;
+      }
+
+      .banner.asset p {
+        width: 190px;
+        margin: 0;
+        color: #4d6688;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .banner h3 {
+        margin: 0 0 7px;
+        font-size: 20px;
+      }
+
+      .banner p {
+        margin: 0;
+        color: #66758c;
+        font-size: 13px;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 20px 0 12px;
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .section-head span {
+        color: #8a93a0;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .tabbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 86px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        border-top: 1px solid #edf0f5;
+        background: #fff;
+      }
+
+      .tab {
+        display: grid;
+        justify-items: center;
+        gap: 5px;
+        color: #8b93a0;
+        font-size: 12px;
+      }
+
+      .tab.active {
+        color: var(--blue);
+      }
+
+      .tab i {
+        width: 26px;
+        height: 26px;
+        border: 3px solid currentColor;
+        border-radius: 8px;
+      }
+
+      .tab img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        display: block;
+        filter: grayscale(1) contrast(0.8);
+        opacity: 0.72;
+      }
+
+      .tab.active img {
+        filter: none;
+        opacity: 1;
+      }
+
+      .filters {
+        display: flex;
+        gap: 10px;
+        margin: 12px 0 14px;
+      }
+
+      .chip {
+        min-height: 36px;
+        padding: 0 13px;
+        display: flex;
+        align-items: center;
+        border: 1px solid #dfe5ee;
+        border-radius: 18px;
+        background: #fff;
+        color: #687386;
+        font-size: 13px;
+      }
+
+      .chip.on {
+        color: var(--blue);
+        border-color: #bcd5ff;
+        background: #eef5ff;
+        font-weight: 700;
+      }
+
+      .card-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .card {
+        padding: 16px;
+        border-radius: 14px;
+        background: #fff;
+        border: 1px solid #edf0f5;
+        box-shadow: 0 4px 14px rgba(30, 41, 59, 0.04);
+      }
+
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .card h3 {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.4;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 12px;
+        color: var(--blue);
+        background: #eef5ff;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .tag.green {
+        color: var(--green);
+        background: #eaf9f2;
+      }
+
+      .tag.orange {
+        color: #b96805;
+        background: #fff4df;
+      }
+
+      .meta {
+        display: grid;
+        gap: 8px;
+        margin-top: 13px;
+        color: #7b8492;
+        font-size: 13px;
+      }
+
+      .meta div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .meta b {
+        color: #293342;
+        text-align: right;
+      }
+
+      .bar {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #edf0f5;
+      }
+
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--green);
+      }
+
+      .btn {
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 16px;
+        font-weight: 800;
+      }
+
+      .btn.ghost {
+        color: var(--blue);
+        background: #eef5ff;
+      }
+
+      .form {
+        display: grid;
+        gap: 12px;
+      }
+
+      .field {
+        min-height: 54px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 16px;
+        border-radius: 13px;
+        background: #fff;
+        border: 1px solid #edf0f5;
+        font-size: 15px;
+      }
+
+      .field span {
+        color: #788293;
+      }
+
+      .upload {
+        min-height: 128px;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        border: 1px dashed #b7c5d8;
+        border-radius: 14px;
+        background: #fff;
+        color: #778294;
+        text-align: center;
+        font-size: 13px;
+      }
+
+      .upload b {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--blue);
+        font-size: 17px;
+      }
+
+      .warn {
+        padding: 12px 14px;
+        border-radius: 12px;
+        color: #8a570c;
+        background: #fff6e7;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .stat {
+        padding: 14px;
+        border-radius: 13px;
+        background: #fff;
+        border: 1px solid #edf0f5;
+      }
+
+      .stat b {
+        display: block;
+        font-size: 24px;
+      }
+
+      .stat span {
+        color: #7d8796;
+        font-size: 12px;
+      }
+
+      .process-row {
+        min-height: 54px;
+        display: grid;
+        grid-template-columns: 26px 1fr 26px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: #fff;
+        border: 1px solid #edf0f5;
+        font-size: 15px;
+      }
+
+      .check,
+      .radio {
+        width: 20px;
+        height: 20px;
+        border: 1px solid #c6cfdb;
+      }
+
+      .check {
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 12px;
+      }
+
+      .check.on {
+        border-color: var(--blue);
+        background: var(--blue);
+      }
+
+      .radio {
+        border-radius: 50%;
+      }
+
+      .radio.on {
+        border: 6px solid var(--blue);
+      }
+
+      .login-content {
+        height: 756px;
+        overflow: hidden;
+        padding: 20px 18px 18px;
+        background:
+          linear-gradient(180deg, #ffffff 0%, #f5f8fc 44%, #f1f6ff 100%);
+      }
+
+      .login-brand {
+        position: relative;
+        min-height: 186px;
+        overflow: hidden;
+        display: flex;
+        align-items: flex-start;
+        padding: 20px;
+        border-radius: 18px;
+        background:
+          linear-gradient(95deg, rgba(37, 99, 235, 0.98) 0%, rgba(34, 199, 199, 0.88) 52%, rgba(255, 255, 255, 0.1) 100%),
+          url("assets/mini-program/archive-field-art.png") right bottom / auto 92% no-repeat;
+        color: #fff;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .logo {
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.42);
+      }
+
+      .logo img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+      }
+
+      .login-brand h2 {
+        margin: 0;
+        font-size: 23px;
+        line-height: 1.2;
+      }
+
+      .login-brand p {
+        margin: 5px 0 0;
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 13px;
+      }
+
+      .login-panel {
+        position: relative;
+        margin: -14px 0 0;
+        padding: 22px 18px 18px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid #edf0f5;
+        box-shadow: 0 16px 34px rgba(30, 45, 68, 0.1);
+      }
+
+      .login-panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+
+      .login-panel-head h3 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      .login-panel-head span {
+        color: var(--blue);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .login-panel label {
+        display: block;
+        margin: 0 0 8px;
+        color: #667182;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .login-panel .input {
+        min-height: 52px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding: 0 16px;
+        border-radius: 12px;
+        background: #f7f8fb;
+        border: 1px solid #edf0f5;
+        color: #9aa3b1;
+        font-size: 14px;
+      }
+
+      .login-panel .input span {
+        color: var(--blue);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .remember {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        margin: -2px 0 16px;
+        color: #6e7888;
+        font-size: 13px;
+      }
+
+      .mini-check {
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border-radius: 5px;
+        color: #fff;
+        background: var(--blue);
+        font-size: 11px;
+      }
+
+    </style>
+  </head>
+  <body>
+    <main class="board">
+      <header class="headline">
+        <div>
+          <h1>Atlas 小程序页面设计</h1>
+          <p>按中国小程序常见视觉范式重画：胶囊导航、白底浅灰分区、大搜索框、宫格入口、轻量业务卡片和底部 Tab。业务内容来自 Atlas 文档：项目主管围绕项目启动、完成工序录入、项目完结操作自己负责的档案项目。</p>
+        </div>
+        <div class="flow"><i></i>分配主管 → 已启动<i class="g"></i>完成工序<i class="o"></i>已启动 → 项目完结</div>
+      </header>
+
+      <section class="grid">
+        <div class="wrap">
+          <div class="caption">登录 <span>/pages/login/index</span></div>
+          <div class="phone">
+            <div class="nav">登录 <div class="capsule">··· ◎</div></div>
+            <div class="login-content">
+              <div class="login-brand">
+                <div class="brand-row">
+                  <div class="logo"><img src="assets/mini-program/launch.png" alt="Atlas" /></div>
+                  <div>
+                    <h2>Atlas 小程序</h2>
+                    <p>项目主管移动工作台</p>
+                  </div>
+                </div>
+              </div>
+              <div class="login-panel">
+                <div class="login-panel-head">
+                  <h3>账号登录</h3>
+                </div>
+                <label>用户名</label>
+                <div class="input">请输入用户名</div>
+                <label>密码</label>
+                <div class="input">请输入密码 <span>显示</span></div>
+                <div class="remember"><i class="mini-check">✓</i>记住密码</div>
+                <div class="btn">登录</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">首页 <span>/pages/index/index</span></div>
+          <div class="phone">
+            <div class="nav">首页 <div class="capsule">··· ◎</div></div>
+            <div class="content white" style="padding-bottom: 98px;">
+              <div class="search"><b>⌕</b> 搜索项目名称</div>
+              <div class="quick">
+                <div class="quick-item"><div class="qicon asset"><img src="assets/mini-program/launch.png" alt="项目启动" /><span class="dot-badge">8</span></div>项目启动</div>
+                <div class="quick-item"><div class="qicon asset"><img src="assets/mini-program/progress.png" alt="项目进度" /><span class="dot-badge">16</span></div>项目进度</div>
+                <div class="quick-item"><div class="qicon asset"><img src="assets/mini-program/complete.png" alt="项目完结" /><span class="dot-badge">3</span></div>项目完结</div>
+              </div>
+              <div class="subgrid">
+                <div class="subitem"><img class="subicon" src="assets/mini-program/work-list.png" alt="工作清单" />工作清单</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/process-config.png" alt="工序配置" />工序配置</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/records.png" alt="完成记录" />完成记录</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/upload.png" alt="文件上传" />文件上传</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/staff.png" alt="项目人员" />项目人员</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/contract-period.png" alt="合同期" />合同期</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/launch-book.png" alt="启动书" />启动书</div>
+                <div class="subitem"><img class="subicon" src="assets/mini-program/more.png" alt="更多" />更多</div>
+              </div>
+              <div class="notice-line"><span>最近操作</span> 完成工序录入：扫描 280 页 ›</div>
+              <div class="banner asset">
+                <h3>档案项目现场处理</h3>
+                <p>数据整理 · 数据电子化 · 扫描 · 修图</p>
+              </div>
+              <div class="section-head">我的项目 <span>查看更多 ›</span></div>
+              <div class="card">
+                <div class="card-head"><h3>市档案馆馆藏档案整理</h3><span class="tag green">已启动</span></div>
+                <div class="meta"><div><span>时间进度</span><b>46%</b></div><div class="bar"><i style="width: 46%"></i></div></div>
+              </div>
+            </div>
+            <div class="tabbar">
+              <div class="tab active"><img src="assets/mini-program/launch.png" alt="首页" />首页</div>
+              <div class="tab"><img src="assets/mini-program/work-list.png" alt="项目" />项目</div>
+              <div class="tab"><img src="assets/mini-program/progress.png" alt="录入" />录入</div>
+              <div class="tab"><img src="assets/mini-program/records.png" alt="消息" />消息</div>
+              <div class="tab"><img src="assets/mini-program/staff.png" alt="我的" />我的</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">启动列表 <span>/pages/launch/list</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>项目启动 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="search"><b>⌕</b> 搜索待启动项目</div>
+              <div class="filters"><div class="chip on">近7天</div><div class="chip">近30天</div><div class="chip">自定义</div></div>
+              <div class="card-list">
+                <div class="card">
+                  <div class="card-head"><h3>市档案馆馆藏档案整理</h3><span class="tag">分配主管</span></div>
+                  <div class="meta"><div><span>客户名称</span><b>市档案馆</b></div><div><span>合同期</span><b>2026年第二批</b></div><div><span>创建时间</span><b>2026-04-26</b></div></div>
+                </div>
+                <div class="card">
+                  <div class="card-head"><h3>建设档案数字化加工</h3><span class="tag">分配主管</span></div>
+                  <div class="meta"><div><span>客户名称</span><b>城建档案中心</b></div><div><span>合同期</span><b>2026年05月至08月</b></div><div><span>创建时间</span><b>04-25 10:08</b></div></div>
+                </div>
+                <div class="card">
+                  <div class="card-head"><h3>人事档案电子化项目</h3><span class="tag">分配主管</span></div>
+                  <div class="meta"><div><span>客户名称</span><b>人社服务中心</b></div><div><span>合同期</span><b>2026年全年</b></div><div><span>创建时间</span><b>04-24 16:35</b></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">启动详情 <span>/pages/launch/detail</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>项目详情 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="hero">
+                <h2>市档案馆馆藏档案整理</h2>
+                <p>客户：市档案馆 · 状态：分配主管</p>
+                <div class="nums"><div><b>2</b><span>工作清单</span></div><div><b>1</b><span>未配置</span></div><div><b>9</b><span>工序</span></div></div>
+              </div>
+              <div class="card">
+                <div class="meta"><div><span>合同期</span><b>2026年第二批</b></div><div><span>合同计划开始</span><b>2026-05-06</b></div><div><span>合同计划结束</span><b>2026-09-30</b></div></div>
+              </div>
+              <div class="card" style="margin-top: 12px;">
+                <div class="card-head"><h3>启动前校验</h3><span class="tag orange">未通过</span></div>
+                <div class="meta"><div><span>要求</span><b>全部工作配置工序关联</b></div><div><span>主要工序</span><b>每个工作必须且仅一个</b></div></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;"><div class="btn ghost">工作清单</div><div class="btn">启动项目</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">工作清单 <span>/pages/launch/works</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>工作清单 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="section-head" style="margin-top: 0;">工作清单列表 <span>工作类型 / 数量</span></div>
+              <div class="card-list">
+                <div class="card"><div class="card-head"><h3>数据整理</h3><span class="tag green">已配置</span></div><div class="meta"><div><span>数量</span><b>120 卷</b></div><div><span>关联工序</span><b>借档案、前处理、拆档案、编页码、盖章、编目录</b></div></div></div>
+                <div class="card"><div class="card-head"><h3>数据电子化</h3><span class="tag">配置</span></div><div class="meta"><div><span>数量</span><b>260 卷</b></div><div><span>关联工序</span><b>未配置</b></div></div></div>
+                <div class="card"><div class="card-head"><h3>数据整理</h3><span class="tag green">已配置</span></div><div class="meta"><div><span>数量</span><b>80 卷</b></div><div><span>完成状态</span><b>可启动</b></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">工序配置 <span>/pages/launch/process-config</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>关联工序 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="card"><div class="card-head"><h3>数据电子化</h3><span class="tag">260 卷</span></div><div class="meta"><div><span>工序来源</span><b>core 工序字典</b></div><div><span>规则</span><b>至少关联一个，且一个主要工序</b></div></div></div>
+              <div class="section-head">工序列表 <span>是否关联 / 是否主要</span></div>
+              <div class="card-list">
+                <div class="process-row"><i class="check on">✓</i><b>扫描</b><i class="radio on"></i></div>
+                <div class="process-row"><i class="check on">✓</i><b>修图</b><i class="radio"></i></div>
+                <div class="process-row"><i class="check on">✓</i><b>格式转换</b><i class="radio"></i></div>
+                <div class="process-row"><i class="check"></i><b>录入</b><i class="radio"></i></div>
+                <div class="process-row"><i class="check"></i><b>上架</b><i class="radio"></i></div>
+              </div>
+              <div class="btn" style="margin-top:14px;">保存关联</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">启动确认 <span>/pages/launch/confirm</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>确认启动 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="card"><div class="card-head"><h3>市档案馆馆藏档案整理</h3><span class="tag">分配主管</span></div><div class="meta"><div><span>客户名称</span><b>市档案馆</b></div><div><span>合同期</span><b>2026年第二批</b></div></div></div>
+              <div class="stats" style="margin: 12px 0;"><div class="stat"><b>2/2</b><span>工作已配置</span></div><div class="stat"><b>9</b><span>关联工序</span></div></div>
+              <div class="upload"><div><b>上传项目启动书</b>仅支持 PDF，最大 50MB</div></div>
+              <div class="btn" style="margin-top: 14px;">确认启动</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">进度录入 <span>/pages/progress/record</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>完成工序录入 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="form">
+                <div class="field"><b>工作选择器</b><span>数据电子化 ›</span></div>
+                <div class="field"><b>完成日期</b><span>2026-04-30 ›</span></div>
+                <div class="field"><b>工序选择器</b><span>扫描 ›</span></div>
+                <div class="field"><b>人员选择器</b><span>李工 ›</span></div>
+                <div class="field" style="height: 74px;"><b style="font-size: 28px;">280</b><span>页</span></div>
+              </div>
+              <div class="btn" style="margin-top:14px;">保存</div>
+              <div class="btn ghost" style="margin-top:10px;">查看历史记录</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">记录列表 <span>/pages/progress/records</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>工序记录 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="filters"><div class="chip on">今日</div><div class="chip">本周</div><div class="chip">人员</div><div class="chip">工序</div></div>
+              <div class="stats" style="margin-bottom: 12px;"><div class="stat"><b>86</b><span>总完成量</span></div><div class="stat"><b>¥4,860</b><span>总金额</span></div></div>
+              <div class="card-list">
+                <div class="card"><div class="card-head"><h3>扫描</h3><b>280 页</b></div><div class="meta"><div><span>李工</span><b>2026-04-30</b></div><div><span></span><b style="color:#2f7df6">编辑　删除</b></div></div></div>
+                <div class="card"><div class="card-head"><h3>修图</h3><b>180 页</b></div><div class="meta"><div><span>王工</span><b>2026-04-30</b></div><div><span></span><b style="color:#2f7df6">编辑　删除</b></div></div></div>
+                <div class="card"><div class="card-head"><h3>编页码</h3><b>42 卷</b></div><div class="meta"><div><span>赵工</span><b>2026-04-29</b></div><div><span></span><b style="color:#2f7df6">编辑　删除</b></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">完结列表 <span>/pages/complete/list</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>项目完结 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="search"><b>⌕</b> 搜索可完结项目</div>
+              <div class="filters"><div class="chip on">可完结</div><div class="chip">近30天</div></div>
+              <div class="card-list">
+                <div class="card"><div class="card-head"><h3>市档案馆馆藏档案整理</h3><span class="tag green">已启动</span></div><div class="meta"><div><span>当前进度</span><b>380 / 380 卷</b></div><div class="bar"><i style="width:100%"></i></div></div><div class="btn" style="margin-top:14px;">完结</div></div>
+                <div class="card"><div class="card-head"><h3>建设档案数字化加工</h3><span class="tag green">已启动</span></div><div class="meta"><div><span>当前进度</span><b>6000 / 6000 页</b></div><div class="bar"><i style="width:100%"></i></div></div><div class="btn" style="margin-top:14px;">完结</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="caption">完结确认 <span>/pages/complete/confirm</span></div>
+          <div class="phone">
+            <div class="nav"><span class="back">‹</span>确认完结 <div class="capsule">··· ◎</div></div>
+            <div class="content">
+              <div class="card"><div class="card-head"><h3>市档案馆馆藏档案整理</h3><span class="tag green">已启动</span></div><div class="meta"><div><span>客户名称</span><b>市档案馆</b></div><div><span>合同期</span><b>2026年第二批</b></div></div></div>
+              <div class="stats" style="margin:12px 0;"><div class="stat"><b>100%</b><span>工作进度</span></div><div class="stat"><b>42</b><span>完成工序记录</span></div></div>
+              <div class="upload"><div><b>上传项目完结书</b>仅支持 PDF，最大 50MB</div></div>
+              <div class="btn" style="margin-top:14px;">确认完结</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

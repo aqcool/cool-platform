@@ -1,0 +1,30 @@
+server:
+  http:
+    addr: 0.0.0.0:8103
+    timeout: 10s
+  grpc:
+    addr: 0.0.0.0:9103
+    timeout: 10s
+
+data:
+  database:
+    driver: postgres
+    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=storage sslmode=disable
+
+auth:
+  secret: REPLACE_ME  # JWT Secret，与 Core 服务保持一致
+
+storage:
+  s3:
+    endpoint: 127.0.0.1:9000
+    access_key: REPLACE_ME
+    secret_key: REPLACE_ME
+    use_ssl: false
+    region: us-east-1
+    timeout: 30s
+  bucket:
+    name: cool-platform-storage
+    auto_create: true
+  presign:
+    upload_expires: 3600    # 上传URL过期时间(秒)
+    download_expires: 3600  # 下载URL过期时间(秒)

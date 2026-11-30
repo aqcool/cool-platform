@@ -1,0 +1,151 @@
+networks:
+  cool-platform-net:
+    name: cool-platform-net
+    driver: bridge
+    external: true
+
+services:
+  etcd:
+    image: kubesphere/etcd:3.6.4-0
+    container_name: etcd
+    # 端口不对外暴露，仅限 Docker 内部网络访问
+    expose:
+      - "2379"
+      - "2380"
+    environment:
+      - ALLOW_NONE_AUTHENTICATION=yes
+    command: etcd --data-dir /etcd --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://0.0.0.0:2379 --listen-peer-urls http://0.0.0.0:2380 --initial-advertise-peer-urls http://0.0.0.0:2380 --initial-cluster default=http://0.0.0.0:2380
+    volumes:
+      - ./data/etcd:/etcd
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+  postgres:
+    image: postgres:17
+    container_name: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: REPLACE_ME{POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-core}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  migrate:
+    image: openfga/openfga:latest
+    container_name: migrate
+    command: migrate
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://${POSTGRES_USER:REPLACE_ME@postgres:5432/${OPENFGA_DATABASE:-postgres}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - cool-platform-net
+  openfga:
+    image: openfga/openfga:latest
+    container_name: openfga
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+      - "3000:3000"
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://${POSTGRES_USER:REPLACE_ME@postgres:5432/${OPENFGA_DATABASE:-postgres}?sslmode=disable
+      - OPENFGA_LOG_FORMAT=json
+    command: run --playground-enabled --playground-port 3000
+    networks:
+      - cool-platform-net
+
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - ./data/qdrant:/qdrant/storage
+    environment:
+      QDRANT_API_KEY: REPLACE_ME{QDRANT_API_KEY}
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs
+    ports:
+      - 9000:9000
+    volumes:
+      - ./data/rustfs:/data
+    environment:
+      - RUSTFS_ACCESS_KEY=REPLACE_ME
+      - RUSTFS_SECRET_KEY=REPLACE_ME
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.20'
+          memory: '512M'
+  redis:
+    image: redis:8.0.2
+    container_name: redis
+    ports:
+      - 6379:6379
+    volumes:
+      - ./data/redis/:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis123456}
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+
+  # Hatchet - Distributed Task Queue & Workflow Engine
+  # https://docs.hatchet.run
+  hatchet:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:latest
+    container_name: hatchet
+    ports:
+      - "7070:7070"   # gRPC API
+      - "7077:7077"   # HTTP API
+      - "7078:7078"   # Dashboard
+    environment:
+      # Database connection (uses existing PostgreSQL)
+      HATCHET_DATABASE_POSTGRES_HOST: postgres
+      HATCHET_DATABASE_POSTGRES_PORT: "5432"
+      HATCHET_DATABASE_POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      HATCHET_DATABASE_POSTGRES_PASSWORD: REPLACE_ME{POSTGRES_PASSWORD:-cool-platform2025}
+      HATCHET_DATABASE_POSTGRES_DBNAME: hatchet
+      HATCHET_DATABASE_POSTGRES_SSL_MODE: disable
+      # Server configuration
+      HATCHET_SERVER_GRPC_BIND_ADDRESS: "0.0.0.0:7070"
+      HATCHET_SERVER_HTTP_BIND_ADDRESS: "0.0.0.0:7077"
+      HATCHET_SERVER_DASHBOARD_BIND_ADDRESS: "0.0.0.0:7078"
+      # Authentication
+      HATCHET_AUTH_JWT_PUBLIC_KEY_FILE: /etc/hatchet/jwt_public.key
+      HATCHET_AUTH_JWT_PRIVATE_KEY_FILE: /etc/hatchet/jwt_private.key
+      # Logging
+      HATCHET_LOG_LEVEL: info
+    volumes:
+      - ./data/hatchet:/data
+      - ./config/hatchet:/etc/hatchet:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - hatchet  # Only start with --profile hatchet

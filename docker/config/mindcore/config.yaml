@@ -1,0 +1,18 @@
+server:
+  http:
+    addr: 0.0.0.0:8400
+    timeout: 180s
+  grpc:
+    addr: 0.0.0.0:9400
+    timeout: 180s
+data:
+  database:
+    driver: postgres
+    source: host=postgres port=5432 user=postgres password=REPLACE_ME dbname=mindcore sslmode=disable
+  redis:
+    addr: redis:6379
+    password: REPLACE_ME
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+encryption:
+  secret_key: "REPLACE_ME"  # 32 字节密钥，生产环境应使用环境变量或密钥管理服务

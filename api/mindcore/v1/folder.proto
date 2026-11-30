@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// FolderItem 文件夹
+message FolderItem {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 parent_id = 3;
+  string name = 4;
+  int32 status = 5;
+  string icon_uri = 6;
+  string description = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+// AgentSummary Agent摘要
+message AgentSummary {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 folder_id = 3;
+  string name = 4;
+  string description = 5;
+  int32 status = 6;
+  string avatar_uri = 7;
+  string model = 8;
+  int64 workflow_id = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+// AppSummary App摘要
+message AppSummary {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 folder_id = 3;
+  string name = 4;
+  string description = 5;
+  int32 status = 6;
+  string icon_uri = 7;
+  int64 owner_id = 8;
+  int32 published_version = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+// 列表请求
+message ListFolderRequest {
+  int64 folder_id = 1; // 文件夹ID，查询该文件夹下的内容
+  int32 status = 2; // 状态过滤
+  string name = 3; // 名称搜索
+  int32 page = 4;
+  int32 page_size = 5;
+  string order_by = 6; // 排序字段
+}
+
+// 列表响应
+message ListFolderResponse {
+  repeated FolderItem folders = 1;
+  repeated AgentSummary agents = 2;
+  repeated AppSummary apps = 3;
+  int32 total = 4;
+}
+
+// 创建文件夹请求
+message CreateFolderRequest {
+  int64 parent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string description = 3;
+}
+
+// 更新文件夹请求
+message UpdateFolderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+}
+
+// 删除文件夹请求
+message DeleteFolderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// 删除文件夹响应
+message DeleteFolderResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取文件夹详情请求
+message GetFolderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+service FolderService {
+  rpc ListFolder(ListFolderRequest) returns (ListFolderResponse) {
+    option (google.api.http) = {
+      get: "/v1/folder/list"
+    };
+  }
+  rpc CreateFolder(CreateFolderRequest) returns (FolderItem) {
+    option (google.api.http) = {
+      post: "/v1/folder/create"
+      body: "*"
+    };
+  }
+  rpc UpdateFolder(UpdateFolderRequest) returns (FolderItem) {
+    option (google.api.http) = {
+      post: "/v1/folder/update"
+      body: "*"
+    };
+  }
+  rpc DeleteFolder(DeleteFolderRequest) returns (DeleteFolderResponse) {
+    option (google.api.http) = {
+      post: "/v1/folder/delete"
+      body: "*"
+    };
+  }
+  rpc GetFolder(GetFolderRequest) returns (FolderItem) {
+    option (google.api.http) = {
+      get: "/v1/folder/detail"
+    };
+  }
+}

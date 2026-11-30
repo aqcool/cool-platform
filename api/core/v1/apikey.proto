@@ -1,0 +1,163 @@
+syntax = "proto3";
+
+package api.core.v1;
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "google/api/field_behavior.proto";
+
+// APIKey API密钥消息
+message APIKey {
+  int64 id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 tenant_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  string key = 4 [(google.api.field_behavior) = OUTPUT_ONLY]; // ak_xxx格式，创建时生成
+  string secret = 5 [(google.api.field_behavior) = OUTPUT_ONLY]; // 仅创建时返回明文
+  repeated string scopes = 6; // 权限范围列表
+  int32 rate_limit = 7; // 速率限制（次/分钟），默认100
+  repeated string allowed_ips = 8; // IP白名单
+  repeated string allowed_origins = 9; // 来源白名单
+  google.protobuf.Timestamp last_used_at = 10; // 最后使用时间
+  google.protobuf.Timestamp expires_at = 11; // 过期时间（可选）
+  int32 status = 12; // 状态：1启用 2禁用
+  google.protobuf.Timestamp created_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// CreateAPIKeyRequest 创建API密钥请求
+message CreateAPIKeyRequest {
+  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated string scopes = 3;
+  int32 rate_limit = 4; // 默认100
+  repeated string allowed_ips = 5;
+  repeated string allowed_origins = 6;
+  google.protobuf.Timestamp expires_at = 7; // 过期时间（可选）
+}
+
+// CreateAPIKeyResponse 创建API密钥响应
+message CreateAPIKeyResponse {
+  APIKey api_key = 1;
+  string secret = 2; // 明文Secret，仅创建时返回
+}
+
+// GetAPIKeyRequest 获取API密钥请求
+message GetAPIKeyRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListAPIKeysRequest 列出API密钥请求
+message ListAPIKeysRequest {
+  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2; // 页码，默认1
+  int32 page_size = 3; // 每页数量，默认20
+  int32 status = 4; // 状态过滤：1启用 2禁用 0全部
+}
+
+// ListAPIKeysResponse 列出API密钥响应
+message ListAPIKeysResponse {
+  repeated APIKey items = 1;
+  int32 total = 2; // 总数量
+}
+
+// UpdateAPIKeyRequest 更新API密钥请求
+message UpdateAPIKeyRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  repeated string scopes = 3;
+  int32 rate_limit = 4;
+  repeated string allowed_ips = 5;
+  repeated string allowed_origins = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  int32 status = 8; // 状态：1启用 2禁用
+}
+
+// DeleteAPIKeyRequest 删除API密钥请求
+message DeleteAPIKeyRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RegenerateSecretRequest 重新生成Secret请求
+message RegenerateSecretRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RegenerateSecretResponse 重新生成Secret响应
+message RegenerateSecretResponse {
+  string secret = 1; // 新的明文Secret
+}
+
+// ValidateAPIKeyRequest 验证API密钥请求
+message ValidateAPIKeyRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string secret = 2; // Secret或签名
+  string required_scope = 3; // 需要的Scope（可选）
+}
+
+// ValidateAPIKeyResponse 验证API密钥响应
+message ValidateAPIKeyResponse {
+  bool valid = 1;
+  int64 tenant_id = 2;
+  repeated string scopes = 3;
+  string error = 4; // 验证失败原因
+}
+
+// APIKeyService API密钥服务
+service APIKeyService {
+  // CreateAPIKey 创建API密钥
+  rpc CreateAPIKey(CreateAPIKeyRequest) returns (CreateAPIKeyResponse) {
+    option (google.api.http) = {
+      post: "/v1/apikey/create"
+      body: "*"
+    };
+  }
+  
+  // GetAPIKey 获取API密钥
+  rpc GetAPIKey(GetAPIKeyRequest) returns (APIKey) {
+    option (google.api.http) = {
+      get: "/v1/apikey/detail"
+    };
+  }
+  
+  // ListAPIKeys 列出API密钥
+  rpc ListAPIKeys(ListAPIKeysRequest) returns (ListAPIKeysResponse) {
+    option (google.api.http) = {
+      get: "/v1/apikey/list"
+    };
+  }
+  
+  // UpdateAPIKey 更新API密钥
+  rpc UpdateAPIKey(UpdateAPIKeyRequest) returns (APIKey) {
+    option (google.api.http) = {
+      post: "/v1/apikey/update"
+      body: "*"
+    };
+  }
+  
+  // DeleteAPIKey 删除API密钥
+  rpc DeleteAPIKey(DeleteAPIKeyRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/apikey/delete"
+      body: "*"
+    };
+  }
+  
+  // RegenerateSecret 重新生成Secret
+  rpc RegenerateSecret(RegenerateSecretRequest) returns (RegenerateSecretResponse) {
+    option (google.api.http) = {
+      post: "/v1/apikey/regenerate-secret"
+      body: "*"
+    };
+  }
+  
+  // ValidateAPIKey 验证API密钥（内部使用）
+  rpc ValidateAPIKey(ValidateAPIKeyRequest) returns (ValidateAPIKeyResponse) {
+    option (google.api.http) = {
+      post: "/v1/apikey/validate"
+      body: "*"
+    };
+  }
+}

@@ -1,0 +1,1649 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: ""
+    version: 0.0.1
+paths:
+    /v1/conversation/create:
+        post:
+            tags:
+                - ImService
+            description: 创建会话
+            operationId: ImService_CreateConversation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.CreateConversationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Conversation'
+    /v1/conversation/detail:
+        get:
+            tags:
+                - ImService
+            description: 获取会话
+            operationId: ImService_GetConversation
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Conversation'
+    /v1/conversation/join:
+        post:
+            tags:
+                - ImService
+            description: 加入会话
+            operationId: ImService_JoinConversation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.JoinConversationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Conversation'
+    /v1/conversation/leave:
+        post:
+            tags:
+                - ImService
+            description: 离开会话
+            operationId: ImService_LeaveConversation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.LeaveConversationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/conversation/list:
+        get:
+            tags:
+                - ImService
+            description: 获取会话列表
+            operationId: ImService_GetConversations
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: filter
+                  in: query
+                  schema:
+                    type: string
+                - name: orderBy
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ConversationResponse'
+    /v1/conversation/mark-read:
+        post:
+            tags:
+                - ImService
+            description: 标记消息已读
+            operationId: ImService_MarkMessagesAsRead
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.MarkMessagesAsReadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/conversation/pinned:
+        get:
+            tags:
+                - ImService
+            description: 获取固定消息
+            operationId: ImService_GetPinnedMessages
+            parameters:
+                - name: conversationId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GetPinnedMessagesResponse'
+    /v1/conversation/presence:
+        get:
+            tags:
+                - ImService
+            description: 获取在线状态
+            operationId: ImService_GetPresence
+            parameters:
+                - name: conversationId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GetPresenceResponse'
+    /v1/email/detail:
+        get:
+            tags:
+                - EmailService
+            description: 获取邮件状态
+            operationId: EmailService_GetEmailStatus
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/email/send:
+        post:
+            tags:
+                - EmailService
+            description: 发送邮件
+            operationId: EmailService_SendEmail
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendEmailRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/email/send-batch:
+        post:
+            tags:
+                - EmailService
+            description: 批量发送邮件
+            operationId: EmailService_SendBatchEmail
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendBatchEmailRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLogResponse'
+    /v1/email/send-template:
+        post:
+            tags:
+                - EmailService
+            description: 发送模板邮件
+            operationId: EmailService_SendTemplateEmail
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendTemplateEmailRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/im-file/delete:
+        post:
+            tags:
+                - ImService
+            description: 删除文件
+            operationId: ImService_DeleteFile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.DeleteFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/im-file/detail:
+        get:
+            tags:
+                - ImService
+            description: 获取文件信息
+            operationId: ImService_GetFileInfo
+            parameters:
+                - name: fileId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.FileInfo'
+    /v1/im-file/upload:
+        post:
+            tags:
+                - ImService
+            description: 创建文件上传（返回上传 URL）
+            operationId: ImService_CreateFileUpload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.FileUploadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.FileUploadResponse'
+    /v1/im/token:
+        post:
+            tags:
+                - ImService
+            description: 生成 IM Token
+            operationId: ImService_GenerateImToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.GenerateImTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GenerateImTokenResponse'
+    /v1/message/edit:
+        post:
+            tags:
+                - ImService
+            description: 编辑消息
+            operationId: ImService_EditMessage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.EditMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ImMessage'
+    /v1/message/list:
+        get:
+            tags:
+                - ImService
+            description: 获取历史消息
+            operationId: ImService_GetHistory
+            parameters:
+                - name: conversationId
+                  in: query
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: ascending
+                  in: query
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ImMessageResponse'
+    /v1/message/pin:
+        post:
+            tags:
+                - ImService
+            description: 固定/取消固定消息
+            operationId: ImService_PinMessage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.PinMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ImMessage'
+    /v1/message/read-status:
+        get:
+            tags:
+                - ImService
+            description: 获取消息已读状态
+            operationId: ImService_GetMessageReadStatus
+            parameters:
+                - name: messageId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GetMessageReadStatusResponse'
+    /v1/message/recall:
+        post:
+            tags:
+                - ImService
+            description: 撤回消息
+            operationId: ImService_RecallMessage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.RecallMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ImMessage'
+    /v1/message/search:
+        get:
+            tags:
+                - ImService
+            description: 搜索消息
+            operationId: ImService_SearchMessages
+            parameters:
+                - name: query
+                  in: query
+                  schema:
+                    type: string
+                - name: conversationId
+                  in: query
+                  schema:
+                    type: string
+                - name: senderId
+                  in: query
+                  schema:
+                    type: string
+                - name: messageType
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: startTime
+                  in: query
+                  schema:
+                    type: string
+                    format: date-time
+                - name: endTime
+                  in: query
+                  schema:
+                    type: string
+                    format: date-time
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SearchMessagesResponse'
+    /v1/notification/broadcast:
+        post:
+            tags:
+                - NotificationService
+            description: 广播通知（批量创建）
+            operationId: NotificationService_CreateBroadcastNotification
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.CreateBroadcastNotificationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ListNotificationsResponse'
+    /v1/notification/create:
+        post:
+            tags:
+                - NotificationService
+            description: 创建通知
+            operationId: NotificationService_CreateNotification
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.CreateNotificationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Notification'
+    /v1/notification/delete:
+        post:
+            tags:
+                - NotificationService
+            description: 删除通知
+            operationId: NotificationService_DeleteNotification
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.DeleteNotificationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/notification/detail:
+        get:
+            tags:
+                - NotificationService
+            description: 获取通知详情
+            operationId: NotificationService_GetNotification
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Notification'
+    /v1/notification/list:
+        get:
+            tags:
+                - NotificationService
+            description: 列出通知
+            operationId: NotificationService_ListNotifications
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: filter
+                  in: query
+                  schema:
+                    type: string
+                - name: orderBy
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ListNotificationsResponse'
+    /v1/notification/mark-all-read:
+        post:
+            tags:
+                - NotificationService
+            description: 全部标记已读
+            operationId: NotificationService_MarkAllAsRead
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.MarkAllAsReadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/notification/mark-read:
+        post:
+            tags:
+                - NotificationService
+            description: 标记已读
+            operationId: NotificationService_MarkAsRead
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.MarkAsReadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Notification'
+    /v1/notification/unread-count:
+        get:
+            tags:
+                - NotificationService
+            description: 获取未读数量
+            operationId: NotificationService_GetUnreadCount
+            parameters:
+                - name: type
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GetUnreadCountResponse'
+    /v1/sms/detail:
+        get:
+            tags:
+                - SMSService
+            description: 获取短信状态
+            operationId: SMSService_GetSMSStatus
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/sms/send:
+        post:
+            tags:
+                - SMSService
+            description: 发送短信
+            operationId: SMSService_SendSMS
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendSMSRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/sms/send-template:
+        post:
+            tags:
+                - SMSService
+            description: 发送模板短信
+            operationId: SMSService_SendTemplateSMS
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendTemplateSMSRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendLog'
+    /v1/sms/send-verification-code:
+        post:
+            tags:
+                - SMSService
+            description: 发送验证码
+            operationId: SMSService_SendVerificationCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.SendVerificationCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.SendVerificationCodeResponse'
+    /v1/sms/verify-code:
+        post:
+            tags:
+                - SMSService
+            description: 验证验证码
+            operationId: SMSService_VerifyCode
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.VerifyCodeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.VerifyCodeResponse'
+    /v1/template/by-code:
+        get:
+            tags:
+                - TemplateService
+            description: 根据编码获取模板
+            operationId: TemplateService_GetTemplateByCode
+            parameters:
+                - name: code
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Template'
+    /v1/template/create:
+        post:
+            tags:
+                - TemplateService
+            description: 创建模板
+            operationId: TemplateService_CreateTemplate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.CreateTemplateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Template'
+    /v1/template/delete:
+        post:
+            tags:
+                - TemplateService
+            description: 删除模板
+            operationId: TemplateService_DeleteTemplate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.DeleteTemplateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/template/detail:
+        get:
+            tags:
+                - TemplateService
+            description: 获取模板
+            operationId: TemplateService_GetTemplate
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Template'
+    /v1/template/list:
+        get:
+            tags:
+                - TemplateService
+            description: 列出模板
+            operationId: TemplateService_ListTemplates
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: filter
+                  in: query
+                  schema:
+                    type: string
+                - name: orderBy
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.ListTemplatesResponse'
+    /v1/template/preview:
+        post:
+            tags:
+                - TemplateService
+            description: 预览模板
+            operationId: TemplateService_PreviewTemplate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.PreviewTemplateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.PreviewTemplateResponse'
+    /v1/template/update:
+        post:
+            tags:
+                - TemplateService
+            description: 更新模板
+            operationId: TemplateService_UpdateTemplate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/message.v1.UpdateTemplateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.Template'
+    /v1/user/presence:
+        get:
+            tags:
+                - ImService
+            description: 获取用户在线状态
+            operationId: ImService_GetUserPresence
+            parameters:
+                - name: userId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/message.v1.GetUserPresenceResponse'
+components:
+    schemas:
+        message.v1.Attachment:
+            type: object
+            properties:
+                name:
+                    type: string
+                contentType:
+                    type: string
+                data:
+                    type: string
+                    format: bytes
+                fileId:
+                    type: string
+            description: Attachment 邮件附件
+        message.v1.Conversation:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                name:
+                    type: string
+                avatar:
+                    type: string
+                ownerId:
+                    type: string
+                lastMessageId:
+                    type: string
+                lastMessageAt:
+                    type: string
+                    format: date-time
+                unreadCount:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                participantIds:
+                    type: array
+                    items:
+                        type: string
+            description: Conversation 会话
+        message.v1.ConversationResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.Conversation'
+                total:
+                    type: integer
+                    format: int32
+            description: ConversationSet 会话集合
+        message.v1.CreateBroadcastNotificationRequest:
+            required:
+                - receiverIds
+                - type
+                - title
+                - content
+            type: object
+            properties:
+                receiverIds:
+                    type: array
+                    items:
+                        type: string
+                type:
+                    type: integer
+                    format: int32
+                title:
+                    type: string
+                content:
+                    type: string
+                data:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+            description: CreateBroadcastNotificationRequest 广播通知请求
+        message.v1.CreateConversationRequest:
+            required:
+                - type
+                - participantIds
+            type: object
+            properties:
+                type:
+                    type: integer
+                    format: int32
+                name:
+                    type: string
+                avatar:
+                    type: string
+                participantIds:
+                    type: array
+                    items:
+                        type: string
+            description: CreateConversationRequest 创建会话请求
+        message.v1.CreateNotificationRequest:
+            required:
+                - receiverId
+                - type
+                - title
+                - content
+            type: object
+            properties:
+                receiverId:
+                    type: string
+                senderId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                title:
+                    type: string
+                content:
+                    type: string
+                data:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+            description: CreateNotificationRequest 创建通知请求
+        message.v1.CreateTemplateRequest:
+            required:
+                - code
+                - name
+                - channel
+                - content
+            type: object
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+                channel:
+                    type: integer
+                    format: int32
+                subject:
+                    type: string
+                content:
+                    type: string
+                variables:
+                    type: string
+                description:
+                    type: string
+            description: CreateTemplateRequest 创建模板请求
+        message.v1.DeleteFileRequest:
+            required:
+                - fileId
+            type: object
+            properties:
+                fileId:
+                    type: string
+            description: DeleteFileRequest 删除文件请求
+        message.v1.DeleteNotificationRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteNotificationRequest 删除通知请求
+        message.v1.DeleteTemplateRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteTemplateRequest 删除模板请求
+        message.v1.EditMessageRequest:
+            required:
+                - messageId
+                - content
+            type: object
+            properties:
+                messageId:
+                    type: string
+                content:
+                    type: string
+            description: EditMessageRequest 编辑消息请求
+        message.v1.FileInfo:
+            type: object
+            properties:
+                fileId:
+                    type: string
+                filename:
+                    type: string
+                contentType:
+                    type: string
+                size:
+                    type: string
+                url:
+                    type: string
+                uploaderId:
+                    type: string
+                conversationId:
+                    type: string
+                uploadedAt:
+                    type: string
+                    format: date-time
+            description: FileInfo 文件信息
+        message.v1.FileUploadRequest:
+            required:
+                - filename
+                - contentType
+                - size
+                - conversationId
+            type: object
+            properties:
+                filename:
+                    type: string
+                contentType:
+                    type: string
+                size:
+                    type: string
+                conversationId:
+                    type: string
+            description: FileUploadRequest 文件上传请求
+        message.v1.FileUploadResponse:
+            type: object
+            properties:
+                uploadUrl:
+                    type: string
+                fileId:
+                    type: string
+                expiresAt:
+                    type: string
+            description: FileUploadResponse 文件上传响应
+        message.v1.GenerateImTokenRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+            description: GenerateImTokenRequest 生成 IM Token 请求
+        message.v1.GenerateImTokenResponse:
+            type: object
+            properties:
+                token:
+                    type: string
+                expiresAt:
+                    type: string
+            description: GenerateImTokenResponse IM Token 响应
+        message.v1.GetMessageReadStatusResponse:
+            type: object
+            properties:
+                messageId:
+                    type: string
+                totalRecipients:
+                    type: integer
+                    format: int32
+                readCount:
+                    type: integer
+                    format: int32
+                readByUserIds:
+                    type: array
+                    items:
+                        type: string
+                unreadByUserIds:
+                    type: array
+                    items:
+                        type: string
+            description: GetMessageReadStatusResponse 消息已读状态响应
+        message.v1.GetPinnedMessagesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.ImMessage'
+            description: GetPinnedMessagesResponse 固定消息响应
+        message.v1.GetPresenceResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.PresenceInfo'
+            description: GetPresenceResponse 获取在线状态响应
+        message.v1.GetUnreadCountResponse:
+            type: object
+            properties:
+                count:
+                    type: integer
+                    format: int32
+                countByType:
+                    type: object
+                    additionalProperties:
+                        type: integer
+                        format: int32
+            description: GetUnreadCountResponse 未读数量响应
+        message.v1.GetUserPresenceResponse:
+            type: object
+            properties:
+                presence:
+                    $ref: '#/components/schemas/message.v1.UserPresence'
+            description: GetUserPresenceResponse 用户在线状态响应
+        message.v1.ImMessage:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                conversationId:
+                    type: string
+                senderId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                content:
+                    type: string
+                extra:
+                    type: string
+                replyToId:
+                    type: string
+                recalledAt:
+                    type: string
+                    format: date-time
+                editedAt:
+                    type: string
+                    format: date-time
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: ImMessage IM 消息
+        message.v1.ImMessageResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.ImMessage'
+                total:
+                    type: integer
+                    format: int32
+            description: ImMessageSet 消息集合
+        message.v1.JoinConversationRequest:
+            required:
+                - conversationId
+            type: object
+            properties:
+                conversationId:
+                    type: string
+            description: JoinConversationRequest 加入会话请求
+        message.v1.LeaveConversationRequest:
+            required:
+                - conversationId
+            type: object
+            properties:
+                conversationId:
+                    type: string
+            description: LeaveConversationRequest 离开会话请求
+        message.v1.ListNotificationsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.Notification'
+                total:
+                    type: integer
+                    format: int32
+            description: ListNotificationsResponse 通知列表响应
+        message.v1.ListTemplatesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.Template'
+                total:
+                    type: integer
+                    format: int32
+            description: ListTemplatesResponse 模板列表响应
+        message.v1.MarkAllAsReadRequest:
+            type: object
+            properties:
+                type:
+                    type: integer
+                    format: int32
+            description: MarkAllAsReadRequest 全部标记已读请求
+        message.v1.MarkAsReadRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: MarkAsReadRequest 标记已读请求
+        message.v1.MarkMessagesAsReadRequest:
+            required:
+                - conversationId
+                - lastMessageId
+            type: object
+            properties:
+                conversationId:
+                    type: string
+                lastMessageId:
+                    type: string
+            description: MarkMessagesAsReadRequest 标记已读请求
+        message.v1.Notification:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                receiverId:
+                    type: string
+                senderId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                title:
+                    type: string
+                content:
+                    type: string
+                data:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+                readAt:
+                    type: string
+                    format: date-time
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: Notification 站内信消息
+        message.v1.PinMessageRequest:
+            required:
+                - messageId
+                - pin
+            type: object
+            properties:
+                messageId:
+                    type: string
+                pin:
+                    type: boolean
+            description: PinMessageRequest 固定消息请求
+        message.v1.PresenceInfo:
+            type: object
+            properties:
+                userId:
+                    type: string
+                channel:
+                    type: string
+                joinedAt:
+                    type: string
+                    format: date-time
+            description: PresenceInfo 在线状态信息
+        message.v1.PreviewTemplateRequest:
+            required:
+                - code
+            type: object
+            properties:
+                code:
+                    type: string
+                variables:
+                    type: object
+                    additionalProperties:
+                        type: string
+            description: PreviewTemplateRequest 预览模板请求
+        message.v1.PreviewTemplateResponse:
+            type: object
+            properties:
+                renderedContent:
+                    type: string
+                subject:
+                    type: string
+            description: PreviewTemplateResponse 预览模板响应
+        message.v1.RecallMessageRequest:
+            required:
+                - messageId
+            type: object
+            properties:
+                messageId:
+                    type: string
+            description: RecallMessageRequest 撤回消息请求
+        message.v1.SearchMessagesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.ImMessage'
+                total:
+                    type: integer
+                    format: int32
+            description: SearchMessagesResponse 搜索消息响应
+        message.v1.SendBatchEmailRequest:
+            required:
+                - emails
+            type: object
+            properties:
+                emails:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.SendEmailRequest'
+            description: SendBatchEmailRequest 批量发送邮件请求
+        message.v1.SendEmailRequest:
+            required:
+                - to
+                - subject
+                - content
+            type: object
+            properties:
+                to:
+                    type: array
+                    items:
+                        type: string
+                subject:
+                    type: string
+                content:
+                    type: string
+                attachments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.Attachment'
+                isHtml:
+                    type: boolean
+            description: SendEmailRequest 发送邮件请求
+        message.v1.SendLog:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                channel:
+                    type: integer
+                    format: int32
+                templateId:
+                    type: string
+                templateCode:
+                    type: string
+                receiver:
+                    type: string
+                subject:
+                    type: string
+                content:
+                    type: string
+                variables:
+                    type: string
+                provider:
+                    type: string
+                providerMessageId:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                errorMessage:
+                    type: string
+                retryCount:
+                    type: integer
+                    format: int32
+                sentAt:
+                    type: string
+                    format: date-time
+                deliveredAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: SendLog 发送记录
+        message.v1.SendLogResponse:
+            type: object
+            properties:
+                sendLogs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/message.v1.SendLog'
+                total:
+                    type: integer
+                    format: int32
+            description: SendLogSet 发送记录集合
+        message.v1.SendSMSRequest:
+            required:
+                - phones
+                - content
+            type: object
+            properties:
+                phones:
+                    type: array
+                    items:
+                        type: string
+                content:
+                    type: string
+                signName:
+                    type: string
+            description: SendSMSRequest 发送短信请求
+        message.v1.SendTemplateEmailRequest:
+            required:
+                - to
+                - templateCode
+            type: object
+            properties:
+                to:
+                    type: array
+                    items:
+                        type: string
+                templateCode:
+                    type: string
+                variables:
+                    type: object
+                    additionalProperties:
+                        type: string
+            description: SendTemplateEmailRequest 发送模板邮件请求
+        message.v1.SendTemplateSMSRequest:
+            required:
+                - phones
+                - templateCode
+            type: object
+            properties:
+                phones:
+                    type: array
+                    items:
+                        type: string
+                templateCode:
+                    type: string
+                templateParams:
+                    type: object
+                    additionalProperties:
+                        type: string
+                signName:
+                    type: string
+            description: SendTemplateSMSRequest 发送模板短信请求
+        message.v1.SendVerificationCodeRequest:
+            required:
+                - target
+                - purpose
+            type: object
+            properties:
+                target:
+                    type: string
+                purpose:
+                    type: string
+                channel:
+                    type: integer
+                    format: int32
+            description: SendVerificationCodeRequest 发送验证码请求
+        message.v1.SendVerificationCodeResponse:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
+                expiresIn:
+                    type: integer
+                    format: int32
+            description: SendVerificationCodeResponse 发送验证码响应
+        message.v1.Template:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                channel:
+                    type: integer
+                    format: int32
+                subject:
+                    type: string
+                content:
+                    type: string
+                variables:
+                    type: string
+                description:
+                    type: string
+                isBuiltin:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: Template 消息模板
+        message.v1.UpdateTemplateRequest:
+            required:
+                - template
+            type: object
+            properties:
+                template:
+                    $ref: '#/components/schemas/message.v1.Template'
+            description: UpdateTemplateRequest 更新模板请求
+        message.v1.UserPresence:
+            type: object
+            properties:
+                userId:
+                    type: string
+                status:
+                    type: string
+                lastSeen:
+                    type: string
+                    format: date-time
+                device:
+                    type: string
+            description: UserPresence 用户在线状态
+        message.v1.VerifyCodeRequest:
+            required:
+                - target
+                - code
+                - purpose
+            type: object
+            properties:
+                target:
+                    type: string
+                code:
+                    type: string
+                purpose:
+                    type: string
+            description: VerifyCodeRequest 验证验证码请求
+        message.v1.VerifyCodeResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                message:
+                    type: string
+            description: VerifyCodeResponse 验证验证码响应
+tags:
+    - name: EmailService
+      description: EmailService 邮件服务
+    - name: ImService
+      description: ImService 即时通讯服务
+    - name: NotificationService
+      description: NotificationService 站内信服务
+    - name: SMSService
+      description: SMSService 短信服务
+    - name: TemplateService
+      description: TemplateService 消息模板服务

@@ -1,0 +1,226 @@
+syntax = "proto3";
+
+package api.core.v1;
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// MfaPolicyService MFA 策略管理服务
+service MfaPolicyService {
+  // CreatePolicy 创建策略
+  rpc CreatePolicy(CreatePolicyRequest) returns (Policy) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/create"
+      body: "*"
+    };
+  }
+
+  // UpdatePolicy 更新策略
+  rpc UpdatePolicy(UpdatePolicyRequest) returns (Policy) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/update"
+      body: "*"
+    };
+  }
+
+  // GetPolicy 获取策略详情
+  rpc GetPolicy(GetPolicyRequest) returns (Policy) {
+    option (google.api.http) = {
+      get: "/v1/mfa-policy/get"
+    };
+  }
+
+  // ListPolicies 列出策略
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse) {
+    option (google.api.http) = {
+      get: "/v1/mfa-policy/list"
+    };
+  }
+
+  // DeletePolicy 删除策略
+  rpc DeletePolicy(DeletePolicyRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/delete"
+      body: "*"
+    };
+  }
+
+  // EnablePolicy 启用策略
+  rpc EnablePolicy(EnablePolicyRequest) returns (Policy) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/enable"
+      body: "*"
+    };
+  }
+
+  // DisablePolicy 禁用策略
+  rpc DisablePolicy(DisablePolicyRequest) returns (Policy) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/disable"
+      body: "*"
+    };
+  }
+
+  // EvaluatePolicy 评估策略（内部使用）
+  rpc EvaluatePolicy(EvaluatePolicyRequest) returns (EvaluatePolicyResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa-policy/evaluate"
+      body: "*"
+    };
+  }
+}
+
+// Policy MFA 策略
+message Policy {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  string policy_type = 5; // global/tenant/user/role
+  int64 target_user_id = 6;
+  repeated string target_roles = 7;
+  repeated string mfa_methods = 8; // totp/sms/email/webauthn
+
+  // 触发条件
+  bool trigger_new_device = 10;
+  bool trigger_new_ip = 11;
+  repeated string ip_whitelist = 12;
+  repeated string ip_blacklist = 13;
+  bool trigger_geo_anomaly = 14;
+  repeated string allowed_countries = 15;
+  int32 risk_score_threshold = 16;
+  bool trigger_sensitive_action = 17;
+  repeated string sensitive_actions = 18;
+
+  // 时间条件
+  string time_window = 20;
+  repeated int32 allowed_weekdays = 21;
+
+  // 会话条件
+  int32 session_timeout_minutes = 22;
+  int32 device_trust_days = 23;
+
+  // 豁免条件
+  repeated int64 exempt_users = 24;
+  repeated string exempt_roles = 25;
+
+  // 元数据
+  int32 priority = 26;
+  int32 status = 27;
+  google.protobuf.Timestamp created_at = 28;
+  google.protobuf.Timestamp updated_at = 29;
+  int64 created_by = 30;
+}
+
+message CreatePolicyRequest {
+  int64 tenant_id = 1;
+  string name = 2;
+  string description = 3;
+  string policy_type = 4;
+  int64 target_user_id = 5;
+  repeated string target_roles = 6;
+  repeated string mfa_methods = 7;
+
+  bool trigger_new_device = 10;
+  bool trigger_new_ip = 11;
+  repeated string ip_whitelist = 12;
+  repeated string ip_blacklist = 13;
+  bool trigger_geo_anomaly = 14;
+  repeated string allowed_countries = 15;
+  int32 risk_score_threshold = 16;
+  bool trigger_sensitive_action = 17;
+  repeated string sensitive_actions = 18;
+
+  string time_window = 20;
+  repeated int32 allowed_weekdays = 21;
+
+  int32 session_timeout_minutes = 22;
+  int32 device_trust_days = 23;
+
+  repeated int64 exempt_users = 24;
+  repeated string exempt_roles = 25;
+
+  int32 priority = 26;
+}
+
+message UpdatePolicyRequest {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  repeated string target_roles = 4;
+  repeated string mfa_methods = 5;
+
+  bool trigger_new_device = 10;
+  bool trigger_new_ip = 11;
+  repeated string ip_whitelist = 12;
+  repeated string ip_blacklist = 13;
+  bool trigger_geo_anomaly = 14;
+  repeated string allowed_countries = 15;
+  int32 risk_score_threshold = 16;
+  bool trigger_sensitive_action = 17;
+  repeated string sensitive_actions = 18;
+
+  string time_window = 20;
+  repeated int32 allowed_weekdays = 21;
+
+  int32 session_timeout_minutes = 22;
+  int32 device_trust_days = 23;
+
+  repeated int64 exempt_users = 24;
+  repeated string exempt_roles = 25;
+
+  int32 priority = 26;
+  int32 status = 27;
+}
+
+message GetPolicyRequest {
+  int64 id = 1;
+}
+
+message ListPoliciesRequest {
+  int64 tenant_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListPoliciesResponse {
+  repeated Policy policies = 1;
+  string next_page_token = 2;
+  int32 total = 3;
+}
+
+message DeletePolicyRequest {
+  int64 id = 1;
+}
+
+message EnablePolicyRequest {
+  int64 id = 1;
+}
+
+message DisablePolicyRequest {
+  int64 id = 1;
+}
+
+message EvaluatePolicyRequest {
+  int64 user_id = 1;
+  int64 tenant_id = 2;
+  repeated string user_roles = 3;
+  string ip_address = 4;
+  string user_agent = 5;
+  string device_fingerprint = 6;
+  bool is_new_device = 7;
+  bool is_new_ip = 8;
+  string country_code = 9;
+  int32 risk_score = 10;
+  string action = 11;
+}
+
+message EvaluatePolicyResponse {
+  bool require_mfa = 1;
+  repeated string mfa_methods = 2;
+  string trigger_reason = 3;
+  string risk_level = 4; // low/medium/high
+}

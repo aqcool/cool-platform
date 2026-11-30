@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package message.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/message/v1;v1";
+
+// Template 消息模板
+message Template {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string code = 3;
+  string name = 4;
+  int32 channel = 5; // 1站内信 2邮件 3短信
+  string subject = 6;
+  string content = 7;
+  string variables = 8; // JSON 变量定义
+  string description = 9; // 模板描述
+  bool is_builtin = 10;
+  int32 status = 11; // 1启用 2禁用
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// ListTemplatesResponse 模板列表响应
+message ListTemplatesResponse {
+  repeated Template items = 1;
+  int32 total = 2;
+}
+
+// CreateTemplateRequest 创建模板请求
+message CreateTemplateRequest {
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 channel = 3 [(google.api.field_behavior) = REQUIRED];
+  string subject = 4;
+  string content = 5 [(google.api.field_behavior) = REQUIRED];
+  string variables = 6;
+  string description = 7;
+}
+
+// UpdateTemplateRequest 更新模板请求
+message UpdateTemplateRequest {
+  Template template = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetTemplateRequest 获取模板请求
+message GetTemplateRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetTemplateByCodeRequest 根据编码获取模板请求
+message GetTemplateByCodeRequest {
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListTemplatesRequest 列出模板请求
+message ListTemplatesRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+// DeleteTemplateRequest 删除模板请求
+message DeleteTemplateRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PreviewTemplateRequest 预览模板请求
+message PreviewTemplateRequest {
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+  map<string, string> variables = 2;
+}
+
+// PreviewTemplateResponse 预览模板响应
+message PreviewTemplateResponse {
+  string rendered_content = 1;
+  string subject = 2; // 邮件主题
+}
+
+// TemplateService 消息模板服务
+service TemplateService {
+  // 创建模板
+  rpc CreateTemplate(CreateTemplateRequest) returns (Template) {
+    option (google.api.http) = {
+      post: "/v1/template/create"
+      body: "*"
+    };
+  }
+
+  // 更新模板
+  rpc UpdateTemplate(UpdateTemplateRequest) returns (Template) {
+    option (google.api.http) = {
+      post: "/v1/template/update"
+      body: "*"
+    };
+  }
+
+  // 获取模板
+  rpc GetTemplate(GetTemplateRequest) returns (Template) {
+    option (google.api.http) = {
+      get: "/v1/template/detail"
+    };
+  }
+
+  // 根据编码获取模板
+  rpc GetTemplateByCode(GetTemplateByCodeRequest) returns (Template) {
+    option (google.api.http) = {
+      get: "/v1/template/by-code"
+    };
+  }
+
+  // 列出模板
+  rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse) {
+    option (google.api.http) = {
+      get: "/v1/template/list"
+    };
+  }
+
+  // 删除模板
+  rpc DeleteTemplate(DeleteTemplateRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/template/delete"
+      body: "*"
+    };
+  }
+
+  // 预览模板
+  rpc PreviewTemplate(PreviewTemplateRequest) returns (PreviewTemplateResponse) {
+    option (google.api.http) = {
+      post: "/v1/template/preview"
+      body: "*"
+    };
+  }
+}

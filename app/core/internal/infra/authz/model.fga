@@ -1,0 +1,96 @@
+# Cool-Platform OpenFGA Authorization Model
+# 
+# This model defines the authorization schema for the Cool-Platform multi-tenant system.
+# It supports fine-grained permissions for menus, actions, and resources with tenant isolation.
+
+model
+  schema 1.1
+
+# ==================== Tenant ====================
+# Tenant represents a customer/organization in the multi-tenant system.
+# Each tenant has its own isolated permission space.
+type tenant
+  relations
+    define owner: [user]
+    define admin: [user] or owner
+    define member: [user]
+    define can_manage: admin or owner
+    define can_view: member or admin
+
+# ==================== User ====================
+# User represents a platform user who belongs to a tenant.
+type user
+  relations
+    define tenant: [tenant]
+    define dept: [dept]
+    define posts: [post]
+
+# ==================== Organization Structure ====================
+# Department hierarchy with manager and member roles.
+type dept
+  relations
+    define parent: [dept]
+    define member: [user] or member from parent
+    define manager: [user]
+    define children: [dept]
+    define can_view: member or manager
+    define can_manage: manager
+
+# Post represents a job position within a department.
+type post
+  relations
+    define holder: [user]
+    define dept: [dept]
+
+# ==================== Role ====================
+# Role is a permission template that can be assigned to users.
+# Roles are tenant-scoped and define sets of permissions.
+type role
+  relations
+    define assignee: [user]
+    define tenant: [tenant]
+    define can_view: assignee or can_manage from tenant
+    define can_edit: assignee or can_manage from tenant
+
+# ==================== Menu ====================
+# Menu represents navigation items and UI elements.
+# Permissions are granted to roles, not individual users.
+# Using [role#assignee] allows users assigned to roles to inherit menu permissions.
+type menu
+  relations
+    define viewer: [role#assignee]
+    define editor: [role#assignee]
+    define tenant: [tenant]
+    define can_view: viewer or can_manage from tenant
+    define can_edit: editor or can_manage from tenant
+
+# ==================== Action ====================
+# Action represents specific operations (e.g., user_create, user_delete).
+# Permissions are granted to roles.
+# Using [role#assignee] allows users assigned to roles to inherit action permissions.
+type action
+  relations
+    define permitted: [role#assignee]
+    define can_execute: permitted
+
+# ==================== Business Resources ====================
+# Document represents business documents with owner/editor/viewer permissions.
+type document
+  relations
+    define owner: [user]
+    define editor: [user] or owner
+    define viewer: [user] or editor
+    define dept: [dept]
+    define tenant: [tenant]
+    define can_view: viewer or can_view from dept or can_view from tenant
+    define can_edit: editor or can_manage from dept or can_manage from tenant
+    define can_delete: owner or can_manage from tenant
+
+# File represents uploaded files with owner/viewer permissions.
+type file
+  relations
+    define owner: [user]
+    define viewer: [user] or owner
+    define tenant: [tenant]
+    define can_view: viewer or can_view from tenant
+    define can_delete: owner or can_manage from tenant

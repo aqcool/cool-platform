@@ -1,0 +1,69 @@
+server:
+  http:
+    addr: 0.0.0.0:8400
+    timeout: 10s
+  grpc:
+    addr: 0.0.0.0:9400
+    timeout: 10s
+
+data:
+  database:
+    driver: postgres
+    source: host=postgres port=5432 user=postgres password=REPLACE_ME dbname=message sslmode=disable
+  redis:
+    addr: redis:6379
+    password: REPLACE_ME
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+
+auth:
+  secret: REPLACE_ME
+  token_expire: 86400
+
+email:
+  provider: smtp
+  smtp:
+    host: smtp.example.com
+    port: 587
+    username: your-username
+    password: REPLACE_ME
+    from_address: noreply@example.com
+    from_name: "Cool Platform"
+    use_tls: true
+
+sms:
+  provider: aliyun
+  aliyun:
+    access_key_id: REPLACE_ME
+    access_key_secret: REPLACE_ME
+    region: cn-hangzhou
+    sign_name: "Cool Platform"
+  verification:
+    code_length: 6
+    expire_minutes: 5
+    max_send_per_hour: 3
+    max_verify_per_day: 10
+
+centrifugo:
+  api_url: http://127.0.0.1:8000/api
+  api_key: REPLACE_ME
+  token_secret: REPLACE_ME
+  token_expire_seconds: 86400
+  enable_presence: true
+  enable_history: true
+  history_size: 100
+  history_ttl_seconds: 86400
+
+asynq:
+  redis_addr: redis:6379
+  redis_password: "REPLACE_ME"
+  redis_db: 1
+  concurrency: 10
+  max_retry: 3
+  timeout_seconds: 300
+  retry_delay_seconds: 60
+  scheduler:
+    enabled: true
+    redis_addr: redis:6379
+    redis_password: "REPLACE_ME"
+    redis_db: 1

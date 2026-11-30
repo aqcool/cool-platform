@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+**/bin
+**/docs
+docker/data
+docker/generated-configs
+node_modules
+**/node_modules
+web/dist
+web/.vite
+web/.nuxt
+web/.output
+tmp

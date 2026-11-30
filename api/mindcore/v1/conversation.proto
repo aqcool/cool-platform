@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// Conversation 会话
+message Conversation {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 app_id = 3;
+  int64 agent_id = 4;
+  int64 user_id = 5;
+  string title = 6;
+  int32 status = 7;  // 状态: 1正常 2已结束 3已删除
+  string context_json = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  int64 workflow_id = 11;
+}
+
+message ListConversationsResponse {
+  repeated Conversation items = 1;
+  int32 total = 2;
+}
+
+// Message 消息
+message Message {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 conversation_id = 3;
+  string role = 4;
+  int32 type = 5; // 类型: 1文本 2工具调用 3工具结果
+  string content = 6;
+  string tool_call_json = 7;
+  string token_usage_json = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message ListMessagesResponse {
+  repeated Message items = 1;
+  int32 total = 2;
+}
+
+message CreateConversationRequest {
+  int64 app_id = 1;
+  int64 agent_id = 2;
+  string title = 3;
+  string context_json = 4;
+  int64 workflow_id = 5;
+}
+
+message GetConversationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateConversationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string title = 2;
+  optional string context_json = 3;
+}
+
+message ListConversationsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteConversationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SendMessageRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2 [(google.api.field_behavior) = REQUIRED];
+  string content_type = 3;
+}
+
+message SendMessageResponse {
+  Message user_message = 1;
+  Message assistant_message = 2;
+  int64 run_id = 3;
+}
+
+message ListMessagesRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+  string order_by = 4;
+}
+
+// 清空会话历史
+message ClearConversationRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ClearConversationResponse {
+  int64 conversation_id = 1;
+  int64 new_section_id = 2;    // 新的消息分界 ID
+}
+
+service ConversationService {
+  rpc CreateConversation(CreateConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      post: "/v1/conversation/create"
+      body: "*"
+    };
+  }
+  rpc GetConversation(GetConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      get: "/v1/conversation/detail"
+    };
+  }
+  rpc UpdateConversation(UpdateConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      post: "/v1/conversation/update"
+      body: "*"
+    };
+  }
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/conversation/list"
+    };
+  }
+  rpc DeleteConversation(DeleteConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      post: "/v1/conversation/delete"
+      body: "*"
+    };
+  }
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse) {
+    option (google.api.http) = {
+      post: "/v1/message/send"
+      body: "*"
+    };
+  }
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/message/list"
+    };
+  }
+  
+  // 清空会话历史
+  rpc ClearConversation(ClearConversationRequest) returns (ClearConversationResponse) {
+    option (google.api.http) = {
+      post: "/v1/conversation/clear"
+      body: "*"
+    };
+  }
+}

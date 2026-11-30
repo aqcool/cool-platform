@@ -1,0 +1,52 @@
+server:
+  http:
+    addr: 0.0.0.0:8400
+    timeout: 180s
+  grpc:
+    addr: 0.0.0.0:9400
+    timeout: 180s
+data:
+  database:
+    driver: postgres
+    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=mindcore sslmode=disable
+  redis:
+    addr: 127.0.0.1:6379
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+encryption:
+  secret_key: "REPLACE_ME"  # 32 字节密钥，生产环境应使用环境变量或密钥管理服务
+auth:
+  secret: REPLACE_ME  # JWT Secret，与 storage 服务保持一致
+  expires: 86400  # Token 过期时间（秒），24小时
+
+storage:
+  # When set, knowledge uploads use the storage microservice (/v1/file/*) instead of direct S3 below.
+  # service_url: http://127.0.0.1:8103
+  s3:
+    endpoint: 127.0.0.1:9000
+    access_key: REPLACE_ME
+    secret_key: REPLACE_ME
+    use_ssl: false
+    region: us-east-1
+  bucket:
+    name: cool-platform-storage
+    auto_create: true
+
+hatchet:
+  enabled: false
+  grpc_address: "localhost:7070"
+  api_token: "${HATCHET_API_TOKEN}"
+  namespace: "mindcore"
+  worker:
+    count: 10
+    concurrency: 5
+    timeout: 300       # seconds
+    max_retry: 3
+  streaming:
+    enabled: true
+    sse_timeout: 600        # seconds
+    heartbeat_interval: 30  # seconds
+  tenant:
+    isolation_enabled: true
+    max_concurrent_per_tenant: 10
+    max_queue_depth_per_tenant: 100

@@ -1,0 +1,101 @@
+# Gateway 配置 - 本地开发版本
+# 统一认证网关 - 所有请求通过 Gateway 代理
+# 路由规则：按服务前缀合并，简化配置
+
+name: gateway
+
+# 端点配置
+endpoints:
+  # === 公共端点（无需认证）===
+  - path: /.well-known/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  - path: /oauth/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  - path: /saml/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  # === Core 服务 ===
+  # 前端使用 /core/v1/* 路径，Gateway 去掉 /core 前缀后转发
+  - path: /core/v1/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/core"
+      - name: jwt
+        required: false
+
+  # === MindCore 服务 ===
+  - path: /mindcore/v1/*
+    backend:
+      - target: localhost:8400
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/mindcore"
+      - name: jwt
+        required: true
+
+  # Shortcut commands (paths: /v1/shortcut-command/* on mindcore; also covered by /mindcore/v1/*)
+  - path: /mindcore/v1/shortcut-command/*
+    backend:
+      - target: localhost:8400
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/mindcore"
+      - name: jwt
+        required: true
+
+  # === Message 服务 ===
+  - path: /message/v1/*
+    backend:
+      - target: localhost:8500
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/message"
+      - name: jwt
+        required: true
+
+  # === Storage 服务 ===
+  - path: /storage/v1/*
+    backend:
+      - target: localhost:8103
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/storage"
+      - name: jwt
+        required: true
+
+  # === Atlas 服务 ===
+  - path: /atlas/v1/*
+    backend:
+      - target: localhost:8000
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/atlas"
+      - name: jwt
+        required: true
+
+# 全局中间件
+middlewares:
+  - name: cors
+    options:
+      allow_origins: ["*"]
+      allow_methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+      allow_headers: ["Origin", "Content-Length", "Content-Type", "Authorization", "X-Tenant-Slug", "X-User-ID", "X-Tenant-ID", "X-User-Access"]
+      allow_credentials: true
+      max_age: "10m"
+  - name: logging

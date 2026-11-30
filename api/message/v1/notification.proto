@@ -1,0 +1,157 @@
+syntax = "proto3";
+
+package message.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/message/v1;v1";
+
+// Notification 站内信消息
+message Notification {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 receiver_id = 3;
+  int64 sender_id = 4;
+  int32 type = 5; // 1系统通知 2用户消息 3告警
+  string title = 6;
+  string content = 7;
+  string data = 8; // JSON 扩展数据
+  int32 priority = 9; // 1普通 2重要 3紧急
+  google.protobuf.Timestamp read_at = 10;
+  int32 status = 11; // 1未读 2已读 3删除
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// ListNotificationsResponse 通知列表响应
+message ListNotificationsResponse {
+  repeated Notification items = 1;
+  int32 total = 2;
+}
+
+// CreateNotificationRequest 创建通知请求
+message CreateNotificationRequest {
+  int64 receiver_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 sender_id = 2; // 可选，系统通知时为空
+  int32 type = 3 [(google.api.field_behavior) = REQUIRED];
+  string title = 4 [(google.api.field_behavior) = REQUIRED];
+  string content = 5 [(google.api.field_behavior) = REQUIRED];
+  string data = 6;
+  int32 priority = 7;
+}
+
+// CreateBroadcastNotificationRequest 广播通知请求
+message CreateBroadcastNotificationRequest {
+  repeated int64 receiver_ids = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 type = 2 [(google.api.field_behavior) = REQUIRED];
+  string title = 3 [(google.api.field_behavior) = REQUIRED];
+  string content = 4 [(google.api.field_behavior) = REQUIRED];
+  string data = 5;
+  int32 priority = 6;
+}
+
+// GetNotificationRequest 获取通知请求
+message GetNotificationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListNotificationsRequest 列出通知请求
+message ListNotificationsRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  string filter = 3; // 支持字段: type, status, priority, created_at
+  string order_by = 4;
+}
+
+// MarkAsReadRequest 标记已读请求
+message MarkAsReadRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// MarkAllAsReadRequest 全部标记已读请求
+message MarkAllAsReadRequest {
+  int32 type = 1; // 可选，指定类型过滤
+}
+
+// GetUnreadCountRequest 获取未读数量请求
+message GetUnreadCountRequest {
+  int32 type = 1; // 可选，按类型统计
+}
+
+// GetUnreadCountResponse 未读数量响应
+message GetUnreadCountResponse {
+  int32 count = 1;
+  map<int32, int32> count_by_type = 2; // 按类型统计
+}
+
+// DeleteNotificationRequest 删除通知请求
+message DeleteNotificationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// NotificationService 站内信服务
+service NotificationService {
+  // 创建通知
+  rpc CreateNotification(CreateNotificationRequest) returns (Notification) {
+    option (google.api.http) = {
+      post: "/v1/notification/create"
+      body: "*"
+    };
+  }
+
+  // 广播通知（批量创建）
+  rpc CreateBroadcastNotification(CreateBroadcastNotificationRequest) returns (ListNotificationsResponse) {
+    option (google.api.http) = {
+      post: "/v1/notification/broadcast"
+      body: "*"
+    };
+  }
+
+  // 获取通知详情
+  rpc GetNotification(GetNotificationRequest) returns (Notification) {
+    option (google.api.http) = {
+      get: "/v1/notification/detail"
+    };
+  }
+
+  // 列出通知
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/notification/list"
+    };
+  }
+
+  // 标记已读
+  rpc MarkAsRead(MarkAsReadRequest) returns (Notification) {
+    option (google.api.http) = {
+      post: "/v1/notification/mark-read"
+      body: "*"
+    };
+  }
+
+  // 全部标记已读
+  rpc MarkAllAsRead(MarkAllAsReadRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/notification/mark-all-read"
+      body: "*"
+    };
+  }
+
+  // 获取未读数量
+  rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse) {
+    option (google.api.http) = {
+      get: "/v1/notification/unread-count"
+    };
+  }
+
+  // 删除通知
+  rpc DeleteNotification(DeleteNotificationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/notification/delete"
+      body: "*"
+    };
+  }
+}

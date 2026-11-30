@@ -1,0 +1,31 @@
+server:
+  http:
+    addr: 0.0.0.0:8300
+    timeout: 1s
+  grpc:
+    addr: 0.0.0.0:9300
+    timeout: 1s
+data:
+  database:
+    driver: postgres
+    source: host=postgres port=5432 user=postgres password=REPLACE_ME dbname=core sslmode=disable
+  redis:
+    addr: redis:6379
+    password: REPLACE_ME
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+  openfga:
+    api_url: http://openfga:8080
+    store_id: "REPLACE_ME"
+    timeout: 30s
+
+auth:
+  # openssl rand -hex 32
+  secret: REPLACE_ME
+  access_token_expire: 120    # access token 过期时间（分钟），默认120分钟=2小时
+  refresh_token_expire: 7     # refresh token 过期时间（天），默认7天
+  # AES 加密密钥（必须与前端 encrypt.ts 中的 defaultKey 一致）
+  aes_key: REPLACE_ME
+  # JWT RSA 密钥路径（私钥仅用于签发，公钥仅用于校验）
+  jwt_private_key_path: ./keys/jwt_private_key.pem
+  jwt_public_key_path: ./keys/jwt.pub

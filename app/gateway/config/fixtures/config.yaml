@@ -1,0 +1,212 @@
+# Gateway 配置 - 本地开发版本
+# 统一认证网关 - 所有请求通过 Gateway 代理
+
+name: gateway
+
+# 端点配置
+# 注意：本地开发使用 localhost，生产环境使用服务名
+endpoints:
+  # === 公共端点（无需认证）===
+  # 健康检查 - 直接返回 200
+  - path: /health
+    backend:
+      - target: "localhost:8080"
+    middlewares: []
+
+  # OIDC 发现信息和 JWKS（公共）
+  - path: /.well-known/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  # OAuth 端点（部分公共）
+  - path: /oauth/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  # SAML 端点
+  - path: /saml/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  # === Core 服务路由 ===
+  - path: /v1/auth/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: false  # 登录、注册等公共端点
+
+  - path: /v1/account/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/role/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/menu/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/dept/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/post/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/configuration/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/public/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  - path: /v1/captcha/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  - path: /v1/oauth-client/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/dict/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/tenant/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/blacklist/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/permission/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/audit-log/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/login-log/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/serve-log/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/console/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/apikey/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/mfa-policy/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  - path: /v1/auth-action/*
+    backend:
+      - target: localhost:8300
+    middlewares:
+      - name: jwt
+        required: true
+
+  # === Message 服务路由 ===
+  - path: /v1/message/*
+    backend:
+      - target: localhost:8500
+    middlewares:
+      - name: jwt
+        required: true
+
+  # === Storage 服务路由 ===
+  - path: /v1/storage/*
+    backend:
+      - target: localhost:8103
+    middlewares:
+      - name: jwt
+        required: true
+
+  # === Mindcore 服务路由（包含 SSE 流式端点）===
+  - path: /v1/mindcore/*
+    backend:
+      - target: localhost:8400
+    middlewares:
+      - name: jwt
+        required: true
+
+  # === Atlas 服务路由 ===
+  - path: /v1/atlas/*
+    backend:
+      - target: localhost:8000
+    middlewares:
+      - name: jwt
+        required: true
+
+# 全局中间件
+middlewares:
+  - name: logging

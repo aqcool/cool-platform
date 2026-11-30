@@ -1,0 +1,750 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// 执行定位器
+enum Locator {
+  LOCATOR_UNKNOWN = 0;
+  LOCATOR_FROM_DRAFT = 1;
+  LOCATOR_FROM_SPECIFIC_VERSION = 2;
+  LOCATOR_FROM_LATEST_VERSION = 3;
+}
+
+// 执行模式
+enum ExecuteMode {
+  EXECUTE_MODE_UNKNOWN = 0;
+  EXECUTE_MODE_DEBUG = 1;
+  EXECUTE_MODE_RELEASE = 2;
+  EXECUTE_MODE_NODE_DEBUG = 3;
+}
+
+// 同步模式
+enum SyncPattern {
+  SYNC_PATTERN_UNKNOWN = 0;
+  SYNC_PATTERN_SYNC = 1;
+  SYNC_PATTERN_ASYNC = 2;
+  SYNC_PATTERN_STREAM = 3;
+}
+
+// 任务类型
+enum TaskType {
+  TASK_TYPE_UNKNOWN = 0;
+  TASK_TYPE_FOREGROUND = 1;
+  TASK_TYPE_BACKGROUND = 2;
+}
+
+// 业务类型
+enum BizType {
+  BIZ_TYPE_UNKNOWN = 0;
+  BIZ_TYPE_AGENT = 1;
+  BIZ_TYPE_WORKFLOW = 2;
+}
+
+// 工作流执行状态
+enum WorkflowExeStatus {
+  WORKFLOW_EXE_STATUS_UNKNOWN = 0;
+  WORKFLOW_EXE_STATUS_RUNNING = 1;
+  WORKFLOW_EXE_STATUS_SUCCESS = 2;
+  WORKFLOW_EXE_STATUS_FAIL = 3;
+  WORKFLOW_EXE_STATUS_CANCEL = 4;
+}
+
+// 节点执行状态
+enum NodeExeStatus {
+  NODE_EXE_STATUS_UNKNOWN = 0;
+  NODE_EXE_STATUS_RUNNING = 1;
+  NODE_EXE_STATUS_SUCCESS = 2;
+  NODE_EXE_STATUS_FAIL = 3;
+}
+
+// 工作流类型
+enum WorkFlowType {
+  WORKFLOW_TYPE_UNKNOWN = 0;
+  WORKFLOW_TYPE_WORKFLOW = 1;
+  WORKFLOW_TYPE_CHATFLOW = 2;
+}
+
+// 工作流模式
+enum WorkflowMode {
+  WORKFLOW_MODE_UNKNOWN = 0;
+  WORKFLOW_MODE_WORKFLOW = 1;
+  WORKFLOW_MODE_CHATFLOW = 2;
+}
+
+// 插件类型
+enum PluginType {
+  PLUGIN_TYPE_UNKNOWN = 0;
+  PLUGIN_TYPE_PLUGIN = 1;
+  PLUGIN_TYPE_WORKFLOW = 2;
+}
+
+// 事件类型（用于中断事件）
+enum EventType {
+  EVENT_TYPE_UNKNOWN = 0;
+  EVENT_TYPE_QUESTION = 1;
+  EVENT_TYPE_INPUT_NODE = 2;
+}
+
+// 执行配置
+message ExecuteConfig {
+  int64 id = 1;
+  Locator from = 2;
+  string version = 3;
+  string commit_id = 4;
+  int64 operator = 5;
+  ExecuteMode mode = 6;
+  int64 app_id = 7;
+  int64 agent_id = 8;
+  int64 connector_id = 9;
+  string connector_uid = 10;
+  TaskType task_type = 11;
+  SyncPattern sync_pattern = 12;
+  bool input_fail_fast = 13;
+  BizType biz_type = 14;
+  bool cancellable = 15;
+  WorkflowMode workflow_mode = 16;
+  int64 round_id = 17;
+  int64 init_round_id = 18;
+  int64 conversation_id = 19;
+  int32 max_history_rounds = 20;
+  map<string, FileInfo> input_file_fields = 21;
+}
+
+// 文件信息
+message FileInfo {
+  string file_url = 1;
+  string file_name = 2;
+  string file_extension = 3;
+}
+
+// Workflow 工作流
+message Workflow {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  int64 owner_id = 5;
+  string draft_definition = 6;
+  int32 current_version = 7;
+  // 状态: 1草稿 2已发布 3已下线 4已删除
+  int32 status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string icon_uri = 11; // 图标 URI
+  int64 app_id = 12; // 所属应用
+}
+
+message ListWorkflowsResponse {
+  repeated Workflow items = 1;
+  int32 total = 2;
+}
+
+// WorkflowVersion 工作流版本快照
+message WorkflowVersion {
+  int64 id = 1;
+  int64 workflow_id = 2;
+  int32 version = 3;
+  string definition = 4;
+  string change_log = 5;
+  int64 published_by = 6;
+  google.protobuf.Timestamp published_at = 7;
+}
+
+message CreateWorkflowRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string description = 2;
+  string draft_definition = 3;
+  string icon_uri = 4; // 图标 URI
+  int64 app_id = 5; // 所属应用（App IDE）
+}
+
+message GetWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SaveWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string draft_definition = 2;
+  optional string name = 3;
+  optional string description = 4;
+  optional string icon_uri = 5; // 图标 URI
+}
+
+message UpdateWorkflowMetaRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string icon_uri = 4; // 图标 URI
+}
+
+message ListWorkflowsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PublishWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string version_number = 2;
+  string change_log = 3;
+}
+
+message PublishWorkflowResponse {
+  WorkflowVersion version = 1;
+}
+
+// RunWorkflowRequest 运行工作流请求
+// 注意：此 API 为同步执行，会阻塞直到工作流执行完成
+// 对于长时间运行的工作流，可能会超时
+message RunWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string input_json = 2;
+}
+
+message RunWorkflowResponse {
+  int64 run_id = 1;
+  string output_json = 2;
+}
+
+message CancelWorkflowRunRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetRunTraceRequest queries node-level execution trace for a workflow run.
+message GetRunTraceRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetRunTraceResponse {
+  int64 run_id = 1;
+  int64 workflow_id = 2;
+  int32 status = 3;
+  string input_json = 4;
+  string output_json = 5;
+  int64 duration_ms = 6;
+  string fail_reason = 7;
+  repeated NodeExecutionResult node_results = 8;
+}
+
+// Workflow 验证相关
+message ValidateWorkflowDefinitionRequest {
+  // 可以传入 workflow_id 或直接传入 definition JSON
+  int64 workflow_id = 1;
+  string definition = 2;
+}
+
+message ValidateWorkflowDefinitionResponse {
+  bool is_valid = 1;
+  repeated ValidationError errors = 2;
+}
+
+message ValidationError {
+  string node_id = 1;          // 出错的节点 ID
+  string node_type = 2;        // 节点类型
+  string error_type = 3;       // 错误类型: invalid_node_type, missing_field, circular_dependency, etc.
+  string message = 4;          // 错误描述
+  string field_path = 5;       // 出错的字段路径
+}
+
+// Workflow 测试运行相关
+message TestRunWorkflowRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string input_json = 2;       // 输入参数 JSON
+  string definition = 3;       // 可选，用于测试未保存的 definition
+}
+
+message TestRunWorkflowResponse {
+  int64 run_id = 1;
+  repeated NodeExecutionResult node_results = 2;
+  string output_json = 3;
+  string error_message = 4;
+}
+
+message NodeExecutionResult {
+  string node_id = 1;
+  string node_type = 2;
+  string node_name = 3;
+  // 状态: 1等待 2运行中 3成功 4失败
+  int32 status = 4;
+  string input_json = 5;
+  string output_json = 6;
+  string error_info = 7;
+  int64 duration_ms = 8;       // 执行耗时（毫秒）
+  google.protobuf.Timestamp started_at = 9;
+  google.protobuf.Timestamp ended_at = 10;
+}
+
+// Workflow 单节点调试
+message DebugWorkflowNodeRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string node_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string input_json = 3;       // 该节点的输入参数
+  string definition = 4;       // 可选，用于测试未保存的 definition
+}
+
+message DebugWorkflowNodeResponse {
+  string node_id = 1;
+  string output_json = 2;
+  string error_info = 3;
+  int64 duration_ms = 4;
+}
+
+// Workflow 复制
+message CopyWorkflowRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;             // 新 workflow 名称，默认为原名称 + "副本"
+}
+
+message CopyWorkflowResponse {
+  Workflow workflow = 1;
+}
+
+service WorkflowService {
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/create"
+      body: "*"
+    };
+  }
+  rpc GetWorkflow(GetWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      get: "/v1/workflow/detail"
+    };
+  }
+  rpc SaveWorkflow(SaveWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/save"
+      body: "*"
+    };
+  }
+  rpc UpdateWorkflowMeta(UpdateWorkflowMetaRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/update-meta"
+      body: "*"
+    };
+  }
+  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/list"
+    };
+  }
+  rpc DeleteWorkflow(DeleteWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/delete"
+      body: "*"
+    };
+  }
+  rpc PublishWorkflow(PublishWorkflowRequest) returns (PublishWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/publish"
+      body: "*"
+    };
+  }
+  rpc RunWorkflow(RunWorkflowRequest) returns (RunWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/run"
+      body: "*"
+    };
+  }
+  rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/workflow/cancel-run"
+      body: "*"
+    };
+  }
+
+  // Query workflow run trace (node executions for debugging UI).
+  rpc GetRunTrace(GetRunTraceRequest) returns (GetRunTraceResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/run-trace"
+    };
+  }
+
+  // 验证 workflow definition
+  rpc ValidateWorkflowDefinition(ValidateWorkflowDefinitionRequest) returns (ValidateWorkflowDefinitionResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/validate"
+      body: "*"
+    };
+  }
+
+  // 测试运行 workflow
+  rpc TestRunWorkflow(TestRunWorkflowRequest) returns (TestRunWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/test-run"
+      body: "*"
+    };
+  }
+
+  // 单节点调试
+  rpc DebugWorkflowNode(DebugWorkflowNodeRequest) returns (DebugWorkflowNodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/debug-node"
+      body: "*"
+    };
+  }
+
+  // 复制 workflow
+  rpc CopyWorkflow(CopyWorkflowRequest) returns (CopyWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/copy"
+      body: "*"
+    };
+  }
+
+  // 节点模板列表（硬编码内置模板）
+  rpc NodeTemplateList(NodeTemplateListRequest) returns (NodeTemplateListResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/node-templates"
+    };
+  }
+
+  // 查询 Workflow 历史版本
+  rpc GetWorkflowVersion(GetWorkflowVersionRequest) returns (WorkflowVersion) {
+    option (google.api.http) = {
+      get: "/v1/workflow/version"
+    };
+  }
+
+  // 批量查询 Workflow 详情
+  rpc GetWorkflowDetailInfo(GetWorkflowDetailInfoRequest) returns (GetWorkflowDetailInfoResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/batch"
+      body: "*"
+    };
+  }
+
+  // Workflow 历史版本列表
+  rpc ListWorkflowVersions(ListWorkflowVersionsRequest) returns (ListWorkflowVersionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/versions"
+    };
+  }
+
+  // Workflow 引用关系查询
+  rpc GetWorkflowReferences(GetWorkflowReferencesRequest) returns (GetWorkflowReferencesResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/references"
+    };
+  }
+
+  // Workflow 节点类型查询
+  rpc QueryWorkflowNodeTypes(QueryWorkflowNodeTypesRequest) returns (QueryWorkflowNodeTypesResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/node-types"
+    };
+  }
+
+  // 节点面板搜索
+  rpc NodePanelSearch(NodePanelSearchRequest) returns (NodePanelSearchResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/node-panel/search"
+    };
+  }
+}
+
+// 节点模板
+message NodeTemplate {
+  string id = 1;
+  string type = 2;                    // 节点类型: start, end, llm, code, knowledge, condition, variable, http_request
+  string name = 3;
+  string description = 4;
+  string icon_uri = 5;
+  bool support_batch = 6;             // 是否支持批量模式
+}
+
+message NodeTemplateListRequest {
+  optional string type = 1;           // 按类型过滤（可选）
+}
+
+message NodeTemplateListResponse {
+  repeated NodeTemplate templates = 1;
+}
+
+// Workflow 历史版本查询
+message GetWorkflowVersionRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 version = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Workflow 批量详情查询
+message GetWorkflowDetailInfoRequest {
+  repeated int64 workflow_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetWorkflowDetailInfoResponse {
+  repeated Workflow workflows = 1;
+}
+
+// Workflow 版本集合
+message ListWorkflowVersionsResponse {
+  repeated WorkflowVersion items = 1;
+  int32 total = 2;
+}
+
+// Workflow 历史版本列表
+message ListWorkflowVersionsRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+// Workflow 引用关系
+message WorkflowReference {
+  string ref_type = 1;       // app, agent, sub_workflow
+  int64 ref_id = 2;
+  string ref_name = 3;
+}
+
+message GetWorkflowReferencesRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetWorkflowReferencesResponse {
+  repeated WorkflowReference references = 1;
+}
+
+// Workflow 节点类型查询
+message QueryWorkflowNodeTypesRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message QueryWorkflowNodeTypesResponse {
+  repeated string node_types = 1;
+}
+
+// 节点面板搜索
+message NodePanelSearchRequest {
+  string keyword = 1;                      // 搜索关键字
+  optional string resource_type = 2;       // workflow, plugin（可选）
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message NodePanelSearchResult {
+  string id = 1;
+  string resource_type = 2;                // workflow, plugin
+  string name = 3;
+  string description = 4;
+  string icon_uri = 5;
+}
+
+message NodePanelSearchResponse {
+  repeated NodePanelSearchResult items = 1;
+  int32 total = 2;
+}
+
+// ParameterType defines the type of a workflow parameter
+enum ParameterType {
+  PARAMETER_TYPE_UNKNOWN = 0;
+  PARAMETER_TYPE_STRING = 1;
+  PARAMETER_TYPE_INTEGER = 2;
+  PARAMETER_TYPE_NUMBER = 3;
+  PARAMETER_TYPE_BOOL = 4;
+  PARAMETER_TYPE_ARRAY = 5;
+  PARAMETER_TYPE_OBJECT = 6;
+  PARAMETER_TYPE_FILE = 7;
+}
+
+// ParameterLocation defines where a parameter is located
+enum ParameterLocation {
+  PARAMETER_LOCATION_UNKNOWN = 0;
+  PARAMETER_LOCATION_BODY = 1;
+  PARAMETER_LOCATION_QUERY = 2;
+  PARAMETER_LOCATION_PATH = 3;
+  PARAMETER_LOCATION_HEADER = 4;
+}
+
+// DefaultParamSource defines the source of default parameters
+enum DefaultParamSource {
+  DEFAULT_PARAM_SOURCE_UNKNOWN = 0;
+  DEFAULT_PARAM_SOURCE_GLOBAL = 1;
+  DEFAULT_PARAM_SOURCE_LOCAL = 2;
+}
+
+// AssistParameterType defines assist parameter types
+enum AssistParameterType {
+  ASSIST_PARAMETER_TYPE_UNKNOWN = 0;
+  ASSIST_PARAMETER_TYPE_INPUT = 1;
+  ASSIST_PARAMETER_TYPE_OUTPUT = 2;
+}
+
+// APIParameter defines a parameter for workflow nodes
+message APIParameter {
+  string id = 1;
+  string name = 2;
+  string desc = 3;
+  ParameterType type = 4;
+  ParameterType sub_type = 5;
+  ParameterLocation location = 6;
+  bool is_required = 7;
+  repeated APIParameter sub_parameters = 8;
+  string global_default = 9;
+  bool global_disable = 10;
+  string local_default = 11;
+  bool local_disable = 12;
+  string format = 13;
+  string title = 14;
+  repeated string enum_list = 15;
+  string value = 16;
+  repeated string enum_var_names = 17;
+  double minimum = 18;
+  double maximum = 19;
+  bool exclusive_minimum = 20;
+  bool exclusive_maximum = 21;
+  string biz_extend = 22;
+  DefaultParamSource default_param_source = 23;
+  string variable_ref = 24;
+  AssistParameterType assist_type = 25;
+}
+
+// CheckType defines types of workflow checks
+enum CheckType {
+  CHECK_TYPE_UNKNOWN = 0;
+  CHECK_TYPE_WEB_SDK_PUBLISH = 1;
+  CHECK_TYPE_SOCIAL_PUBLISH = 2;
+  CHECK_TYPE_BOT_AGENT = 3;
+  CHECK_TYPE_BOT_SOCIAL_PUBLISH = 4;
+  CHECK_TYPE_BOT_WEB_SDK_PUBLISH = 5;
+}
+
+// CheckResult represents the result of a workflow check
+message CheckResult {
+  CheckType type = 1;
+  bool is_pass = 2;
+  string reason = 3;
+}
+
+// ValidateTreeInfo contains validation information for workflow trees
+message ValidateTreeInfo {
+  string node_id = 1;
+  string node_type = 2;
+  string error_type = 3;
+  string message = 4;
+  string field_path = 5;
+}
+
+// TerminatePlanType defines plan termination types
+enum TerminatePlanType {
+  TERMINATE_PLAN_TYPE_UNKNOWN = 0;
+  TERMINATE_PLAN_TYPE_USE_SETTING = 1;
+  TERMINATE_PLAN_TYPE_IMMEDIATE = 2;
+}
+
+// Content represents message content
+message Content {
+  string type = 1;
+  string text = 2;
+  string image_url = 3;
+}
+
+// Tag represents workflow tags
+message Tag {
+  string key = 1;
+  string value = 2;
+}
+
+// ApiDetailData contains API detail information
+message ApiDetailData {
+  string path = 1;
+  string method = 2;
+  repeated APIParameter parameters = 3;
+  APIParameter body = 4;
+  APIParameter response = 5;
+}
+
+// WorkflowDetailData contains workflow detail information
+message WorkflowDetailData {
+  int64 workflow_id = 1;
+  string name = 2;
+  string description = 3;
+  string icon_uri = 4;
+  string version = 5;
+  string definition = 6;
+}
+
+// WorkflowDetailInfoData contains workflow detail with additional info
+message WorkflowDetailInfoData {
+  int64 workflow_id = 1;
+  string name = 2;
+  string description = 3;
+  string icon_uri = 4;
+  string version = 5;
+  string definition = 6;
+  int64 space_id = 7;
+  string mode = 8;
+}
+
+// ReleasedWorkflow represents a released workflow
+message ReleasedWorkflow {
+  int64 workflow_id = 1;
+  string version = 2;
+  string name = 3;
+  string description = 4;
+  string definition = 5;
+}
+
+// Scene defines conversation scene types
+enum Scene {
+  SCENE_UNKNOWN = 0;
+  SCENE_WORKFLOW = 1;
+  SCENE_AGENT = 2;
+  SCENE_CHAT = 3;
+}
+
+// PluginFrom defines where a plugin comes from
+enum PluginFrom {
+  PLUGIN_FROM_UNKNOWN = 0;
+  PLUGIN_FROM_SAAS = 1;
+  PLUGIN_FROM_CUSTOM = 2;
+}
+
+// ModelResponseFormat defines response format types for models
+enum ModelResponseFormat {
+  MODEL_RESPONSE_FORMAT_UNKNOWN = 0;
+  MODEL_RESPONSE_FORMAT_TEXT = 1;
+  MODEL_RESPONSE_FORMAT_MARKDOWN = 2;
+  MODEL_RESPONSE_FORMAT_JSON = 3;
+}
+
+// KVItem represents a key-value item for memory storage
+message KVItem {
+  string key = 1;
+  string value = 2;
+  int64 expire_at = 3;
+}
+
+// VariableChannel defines variable channel types
+enum VariableChannel {
+  VARIABLE_CHANNEL_UNKNOWN = 0;
+  VARIABLE_CHANNEL_CUSTOM = 1;
+  VARIABLE_CHANNEL_APP = 2;
+  VARIABLE_CHANNEL_SYSTEM = 3;
+}
+
+// VariableConnector defines variable connector types
+enum VariableConnector {
+  VARIABLE_CONNECTOR_UNKNOWN = 0;
+  VARIABLE_CONNECTOR_PROJECT = 1;
+  VARIABLE_CONNECTOR_BOT = 2;
+}
+
+// ModelAbility defines model capability flags
+message ModelAbility {
+  bool support_multi_modal = 1;
+  bool image_understanding = 2;
+  bool audio_understanding = 3;
+  bool video_understanding = 4;
+}

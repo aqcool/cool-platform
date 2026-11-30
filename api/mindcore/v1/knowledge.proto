@@ -1,0 +1,356 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// Knowledge 知识库
+message Knowledge {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  int64 owner_id = 5;
+  string format_type = 6;
+  // 状态: 1正常 2已禁用 3已删除
+  int32 status = 7;
+  string icon_uri = 8;
+  string embedding_model = 11;
+  string summary_model = 12;
+  string extra_config = 13;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message ListKnowledgesResponse {
+  repeated Knowledge items = 1;
+  int32 total = 2;
+}
+
+// KnowledgeDocument 知识库文档
+message KnowledgeDocument {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 knowledge_id = 3;
+  string name = 4;
+  string source_uri = 5;
+  string mime_type = 6;
+  // 状态: 1正常 2已删除
+  int32 status = 7;
+  // 解析状态: 0待解析 1解析中 2已完成 3失败
+  int32 parse_status = 8;
+  int32 chunk_count = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message ListKnowledgeDocumentsResponse {
+  repeated KnowledgeDocument items = 1;
+  int32 total = 2;
+}
+
+// Chunk 文档切片
+message Chunk {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 document_id = 3;
+  string content = 4;
+  string metadata_json = 5;
+  // 向量状态: 0待处理 1处理中 2已完成 3失败
+  int32 embedding_status = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListKnowledgeChunksResponse {
+  repeated Chunk items = 1;
+  int32 total = 2;
+}
+
+message CreateKnowledgeRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string description = 2;
+  string format_type = 3;
+  string icon_uri = 4;
+  string embedding_model = 5;
+  string summary_model = 6;
+  string extra_config = 7;
+}
+
+message GetKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string icon_uri = 4;
+  optional int32 status = 5;
+  optional string embedding_model = 6;
+  optional string summary_model = 7;
+  optional string extra_config = 8;
+}
+
+message ListKnowledgesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreateKnowledgeDocumentRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string source_uri = 3;
+  string mime_type = 4;
+}
+
+message ListKnowledgeDocumentsRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+  string filter = 4;
+  string order_by = 5;
+}
+
+message DeleteKnowledgeDocumentRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 document_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetKnowledgeDocumentRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 document_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetDocumentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListKnowledgeChunksRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 document_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateKnowledgeChunkRequest {
+  int64 chunk_id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string content = 2;
+  optional string metadata_json = 3;
+}
+
+service KnowledgeService {
+  // Knowledge CRUD
+  rpc CreateKnowledge(CreateKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/create"
+      body: "*"
+    };
+  }
+  rpc GetKnowledge(GetKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/detail"
+    };
+  }
+  rpc UpdateKnowledge(UpdateKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/update"
+      body: "*"
+    };
+  }
+  rpc ListKnowledges(ListKnowledgesRequest) returns (ListKnowledgesResponse) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/list"
+    };
+  }
+  rpc DeleteKnowledge(DeleteKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/delete"
+      body: "*"
+    };
+  }
+
+  // KnowledgeDocument operations
+  rpc CreateKnowledgeDocument(CreateKnowledgeDocumentRequest) returns (KnowledgeDocument) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/document/create"
+      body: "*"
+    };
+  }
+  rpc ListKnowledgeDocuments(ListKnowledgeDocumentsRequest) returns (ListKnowledgeDocumentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/document/list"
+    };
+  }
+  rpc DeleteKnowledgeDocument(DeleteKnowledgeDocumentRequest) returns (KnowledgeDocument) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/document/delete"
+      body: "*"
+    };
+  }
+  rpc GetKnowledgeDocument(GetKnowledgeDocumentRequest) returns (KnowledgeDocument) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/document/detail"
+    };
+  }
+  rpc GetDocument(GetDocumentRequest) returns (KnowledgeDocument) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/document/get"
+    };
+  }
+
+  // Chunk operations
+  rpc ListKnowledgeChunks(ListKnowledgeChunksRequest) returns (ListKnowledgeChunksResponse) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/chunk/list"
+    };
+  }
+  rpc UpdateKnowledgeChunk(UpdateKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/chunk/update"
+      body: "*"
+    };
+  }
+
+  // UploadKnowledgeDocument uploads a document to a knowledge base and triggers parsing.
+  // HTTP endpoint is registered manually as multipart form: POST /v1/knowledge/document/upload
+  rpc UploadKnowledgeDocument(UploadKnowledgeDocumentRequest) returns (KnowledgeDocument) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/document/upload"
+      body: "*"
+    };
+  }
+  
+  // 文档解析进度查询
+  rpc GetDocumentProgress(GetDocumentProgressRequest) returns (GetDocumentProgressResponse) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/document/progress"
+    };
+  }
+  
+  // 切片管理
+  rpc CreateKnowledgeChunk(CreateKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/chunk/create"
+      body: "*"
+    };
+  }
+  rpc DeleteKnowledgeChunk(DeleteKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/chunk/delete"
+      body: "*"
+    };
+  }
+
+  // 文档审阅
+  rpc CreateDocumentReview(CreateDocumentReviewRequest) returns (DocumentReview) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/document/create-review"
+      body: "*"
+    };
+  }
+  rpc GetDocumentReview(GetDocumentReviewRequest) returns (DocumentReview) {
+    option (google.api.http) = {
+      get: "/v1/knowledge/document/review"
+    };
+  }
+  rpc SaveDocumentReview(SaveDocumentReviewRequest) returns (DocumentReview) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/document/save-review"
+      body: "*"
+    };
+  }
+
+  // 切片向量状态更新
+  rpc UpdateChunkEmbeddingStatus(UpdateChunkEmbeddingStatusRequest) returns (Chunk) {
+    option (google.api.http) = {
+      post: "/v1/knowledge/chunk/update-embedding-status"
+      body: "*"
+    };
+  }
+}
+
+message UploadKnowledgeDocumentRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string mime_type = 3 [(google.api.field_behavior) = REQUIRED];
+  bytes content = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// 文档解析进度
+message GetDocumentProgressRequest {
+  int64 document_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DocumentProgress {
+  int64 document_id = 1;
+  // 解析状态: 0待解析 1解析中 2已完成 3失败
+  int32 parse_status = 2;
+  string current_stage = 3;      // 当前阶段: parsing, chunking, embedding
+  int32 processed_count = 4;     // 已处理数量
+  int32 total_count = 5;         // 总数量
+  string error_message = 6;      // 错误信息（如果失败）
+  int32 chunk_count = 7;         // 已创建切片数
+}
+
+message GetDocumentProgressResponse {
+  DocumentProgress progress = 1;
+}
+
+// 切片管理
+message CreateKnowledgeChunkRequest {
+  int64 document_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2 [(google.api.field_behavior) = REQUIRED];
+  string metadata_json = 3;
+}
+
+message DeleteKnowledgeChunkRequest {
+  int64 chunk_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// 文档审阅
+message DocumentReview {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 document_id = 3;
+  int64 reviewer_id = 4;
+  // 审阅状态: 0待审阅 1已通过 2需修改 3已拒绝
+  int32 status = 5;
+  string comments = 6;
+  google.protobuf.Timestamp reviewed_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message CreateDocumentReviewRequest {
+  int64 document_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 reviewer_id = 2;
+  optional string comments = 3;
+}
+
+message GetDocumentReviewRequest {
+  int64 document_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SaveDocumentReviewRequest {
+  int64 document_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 status = 2;
+  optional string comments = 3;
+  int64 reviewer_id = 4;
+}
+
+// 切片向量状态更新
+message UpdateChunkEmbeddingStatusRequest {
+  int64 chunk_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // 向量状态: 0待处理 1处理中 2已完成 3失败
+  int32 embedding_status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string error_message = 3;
+}

@@ -1,0 +1,469 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: SAMLService API
+    description: SAMLService SAML 服务
+    version: 0.0.1
+paths:
+    /v1/saml/binding/delete:
+        post:
+            tags:
+                - SAMLService
+            description: DeleteBinding 删除 SAML 绑定
+            operationId: SAMLService_DeleteBinding
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DeleteBindingRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/binding/list:
+        get:
+            tags:
+                - SAMLService
+            description: ListBindings 列出 SAML 绑定
+            operationId: SAMLService_ListBindings
+            parameters:
+                - name: tenantId
+                  in: query
+                  schema:
+                    type: string
+                - name: providerId
+                  in: query
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListSAMLBindingsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/binding/user:
+        get:
+            tags:
+                - SAMLService
+            description: GetUserBindings 获取用户 SAML 绑定
+            operationId: SAMLService_GetUserBindings
+            parameters:
+                - name: userId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetUserBindingsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/create:
+        post:
+            tags:
+                - SAMLService
+            description: CreateSAMLProvider 创建 SAML Provider
+            operationId: SAMLService_CreateSAMLProvider
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateSAMLProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SAMLProvider'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/delete:
+        post:
+            tags:
+                - SAMLService
+            description: DeleteSAMLProvider 删除 SAML Provider
+            operationId: SAMLService_DeleteSAMLProvider
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DeleteSAMLProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/detail:
+        get:
+            tags:
+                - SAMLService
+            description: GetSAMLProvider 获取 SAML Provider
+            operationId: SAMLService_GetSAMLProvider
+            parameters:
+                - name: id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SAMLProvider'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/list:
+        get:
+            tags:
+                - SAMLService
+            description: ListSAMLProviders 列出 SAML Provider
+            operationId: SAMLService_ListSAMLProviders
+            parameters:
+                - name: tenantId
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListSAMLProvidersResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/parse-metadata:
+        post:
+            tags:
+                - SAMLService
+            description: ParseMetadata 解析 IdP 元数据
+            operationId: SAMLService_ParseMetadata
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ParseMetadataRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SAMLProvider'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/saml/provider/update:
+        post:
+            tags:
+                - SAMLService
+            description: UpdateSAMLProvider 更新 SAML Provider
+            operationId: SAMLService_UpdateSAMLProvider
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateSAMLProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SAMLProvider'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+components:
+    schemas:
+        CreateSAMLProviderRequest:
+            required:
+                - tenantId
+                - name
+                - entityId
+            type: object
+            properties:
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                entityId:
+                    type: string
+                metadataUrl:
+                    type: string
+                metadataXml:
+                    type: string
+                ssoUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                certificate:
+                    type: string
+                wantSignedAssertion:
+                    type: boolean
+                wantSignedResponse:
+                    type: boolean
+                nameIdFormat:
+                    type: string
+                attributeMapping:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+            description: CreateSAMLProviderRequest 创建 SAML Provider 请求
+        DeleteBindingRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteBindingRequest 删除绑定请求
+        DeleteSAMLProviderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+            description: DeleteSAMLProviderRequest 删除 SAML Provider 请求
+        GetUserBindingsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SAMLBinding'
+            description: GetUserBindingsResponse 获取用户绑定响应
+        GoogleProtobufAny:
+            type: object
+            properties:
+                '@type':
+                    type: string
+                    description: The type of the serialized message.
+            additionalProperties: true
+            description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+        ListSAMLBindingsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SAMLBinding'
+                total:
+                    type: integer
+                    format: int32
+            description: ListSAMLBindingsResponse 列出 SAML 绑定响应
+        ListSAMLProvidersResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SAMLProvider'
+                total:
+                    type: integer
+                    format: int32
+            description: ListSAMLProvidersResponse 列出 SAML Provider 响应
+        ParseMetadataRequest:
+            required:
+                - id
+                - metadataXml
+            type: object
+            properties:
+                id:
+                    type: string
+                metadataXml:
+                    type: string
+            description: ParseMetadataRequest 解析元数据请求
+        SAMLBinding:
+            type: object
+            properties:
+                id:
+                    type: string
+                userId:
+                    type: string
+                providerId:
+                    type: string
+                tenantId:
+                    type: string
+                nameId:
+                    type: string
+                nameIdFormat:
+                    type: string
+                attributes:
+                    type: string
+                sessionIndex:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: SAMLBinding SAML 用户绑定
+        SAMLProvider:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                entityId:
+                    type: string
+                metadataUrl:
+                    type: string
+                metadataXml:
+                    type: string
+                ssoUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                certificate:
+                    type: string
+                wantSignedAssertion:
+                    type: boolean
+                wantSignedResponse:
+                    type: boolean
+                nameIdFormat:
+                    type: string
+                attributeMapping:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: SAMLProvider SAML Provider 实体
+        Status:
+            type: object
+            properties:
+                code:
+                    type: integer
+                    description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
+                    format: int32
+                message:
+                    type: string
+                    description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
+                details:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/GoogleProtobufAny'
+                    description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
+            description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
+        UpdateSAMLProviderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                metadataUrl:
+                    type: string
+                metadataXml:
+                    type: string
+                ssoUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                certificate:
+                    type: string
+                wantSignedAssertion:
+                    type: boolean
+                wantSignedResponse:
+                    type: boolean
+                nameIdFormat:
+                    type: string
+                attributeMapping:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+            description: UpdateSAMLProviderRequest 更新 SAML Provider 请求
+tags:
+    - name: SAMLService

@@ -1,0 +1,531 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// Agent 智能体
+message Agent {
+  int64 id = 1;                          // BotId
+  string name = 2;                       // Name
+  string description = 3;                // Description
+  string icon_uri = 4;                   // IconUri
+  string icon_url = 5;                   // IconUrl
+  int64 creator_id = 6;                  // CreatorId
+  google.protobuf.Timestamp created_at = 7;  // CreateTime
+  google.protobuf.Timestamp updated_at = 8;  // UpdateTime
+  int64 connector_id = 9;                // ConnectorId
+  string version = 10;                   // Version
+  // 模型配置
+  string model_info = 11;                // ModelInfo (JSON)
+  // 提示词
+  string prompt_info = 12;               // PromptInfo (JSON)
+  // 插件列表
+  string plugin_info_list = 13;          // PluginInfoList (JSON array)
+  // 工作流列表
+  string workflow_info_list = 14;        // WorkflowInfoList (JSON array)
+  // 开场白
+  string onboarding_info = 15;           // OnboardingInfo (JSON)
+  // 知识库
+  string knowledge = 16;                 // Knowledge (JSON)
+  // 变量列表
+  string variable_list = 17;             // VariableList (JSON array)
+  // 任务信息
+  string task_info = 18;                 // TaskInfo (JSON)
+  // 数据库列表
+  string database_list = 19;             // DatabaseList (JSON array)
+  // 推荐回复
+  string suggest_reply_info = 20;        // SuggestReplyInfo (JSON)
+  // 语音配置
+  string voices_info = 21;               // VoicesInfo (JSON)
+  // 扩展信息
+  string bot_ext_info = 22;              // BotExtInfo (JSON)
+  // 智能体模式
+  string bot_mode = 23;                  // BotMode (single_agent/multi_agent)
+  // 子智能体列表 (多智能体模式)
+  string agents = 24;                    // Agents (JSON array)
+  // 智能体类型
+  string bot_species = 25;               // BotSpecies
+  // 标签信息
+  string bot_tag_info = 26;              // BotTagInfo (JSON)
+  // 文件盒信息
+  string filebox_info = 27;              // FileboxInfo (JSON)
+  // 多智能体结构
+  string multi_agent_info = 28;          // MultiAgentInfo (JSON)
+  // 背景图列表
+  string background_image_info_list = 29; // BackgroundImageInfoList (JSON array)
+  // 快捷命令排序
+  repeated string shortcut_sort = 30;    // ShortcutSort
+  // 状态
+  int32 status = 31;                     // Status
+  // Hook信息
+  string hook_info = 32;                 // HookInfo (JSON)
+  // 用户查询收集配置
+  string user_query_collect_conf = 33;   // UserQueryCollectConf (JSON)
+  // 布局信息
+  string layout_info = 34;               // LayoutInfo (JSON)
+  // 业务类型
+  string business_type = 35;             // BusinessType
+  // MindCore 扩展字段
+  int64 tenant_id = 36;
+  int64 folder_id = 37;
+  int64 app_id = 38;
+}
+
+message ListAgentsResponse {
+  repeated Agent items = 1;
+  int32 total = 2;
+}
+
+message CreateAgentRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string description = 2;
+  string icon_uri = 3;
+  string icon_url = 4;
+  string model_info = 5;
+  string prompt_info = 6;
+  string plugin_info_list = 7;
+  string workflow_info_list = 8;
+  string onboarding_info = 9;
+  string knowledge = 10;
+  string variable_list = 11;
+  string task_info = 12;
+  string database_list = 13;
+  string suggest_reply_info = 14;
+  string voices_info = 15;
+  string bot_ext_info = 16;
+  string bot_mode = 17;
+  string agents = 18;
+  string bot_species = 19;
+  string bot_tag_info = 20;
+  string filebox_info = 21;
+  string multi_agent_info = 22;
+  string background_image_info_list = 23;
+  repeated string shortcut_sort = 24;
+  string hook_info = 25;
+  string user_query_collect_conf = 26;
+  string layout_info = 27;
+  string business_type = 28;
+  int64 folder_id = 29;
+  int64 app_id = 30;
+}
+
+message GetAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string icon_uri = 4;
+  optional string icon_url = 5;
+  optional string model_info = 6;
+  optional string prompt_info = 7;
+  optional string plugin_info_list = 8;
+  optional string workflow_info_list = 9;
+  optional string onboarding_info = 10;
+  optional string knowledge = 11;
+  optional string variable_list = 12;
+  optional string task_info = 13;
+  optional string database_list = 14;
+  optional string suggest_reply_info = 15;
+  optional string voices_info = 16;
+  optional string bot_ext_info = 17;
+  optional string bot_mode = 18;
+  optional string agents = 19;
+  optional string bot_species = 20;
+  optional string bot_tag_info = 21;
+  optional string filebox_info = 22;
+  optional string multi_agent_info = 23;
+  optional string background_image_info_list = 24;
+  repeated string shortcut_sort = 25;
+  optional string hook_info = 26;
+  optional string user_query_collect_conf = 27;
+  optional string layout_info = 28;
+  optional string business_type = 29;
+}
+
+message ListAgentsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+  int64 folder_id = 5;
+  int64 app_id = 6;
+  int32 status = 7;
+  string keyword = 8;
+  string bot_mode = 9;
+}
+
+message DeleteAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message MoveAgentToFolderRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 target_folder_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CopyAgentRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 target_folder_id = 2;
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  string icon_uri = 4;
+}
+
+// AgentVersion Agent版本
+message AgentVersion {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 agent_id = 3;
+  int32 version_number = 4;
+  string version_name = 5;
+  string config = 6; // JSON of full agent config snapshot
+  string change_log = 7;
+  int64 published_by = 8;
+  google.protobuf.Timestamp published_at = 9;
+  int32 status = 10; // 1草稿 2已发布 3已下线
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message AgentVersionResponse {
+  repeated AgentVersion items = 1;
+  int32 total = 2;
+}
+
+message CreateAgentVersionRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string version_name = 2;
+  string change_log = 3;
+}
+
+message PublishAgentRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 version_id = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated int64 connector_ids = 3; // 发布渠道 ID（999 SDK / 1024 API）
+}
+
+message GetAgentVersionRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListAgentVersionsRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message CheckAgentVersionNumberRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string version_name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CheckAgentVersionNumberResponse {
+  bool available = 1;
+  string message = 2;
+}
+
+message RollbackAgentVersionRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 version_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PublishRecord 发布记录
+message PublishRecord {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 agent_id = 3;
+  int64 version_id = 4;
+  int32 version_number = 5;
+  string version_name = 6;
+  int64 published_by = 7;
+  string published_by_name = 8;
+  google.protobuf.Timestamp published_at = 9;
+  string change_log = 10;
+  int32 status = 11; // 1已发布 2已回滚
+}
+
+message PublishRecordResponse {
+  repeated PublishRecord items = 1;
+  int32 total = 2;
+}
+
+message GetPublishRecordListRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message GetPublishRecordDetailRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 record_id = 2;
+}
+
+// PublishConnector 发布渠道
+message PublishConnector {
+  string connector_type = 1; // api/sdk/wechat/feishu/coze_shop/template/mini_program
+  string connector_name = 2;
+  string connector_icon = 3;
+  bool is_published = 4;
+  int64 published_at = 5; // 毫秒时间戳
+  string published_version = 6;
+  string config = 7; // JSON
+}
+
+message PublishConnectorListResponse {
+  repeated PublishConnector items = 1;
+}
+
+message GetPublishConnectorListRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetPublishedConnectorRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string connector_type = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PublishAgentToConnectorRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string connector_type = 2 [(google.api.field_behavior) = REQUIRED];
+  string version = 3;
+  string config = 4;
+}
+
+message UnpublishAgentFromConnectorRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string connector_type = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetOnlineAgentRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string version = 2;
+  string connector_type = 3; // api/sdk；空则返回主轨已发布版本
+}
+
+message GetAgentOnlineInfoRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string connector_id = 2;
+  string version = 3;
+}
+
+message GetAgentOnlineInfoResponse {
+  Agent data = 1;
+}
+
+message GetAgentInnerTaskListRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAgentInnerTaskListResponse {
+  repeated AgentTask items = 1;
+}
+
+message AgentTask {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  int32 status = 4;
+}
+
+message GetOnlineAgentByAppRequest {
+  int64 app_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string version = 2;
+  string connector_type = 3;
+}
+
+message GetUserRecentlyEditAgentsRequest {
+  int32 limit = 1;
+}
+
+message GetUserRecentlyEditAgentsResponse {
+  repeated Agent items = 1;
+}
+
+// AgentTemplate Agent模板
+message AgentTemplate {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  string config = 5;
+  string avatar_uri = 6;
+  string category = 7;
+  bool is_public = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message ListAgentTemplatesRequest {
+  string category = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListAgentTemplatesResponse {
+  repeated AgentTemplate items = 1;
+  int32 total = 2;
+}
+
+service AgentService {
+  // 基础 CRUD
+  rpc CreateAgent(CreateAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/create"
+      body: "*"
+    };
+  }
+  rpc GetAgent(GetAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      get: "/v1/agent/detail"
+    };
+  }
+  rpc UpdateAgent(UpdateAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/update"
+      body: "*"
+    };
+  }
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/list"
+    };
+  }
+  rpc DeleteAgent(DeleteAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/delete"
+      body: "*"
+    };
+  }
+
+  // 文件夹操作
+  rpc MoveAgentToFolder(MoveAgentToFolderRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/move"
+      body: "*"
+    };
+  }
+
+  // 复制
+  rpc CopyAgent(CopyAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/copy"
+      body: "*"
+    };
+  }
+
+  // 版本管理
+  rpc CreateAgentVersion(CreateAgentVersionRequest) returns (AgentVersion) {
+    option (google.api.http) = {
+      post: "/v1/agent-version/create"
+      body: "*"
+    };
+  }
+  rpc PublishAgent(PublishAgentRequest) returns (AgentVersion) {
+    option (google.api.http) = {
+      post: "/v1/agent-version/publish"
+      body: "*"
+    };
+  }
+  rpc GetAgentVersion(GetAgentVersionRequest) returns (AgentVersion) {
+    option (google.api.http) = {
+      get: "/v1/agent-version/detail"
+    };
+  }
+  rpc ListAgentVersions(ListAgentVersionsRequest) returns (AgentVersionResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent-version/list"
+    };
+  }
+  rpc CheckAgentVersionNumber(CheckAgentVersionNumberRequest) returns (CheckAgentVersionNumberResponse) {
+    option (google.api.http) = {
+      post: "/v1/agent-version/check"
+      body: "*"
+    };
+  }
+  rpc RollbackAgentVersion(RollbackAgentVersionRequest) returns (AgentVersion) {
+    option (google.api.http) = {
+      post: "/v1/agent-version/rollback"
+      body: "*"
+    };
+  }
+
+  // 发布记录
+  rpc GetPublishRecordList(GetPublishRecordListRequest) returns (PublishRecordResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/publish-records"
+    };
+  }
+  rpc GetPublishRecordDetail(GetPublishRecordDetailRequest) returns (PublishRecord) {
+    option (google.api.http) = {
+      get: "/v1/agent/publish-record/detail"
+    };
+  }
+
+  // 发布渠道
+  rpc GetPublishConnectorList(GetPublishConnectorListRequest) returns (PublishConnectorListResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/publish-connectors"
+    };
+  }
+  rpc GetPublishedConnector(GetPublishedConnectorRequest) returns (PublishConnector) {
+    option (google.api.http) = {
+      get: "/v1/agent/published-connector"
+    };
+  }
+  rpc PublishAgentToConnector(PublishAgentToConnectorRequest) returns (PublishConnector) {
+    option (google.api.http) = {
+      post: "/v1/agent/publish-connector"
+      body: "*"
+    };
+  }
+  rpc UnpublishAgentFromConnector(UnpublishAgentFromConnectorRequest) returns (PublishConnector) {
+    option (google.api.http) = {
+      post: "/v1/agent/unpublish-connector"
+      body: "*"
+    };
+  }
+
+  // OpenAPI
+  rpc GetOnlineAgent(GetOnlineAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      get: "/v1/agents/{agent_id}"
+    };
+  }
+  rpc GetAgentOnlineInfo(GetAgentOnlineInfoRequest) returns (GetAgentOnlineInfoResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/get_online_info"
+    };
+  }
+  rpc GetAgentInnerTaskList(GetAgentInnerTaskListRequest) returns (GetAgentInnerTaskListResponse) {
+    option (google.api.http) = {
+      post: "/v1/agent/inner-task-list"
+      body: "*"
+    };
+  }
+  rpc GetOnlineAgentByApp(GetOnlineAgentByAppRequest) returns (Agent) {
+    option (google.api.http) = {
+      get: "/v1/app/{app_id}/online-agent"
+    };
+  }
+
+  // 用户最近编辑
+  rpc GetUserRecentlyEditAgents(GetUserRecentlyEditAgentsRequest) returns (GetUserRecentlyEditAgentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/recently-edit"
+    };
+  }
+
+  // 模板
+  rpc ListAgentTemplates(ListAgentTemplatesRequest) returns (ListAgentTemplatesResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/templates"
+    };
+  }
+}

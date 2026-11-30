@@ -1,0 +1,135 @@
+{
+  "auth": {
+    "login": {
+      "title": "Sign In",
+      "identity": {
+        "label": "Email / Username / Phone",
+        "labelUsername": "Username",
+        "labelUsernamePhone": "Username / Phone",
+        "labelUsernameEmail": "Username / Email",
+        "placeholder": "Enter email, username or phone number",
+        "placeholderUsername": "Enter username",
+        "placeholderUsernamePhone": "Enter username or phone number",
+        "placeholderUsernameEmail": "Enter username or email"
+      },
+      "password": {
+        "label": "Password",
+        "placeholder": "Enter password",
+        "forgot": "Forgot password?",
+        "rememberDevice": "Remember this device (skip verification for 30 days)",
+        "failed": "Incorrect password",
+        "remainingAttempts": "Attempt {failed} failed, {remaining} attempts remaining",
+        "locked": "Account temporarily locked, please try again later",
+        "lockedMinutes": "Please try again in {minutes} minutes"
+      },
+      "verifyCode": {
+        "title": "Verification Code",
+        "inputPlaceholder": "Enter 6-digit code",
+        "sendCode": "Send Code",
+        "resend": "Resend",
+        "countdown": "Resend in {seconds}s",
+        "sentTo": "Sent to {target}",
+        "errors": {
+          "invalid": "Invalid verification code",
+          "expired": "Verification code expired, please request a new one",
+          "locked": "Too many failed attempts, please try again later",
+          "rateLimited": "Too many requests, please try again later",
+          "cooldown": "Please wait {seconds} seconds before retrying"
+        }
+      },
+      "twoFactor": {
+        "title": "Two-Factor Authentication",
+        "totpLabel": "Authenticator Code",
+        "totpPlaceholder": "Enter 6-digit code",
+        "backupLabel": "Recovery Code",
+        "backupPlaceholder": "Enter 8-character recovery code",
+        "useBackup": "Use recovery code",
+        "useAuthenticator": "Use authenticator"
+      },
+      "mfaChoice": {
+        "title": "Choose Verification Method",
+        "subtitle": "Select a method to complete authentication",
+        "useBackup": "Use recovery code"
+      },
+      "mfaSetup": {
+        "title": "Set Up Multi-Factor Authentication",
+        "subtitle": "Choose a method to secure your account",
+        "required": "Security Setup Required",
+        "requiredDescription": "Your organization requires multi-factor authentication, please set up a method",
+        "skip": "Set up later",
+        "skipNote": "(You can configure this later in account settings)",
+        "recommended": "Recommended"
+      },
+      "passkey": {
+        "title": "Passkey Sign In",
+        "subtitle": "Sign in using your Passkey",
+        "authenticate": "Authenticate with Passkey",
+        "authenticating": "Authenticating...",
+        "usePassword": "Sign in with password",
+        "notSupported": "Your browser does not support Passkey, please use password",
+        "notAvailable": "Your device does not support Passkey, please use password"
+      },
+      "actions": {
+        "submit": "Sign In",
+        "submitting": "Signing in...",
+        "checking": "Checking security...",
+        "register": "Create account"
+      },
+      "errors": {
+        "invalidCredentials": "Invalid username or password",
+        "accountLocked": "Account is locked, please contact administrator",
+        "accountDisabled": "Account is disabled",
+        "sessionExpired": "Session expired, please sign in again",
+        "sessionInvalid": "Invalid session, please sign in again",
+        "sessionMismatch": "Login flow mismatch, please start over",
+        "rateLimited": "Too many requests, please try again later",
+        "captchaRequired": "Please complete the captcha verification",
+        "captchaFailed": "Captcha verification failed",
+        "mfaRequired": "Multi-factor authentication required",
+        "mfaFailed": "Multi-factor authentication failed",
+        "networkError": "Network connection failed, please check your connection",
+        "serviceUnavailable": "Service temporarily unavailable, please try again later",
+        "unknown": "Operation failed, please try again"
+      },
+      "terms": {
+        "agreed": "I have read and agree to the",
+        "service": "Terms of Service",
+        "privacy": "Privacy Policy",
+        "and": "and"
+      }
+    },
+    "logout": {
+      "title": "Sign Out"
+    }
+  },
+  "common": {
+    "loading": "Loading...",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "retry": "Retry",
+    "success": "Success",
+    "failed": "Failed"
+  },
+  "password": {
+    "strength": {
+      "label": "Password strength",
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    },
+    "requirements": {
+      "minLength": "At least {length} characters",
+      "uppercase": "Contains uppercase letter (A-Z)",
+      "lowercase": "Contains lowercase letter (a-z)",
+      "number": "Contains number (0-9)",
+      "symbol": "Contains special character (!@#$%...)"
+    }
+  }
+}

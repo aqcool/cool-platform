@@ -1,0 +1,224 @@
+syntax = "proto3";
+
+package api.core.v1;
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// AuthActionService Action 管理服务
+service AuthActionService {
+  // 创建 Action
+  rpc CreateAction(CreateActionRequest) returns (Action) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/create"
+      body: "*"
+    };
+  }
+  // 更新 Action
+  rpc UpdateAction(UpdateActionRequest) returns (Action) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/update"
+      body: "*"
+    };
+  }
+  // 获取 Action
+  rpc GetAction(GetActionRequest) returns (Action) {
+    option (google.api.http) = {
+      get: "/v1/auth-action/get"
+    };
+  }
+  // 列出 Actions
+  rpc ListActions(ListActionsRequest) returns (ListActionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth-action/list"
+    };
+  }
+  // 删除 Action
+  rpc DeleteAction(DeleteActionRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/delete"
+      body: "*"
+    };
+  }
+  // 启用 Action
+  rpc EnableAction(EnableActionRequest) returns (Action) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/enable"
+      body: "*"
+    };
+  }
+  // 禁用 Action
+  rpc DisableAction(DisableActionRequest) returns (Action) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/disable"
+      body: "*"
+    };
+  }
+  // 测试 Action
+  rpc TestAction(TestActionRequest) returns (TestActionResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-action/test"
+      body: "*"
+    };
+  }
+
+  // 执行日志相关
+  // 获取执行日志
+  rpc GetExecutionLog(GetExecutionLogRequest) returns (ExecutionLog) {
+    option (google.api.http) = {
+      get: "/v1/execution-log/get"
+    };
+  }
+  // 列出执行日志
+  rpc ListExecutionLogs(ListExecutionLogsRequest) returns (ListExecutionLogsResponse) {
+    option (google.api.http) = {
+      get: "/v1/execution-log/list"
+    };
+  }
+}
+
+// Action 定义
+message Action {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  string trigger_point = 5;
+  string executor_type = 6;
+  string executor_config = 7; // JSON 格式
+  string condition = 8; // JSON 格式，可选
+  string failure_strategy = 9;
+  int32 retry_count = 10;
+  int32 timeout_seconds = 11;
+  bool async_execution = 12;
+  int32 execution_order = 13;
+  int32 status = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+  int64 created_by = 17;
+}
+
+// ExecutionLog 执行日志
+message ExecutionLog {
+  int64 id = 1;
+  int64 action_id = 2;
+  string trigger_point = 3;
+  int64 user_id = 4;
+  int64 tenant_id = 5;
+  int64 session_id = 6;
+  string request_id = 7;
+  string input_data = 8; // JSON 格式
+  string output_data = 9; // JSON 格式
+  string status = 10;
+  string error_message = 11;
+  int64 duration_ms = 12;
+  int32 retry_count = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+// CreateActionRequest 创建 Action 请求
+message CreateActionRequest {
+  int64 tenant_id = 1;
+  string name = 2;
+  string description = 3;
+  string trigger_point = 4;
+  string executor_type = 5;
+  string executor_config = 6; // JSON 格式
+  string condition = 7; // JSON 格式，可选
+  string failure_strategy = 8;
+  int32 retry_count = 9;
+  int32 timeout_seconds = 10;
+  bool async_execution = 11;
+  int32 execution_order = 12;
+}
+
+// UpdateActionRequest 更新 Action 请求
+message UpdateActionRequest {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  string executor_config = 4;
+  string condition = 5;
+  string failure_strategy = 6;
+  int32 retry_count = 7;
+  int32 timeout_seconds = 8;
+  bool async_execution = 9;
+  int32 execution_order = 10;
+  int32 status = 11;
+}
+
+// GetActionRequest 获取 Action 请求
+message GetActionRequest {
+  int64 id = 1;
+}
+
+// ListActionsRequest 列出 Actions 请求
+message ListActionsRequest {
+  int64 tenant_id = 1;
+  string trigger_point = 2; // 可选，按触发点过滤
+  int32 status = 3; // 可选，按状态过滤
+}
+
+// ListActionsResponse 列出 Actions 响应
+message ListActionsResponse {
+  repeated Action actions = 1;
+  int32 total = 2;
+}
+
+// DeleteActionRequest 删除 Action 请求
+message DeleteActionRequest {
+  int64 id = 1;
+}
+
+// EnableActionRequest 启用 Action 请求
+message EnableActionRequest {
+  int64 id = 1;
+}
+
+// DisableActionRequest 禁用 Action 请求
+message DisableActionRequest {
+  int64 id = 1;
+}
+
+// TestActionRequest 测试 Action 请求
+message TestActionRequest {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 tenant_id = 3;
+  string ip_address = 4;
+  string user_agent = 5;
+  string custom_data = 6; // JSON 格式
+}
+
+// TestActionResponse 测试 Action 响应
+message TestActionResponse {
+  bool success = 1;
+  string status = 2;
+  string error_message = 3;
+  int64 duration_ms = 4;
+  string output_data = 5; // JSON 格式
+}
+
+// GetExecutionLogRequest 获取执行日志请求
+message GetExecutionLogRequest {
+  int64 id = 1;
+}
+
+// ListExecutionLogsRequest 列出执行日志请求
+message ListExecutionLogsRequest {
+  int64 action_id = 1; // 可选
+  int64 user_id = 2; // 可选
+  int64 tenant_id = 3; // 可选
+  string status = 4; // 可选
+  int32 limit = 5;
+  int32 offset = 6;
+}
+
+// ListExecutionLogsResponse 列出执行日志响应
+message ListExecutionLogsResponse {
+  repeated ExecutionLog logs = 1;
+  int32 total = 2;
+}

@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package api.core.v1;
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// ==================== SAML Provider 定义 ====================
+
+// SAMLProvider SAML Provider 实体
+message SAMLProvider {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string entity_id = 4;
+  string metadata_url = 5;
+  string metadata_xml = 6;
+  string sso_url = 7;
+  string slo_url = 8;
+  string certificate = 9;
+  bool want_signed_assertion = 10;
+  bool want_signed_response = 11;
+  string name_id_format = 12;
+  string attribute_mapping = 13;
+  int32 status = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+// CreateSAMLProviderRequest 创建 SAML Provider 请求
+message CreateSAMLProviderRequest {
+  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string entity_id = 3 [(google.api.field_behavior) = REQUIRED];
+  string metadata_url = 4;
+  string metadata_xml = 5;
+  string sso_url = 6;
+  string slo_url = 7;
+  string certificate = 8;
+  bool want_signed_assertion = 9;
+  bool want_signed_response = 10;
+  string name_id_format = 11;
+  string attribute_mapping = 12;
+  int32 status = 13;
+}
+
+// GetSAMLProviderRequest 获取 SAML Provider 请求
+message GetSAMLProviderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListSAMLProvidersRequest 列出 SAML Provider 请求
+message ListSAMLProvidersRequest {
+  int64 tenant_id = 1;
+  int32 status = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// ListSAMLProvidersResponse 列出 SAML Provider 响应
+message ListSAMLProvidersResponse {
+  repeated SAMLProvider items = 1;
+  int32 total = 2;
+}
+
+// UpdateSAMLProviderRequest 更新 SAML Provider 请求
+message UpdateSAMLProviderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string metadata_url = 3;
+  string metadata_xml = 4;
+  string sso_url = 5;
+  string slo_url = 6;
+  string certificate = 7;
+  bool want_signed_assertion = 8;
+  bool want_signed_response = 9;
+  string name_id_format = 10;
+  string attribute_mapping = 11;
+  int32 status = 12;
+}
+
+// DeleteSAMLProviderRequest 删除 SAML Provider 请求
+message DeleteSAMLProviderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ParseMetadataRequest 解析元数据请求
+message ParseMetadataRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string metadata_xml = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ==================== SAML Binding 定义 ====================
+
+// SAMLBinding SAML 用户绑定
+message SAMLBinding {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 provider_id = 3;
+  int64 tenant_id = 4;
+  string name_id = 5;
+  string name_id_format = 6;
+  string attributes = 7;
+  string session_index = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// GetUserBindingsRequest 获取用户绑定请求
+message GetUserBindingsRequest {
+  int64 user_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetUserBindingsResponse 获取用户绑定响应
+message GetUserBindingsResponse {
+  repeated SAMLBinding items = 1;
+}
+
+// DeleteBindingRequest 删除绑定请求
+message DeleteBindingRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListBindingsRequest 列出绑定请求
+message ListBindingsRequest {
+  int64 tenant_id = 1;
+  int64 provider_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// ListSAMLBindingsResponse 列出 SAML 绑定响应
+message ListSAMLBindingsResponse {
+  repeated SAMLBinding items = 1;
+  int32 total = 2;
+}
+
+// ==================== SAML 服务 ====================
+
+// SAMLService SAML 服务
+service SAMLService {
+  // Binding 管理
+
+  // GetUserBindings 获取用户 SAML 绑定
+  rpc GetUserBindings(GetUserBindingsRequest) returns (GetUserBindingsResponse) {
+    option (google.api.http) = {
+      get: "/v1/saml/binding/user"
+    };
+  }
+
+  // DeleteBinding 删除 SAML 绑定
+  rpc DeleteBinding(DeleteBindingRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/saml/binding/delete"
+      body: "*"
+    };
+  }
+
+  // ListBindings 列出 SAML 绑定
+  rpc ListBindings(ListBindingsRequest) returns (ListSAMLBindingsResponse) {
+    option (google.api.http) = {
+      get: "/v1/saml/binding/list"
+    };
+  }
+}

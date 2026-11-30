@@ -1,0 +1,432 @@
+syntax = "proto3";
+
+package message.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/message/v1;v1";
+
+// Conversation 会话
+message Conversation {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int32 type = 3; // 1单聊 2群聊 3广播
+  string name = 4;
+  string avatar = 5;
+  int64 owner_id = 6;
+  int64 last_message_id = 7;
+  google.protobuf.Timestamp last_message_at = 8;
+  int32 unread_count = 9;
+  int32 status = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+  repeated int64 participant_ids = 13;
+}
+
+// ConversationSet 会话集合
+message ConversationResponse {
+  repeated Conversation items = 1;
+  int32 total = 2;
+}
+
+// ImMessage IM 消息
+message ImMessage {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 conversation_id = 3;
+  int64 sender_id = 4;
+  int32 type = 5; // 1文本 2图片 3文件 4音频 5视频 6位置 7系统
+  string content = 6;
+  string extra = 7; // JSON 扩展数据
+  int64 reply_to_id = 8;
+  google.protobuf.Timestamp recalled_at = 9;
+  google.protobuf.Timestamp edited_at = 10;
+  int32 status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// ImMessageSet 消息集合
+message ImMessageResponse {
+  repeated ImMessage items = 1;
+  int32 total = 2;
+}
+
+// CreateConversationRequest 创建会话请求
+message CreateConversationRequest {
+  int32 type = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string avatar = 3;
+  repeated int64 participant_ids = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetConversationRequest 获取会话请求
+message GetConversationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetConversationsRequest 获取会话列表请求
+message GetConversationsRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+// GetHistoryRequest 获取历史消息请求
+message GetHistoryRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page_size = 2; // 默认 50
+  int32 page = 3;
+  bool ascending = 4; // 是否升序（旧消息在前）
+}
+
+// MarkMessagesAsReadRequest 标记已读请求
+message MarkMessagesAsReadRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 last_message_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RecallMessageRequest 撤回消息请求
+message RecallMessageRequest {
+  int64 message_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// JoinConversationRequest 加入会话请求
+message JoinConversationRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// LeaveConversationRequest 离开会话请求
+message LeaveConversationRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GenerateImTokenRequest 生成 IM Token 请求
+message GenerateImTokenRequest {
+  int64 user_id = 1; // 系统内部调用时使用
+}
+
+// GenerateImTokenResponse IM Token 响应
+message GenerateImTokenResponse {
+  string token = 1;
+  int64 expires_at = 2; // 过期时间戳
+}
+
+// PresenceInfo 在线状态信息
+message PresenceInfo {
+  string user_id = 1;
+  string channel = 2;
+  google.protobuf.Timestamp joined_at = 3;
+}
+
+// GetPresenceRequest 获取在线状态请求
+message GetPresenceRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetPresenceResponse 获取在线状态响应
+message GetPresenceResponse {
+  repeated PresenceInfo items = 1;
+}
+
+// ========== Phase 7: IM Enhancement Messages ==========
+
+// TypingIndicator 输入状态
+message TypingIndicator {
+  int64 conversation_id = 1;
+  int64 user_id = 2;
+  bool is_typing = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+// SendTypingRequest 发送输入状态请求
+message SendTypingRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+  bool is_typing = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ReadReceipt 已读回执
+message ReadReceipt {
+  int64 message_id = 1;
+  int64 user_id = 2;
+  int64 conversation_id = 3;
+  google.protobuf.Timestamp read_at = 4;
+}
+
+// ReadReceiptSet 已读回执集合
+message ReadReceiptResponse {
+  repeated ReadReceipt receipts = 1;
+}
+
+// GetMessageReadStatusRequest 获取消息已读状态请求
+message GetMessageReadStatusRequest {
+  int64 message_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetMessageReadStatusResponse 消息已读状态响应
+message GetMessageReadStatusResponse {
+  int64 message_id = 1;
+  int32 total_recipients = 2;
+  int32 read_count = 3;
+  repeated int64 read_by_user_ids = 4;
+  repeated int64 unread_by_user_ids = 5;
+}
+
+// SearchMessagesRequest 搜索消息请求
+message SearchMessagesRequest {
+  string query = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 conversation_id = 2; // 可选，限定在特定会话中搜索
+  int64 sender_id = 3; // 可选，限定发送者
+  int32 message_type = 4; // 可选，消息类型
+  google.protobuf.Timestamp start_time = 5; // 可选，开始时间
+  google.protobuf.Timestamp end_time = 6; // 可选，结束时间
+  int32 page_size = 7;
+  int32 page = 8;
+}
+
+// SearchMessagesResponse 搜索消息响应
+message SearchMessagesResponse {
+  repeated ImMessage items = 1;
+  int32 total = 2;
+}
+
+// FileUploadRequest 文件上传请求
+message FileUploadRequest {
+  string filename = 1 [(google.api.field_behavior) = REQUIRED];
+  string content_type = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 size = 3 [(google.api.field_behavior) = REQUIRED];
+  int64 conversation_id = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// FileUploadResponse 文件上传响应
+message FileUploadResponse {
+  string upload_url = 1; // 上传 URL（客户端直传）
+  string file_id = 2; // 文件唯一标识
+  int64 expires_at = 3; // URL 过期时间
+}
+
+// FileInfo 文件信息
+message FileInfo {
+  string file_id = 1;
+  string filename = 2;
+  string content_type = 3;
+  int64 size = 4;
+  string url = 5; // 下载 URL
+  int64 uploader_id = 6;
+  int64 conversation_id = 7;
+  google.protobuf.Timestamp uploaded_at = 8;
+}
+
+// GetFileInfoRequest 获取文件信息请求
+message GetFileInfoRequest {
+  string file_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteFileRequest 删除文件请求
+message DeleteFileRequest {
+  string file_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UserPresence 用户在线状态
+message UserPresence {
+  int64 user_id = 1;
+  string status = 2; // online, offline, away, busy
+  google.protobuf.Timestamp last_seen = 3;
+  string device = 4; // 设备类型
+}
+
+// UpdatePresenceRequest 更新在线状态请求
+message UpdatePresenceRequest {
+  string status = 1 [(google.api.field_behavior) = REQUIRED]; // online, offline, away, busy
+  string device = 2;
+}
+
+// GetUserPresenceRequest 获取用户在线状态请求
+message GetUserPresenceRequest {
+  int64 user_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetUserPresenceResponse 用户在线状态响应
+message GetUserPresenceResponse {
+  UserPresence presence = 1;
+}
+
+// EditMessageRequest 编辑消息请求
+message EditMessageRequest {
+  int64 message_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PinMessageRequest 固定消息请求
+message PinMessageRequest {
+  int64 message_id = 1 [(google.api.field_behavior) = REQUIRED];
+  bool pin = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetPinnedMessagesRequest 获取固定消息请求
+message GetPinnedMessagesRequest {
+  int64 conversation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetPinnedMessagesResponse 固定消息响应
+message GetPinnedMessagesResponse {
+  repeated ImMessage items = 1;
+}
+
+// ImService 即时通讯服务
+service ImService {
+  // 创建会话
+  rpc CreateConversation(CreateConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      post: "/v1/conversation/create"
+      body: "*"
+    };
+  }
+
+  // 获取会话
+  rpc GetConversation(GetConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      get: "/v1/conversation/detail"
+    };
+  }
+
+  // 获取会话列表
+  rpc GetConversations(GetConversationsRequest) returns (ConversationResponse) {
+    option (google.api.http) = {
+      get: "/v1/conversation/list"
+    };
+  }
+
+  // 获取历史消息
+  rpc GetHistory(GetHistoryRequest) returns (ImMessageResponse) {
+    option (google.api.http) = {
+      get: "/v1/message/list"
+    };
+  }
+
+  // 标记消息已读
+  rpc MarkMessagesAsRead(MarkMessagesAsReadRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/conversation/mark-read"
+      body: "*"
+    };
+  }
+
+  // 撤回消息
+  rpc RecallMessage(RecallMessageRequest) returns (ImMessage) {
+    option (google.api.http) = {
+      post: "/v1/message/recall"
+      body: "*"
+    };
+  }
+
+  // 加入会话
+  rpc JoinConversation(JoinConversationRequest) returns (Conversation) {
+    option (google.api.http) = {
+      post: "/v1/conversation/join"
+      body: "*"
+    };
+  }
+
+  // 离开会话
+  rpc LeaveConversation(LeaveConversationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/conversation/leave"
+      body: "*"
+    };
+  }
+
+  // 生成 IM Token
+  rpc GenerateImToken(GenerateImTokenRequest) returns (GenerateImTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/im/token"
+      body: "*"
+    };
+  }
+
+  // 获取在线状态
+  rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse) {
+    option (google.api.http) = {
+      get: "/v1/conversation/presence"
+    };
+  }
+
+  // ========== Phase 7: IM Enhancement RPCs ==========
+
+  // 发送输入状态
+  rpc SendTyping(SendTypingRequest) returns (google.protobuf.Empty);
+
+  // 获取消息已读状态
+  rpc GetMessageReadStatus(GetMessageReadStatusRequest) returns (GetMessageReadStatusResponse) {
+    option (google.api.http) = {
+      get: "/v1/message/read-status"
+    };
+  }
+
+  // 搜索消息
+  rpc SearchMessages(SearchMessagesRequest) returns (SearchMessagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/message/search"
+    };
+  }
+
+  // 创建文件上传（返回上传 URL）
+  rpc CreateFileUpload(FileUploadRequest) returns (FileUploadResponse) {
+    option (google.api.http) = {
+      post: "/v1/im-file/upload"
+      body: "*"
+    };
+  }
+
+  // 获取文件信息
+  rpc GetFileInfo(GetFileInfoRequest) returns (FileInfo) {
+    option (google.api.http) = {
+      get: "/v1/im-file/detail"
+    };
+  }
+
+  // 删除文件
+  rpc DeleteFile(DeleteFileRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/im-file/delete"
+      body: "*"
+    };
+  }
+
+  // 更新用户在线状态
+  rpc UpdateUserPresence(UpdatePresenceRequest) returns (google.protobuf.Empty);
+
+  // 获取用户在线状态
+  rpc GetUserPresence(GetUserPresenceRequest) returns (GetUserPresenceResponse) {
+    option (google.api.http) = {
+      get: "/v1/user/presence"
+    };
+  }
+
+  // 编辑消息
+  rpc EditMessage(EditMessageRequest) returns (ImMessage) {
+    option (google.api.http) = {
+      post: "/v1/message/edit"
+      body: "*"
+    };
+  }
+
+  // 固定/取消固定消息
+  rpc PinMessage(PinMessageRequest) returns (ImMessage) {
+    option (google.api.http) = {
+      post: "/v1/message/pin"
+      body: "*"
+    };
+  }
+
+  // 获取固定消息
+  rpc GetPinnedMessages(GetPinnedMessagesRequest) returns (GetPinnedMessagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/conversation/pinned"
+    };
+  }
+}
