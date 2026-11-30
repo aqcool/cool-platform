@@ -19,6 +19,7 @@ type Oauth struct {
 func (Oauth) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "oauth"},
+		schema.Comment("OAuth配置表"),
 	}
 }
 

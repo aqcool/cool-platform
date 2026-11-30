@@ -23,22 +23,27 @@
 
         <!-- Permission Groups -->
         <div v-else class="flex-1 overflow-auto rounded-md border min-h-0">
-          <div v-if="filteredGroups.length === 0" class="flex items-center justify-center py-8 text-muted-foreground">
+          <div
+            v-if="filteredGroups.length === 0"
+            class="flex items-center justify-center py-8 text-muted-foreground"
+          >
             暂无权限数据
           </div>
           <div v-else class="divide-y">
             <div v-for="group in filteredGroups" :key="group.id" class="p-3">
               <div class="flex items-center gap-2 mb-2">
-                <button
-                  type="button"
-                  class="w-4 h-4 flex items-center justify-center shrink-0 hover:bg-muted rounded-sm transition-colors"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  class="size-4 shrink-0 rounded-sm"
+                  :aria-label="`${isGroupExpanded(group.id) ? '收起' : '展开'}${group.name}`"
                   @click="toggleGroupExpand(group.id)"
                 >
                   <ChevronRight
                     class="h-4 w-4 transition-transform"
                     :class="{ 'rotate-90': isGroupExpanded(group.id) }"
                   />
-                </button>
+                </Button>
                 <Checkbox
                   :model-value="isGroupChecked(group)"
                   :indeterminate="isGroupIndeterminate(group)"
@@ -135,7 +140,7 @@ import { assignPermissions, getRolePermissions, listRoles } from '@/api/core/v1/
 import { listPermissions } from '@/api/core/v1/permission';
 import { listPermissionGroups } from '@/api/core/v1/permission';
 import { State, newState } from '@/views/core/role/model';
-import type { Permission, PermissionGroup } from '@/api/shared/types/permission';
+import type { Permission, PermissionGroup } from '@/api/types/core/v1/permission';
 
 const emit = defineEmits(['reloadTable']);
 const loading = ref(false);
@@ -174,9 +179,7 @@ const filteredGroups = computed(() => {
     if (groupName.includes(search)) return true;
     const groupPerms = getGroupPermissions(group);
     return groupPerms.some(
-      (p) =>
-        p.name.toLowerCase().includes(search) ||
-        p.code.toLowerCase().includes(search)
+      (p) => p.name.toLowerCase().includes(search) || p.code.toLowerCase().includes(search)
     );
   });
 });
@@ -336,11 +339,7 @@ async function openModal(record: Recordable) {
   showImportSelect.value = false;
   importRoleId.value = null;
   expandedGroups.value = new Set(); // 默认折叠所有分组
-  await Promise.all([
-    loadPermissions(),
-    loadRolePermissions(record.id),
-    loadRoleOptions(),
-  ]);
+  await Promise.all([loadPermissions(), loadRolePermissions(record.id), loadRoleOptions()]);
   loading.value = false;
 }
 

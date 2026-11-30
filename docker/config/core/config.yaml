@@ -8,24 +8,40 @@ server:
 data:
   database:
     driver: postgres
-    source: host=postgres port=5432 user=postgres password=REPLACE_ME dbname=core sslmode=disable
+    source: host=postgres port=5432 user=${POSTGRES_USER:-postgres} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DB:-cool-platform} sslmode=disable
   redis:
     addr: redis:6379
-    password: REPLACE_ME
+    password: "${REDIS_PASSWORD}"
     read_timeout: 0.2s
     write_timeout: 0.2s
-  openfga:
-    api_url: http://openfga:8080
-    store_id: "REPLACE_ME"
-    timeout: 30s
+  authz_engine: casbin
+
+tenant:
+  default_tenant_slug: master  # 通过 slug 自动查找默认租户
 
 auth:
-  # openssl rand -hex 32
-  secret: REPLACE_ME
-  access_token_expire: 120    # access token 过期时间（分钟），默认120分钟=2小时
+  issuer: kratos
+  audience: [kratos-api]
+  access_token_expire: 720    # access token 过期时间（分钟），默认720分钟=12小时
   refresh_token_expire: 7     # refresh token 过期时间（天），默认7天
-  # AES 加密密钥（必须与前端 encrypt.ts 中的 defaultKey 一致）
-  aes_key: REPLACE_ME
-  # JWT RSA 密钥路径（私钥仅用于签发，公钥仅用于校验）
-  jwt_private_key_path: ./keys/jwt_private_key.pem
-  jwt_public_key_path: ./keys/jwt.pub
+  # AES 加密密钥（用于 2FA TOTP 密钥与备用码落盘加密，由环境变量 CORE_AES_KEY 注入）
+  aes_key: "${CORE_AES_KEY}"
+  # OIDC Issuer URL（通常是服务的公网地址）
+  oidc_issuer: http://localhost:8080
+  internal_jwt:
+    secret: "${INTERNAL_JWT_SECRET}"
+
+registry:
+  etcd:
+    endpoints:
+      - etcd:2379
+    timeout: 5s
+
+observability:
+  otel:
+    endpoint: "otel-collector:4317"
+    tracing_enabled: true
+    sampling_ratio: 1.0
+  loki:
+    endpoint: "http://loki:3100"
+    query_timeout: 30

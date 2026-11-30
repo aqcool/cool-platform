@@ -4,7 +4,7 @@
  * 用于显示页面顶部进度条
  */
 
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import { createGlobalState } from '@vueuse/core';
 
 const useGlobalLoadingBar = createGlobalState(() => {

@@ -20,6 +20,7 @@ type OAuthToken struct {
 func (OAuthToken) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "oauth_tokens"},
+		schema.Comment("OAuth令牌表"),
 	}
 }
 

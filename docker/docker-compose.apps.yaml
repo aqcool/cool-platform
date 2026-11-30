@@ -1,20 +1,21 @@
-networks:
-  cool-platform-net:
-    name: cool-platform-net
-    driver: bridge
-    external: true
+include:
+  - ./docker-compose.yaml
 
 services:
   gateway:
-    image: ${IMAGE_REGISTRY:-cool-platform}/gateway:${IMAGE_TAG:-latest}
+    image: cool-platform/gateway:0.1.0
     container_name: gateway
     ports:
       - "8080:8080"
     environment:
-      JWT_JWKS_URL: http://core:8300/.well-known/jwks.json
+      TZ: Asia/Shanghai
       ADVERTISE_NAME: gateway
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
+    command: ["./gateway", "-conf", "/data/conf/config.yaml", "-addr", "0.0.0.0:8080"]
     volumes:
-      - ../app/gateway/configs:/data/conf:ro
+      - ./config/gateway/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net
     depends_on:
@@ -23,38 +24,60 @@ services:
     restart: unless-stopped
 
   core:
-    image: ${IMAGE_REGISTRY:-cool-platform}/core:${IMAGE_TAG:-latest}
+    image: cool-platform/core:0.1.0
     container_name: core
-    ports:
-      - "8300:8300"
-      - "9300:9300"
+    expose:
+      - "8300"
+      - "9300"
     environment:
+      TZ: Asia/Shanghai
       IDGEN_WORKER_ID: "1"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-cool-platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      CORE_AES_KEY: ${CORE_AES_KEY:-}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
     volumes:
-      - ./generated-configs/core:/data/conf:ro
+      - ./config/core/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
-      openfga:
         condition: service_started
     restart: unless-stopped
 
   mindcore:
-    image: ${IMAGE_REGISTRY:-cool-platform}/mindcore:${IMAGE_TAG:-latest}
+    image: cool-platform/mindcore:0.1.0
     container_name: mindcore
-    ports:
-      - "8400:8400"
-      - "9400:9400"
+    expose:
+      - "8400"
+      - "9400"
     environment:
+      TZ: Asia/Shanghai
       IDGEN_WORKER_ID: "2"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-cool-platform}
       REDIS_ADDR: redis:6379
-      REDIS_PASSWORD: REPLACE_ME{REDIS_PASSWORD:-123456}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      MINDCORE_ENCRYPTION_SECRET_KEY: ${MINDCORE_ENCRYPTION_SECRET_KEY:-}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      KNOWLEDGE_VECTOR_BACKEND: ${KNOWLEDGE_VECTOR_BACKEND:-postgres}
+      KNOWLEDGE_GRAPH_BACKEND: ${KNOWLEDGE_GRAPH_BACKEND:-postgres}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-mindcore-neo4j}
+      HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN:-}
+      HATCHET_CLIENT_SERVER_URL: http://hatchet:8888
+      HATCHET_CLIENT_TLS_STRATEGY: none
     volumes:
-      - ./generated-configs/mindcore:/data/conf:ro
+      - ./config/mindcore/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net
     depends_on:
@@ -62,18 +85,32 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      hatchet:
+        condition: service_started
     restart: unless-stopped
 
   message:
-    image: ${IMAGE_REGISTRY:-cool-platform}/message:${IMAGE_TAG:-latest}
+    image: cool-platform/message:0.1.0
     container_name: message
     ports:
-      - "8500:8500"
-      - "9500:9500"
+      - "8600:8600"
+    expose:
+      - "8500"
+      - "8600"
     environment:
+      TZ: Asia/Shanghai
       IDGEN_WORKER_ID: "3"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-cool-platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
+      HATCHET_CLIENT_TOKEN: ${HATCHET_CLIENT_TOKEN:-}
+      HATCHET_CLIENT_SERVER_URL: http://hatchet:8888
+      HATCHET_CLIENT_TLS_STRATEGY: none
     volumes:
-      - ./generated-configs/message:/data/conf:ro
+      - ./config/message/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net
     depends_on:
@@ -84,15 +121,25 @@ services:
     restart: unless-stopped
 
   storage:
-    image: ${IMAGE_REGISTRY:-cool-platform}/storage:${IMAGE_TAG:-latest}
+    image: cool-platform/storage:0.1.0
     container_name: storage
-    ports:
-      - "8103:8103"
-      - "9103:9103"
+    expose:
+      - "8103"
+      - "9103"
     environment:
+      TZ: Asia/Shanghai
       IDGEN_WORKER_ID: "4"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-cool-platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-localhost:9000}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
     volumes:
-      - ./generated-configs/storage:/data/conf:ro
+      - ./config/storage/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net
     depends_on:

@@ -7,7 +7,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthconsent"
-	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
@@ -21,11 +21,10 @@ func NewOAuthConsentRepo(data *Data) biz.OAuthConsentRepo {
 	return &OAuthConsentRepo{data: data}
 }
 
-
 // Create 创建授权记录
 func (r *OAuthConsentRepo) Create(ctx context.Context, consent *ent.OAuthConsent) (*ent.OAuthConsent, error) {
 	po, err := r.data.db.OAuthConsent.Create().
-			SetID(idgen.NextId()).
+		SetID(idgen.NextId()).
 		SetUserID(consent.UserID).
 		SetClientID(consent.ClientID).
 		SetScopes(consent.Scopes).
@@ -46,9 +45,7 @@ func (r *OAuthConsentRepo) Update(ctx context.Context, consent *ent.OAuthConsent
 	if len(consent.Scopes) > 0 {
 		update.SetScopes(consent.Scopes)
 	}
-	if consent.Remember {
-		update.SetRemember(consent.Remember)
-	}
+	update.SetRemember(consent.Remember)
 
 	po, err := update.Save(ctx)
 	if err != nil {
@@ -68,7 +65,7 @@ func (r *OAuthConsentRepo) FindByID(ctx context.Context, id int64) (*ent.OAuthCo
 	po, err := r.data.db.OAuthConsent.Get(ctx, id)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, errors.NotFound("OAUTH_CONSENT_NOT_FOUND", "oauth consent not found")
+			return nil, errors.NotFound("OAUTH_CONSENT_NOT_FOUND", "OAuth 授权记录不存在")
 		}
 		return nil, err
 	}
@@ -98,6 +95,25 @@ func (r *OAuthConsentRepo) FindByUserAndClient(ctx context.Context, userID int64
 func (r *OAuthConsentRepo) ListByUserID(ctx context.Context, userID int64) ([]*ent.OAuthConsent, error) {
 	pos, err := r.data.db.OAuthConsent.Query().
 		Where(oauthconsent.UserIDEQ(userID)).
+		Order(ent.Desc(oauthconsent.FieldCreatedAt)).
+		All(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	consents := make([]*ent.OAuthConsent, 0, len(pos))
+	for _, po := range pos {
+		consents = append(consents, po)
+	}
+
+	return consents, nil
+}
+
+// ListByClientID 列出指定客户端的所有授权记录
+func (r *OAuthConsentRepo) ListByClientID(ctx context.Context, clientID string) ([]*ent.OAuthConsent, error) {
+	pos, err := r.data.db.OAuthConsent.Query().
+		Where(oauthconsent.ClientIDEQ(clientID)).
 		Order(ent.Desc(oauthconsent.FieldCreatedAt)).
 		All(ctx)
 

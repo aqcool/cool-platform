@@ -10,9 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appreleaserecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowrole"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowroleconfig"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 )
@@ -156,34 +154,6 @@ func (_c *WorkflowCreate) SetNillableOutputParams(v *string) *WorkflowCreate {
 	return _c
 }
 
-// SetDraftDefinition sets the "draft_definition" field.
-func (_c *WorkflowCreate) SetDraftDefinition(v string) *WorkflowCreate {
-	_c.mutation.SetDraftDefinition(v)
-	return _c
-}
-
-// SetNillableDraftDefinition sets the "draft_definition" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableDraftDefinition(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetDraftDefinition(*v)
-	}
-	return _c
-}
-
-// SetCurrentVersion sets the "current_version" field.
-func (_c *WorkflowCreate) SetCurrentVersion(v int) *WorkflowCreate {
-	_c.mutation.SetCurrentVersion(v)
-	return _c
-}
-
-// SetNillableCurrentVersion sets the "current_version" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableCurrentVersion(v *int) *WorkflowCreate {
-	if v != nil {
-		_c.SetCurrentVersion(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *WorkflowCreate) SetStatus(v int32) *WorkflowCreate {
 	_c.mutation.SetStatus(v)
@@ -194,20 +164,6 @@ func (_c *WorkflowCreate) SetStatus(v int32) *WorkflowCreate {
 func (_c *WorkflowCreate) SetNillableStatus(v *int32) *WorkflowCreate {
 	if v != nil {
 		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetFlowMode sets the "flow_mode" field.
-func (_c *WorkflowCreate) SetFlowMode(v string) *WorkflowCreate {
-	_c.mutation.SetFlowMode(v)
-	return _c
-}
-
-// SetNillableFlowMode sets the "flow_mode" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableFlowMode(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetFlowMode(*v)
 	}
 	return _c
 }
@@ -226,20 +182,6 @@ func (_c *WorkflowCreate) SetNillableSchemaType(v *string) *WorkflowCreate {
 	return _c
 }
 
-// SetCollaboratorMode sets the "collaborator_mode" field.
-func (_c *WorkflowCreate) SetCollaboratorMode(v string) *WorkflowCreate {
-	_c.mutation.SetCollaboratorMode(v)
-	return _c
-}
-
-// SetNillableCollaboratorMode sets the "collaborator_mode" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableCollaboratorMode(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetCollaboratorMode(*v)
-	}
-	return _c
-}
-
 // SetCreatorID sets the "creator_id" field.
 func (_c *WorkflowCreate) SetCreatorID(v int64) *WorkflowCreate {
 	_c.mutation.SetCreatorID(v)
@@ -250,90 +192,6 @@ func (_c *WorkflowCreate) SetCreatorID(v int64) *WorkflowCreate {
 func (_c *WorkflowCreate) SetNillableCreatorID(v *int64) *WorkflowCreate {
 	if v != nil {
 		_c.SetCreatorID(*v)
-	}
-	return _c
-}
-
-// SetAuthorID sets the "author_id" field.
-func (_c *WorkflowCreate) SetAuthorID(v int64) *WorkflowCreate {
-	_c.mutation.SetAuthorID(v)
-	return _c
-}
-
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableAuthorID(v *int64) *WorkflowCreate {
-	if v != nil {
-		_c.SetAuthorID(*v)
-	}
-	return _c
-}
-
-// SetAppID sets the "app_id" field.
-func (_c *WorkflowCreate) SetAppID(v int64) *WorkflowCreate {
-	_c.mutation.SetAppID(v)
-	return _c
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableAppID(v *int64) *WorkflowCreate {
-	if v != nil {
-		_c.SetAppID(*v)
-	}
-	return _c
-}
-
-// SetSourceID sets the "source_id" field.
-func (_c *WorkflowCreate) SetSourceID(v int64) *WorkflowCreate {
-	_c.mutation.SetSourceID(v)
-	return _c
-}
-
-// SetNillableSourceID sets the "source_id" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableSourceID(v *int64) *WorkflowCreate {
-	if v != nil {
-		_c.SetSourceID(*v)
-	}
-	return _c
-}
-
-// SetContentType sets the "content_type" field.
-func (_c *WorkflowCreate) SetContentType(v string) *WorkflowCreate {
-	_c.mutation.SetContentType(v)
-	return _c
-}
-
-// SetNillableContentType sets the "content_type" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableContentType(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetContentType(*v)
-	}
-	return _c
-}
-
-// SetTag sets the "tag" field.
-func (_c *WorkflowCreate) SetTag(v int32) *WorkflowCreate {
-	_c.mutation.SetTag(v)
-	return _c
-}
-
-// SetNillableTag sets the "tag" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableTag(v *int32) *WorkflowCreate {
-	if v != nil {
-		_c.SetTag(*v)
-	}
-	return _c
-}
-
-// SetMode sets the "mode" field.
-func (_c *WorkflowCreate) SetMode(v int32) *WorkflowCreate {
-	_c.mutation.SetMode(v)
-	return _c
-}
-
-// SetNillableMode sets the "mode" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableMode(v *int32) *WorkflowCreate {
-	if v != nil {
-		_c.SetMode(*v)
 	}
 	return _c
 }
@@ -366,153 +224,10 @@ func (_c *WorkflowCreate) SetNillableUpdaterID(v *int64) *WorkflowCreate {
 	return _c
 }
 
-// SetLatestVersion sets the "latest_version" field.
-func (_c *WorkflowCreate) SetLatestVersion(v string) *WorkflowCreate {
-	_c.mutation.SetLatestVersion(v)
-	return _c
-}
-
-// SetNillableLatestVersion sets the "latest_version" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableLatestVersion(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetLatestVersion(*v)
-	}
-	return _c
-}
-
-// SetLatestVersionTs sets the "latest_version_ts" field.
-func (_c *WorkflowCreate) SetLatestVersionTs(v int64) *WorkflowCreate {
-	_c.mutation.SetLatestVersionTs(v)
-	return _c
-}
-
-// SetNillableLatestVersionTs sets the "latest_version_ts" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableLatestVersionTs(v *int64) *WorkflowCreate {
-	if v != nil {
-		_c.SetLatestVersionTs(*v)
-	}
-	return _c
-}
-
-// SetDraftInputParams sets the "draft_input_params" field.
-func (_c *WorkflowCreate) SetDraftInputParams(v string) *WorkflowCreate {
-	_c.mutation.SetDraftInputParams(v)
-	return _c
-}
-
-// SetNillableDraftInputParams sets the "draft_input_params" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableDraftInputParams(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetDraftInputParams(*v)
-	}
-	return _c
-}
-
-// SetDraftOutputParams sets the "draft_output_params" field.
-func (_c *WorkflowCreate) SetDraftOutputParams(v string) *WorkflowCreate {
-	_c.mutation.SetDraftOutputParams(v)
-	return _c
-}
-
-// SetNillableDraftOutputParams sets the "draft_output_params" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableDraftOutputParams(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetDraftOutputParams(*v)
-	}
-	return _c
-}
-
-// SetCommitID sets the "commit_id" field.
-func (_c *WorkflowCreate) SetCommitID(v string) *WorkflowCreate {
-	_c.mutation.SetCommitID(v)
-	return _c
-}
-
-// SetNillableCommitID sets the "commit_id" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableCommitID(v *string) *WorkflowCreate {
-	if v != nil {
-		_c.SetCommitID(*v)
-	}
-	return _c
-}
-
-// SetDraftModified sets the "draft_modified" field.
-func (_c *WorkflowCreate) SetDraftModified(v bool) *WorkflowCreate {
-	_c.mutation.SetDraftModified(v)
-	return _c
-}
-
-// SetNillableDraftModified sets the "draft_modified" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableDraftModified(v *bool) *WorkflowCreate {
-	if v != nil {
-		_c.SetDraftModified(*v)
-	}
-	return _c
-}
-
-// SetDraftTestRunSuccess sets the "draft_test_run_success" field.
-func (_c *WorkflowCreate) SetDraftTestRunSuccess(v bool) *WorkflowCreate {
-	_c.mutation.SetDraftTestRunSuccess(v)
-	return _c
-}
-
-// SetNillableDraftTestRunSuccess sets the "draft_test_run_success" field if the given value is not nil.
-func (_c *WorkflowCreate) SetNillableDraftTestRunSuccess(v *bool) *WorkflowCreate {
-	if v != nil {
-		_c.SetDraftTestRunSuccess(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *WorkflowCreate) SetID(v int64) *WorkflowCreate {
 	_c.mutation.SetID(v)
 	return _c
-}
-
-// AddReleaseRecordIDs adds the "release_records" edge to the AppReleaseRecord entity by IDs.
-func (_c *WorkflowCreate) AddReleaseRecordIDs(ids ...int64) *WorkflowCreate {
-	_c.mutation.AddReleaseRecordIDs(ids...)
-	return _c
-}
-
-// AddReleaseRecords adds the "release_records" edges to the AppReleaseRecord entity.
-func (_c *WorkflowCreate) AddReleaseRecords(v ...*AppReleaseRecord) *WorkflowCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddReleaseRecordIDs(ids...)
-}
-
-// AddChatflowRoleConfigIDs adds the "chatflow_role_config" edge to the ChatFlowRoleConfig entity by IDs.
-func (_c *WorkflowCreate) AddChatflowRoleConfigIDs(ids ...int64) *WorkflowCreate {
-	_c.mutation.AddChatflowRoleConfigIDs(ids...)
-	return _c
-}
-
-// AddChatflowRoleConfig adds the "chatflow_role_config" edges to the ChatFlowRoleConfig entity.
-func (_c *WorkflowCreate) AddChatflowRoleConfig(v ...*ChatFlowRoleConfig) *WorkflowCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddChatflowRoleConfigIDs(ids...)
-}
-
-// AddChatflowRoleIDs adds the "chatflow_roles" edge to the ChatflowRole entity by IDs.
-func (_c *WorkflowCreate) AddChatflowRoleIDs(ids ...int64) *WorkflowCreate {
-	_c.mutation.AddChatflowRoleIDs(ids...)
-	return _c
-}
-
-// AddChatflowRoles adds the "chatflow_roles" edges to the ChatflowRole entity.
-func (_c *WorkflowCreate) AddChatflowRoles(v ...*ChatflowRole) *WorkflowCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddChatflowRoleIDs(ids...)
 }
 
 // AddExecutionIDs adds the "executions" edge to the WorkflowExecution entity by IDs.
@@ -528,6 +243,21 @@ func (_c *WorkflowCreate) AddExecutions(v ...*WorkflowExecution) *WorkflowCreate
 		ids[i] = v[i].ID
 	}
 	return _c.AddExecutionIDs(ids...)
+}
+
+// AddAgentBindingIDs adds the "agent_bindings" edge to the AgentWorkflow entity by IDs.
+func (_c *WorkflowCreate) AddAgentBindingIDs(ids ...int64) *WorkflowCreate {
+	_c.mutation.AddAgentBindingIDs(ids...)
+	return _c
+}
+
+// AddAgentBindings adds the "agent_bindings" edges to the AgentWorkflow entity.
+func (_c *WorkflowCreate) AddAgentBindings(v ...*AgentWorkflow) *WorkflowCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAgentBindingIDs(ids...)
 }
 
 // Mutation returns the WorkflowMutation object of the builder.
@@ -597,57 +327,17 @@ func (_c *WorkflowCreate) defaults() {
 		v := workflow.DefaultOutputParams
 		_c.mutation.SetOutputParams(v)
 	}
-	if _, ok := _c.mutation.DraftDefinition(); !ok {
-		v := workflow.DefaultDraftDefinition
-		_c.mutation.SetDraftDefinition(v)
-	}
-	if _, ok := _c.mutation.CurrentVersion(); !ok {
-		v := workflow.DefaultCurrentVersion
-		_c.mutation.SetCurrentVersion(v)
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := workflow.DefaultStatus
 		_c.mutation.SetStatus(v)
-	}
-	if _, ok := _c.mutation.FlowMode(); !ok {
-		v := workflow.DefaultFlowMode
-		_c.mutation.SetFlowMode(v)
 	}
 	if _, ok := _c.mutation.SchemaType(); !ok {
 		v := workflow.DefaultSchemaType
 		_c.mutation.SetSchemaType(v)
 	}
-	if _, ok := _c.mutation.CollaboratorMode(); !ok {
-		v := workflow.DefaultCollaboratorMode
-		_c.mutation.SetCollaboratorMode(v)
-	}
 	if _, ok := _c.mutation.CreatorID(); !ok {
 		v := workflow.DefaultCreatorID
 		_c.mutation.SetCreatorID(v)
-	}
-	if _, ok := _c.mutation.AuthorID(); !ok {
-		v := workflow.DefaultAuthorID
-		_c.mutation.SetAuthorID(v)
-	}
-	if _, ok := _c.mutation.AppID(); !ok {
-		v := workflow.DefaultAppID
-		_c.mutation.SetAppID(v)
-	}
-	if _, ok := _c.mutation.SourceID(); !ok {
-		v := workflow.DefaultSourceID
-		_c.mutation.SetSourceID(v)
-	}
-	if _, ok := _c.mutation.ContentType(); !ok {
-		v := workflow.DefaultContentType
-		_c.mutation.SetContentType(v)
-	}
-	if _, ok := _c.mutation.Tag(); !ok {
-		v := workflow.DefaultTag
-		_c.mutation.SetTag(v)
-	}
-	if _, ok := _c.mutation.Mode(); !ok {
-		v := workflow.DefaultMode
-		_c.mutation.SetMode(v)
 	}
 	if _, ok := _c.mutation.IconURI(); !ok {
 		v := workflow.DefaultIconURI
@@ -656,34 +346,6 @@ func (_c *WorkflowCreate) defaults() {
 	if _, ok := _c.mutation.UpdaterID(); !ok {
 		v := workflow.DefaultUpdaterID
 		_c.mutation.SetUpdaterID(v)
-	}
-	if _, ok := _c.mutation.LatestVersion(); !ok {
-		v := workflow.DefaultLatestVersion
-		_c.mutation.SetLatestVersion(v)
-	}
-	if _, ok := _c.mutation.LatestVersionTs(); !ok {
-		v := workflow.DefaultLatestVersionTs
-		_c.mutation.SetLatestVersionTs(v)
-	}
-	if _, ok := _c.mutation.DraftInputParams(); !ok {
-		v := workflow.DefaultDraftInputParams
-		_c.mutation.SetDraftInputParams(v)
-	}
-	if _, ok := _c.mutation.DraftOutputParams(); !ok {
-		v := workflow.DefaultDraftOutputParams
-		_c.mutation.SetDraftOutputParams(v)
-	}
-	if _, ok := _c.mutation.CommitID(); !ok {
-		v := workflow.DefaultCommitID
-		_c.mutation.SetCommitID(v)
-	}
-	if _, ok := _c.mutation.DraftModified(); !ok {
-		v := workflow.DefaultDraftModified
-		_c.mutation.SetDraftModified(v)
-	}
-	if _, ok := _c.mutation.DraftTestRunSuccess(); !ok {
-		v := workflow.DefaultDraftTestRunSuccess
-		_c.mutation.SetDraftTestRunSuccess(v)
 	}
 }
 
@@ -704,32 +366,11 @@ func (_c *WorkflowCreate) check() error {
 	if _, ok := _c.mutation.OwnerID(); !ok {
 		return &ValidationError{Name: "owner_id", err: errors.New(`ent: missing required field "Workflow.owner_id"`)}
 	}
-	if _, ok := _c.mutation.CurrentVersion(); !ok {
-		return &ValidationError{Name: "current_version", err: errors.New(`ent: missing required field "Workflow.current_version"`)}
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Workflow.status"`)}
 	}
 	if _, ok := _c.mutation.CreatorID(); !ok {
 		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Workflow.creator_id"`)}
-	}
-	if _, ok := _c.mutation.AuthorID(); !ok {
-		return &ValidationError{Name: "author_id", err: errors.New(`ent: missing required field "Workflow.author_id"`)}
-	}
-	if _, ok := _c.mutation.ContentType(); !ok {
-		return &ValidationError{Name: "content_type", err: errors.New(`ent: missing required field "Workflow.content_type"`)}
-	}
-	if _, ok := _c.mutation.Mode(); !ok {
-		return &ValidationError{Name: "mode", err: errors.New(`ent: missing required field "Workflow.mode"`)}
-	}
-	if _, ok := _c.mutation.LatestVersionTs(); !ok {
-		return &ValidationError{Name: "latest_version_ts", err: errors.New(`ent: missing required field "Workflow.latest_version_ts"`)}
-	}
-	if _, ok := _c.mutation.DraftModified(); !ok {
-		return &ValidationError{Name: "draft_modified", err: errors.New(`ent: missing required field "Workflow.draft_modified"`)}
-	}
-	if _, ok := _c.mutation.DraftTestRunSuccess(); !ok {
-		return &ValidationError{Name: "draft_test_run_success", err: errors.New(`ent: missing required field "Workflow.draft_test_run_success"`)}
 	}
 	return nil
 }
@@ -803,57 +444,17 @@ func (_c *WorkflowCreate) createSpec() (*Workflow, *sqlgraph.CreateSpec) {
 		_spec.SetField(workflow.FieldOutputParams, field.TypeString, value)
 		_node.OutputParams = value
 	}
-	if value, ok := _c.mutation.DraftDefinition(); ok {
-		_spec.SetField(workflow.FieldDraftDefinition, field.TypeString, value)
-		_node.DraftDefinition = value
-	}
-	if value, ok := _c.mutation.CurrentVersion(); ok {
-		_spec.SetField(workflow.FieldCurrentVersion, field.TypeInt, value)
-		_node.CurrentVersion = value
-	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(workflow.FieldStatus, field.TypeInt32, value)
 		_node.Status = value
-	}
-	if value, ok := _c.mutation.FlowMode(); ok {
-		_spec.SetField(workflow.FieldFlowMode, field.TypeString, value)
-		_node.FlowMode = value
 	}
 	if value, ok := _c.mutation.SchemaType(); ok {
 		_spec.SetField(workflow.FieldSchemaType, field.TypeString, value)
 		_node.SchemaType = value
 	}
-	if value, ok := _c.mutation.CollaboratorMode(); ok {
-		_spec.SetField(workflow.FieldCollaboratorMode, field.TypeString, value)
-		_node.CollaboratorMode = value
-	}
 	if value, ok := _c.mutation.CreatorID(); ok {
 		_spec.SetField(workflow.FieldCreatorID, field.TypeInt64, value)
 		_node.CreatorID = value
-	}
-	if value, ok := _c.mutation.AuthorID(); ok {
-		_spec.SetField(workflow.FieldAuthorID, field.TypeInt64, value)
-		_node.AuthorID = value
-	}
-	if value, ok := _c.mutation.AppID(); ok {
-		_spec.SetField(workflow.FieldAppID, field.TypeInt64, value)
-		_node.AppID = value
-	}
-	if value, ok := _c.mutation.SourceID(); ok {
-		_spec.SetField(workflow.FieldSourceID, field.TypeInt64, value)
-		_node.SourceID = value
-	}
-	if value, ok := _c.mutation.ContentType(); ok {
-		_spec.SetField(workflow.FieldContentType, field.TypeString, value)
-		_node.ContentType = value
-	}
-	if value, ok := _c.mutation.Tag(); ok {
-		_spec.SetField(workflow.FieldTag, field.TypeInt32, value)
-		_node.Tag = value
-	}
-	if value, ok := _c.mutation.Mode(); ok {
-		_spec.SetField(workflow.FieldMode, field.TypeInt32, value)
-		_node.Mode = value
 	}
 	if value, ok := _c.mutation.IconURI(); ok {
 		_spec.SetField(workflow.FieldIconURI, field.TypeString, value)
@@ -862,82 +463,6 @@ func (_c *WorkflowCreate) createSpec() (*Workflow, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdaterID(); ok {
 		_spec.SetField(workflow.FieldUpdaterID, field.TypeInt64, value)
 		_node.UpdaterID = value
-	}
-	if value, ok := _c.mutation.LatestVersion(); ok {
-		_spec.SetField(workflow.FieldLatestVersion, field.TypeString, value)
-		_node.LatestVersion = value
-	}
-	if value, ok := _c.mutation.LatestVersionTs(); ok {
-		_spec.SetField(workflow.FieldLatestVersionTs, field.TypeInt64, value)
-		_node.LatestVersionTs = value
-	}
-	if value, ok := _c.mutation.DraftInputParams(); ok {
-		_spec.SetField(workflow.FieldDraftInputParams, field.TypeString, value)
-		_node.DraftInputParams = value
-	}
-	if value, ok := _c.mutation.DraftOutputParams(); ok {
-		_spec.SetField(workflow.FieldDraftOutputParams, field.TypeString, value)
-		_node.DraftOutputParams = value
-	}
-	if value, ok := _c.mutation.CommitID(); ok {
-		_spec.SetField(workflow.FieldCommitID, field.TypeString, value)
-		_node.CommitID = value
-	}
-	if value, ok := _c.mutation.DraftModified(); ok {
-		_spec.SetField(workflow.FieldDraftModified, field.TypeBool, value)
-		_node.DraftModified = value
-	}
-	if value, ok := _c.mutation.DraftTestRunSuccess(); ok {
-		_spec.SetField(workflow.FieldDraftTestRunSuccess, field.TypeBool, value)
-		_node.DraftTestRunSuccess = value
-	}
-	if nodes := _c.mutation.ReleaseRecordsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ChatflowRoleConfigIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ChatflowRolesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ExecutionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -948,6 +473,22 @@ func (_c *WorkflowCreate) createSpec() (*Workflow, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(workflowexecution.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AgentBindingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

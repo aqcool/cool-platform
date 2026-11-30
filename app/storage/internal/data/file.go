@@ -2,27 +2,26 @@ package data
 
 import (
 	"context"
+	"log/slog"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/file"
-
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // fileRepo is the File repository.
 type fileRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewFileRepo creates a new File repository.
-func NewFileRepo(data *Data, logger log.Logger) biz.FileRepo {
+func NewFileRepo(data *Data, logger *slog.Logger) filebiz.FileRepo {
 	return &fileRepo{
 		data: data,
-		log:  log.NewHelper(log.With(logger, "module", "data/file")),
+		log:  logger.With("module", "data/file"),
 	}
 }
 
@@ -31,14 +30,29 @@ func (r *fileRepo) FindByID(ctx context.Context, tenantID int64, id int64) (*ent
 	po, err := r.data.db.File.Get(ctx, id)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrFileNotFound
+			return nil, filebiz.ErrFileNotFound
 		}
 		return nil, err
 	}
 
 	// Verify tenant isolation
 	if po.TenantID != tenantID {
-		return nil, biz.ErrTenantIsolation
+		return nil, filebiz.ErrTenantIsolation
+	}
+
+	return po, nil
+}
+
+// FindByObjectKey retrieves a file by object key.
+func (r *fileRepo) FindByObjectKey(ctx context.Context, objectKey string) (*ent.File, error) {
+	po, err := r.data.db.File.Query().
+		Where(file.ObjectKey(objectKey)).
+		Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, filebiz.ErrFileNotFound
+		}
+		return nil, err
 	}
 
 	return po, nil
@@ -48,7 +62,8 @@ func (r *fileRepo) FindByID(ctx context.Context, tenantID int64, id int64) (*ent
 func (r *fileRepo) List(ctx context.Context, tenantID int64, pageSize int32, page int32, parentID int64, fileType string, orderBy string) ([]*ent.File, int32, error) {
 	query := r.data.db.File.Query().
 		Where(file.TenantID(tenantID)).
-		Where(file.ParentID(parentID))
+		Where(file.ParentID(parentID)).
+		Where(file.BizTypeNEQ(int32(filebiz.BizTypeCallRecording)))
 
 	// Apply type filter
 	if fileType != "" {
@@ -169,7 +184,7 @@ func (r *fileRepo) Delete(ctx context.Context, tenantID int64, id int64) error {
 	}
 
 	if po.TenantID != tenantID {
-		return biz.ErrTenantIsolation
+		return filebiz.ErrTenantIsolation
 	}
 
 	return r.data.db.File.DeleteOneID(id).Exec(ctx)
@@ -184,9 +199,9 @@ func (r *fileRepo) BatchDelete(ctx context.Context, tenantID int64, ids []int64)
 }
 
 // FindBySHA256 retrieves a file by SHA256 hash (for deduplication).
-func (r *fileRepo) FindBySHA256(ctx context.Context, tenantID int64, sha256 string) (*ent.File, error) {
+func (r *fileRepo) FindBySHA256(ctx context.Context, tenantID int64, bizType int32, sha256 string) (*ent.File, error) {
 	po, err := r.data.db.File.Query().
-		Where(file.TenantID(tenantID), file.Sha256(sha256)).
+		Where(file.TenantID(tenantID), file.BizType(bizType), file.Sha256(sha256)).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {

@@ -6,9 +6,10 @@ networks:
 
 services:
   etcd:
-    image: kubesphere/etcd:3.6.4-0
+    image: quay.io/coreos/etcd:v3.6.4
     container_name: etcd
-    # 端口不对外暴露，仅限 Docker 内部网络访问
+    ports:
+      - "127.0.0.1:2379:2379"
     expose:
       - "2379"
       - "2380"
@@ -20,132 +21,201 @@ services:
     networks:
       - cool-platform-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "etcdctl", "--endpoints=http://127.0.0.1:2379", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
   postgres:
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgres:17}
     container_name: postgres
     ports:
       - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: REPLACE_ME{POSTGRES_PASSWORD:-cool-platform2025}
-      POSTGRES_DB: ${POSTGRES_DB:-core}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      POSTGRES_DB: ${POSTGRES_DB:-cool-platform}
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
+      - ./postgres/initdb/20-init-databases.sql:/docker-entrypoint-initdb.d/20-init-databases.sql:ro
     networks:
       - cool-platform-net
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 5
-  migrate:
-    image: openfga/openfga:latest
-    container_name: migrate
-    command: migrate
-    environment:
-      - OPENFGA_DATASTORE_ENGINE=postgres
-      - OPENFGA_DATASTORE_URI=postgres://${POSTGRES_USER:REPLACE_ME@postgres:5432/${OPENFGA_DATABASE:-postgres}?sslmode=disable
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - cool-platform-net
-  openfga:
-    image: openfga/openfga:latest
-    container_name: openfga
-    ports:
-      - "8080:8080"
-      - "8081:8081"
-      - "3000:3000"
-    environment:
-      - OPENFGA_DATASTORE_ENGINE=postgres
-      - OPENFGA_DATASTORE_URI=postgres://${POSTGRES_USER:REPLACE_ME@postgres:5432/${OPENFGA_DATABASE:-postgres}?sslmode=disable
-      - OPENFGA_LOG_FORMAT=json
-    command: run --playground-enabled --playground-port 3000
-    networks:
-      - cool-platform-net
-
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-    restart: unless-stopped
   qdrant:
     image: qdrant/qdrant:latest
     container_name: qdrant
     ports:
       - "6333:6333"
+      - "6334:6334"
     volumes:
       - ./data/qdrant:/qdrant/storage
     environment:
-      QDRANT_API_KEY: REPLACE_ME{QDRANT_API_KEY}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:-mindcore-neo4j}"
+    volumes:
+      - ./data/neo4j:/data
     networks:
       - cool-platform-net
     restart: unless-stopped
   rustfs:
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.1
     container_name: rustfs
-    ports:
-      - 9000:9000
     volumes:
       - ./data/rustfs:/data
     environment:
-      - RUSTFS_ACCESS_KEY=REPLACE_ME
-      - RUSTFS_SECRET_KEY=REPLACE_ME
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
     networks:
       - cool-platform-net
     restart: unless-stopped
     deploy:
       resources:
         limits:
-          cpus: '0.20'
-          memory: '512M'
+          cpus: "0.20"
+          memory: "512M"
   redis:
     image: redis:8.0.2
     container_name: redis
     ports:
-      - 6379:6379
+      - "127.0.0.1:6379:6379"
     volumes:
       - ./data/redis/:/data
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis123456}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
     networks:
       - cool-platform-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # Hatchet - Distributed Task Queue & Workflow Engine
-  # https://docs.hatchet.run
   hatchet:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:latest
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.87.6
     container_name: hatchet
     ports:
-      - "7070:7070"   # gRPC API
-      - "7077:7077"   # HTTP API
-      - "7078:7078"   # Dashboard
+      - "8887:8888"
+      - "7077:7077"
     environment:
-      # Database connection (uses existing PostgreSQL)
-      HATCHET_DATABASE_POSTGRES_HOST: postgres
-      HATCHET_DATABASE_POSTGRES_PORT: "5432"
-      HATCHET_DATABASE_POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      HATCHET_DATABASE_POSTGRES_PASSWORD: REPLACE_ME{POSTGRES_PASSWORD:-cool-platform2025}
-      HATCHET_DATABASE_POSTGRES_DBNAME: hatchet
-      HATCHET_DATABASE_POSTGRES_SSL_MODE: disable
-      # Server configuration
-      HATCHET_SERVER_GRPC_BIND_ADDRESS: "0.0.0.0:7070"
-      HATCHET_SERVER_HTTP_BIND_ADDRESS: "0.0.0.0:7077"
-      HATCHET_SERVER_DASHBOARD_BIND_ADDRESS: "0.0.0.0:7078"
-      # Authentication
-      HATCHET_AUTH_JWT_PUBLIC_KEY_FILE: /etc/hatchet/jwt_public.key
-      HATCHET_AUTH_JWT_PRIVATE_KEY_FILE: /etc/hatchet/jwt_private.key
-      # Logging
-      HATCHET_LOG_LEVEL: info
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-cool-platform2025}@postgres:5432/hatchet?sslmode=disable"
+      SERVER_MSGQUEUE_KIND: postgres
+      SERVER_AUTH_COOKIE_DOMAIN: ${HATCHET_COOKIE_DOMAIN:-localhost}
+      SERVER_AUTH_COOKIE_INSECURE: "t"
+      SERVER_GRPC_BIND_ADDRESS: "0.0.0.0"
+      SERVER_GRPC_INSECURE: "t"
+      SERVER_GRPC_BROADCAST_ADDRESS: ${HATCHET_GRPC_BROADCAST_ADDRESS:-hatchet:7077}
+      SERVER_GRPC_PORT: "7077"
+      SERVER_URL: ${HATCHET_SERVER_URL:-http://localhost:8887}
+      SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
+      SERVER_DEFAULT_ENGINE_VERSION: "V1"
+      SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: localhost:7077
     volumes:
-      - ./data/hatchet:/data
-      - ./config/hatchet:/etc/hatchet:ro
+      - ./data/hatchet:/config
     networks:
       - cool-platform-net
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-    profiles:
-      - hatchet  # Only start with --profile hatchet
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    expose:
+      - "4317"
+      - "4318"
+      - "8888"
+    networks:
+      - cool-platform-net
+    depends_on:
+      - loki
+      - tempo
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: "512M"
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: loki
+    command: -config.file=/etc/loki/config.yaml
+    volumes:
+      - ./config/loki/config.yaml:/etc/loki/config.yaml:ro
+      - ./data/loki:/loki
+    expose:
+      - "3100"
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: "1G"
+
+  tempo:
+    image: grafana/tempo:2.6.0
+    container_name: tempo
+    command: -config.file=/etc/tempo/config.yaml
+    volumes:
+      - ./config/tempo/config.yaml:/etc/tempo/config.yaml:ro
+      - ./data/tempo:/var/tempo
+    expose:
+      - "3200"
+      - "4317"
+      - "4318"
+    networks:
+      - cool-platform-net
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: "512M"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./data/grafana:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - cool-platform-net
+    depends_on:
+      - loki
+      - tempo
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.30"
+          memory: "256M"

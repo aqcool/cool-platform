@@ -4,29 +4,29 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscfg "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 // s3Uploader implements biz.S3Uploader using configured S3-compatible storage.
 type s3Uploader struct {
 	client *s3.Client
 	bucket string
-	log    *log.Helper
+	log    *slog.Logger
 }
 
 // NewS3Uploader creates an uploader. Prefers storage microservice when service_url is set.
-func NewS3Uploader(c *conf.Storage, logger log.Logger) biz.S3Uploader {
-	l := log.NewHelper(log.With(logger, "module", "data/s3_uploader"))
+func NewS3Uploader(c *conf.Storage, logger *slog.Logger) knowledgebiz.S3Uploader {
+	l := logger.With("module", "data/s3_uploader")
 	if c != nil && c.ServiceURL != "" {
-		l.Infof("using storage microservice at %s for knowledge uploads", c.ServiceURL)
+		l.Info(fmt.Sprintf("using storage microservice at %s for knowledge uploads", c.ServiceURL))
 		return NewStorageServiceUploader(c, logger)
 	}
 	if c == nil || c.S3 == nil || c.S3.Endpoint == "" {
@@ -51,7 +51,7 @@ func NewS3Uploader(c *conf.Storage, logger log.Logger) biz.S3Uploader {
 		)),
 	)
 	if err != nil {
-		l.Errorf("failed to load S3 config: %v", err)
+		l.Error(fmt.Sprintf("failed to load S3 config: %v", err))
 		return &noopS3Uploader{log: l}
 	}
 
@@ -65,6 +65,7 @@ func NewS3Uploader(c *conf.Storage, logger log.Logger) biz.S3Uploader {
 			}
 		}
 		o.BaseEndpoint = aws.String(endpoint)
+		o.UsePathStyle = true
 		if !c.S3.UseSsl {
 			o.EndpointOptions.DisableHTTPS = true
 		}
@@ -115,13 +116,13 @@ func (u *s3Uploader) DeleteObject(ctx context.Context, key string) error {
 	return err
 }
 
-func (u *s3Uploader) GenerateObjectKey(tenantID int64, knowledgeID int64, documentID int64, filename string) string {
-	return fmt.Sprintf("%d/%d/%d/%s", tenantID, knowledgeID, documentID, filename)
+func (u *s3Uploader) GenerateObjectKey(tenantID int64, knowledgeID int64, itemID int64, filename string) string {
+	return fmt.Sprintf("%d/%d/%d/%s", tenantID, knowledgeID, itemID, filename)
 }
 
 // noopS3Uploader fails loudly when storage is not configured.
 type noopS3Uploader struct {
-	log *log.Helper
+	log *slog.Logger
 }
 
 func (u *noopS3Uploader) PutObject(ctx context.Context, key string, reader io.Reader, contentType string) (string, error) {
@@ -136,6 +137,6 @@ func (u *noopS3Uploader) DeleteObject(ctx context.Context, key string) error {
 	return fmt.Errorf("object storage is not configured")
 }
 
-func (u *noopS3Uploader) GenerateObjectKey(tenantID int64, knowledgeID int64, documentID int64, filename string) string {
-	return fmt.Sprintf("%d/%d/%d/%s", tenantID, knowledgeID, documentID, filename)
+func (u *noopS3Uploader) GenerateObjectKey(tenantID int64, knowledgeID int64, itemID int64, filename string) string {
+	return fmt.Sprintf("%d/%d/%d/%s", tenantID, knowledgeID, itemID, filename)
 }

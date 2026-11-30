@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
 // RoleCreate is the builder for creating a Role entity.
@@ -147,6 +148,12 @@ func (_c *RoleCreate) SetNillableStatus(v *int) *RoleCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
+	return _c
+}
+
+// SetAccessPolicy sets the "access_policy" field.
+func (_c *RoleCreate) SetAccessPolicy(v *authz.AccessPolicy) *RoleCreate {
+	_c.mutation.SetAccessPolicy(v)
 	return _c
 }
 
@@ -293,6 +300,11 @@ func (_c *RoleCreate) check() error {
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Role.status"`)}
 	}
+	if v, ok := _c.mutation.AccessPolicy(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "access_policy", err: fmt.Errorf(`ent: validator failed for field "Role.access_policy": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Role.created_at"`)}
 	}
@@ -374,6 +386,10 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(role.FieldStatus, field.TypeInt, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.AccessPolicy(); ok {
+		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
+		_node.AccessPolicy = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(role.FieldCreatedAt, field.TypeTime, value)

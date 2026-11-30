@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/sendlog"
 )
 
-// SendLog is the model entity for the SendLog schema.
+// 发送日志表
 type SendLog struct {
 	config `json:"-"`
 	// ID of the ent.

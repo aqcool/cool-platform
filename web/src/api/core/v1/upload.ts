@@ -19,8 +19,7 @@ const deprecatedUploadError = new Error('请使用 Storage 服务上传 API');
  * 
  * @deprecated 使用 useStorageUpload 替代
  */
-export function UploadImage(params: Record<string, any>) {
-  console.warn('UploadImage is deprecated, use Storage API instead', params);
+export function UploadImage(_params: Record<string, any>) {
   return Promise.reject(deprecatedUploadError);
 }
 
@@ -30,8 +29,7 @@ export function UploadImage(params: Record<string, any>) {
  * 
  * @deprecated 使用 useStorageUpload 替代，无需手动检查分片
  */
-export function CheckMultipart(params: Record<string, any>) {
-  console.warn('CheckMultipart is deprecated, use Storage API instead', params);
+export function CheckMultipart(_params: Record<string, any>) {
   return Promise.reject(deprecatedUploadError);
 }
 
@@ -41,7 +39,6 @@ export function CheckMultipart(params: Record<string, any>) {
  * 
  * @deprecated 使用 useStorageUpload 替代，S3 自动处理分片
  */
-export function UploadPart(params: { file: File; chunkIndex: number; uploadId: string }) {
-  console.warn('UploadPart is deprecated, use Storage API instead', params);
+export function UploadPart(_params: { file: File; chunkIndex: number; uploadId: string }) {
   return Promise.reject(deprecatedUploadError);
 }

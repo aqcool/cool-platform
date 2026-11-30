@@ -75,9 +75,29 @@ func DeletedAt(v time.Time) predicate.Integration {
 	return predicate.Integration(sql.FieldEQ(FieldDeletedAt, v))
 }
 
+// CreatorID applies equality check predicate on the "creator_id" field. It's identical to CreatorIDEQ.
+func CreatorID(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldCreatorID, v))
+}
+
+// CredentialID applies equality check predicate on the "credential_id" field. It's identical to CredentialIDEQ.
+func CredentialID(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldCredentialID, v))
+}
+
+// TemplateKey applies equality check predicate on the "template_key" field. It's identical to TemplateKeyEQ.
+func TemplateKey(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldTemplateKey, v))
+}
+
 // ProviderKey applies equality check predicate on the "provider_key" field. It's identical to ProviderKeyEQ.
 func ProviderKey(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldEQ(FieldProviderKey, v))
+}
+
+// DefinitionVersion applies equality check predicate on the "definition_version" field. It's identical to DefinitionVersionEQ.
+func DefinitionVersion(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldDefinitionVersion, v))
 }
 
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
@@ -90,29 +110,14 @@ func Description(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldEQ(FieldDescription, v))
 }
 
-// Config applies equality check predicate on the "config" field. It's identical to ConfigEQ.
-func Config(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldConfig, v))
+// Endpoint applies equality check predicate on the "endpoint" field. It's identical to EndpointEQ.
+func Endpoint(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldEndpoint, v))
 }
 
-// Secret applies equality check predicate on the "secret" field. It's identical to SecretEQ.
-func Secret(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldSecret, v))
-}
-
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldStatus, v))
-}
-
-// LastTestStatus applies equality check predicate on the "last_test_status" field. It's identical to LastTestStatusEQ.
-func LastTestStatus(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldLastTestStatus, v))
-}
-
-// LastTestMessage applies equality check predicate on the "last_test_message" field. It's identical to LastTestMessageEQ.
-func LastTestMessage(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldLastTestMessage, v))
+// Region applies equality check predicate on the "region" field. It's identical to RegionEQ.
+func Region(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldRegion, v))
 }
 
 // LastTestAt applies equality check predicate on the "last_test_at" field. It's identical to LastTestAtEQ.
@@ -125,9 +130,9 @@ func LastErrorCode(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldEQ(FieldLastErrorCode, v))
 }
 
-// Metadata applies equality check predicate on the "metadata" field. It's identical to MetadataEQ.
-func Metadata(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldMetadata, v))
+// LastErrorMessage applies equality check predicate on the "last_error_message" field. It's identical to LastErrorMessageEQ.
+func LastErrorMessage(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldLastErrorMessage, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -300,64 +305,139 @@ func DeletedAtNotNil() predicate.Integration {
 	return predicate.Integration(sql.FieldNotNull(FieldDeletedAt))
 }
 
-// CategoryEQ applies the EQ predicate on the "category" field.
-func CategoryEQ(v Category) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldCategory, v))
+// CreatorIDEQ applies the EQ predicate on the "creator_id" field.
+func CreatorIDEQ(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldCreatorID, v))
 }
 
-// CategoryNEQ applies the NEQ predicate on the "category" field.
-func CategoryNEQ(v Category) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldCategory, v))
+// CreatorIDNEQ applies the NEQ predicate on the "creator_id" field.
+func CreatorIDNEQ(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldCreatorID, v))
 }
 
-// CategoryIn applies the In predicate on the "category" field.
-func CategoryIn(vs ...Category) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldCategory, vs...))
+// CreatorIDIn applies the In predicate on the "creator_id" field.
+func CreatorIDIn(vs ...int64) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldCreatorID, vs...))
 }
 
-// CategoryNotIn applies the NotIn predicate on the "category" field.
-func CategoryNotIn(vs ...Category) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldCategory, vs...))
+// CreatorIDNotIn applies the NotIn predicate on the "creator_id" field.
+func CreatorIDNotIn(vs ...int64) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldCreatorID, vs...))
 }
 
-// IntegrationTypeEQ applies the EQ predicate on the "integration_type" field.
-func IntegrationTypeEQ(v IntegrationType) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldIntegrationType, v))
+// CreatorIDGT applies the GT predicate on the "creator_id" field.
+func CreatorIDGT(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldCreatorID, v))
 }
 
-// IntegrationTypeNEQ applies the NEQ predicate on the "integration_type" field.
-func IntegrationTypeNEQ(v IntegrationType) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldIntegrationType, v))
+// CreatorIDGTE applies the GTE predicate on the "creator_id" field.
+func CreatorIDGTE(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldCreatorID, v))
 }
 
-// IntegrationTypeIn applies the In predicate on the "integration_type" field.
-func IntegrationTypeIn(vs ...IntegrationType) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldIntegrationType, vs...))
+// CreatorIDLT applies the LT predicate on the "creator_id" field.
+func CreatorIDLT(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldCreatorID, v))
 }
 
-// IntegrationTypeNotIn applies the NotIn predicate on the "integration_type" field.
-func IntegrationTypeNotIn(vs ...IntegrationType) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldIntegrationType, vs...))
+// CreatorIDLTE applies the LTE predicate on the "creator_id" field.
+func CreatorIDLTE(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldCreatorID, v))
 }
 
-// ProviderTypeEQ applies the EQ predicate on the "provider_type" field.
-func ProviderTypeEQ(v ProviderType) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldProviderType, v))
+// CredentialIDEQ applies the EQ predicate on the "credential_id" field.
+func CredentialIDEQ(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldCredentialID, v))
 }
 
-// ProviderTypeNEQ applies the NEQ predicate on the "provider_type" field.
-func ProviderTypeNEQ(v ProviderType) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldProviderType, v))
+// CredentialIDNEQ applies the NEQ predicate on the "credential_id" field.
+func CredentialIDNEQ(v int64) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldCredentialID, v))
 }
 
-// ProviderTypeIn applies the In predicate on the "provider_type" field.
-func ProviderTypeIn(vs ...ProviderType) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldProviderType, vs...))
+// CredentialIDIn applies the In predicate on the "credential_id" field.
+func CredentialIDIn(vs ...int64) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldCredentialID, vs...))
 }
 
-// ProviderTypeNotIn applies the NotIn predicate on the "provider_type" field.
-func ProviderTypeNotIn(vs ...ProviderType) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldProviderType, vs...))
+// CredentialIDNotIn applies the NotIn predicate on the "credential_id" field.
+func CredentialIDNotIn(vs ...int64) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldCredentialID, vs...))
+}
+
+// CredentialIDIsNil applies the IsNil predicate on the "credential_id" field.
+func CredentialIDIsNil() predicate.Integration {
+	return predicate.Integration(sql.FieldIsNull(FieldCredentialID))
+}
+
+// CredentialIDNotNil applies the NotNil predicate on the "credential_id" field.
+func CredentialIDNotNil() predicate.Integration {
+	return predicate.Integration(sql.FieldNotNull(FieldCredentialID))
+}
+
+// TemplateKeyEQ applies the EQ predicate on the "template_key" field.
+func TemplateKeyEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldTemplateKey, v))
+}
+
+// TemplateKeyNEQ applies the NEQ predicate on the "template_key" field.
+func TemplateKeyNEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldTemplateKey, v))
+}
+
+// TemplateKeyIn applies the In predicate on the "template_key" field.
+func TemplateKeyIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldTemplateKey, vs...))
+}
+
+// TemplateKeyNotIn applies the NotIn predicate on the "template_key" field.
+func TemplateKeyNotIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldTemplateKey, vs...))
+}
+
+// TemplateKeyGT applies the GT predicate on the "template_key" field.
+func TemplateKeyGT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldTemplateKey, v))
+}
+
+// TemplateKeyGTE applies the GTE predicate on the "template_key" field.
+func TemplateKeyGTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldTemplateKey, v))
+}
+
+// TemplateKeyLT applies the LT predicate on the "template_key" field.
+func TemplateKeyLT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldTemplateKey, v))
+}
+
+// TemplateKeyLTE applies the LTE predicate on the "template_key" field.
+func TemplateKeyLTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldTemplateKey, v))
+}
+
+// TemplateKeyContains applies the Contains predicate on the "template_key" field.
+func TemplateKeyContains(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContains(FieldTemplateKey, v))
+}
+
+// TemplateKeyHasPrefix applies the HasPrefix predicate on the "template_key" field.
+func TemplateKeyHasPrefix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasPrefix(FieldTemplateKey, v))
+}
+
+// TemplateKeyHasSuffix applies the HasSuffix predicate on the "template_key" field.
+func TemplateKeyHasSuffix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasSuffix(FieldTemplateKey, v))
+}
+
+// TemplateKeyEqualFold applies the EqualFold predicate on the "template_key" field.
+func TemplateKeyEqualFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEqualFold(FieldTemplateKey, v))
+}
+
+// TemplateKeyContainsFold applies the ContainsFold predicate on the "template_key" field.
+func TemplateKeyContainsFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContainsFold(FieldTemplateKey, v))
 }
 
 // ProviderKeyEQ applies the EQ predicate on the "provider_key" field.
@@ -415,16 +495,6 @@ func ProviderKeyHasSuffix(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldHasSuffix(FieldProviderKey, v))
 }
 
-// ProviderKeyIsNil applies the IsNil predicate on the "provider_key" field.
-func ProviderKeyIsNil() predicate.Integration {
-	return predicate.Integration(sql.FieldIsNull(FieldProviderKey))
-}
-
-// ProviderKeyNotNil applies the NotNil predicate on the "provider_key" field.
-func ProviderKeyNotNil() predicate.Integration {
-	return predicate.Integration(sql.FieldNotNull(FieldProviderKey))
-}
-
 // ProviderKeyEqualFold applies the EqualFold predicate on the "provider_key" field.
 func ProviderKeyEqualFold(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldEqualFold(FieldProviderKey, v))
@@ -433,6 +503,46 @@ func ProviderKeyEqualFold(v string) predicate.Integration {
 // ProviderKeyContainsFold applies the ContainsFold predicate on the "provider_key" field.
 func ProviderKeyContainsFold(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldContainsFold(FieldProviderKey, v))
+}
+
+// DefinitionVersionEQ applies the EQ predicate on the "definition_version" field.
+func DefinitionVersionEQ(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldDefinitionVersion, v))
+}
+
+// DefinitionVersionNEQ applies the NEQ predicate on the "definition_version" field.
+func DefinitionVersionNEQ(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldDefinitionVersion, v))
+}
+
+// DefinitionVersionIn applies the In predicate on the "definition_version" field.
+func DefinitionVersionIn(vs ...int) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldDefinitionVersion, vs...))
+}
+
+// DefinitionVersionNotIn applies the NotIn predicate on the "definition_version" field.
+func DefinitionVersionNotIn(vs ...int) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldDefinitionVersion, vs...))
+}
+
+// DefinitionVersionGT applies the GT predicate on the "definition_version" field.
+func DefinitionVersionGT(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldDefinitionVersion, v))
+}
+
+// DefinitionVersionGTE applies the GTE predicate on the "definition_version" field.
+func DefinitionVersionGTE(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldDefinitionVersion, v))
+}
+
+// DefinitionVersionLT applies the LT predicate on the "definition_version" field.
+func DefinitionVersionLT(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldDefinitionVersion, v))
+}
+
+// DefinitionVersionLTE applies the LTE predicate on the "definition_version" field.
+func DefinitionVersionLTE(v int) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldDefinitionVersion, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -575,309 +685,194 @@ func DescriptionContainsFold(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldContainsFold(FieldDescription, v))
 }
 
-// ConfigEQ applies the EQ predicate on the "config" field.
-func ConfigEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldConfig, v))
+// EndpointEQ applies the EQ predicate on the "endpoint" field.
+func EndpointEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldEndpoint, v))
 }
 
-// ConfigNEQ applies the NEQ predicate on the "config" field.
-func ConfigNEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldConfig, v))
+// EndpointNEQ applies the NEQ predicate on the "endpoint" field.
+func EndpointNEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldEndpoint, v))
 }
 
-// ConfigIn applies the In predicate on the "config" field.
-func ConfigIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldConfig, vs...))
+// EndpointIn applies the In predicate on the "endpoint" field.
+func EndpointIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldEndpoint, vs...))
 }
 
-// ConfigNotIn applies the NotIn predicate on the "config" field.
-func ConfigNotIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldConfig, vs...))
+// EndpointNotIn applies the NotIn predicate on the "endpoint" field.
+func EndpointNotIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldEndpoint, vs...))
 }
 
-// ConfigGT applies the GT predicate on the "config" field.
-func ConfigGT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldConfig, v))
+// EndpointGT applies the GT predicate on the "endpoint" field.
+func EndpointGT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldEndpoint, v))
 }
 
-// ConfigGTE applies the GTE predicate on the "config" field.
-func ConfigGTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldConfig, v))
+// EndpointGTE applies the GTE predicate on the "endpoint" field.
+func EndpointGTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldEndpoint, v))
 }
 
-// ConfigLT applies the LT predicate on the "config" field.
-func ConfigLT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldConfig, v))
+// EndpointLT applies the LT predicate on the "endpoint" field.
+func EndpointLT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldEndpoint, v))
 }
 
-// ConfigLTE applies the LTE predicate on the "config" field.
-func ConfigLTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldConfig, v))
+// EndpointLTE applies the LTE predicate on the "endpoint" field.
+func EndpointLTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldEndpoint, v))
 }
 
-// ConfigContains applies the Contains predicate on the "config" field.
-func ConfigContains(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContains(FieldConfig, v))
+// EndpointContains applies the Contains predicate on the "endpoint" field.
+func EndpointContains(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContains(FieldEndpoint, v))
 }
 
-// ConfigHasPrefix applies the HasPrefix predicate on the "config" field.
-func ConfigHasPrefix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasPrefix(FieldConfig, v))
+// EndpointHasPrefix applies the HasPrefix predicate on the "endpoint" field.
+func EndpointHasPrefix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasPrefix(FieldEndpoint, v))
 }
 
-// ConfigHasSuffix applies the HasSuffix predicate on the "config" field.
-func ConfigHasSuffix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasSuffix(FieldConfig, v))
+// EndpointHasSuffix applies the HasSuffix predicate on the "endpoint" field.
+func EndpointHasSuffix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasSuffix(FieldEndpoint, v))
 }
 
-// ConfigIsNil applies the IsNil predicate on the "config" field.
-func ConfigIsNil() predicate.Integration {
-	return predicate.Integration(sql.FieldIsNull(FieldConfig))
+// EndpointIsNil applies the IsNil predicate on the "endpoint" field.
+func EndpointIsNil() predicate.Integration {
+	return predicate.Integration(sql.FieldIsNull(FieldEndpoint))
 }
 
-// ConfigNotNil applies the NotNil predicate on the "config" field.
-func ConfigNotNil() predicate.Integration {
-	return predicate.Integration(sql.FieldNotNull(FieldConfig))
+// EndpointNotNil applies the NotNil predicate on the "endpoint" field.
+func EndpointNotNil() predicate.Integration {
+	return predicate.Integration(sql.FieldNotNull(FieldEndpoint))
 }
 
-// ConfigEqualFold applies the EqualFold predicate on the "config" field.
-func ConfigEqualFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEqualFold(FieldConfig, v))
+// EndpointEqualFold applies the EqualFold predicate on the "endpoint" field.
+func EndpointEqualFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEqualFold(FieldEndpoint, v))
 }
 
-// ConfigContainsFold applies the ContainsFold predicate on the "config" field.
-func ConfigContainsFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContainsFold(FieldConfig, v))
+// EndpointContainsFold applies the ContainsFold predicate on the "endpoint" field.
+func EndpointContainsFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContainsFold(FieldEndpoint, v))
 }
 
-// SecretEQ applies the EQ predicate on the "secret" field.
-func SecretEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldSecret, v))
+// RegionEQ applies the EQ predicate on the "region" field.
+func RegionEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldRegion, v))
 }
 
-// SecretNEQ applies the NEQ predicate on the "secret" field.
-func SecretNEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldSecret, v))
+// RegionNEQ applies the NEQ predicate on the "region" field.
+func RegionNEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldRegion, v))
 }
 
-// SecretIn applies the In predicate on the "secret" field.
-func SecretIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldSecret, vs...))
+// RegionIn applies the In predicate on the "region" field.
+func RegionIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldRegion, vs...))
 }
 
-// SecretNotIn applies the NotIn predicate on the "secret" field.
-func SecretNotIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldSecret, vs...))
+// RegionNotIn applies the NotIn predicate on the "region" field.
+func RegionNotIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldRegion, vs...))
 }
 
-// SecretGT applies the GT predicate on the "secret" field.
-func SecretGT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldSecret, v))
+// RegionGT applies the GT predicate on the "region" field.
+func RegionGT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldRegion, v))
 }
 
-// SecretGTE applies the GTE predicate on the "secret" field.
-func SecretGTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldSecret, v))
+// RegionGTE applies the GTE predicate on the "region" field.
+func RegionGTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldRegion, v))
 }
 
-// SecretLT applies the LT predicate on the "secret" field.
-func SecretLT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldSecret, v))
+// RegionLT applies the LT predicate on the "region" field.
+func RegionLT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldRegion, v))
 }
 
-// SecretLTE applies the LTE predicate on the "secret" field.
-func SecretLTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldSecret, v))
+// RegionLTE applies the LTE predicate on the "region" field.
+func RegionLTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldRegion, v))
 }
 
-// SecretContains applies the Contains predicate on the "secret" field.
-func SecretContains(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContains(FieldSecret, v))
+// RegionContains applies the Contains predicate on the "region" field.
+func RegionContains(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContains(FieldRegion, v))
 }
 
-// SecretHasPrefix applies the HasPrefix predicate on the "secret" field.
-func SecretHasPrefix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasPrefix(FieldSecret, v))
+// RegionHasPrefix applies the HasPrefix predicate on the "region" field.
+func RegionHasPrefix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasPrefix(FieldRegion, v))
 }
 
-// SecretHasSuffix applies the HasSuffix predicate on the "secret" field.
-func SecretHasSuffix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasSuffix(FieldSecret, v))
+// RegionHasSuffix applies the HasSuffix predicate on the "region" field.
+func RegionHasSuffix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasSuffix(FieldRegion, v))
 }
 
-// SecretIsNil applies the IsNil predicate on the "secret" field.
-func SecretIsNil() predicate.Integration {
-	return predicate.Integration(sql.FieldIsNull(FieldSecret))
+// RegionIsNil applies the IsNil predicate on the "region" field.
+func RegionIsNil() predicate.Integration {
+	return predicate.Integration(sql.FieldIsNull(FieldRegion))
 }
 
-// SecretNotNil applies the NotNil predicate on the "secret" field.
-func SecretNotNil() predicate.Integration {
-	return predicate.Integration(sql.FieldNotNull(FieldSecret))
+// RegionNotNil applies the NotNil predicate on the "region" field.
+func RegionNotNil() predicate.Integration {
+	return predicate.Integration(sql.FieldNotNull(FieldRegion))
 }
 
-// SecretEqualFold applies the EqualFold predicate on the "secret" field.
-func SecretEqualFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEqualFold(FieldSecret, v))
+// RegionEqualFold applies the EqualFold predicate on the "region" field.
+func RegionEqualFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEqualFold(FieldRegion, v))
 }
 
-// SecretContainsFold applies the ContainsFold predicate on the "secret" field.
-func SecretContainsFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContainsFold(FieldSecret, v))
+// RegionContainsFold applies the ContainsFold predicate on the "region" field.
+func RegionContainsFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContainsFold(FieldRegion, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v int) predicate.Integration {
+func StatusEQ(v Status) predicate.Integration {
 	return predicate.Integration(sql.FieldEQ(FieldStatus, v))
 }
 
 // StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v int) predicate.Integration {
+func StatusNEQ(v Status) predicate.Integration {
 	return predicate.Integration(sql.FieldNEQ(FieldStatus, v))
 }
 
 // StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...int) predicate.Integration {
+func StatusIn(vs ...Status) predicate.Integration {
 	return predicate.Integration(sql.FieldIn(FieldStatus, vs...))
 }
 
 // StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...int) predicate.Integration {
+func StatusNotIn(vs ...Status) predicate.Integration {
 	return predicate.Integration(sql.FieldNotIn(FieldStatus, vs...))
 }
 
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldStatus, v))
+// HealthStatusEQ applies the EQ predicate on the "health_status" field.
+func HealthStatusEQ(v HealthStatus) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldHealthStatus, v))
 }
 
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldStatus, v))
+// HealthStatusNEQ applies the NEQ predicate on the "health_status" field.
+func HealthStatusNEQ(v HealthStatus) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldHealthStatus, v))
 }
 
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldStatus, v))
+// HealthStatusIn applies the In predicate on the "health_status" field.
+func HealthStatusIn(vs ...HealthStatus) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldHealthStatus, vs...))
 }
 
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldStatus, v))
-}
-
-// LastTestStatusEQ applies the EQ predicate on the "last_test_status" field.
-func LastTestStatusEQ(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldLastTestStatus, v))
-}
-
-// LastTestStatusNEQ applies the NEQ predicate on the "last_test_status" field.
-func LastTestStatusNEQ(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldLastTestStatus, v))
-}
-
-// LastTestStatusIn applies the In predicate on the "last_test_status" field.
-func LastTestStatusIn(vs ...int) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldLastTestStatus, vs...))
-}
-
-// LastTestStatusNotIn applies the NotIn predicate on the "last_test_status" field.
-func LastTestStatusNotIn(vs ...int) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldLastTestStatus, vs...))
-}
-
-// LastTestStatusGT applies the GT predicate on the "last_test_status" field.
-func LastTestStatusGT(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldLastTestStatus, v))
-}
-
-// LastTestStatusGTE applies the GTE predicate on the "last_test_status" field.
-func LastTestStatusGTE(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldLastTestStatus, v))
-}
-
-// LastTestStatusLT applies the LT predicate on the "last_test_status" field.
-func LastTestStatusLT(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldLastTestStatus, v))
-}
-
-// LastTestStatusLTE applies the LTE predicate on the "last_test_status" field.
-func LastTestStatusLTE(v int) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldLastTestStatus, v))
-}
-
-// LastTestMessageEQ applies the EQ predicate on the "last_test_message" field.
-func LastTestMessageEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldLastTestMessage, v))
-}
-
-// LastTestMessageNEQ applies the NEQ predicate on the "last_test_message" field.
-func LastTestMessageNEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldLastTestMessage, v))
-}
-
-// LastTestMessageIn applies the In predicate on the "last_test_message" field.
-func LastTestMessageIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldLastTestMessage, vs...))
-}
-
-// LastTestMessageNotIn applies the NotIn predicate on the "last_test_message" field.
-func LastTestMessageNotIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldLastTestMessage, vs...))
-}
-
-// LastTestMessageGT applies the GT predicate on the "last_test_message" field.
-func LastTestMessageGT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldLastTestMessage, v))
-}
-
-// LastTestMessageGTE applies the GTE predicate on the "last_test_message" field.
-func LastTestMessageGTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldLastTestMessage, v))
-}
-
-// LastTestMessageLT applies the LT predicate on the "last_test_message" field.
-func LastTestMessageLT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldLastTestMessage, v))
-}
-
-// LastTestMessageLTE applies the LTE predicate on the "last_test_message" field.
-func LastTestMessageLTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldLastTestMessage, v))
-}
-
-// LastTestMessageContains applies the Contains predicate on the "last_test_message" field.
-func LastTestMessageContains(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContains(FieldLastTestMessage, v))
-}
-
-// LastTestMessageHasPrefix applies the HasPrefix predicate on the "last_test_message" field.
-func LastTestMessageHasPrefix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasPrefix(FieldLastTestMessage, v))
-}
-
-// LastTestMessageHasSuffix applies the HasSuffix predicate on the "last_test_message" field.
-func LastTestMessageHasSuffix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasSuffix(FieldLastTestMessage, v))
-}
-
-// LastTestMessageIsNil applies the IsNil predicate on the "last_test_message" field.
-func LastTestMessageIsNil() predicate.Integration {
-	return predicate.Integration(sql.FieldIsNull(FieldLastTestMessage))
-}
-
-// LastTestMessageNotNil applies the NotNil predicate on the "last_test_message" field.
-func LastTestMessageNotNil() predicate.Integration {
-	return predicate.Integration(sql.FieldNotNull(FieldLastTestMessage))
-}
-
-// LastTestMessageEqualFold applies the EqualFold predicate on the "last_test_message" field.
-func LastTestMessageEqualFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEqualFold(FieldLastTestMessage, v))
-}
-
-// LastTestMessageContainsFold applies the ContainsFold predicate on the "last_test_message" field.
-func LastTestMessageContainsFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContainsFold(FieldLastTestMessage, v))
+// HealthStatusNotIn applies the NotIn predicate on the "health_status" field.
+func HealthStatusNotIn(vs ...HealthStatus) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldHealthStatus, vs...))
 }
 
 // LastTestAtEQ applies the EQ predicate on the "last_test_at" field.
@@ -1005,96 +1000,142 @@ func LastErrorCodeContainsFold(v string) predicate.Integration {
 	return predicate.Integration(sql.FieldContainsFold(FieldLastErrorCode, v))
 }
 
-// MetadataEQ applies the EQ predicate on the "metadata" field.
-func MetadataEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEQ(FieldMetadata, v))
+// LastErrorMessageEQ applies the EQ predicate on the "last_error_message" field.
+func LastErrorMessageEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEQ(FieldLastErrorMessage, v))
 }
 
-// MetadataNEQ applies the NEQ predicate on the "metadata" field.
-func MetadataNEQ(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldNEQ(FieldMetadata, v))
+// LastErrorMessageNEQ applies the NEQ predicate on the "last_error_message" field.
+func LastErrorMessageNEQ(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldNEQ(FieldLastErrorMessage, v))
 }
 
-// MetadataIn applies the In predicate on the "metadata" field.
-func MetadataIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldIn(FieldMetadata, vs...))
+// LastErrorMessageIn applies the In predicate on the "last_error_message" field.
+func LastErrorMessageIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldIn(FieldLastErrorMessage, vs...))
 }
 
-// MetadataNotIn applies the NotIn predicate on the "metadata" field.
-func MetadataNotIn(vs ...string) predicate.Integration {
-	return predicate.Integration(sql.FieldNotIn(FieldMetadata, vs...))
+// LastErrorMessageNotIn applies the NotIn predicate on the "last_error_message" field.
+func LastErrorMessageNotIn(vs ...string) predicate.Integration {
+	return predicate.Integration(sql.FieldNotIn(FieldLastErrorMessage, vs...))
 }
 
-// MetadataGT applies the GT predicate on the "metadata" field.
-func MetadataGT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGT(FieldMetadata, v))
+// LastErrorMessageGT applies the GT predicate on the "last_error_message" field.
+func LastErrorMessageGT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGT(FieldLastErrorMessage, v))
 }
 
-// MetadataGTE applies the GTE predicate on the "metadata" field.
-func MetadataGTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldGTE(FieldMetadata, v))
+// LastErrorMessageGTE applies the GTE predicate on the "last_error_message" field.
+func LastErrorMessageGTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldGTE(FieldLastErrorMessage, v))
 }
 
-// MetadataLT applies the LT predicate on the "metadata" field.
-func MetadataLT(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLT(FieldMetadata, v))
+// LastErrorMessageLT applies the LT predicate on the "last_error_message" field.
+func LastErrorMessageLT(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLT(FieldLastErrorMessage, v))
 }
 
-// MetadataLTE applies the LTE predicate on the "metadata" field.
-func MetadataLTE(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldLTE(FieldMetadata, v))
+// LastErrorMessageLTE applies the LTE predicate on the "last_error_message" field.
+func LastErrorMessageLTE(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldLTE(FieldLastErrorMessage, v))
 }
 
-// MetadataContains applies the Contains predicate on the "metadata" field.
-func MetadataContains(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContains(FieldMetadata, v))
+// LastErrorMessageContains applies the Contains predicate on the "last_error_message" field.
+func LastErrorMessageContains(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContains(FieldLastErrorMessage, v))
 }
 
-// MetadataHasPrefix applies the HasPrefix predicate on the "metadata" field.
-func MetadataHasPrefix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasPrefix(FieldMetadata, v))
+// LastErrorMessageHasPrefix applies the HasPrefix predicate on the "last_error_message" field.
+func LastErrorMessageHasPrefix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasPrefix(FieldLastErrorMessage, v))
 }
 
-// MetadataHasSuffix applies the HasSuffix predicate on the "metadata" field.
-func MetadataHasSuffix(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldHasSuffix(FieldMetadata, v))
+// LastErrorMessageHasSuffix applies the HasSuffix predicate on the "last_error_message" field.
+func LastErrorMessageHasSuffix(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldHasSuffix(FieldLastErrorMessage, v))
 }
 
-// MetadataIsNil applies the IsNil predicate on the "metadata" field.
-func MetadataIsNil() predicate.Integration {
-	return predicate.Integration(sql.FieldIsNull(FieldMetadata))
+// LastErrorMessageIsNil applies the IsNil predicate on the "last_error_message" field.
+func LastErrorMessageIsNil() predicate.Integration {
+	return predicate.Integration(sql.FieldIsNull(FieldLastErrorMessage))
 }
 
-// MetadataNotNil applies the NotNil predicate on the "metadata" field.
-func MetadataNotNil() predicate.Integration {
-	return predicate.Integration(sql.FieldNotNull(FieldMetadata))
+// LastErrorMessageNotNil applies the NotNil predicate on the "last_error_message" field.
+func LastErrorMessageNotNil() predicate.Integration {
+	return predicate.Integration(sql.FieldNotNull(FieldLastErrorMessage))
 }
 
-// MetadataEqualFold applies the EqualFold predicate on the "metadata" field.
-func MetadataEqualFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldEqualFold(FieldMetadata, v))
+// LastErrorMessageEqualFold applies the EqualFold predicate on the "last_error_message" field.
+func LastErrorMessageEqualFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldEqualFold(FieldLastErrorMessage, v))
 }
 
-// MetadataContainsFold applies the ContainsFold predicate on the "metadata" field.
-func MetadataContainsFold(v string) predicate.Integration {
-	return predicate.Integration(sql.FieldContainsFold(FieldMetadata, v))
+// LastErrorMessageContainsFold applies the ContainsFold predicate on the "last_error_message" field.
+func LastErrorMessageContainsFold(v string) predicate.Integration {
+	return predicate.Integration(sql.FieldContainsFold(FieldLastErrorMessage, v))
 }
 
-// HasItems applies the HasEdge predicate on the "items" edge.
-func HasItems() predicate.Integration {
+// HasCredential applies the HasEdge predicate on the "credential" edge.
+func HasCredential() predicate.Integration {
 	return predicate.Integration(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, CredentialTable, CredentialColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasItemsWith applies the HasEdge predicate on the "items" edge with a given conditions (other predicates).
-func HasItemsWith(preds ...predicate.IntegrationItem) predicate.Integration {
+// HasCredentialWith applies the HasEdge predicate on the "credential" edge with a given conditions (other predicates).
+func HasCredentialWith(preds ...predicate.Credential) predicate.Integration {
 	return predicate.Integration(func(s *sql.Selector) {
-		step := newItemsStep()
+		step := newCredentialStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCapabilities applies the HasEdge predicate on the "capabilities" edge.
+func HasCapabilities() predicate.Integration {
+	return predicate.Integration(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CapabilitiesTable, CapabilitiesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCapabilitiesWith applies the HasEdge predicate on the "capabilities" edge with a given conditions (other predicates).
+func HasCapabilitiesWith(preds ...predicate.IntegrationCapability) predicate.Integration {
+	return predicate.Integration(func(s *sql.Selector) {
+		step := newCapabilitiesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasUsage applies the HasEdge predicate on the "usage" edge.
+func HasUsage() predicate.Integration {
+	return predicate.Integration(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, UsageTable, UsageColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasUsageWith applies the HasEdge predicate on the "usage" edge with a given conditions (other predicates).
+func HasUsageWith(preds ...predicate.IntegrationUsage) predicate.Integration {
+	return predicate.Integration(func(s *sql.Selector) {
+		step := newUsageStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

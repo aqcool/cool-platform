@@ -133,7 +133,7 @@ func (g *Graph) ValidateSubgraphScope(containerID string) error {
 
 func IsContainerType(t string) bool {
 	switch t {
-	case "loop", "batch", "Loop", "Batch":
+	case "loop", "Loop":
 		return true
 	default:
 		return false

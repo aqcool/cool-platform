@@ -41,6 +41,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   CAPTCHA_REQUIRED: '请完成验证码验证',
   CAPTCHA_FAILED: '验证码验证失败',
   CAPTCHA_EXPIRED: '验证码已过期，请刷新',
+  AUTH_CAPTCHA_REQUIRED: '请完成验证码验证',
+  AUTH_CAPTCHA_INVALID: '验证码不正确，请重试',
+  AUTH_CAPTCHA_EXPIRED: '验证码已过期，请刷新',
+  MISSING_CAPTCHA: '请完成验证码验证',
 
   // 权限相关
   PERMISSION_DENIED: '权限不足',
@@ -155,6 +159,10 @@ export function mapError(error: unknown): MappedError {
 
   if (error instanceof Error) {
     errorMessage = error.message;
+    const directCode = (error as any).reason || (error as any).code;
+    if (typeof directCode === 'string') {
+      errorCode = directCode;
+    }
 
     // 尝试从 axios/alova 响应中提取错误信息
     const axiosError = error as any;

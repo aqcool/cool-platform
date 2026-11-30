@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // SendLog holds the schema definition for the SendLog entity.
@@ -19,6 +19,7 @@ type SendLog struct {
 func (SendLog) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "send_log"},
+		schema.Comment("发送日志表"),
 	}
 }
 

@@ -84,11 +84,6 @@ func PluginID(v int64) predicate.PluginOAuthAuth {
 	return predicate.PluginOAuthAuth(sql.FieldEQ(FieldPluginID, v))
 }
 
-// IsDraft applies equality check predicate on the "is_draft" field. It's identical to IsDraftEQ.
-func IsDraft(v bool) predicate.PluginOAuthAuth {
-	return predicate.PluginOAuthAuth(sql.FieldEQ(FieldIsDraft, v))
-}
-
 // AccessToken applies equality check predicate on the "access_token" field. It's identical to AccessTokenEQ.
 func AccessToken(v string) predicate.PluginOAuthAuth {
 	return predicate.PluginOAuthAuth(sql.FieldEQ(FieldAccessToken, v))
@@ -389,16 +384,6 @@ func PluginIDLTE(v int64) predicate.PluginOAuthAuth {
 	return predicate.PluginOAuthAuth(sql.FieldLTE(FieldPluginID, v))
 }
 
-// IsDraftEQ applies the EQ predicate on the "is_draft" field.
-func IsDraftEQ(v bool) predicate.PluginOAuthAuth {
-	return predicate.PluginOAuthAuth(sql.FieldEQ(FieldIsDraft, v))
-}
-
-// IsDraftNEQ applies the NEQ predicate on the "is_draft" field.
-func IsDraftNEQ(v bool) predicate.PluginOAuthAuth {
-	return predicate.PluginOAuthAuth(sql.FieldNEQ(FieldIsDraft, v))
-}
-
 // OauthConfigIsNil applies the IsNil predicate on the "oauth_config" field.
 func OauthConfigIsNil() predicate.PluginOAuthAuth {
 	return predicate.PluginOAuthAuth(sql.FieldIsNull(FieldOauthConfig))
@@ -527,6 +512,16 @@ func RefreshTokenHasPrefix(v string) predicate.PluginOAuthAuth {
 // RefreshTokenHasSuffix applies the HasSuffix predicate on the "refresh_token" field.
 func RefreshTokenHasSuffix(v string) predicate.PluginOAuthAuth {
 	return predicate.PluginOAuthAuth(sql.FieldHasSuffix(FieldRefreshToken, v))
+}
+
+// RefreshTokenIsNil applies the IsNil predicate on the "refresh_token" field.
+func RefreshTokenIsNil() predicate.PluginOAuthAuth {
+	return predicate.PluginOAuthAuth(sql.FieldIsNull(FieldRefreshToken))
+}
+
+// RefreshTokenNotNil applies the NotNil predicate on the "refresh_token" field.
+func RefreshTokenNotNil() predicate.PluginOAuthAuth {
+	return predicate.PluginOAuthAuth(sql.FieldNotNull(FieldRefreshToken))
 }
 
 // RefreshTokenEqualFold applies the EqualFold predicate on the "refresh_token" field.

@@ -1,11 +1,38 @@
 package middleware
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 
 	"github.com/aqcool/cool-platform/app/gateway/config"
 )
+
+// SafeErrorForLog 在记录错误前移除携带 URL 的包装层。
+// net/url.Error.Error() 包含完整请求 URL，直接记录会泄露 OAuth Code、签名查询参数等凭据。
+func SafeErrorForLog(err error) (kind, message string) {
+	if err == nil {
+		return "", ""
+	}
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		inner := urlErr.Err
+		for inner != nil {
+			var nested *url.Error
+			if !errors.As(inner, &nested) {
+				break
+			}
+			inner = nested.Err
+		}
+		if inner == nil {
+			return fmt.Sprintf("%T", urlErr), "URL operation failed"
+		}
+		return fmt.Sprintf("%T", inner), inner.Error()
+	}
+	return fmt.Sprintf("%T", err), err.Error()
+}
 
 // Factory is a middleware factory.
 type Factory func(*config.Middleware) (Middleware, error)

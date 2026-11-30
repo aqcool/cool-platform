@@ -16,7 +16,7 @@ export interface MindcorePaginationOptions<TItem, TResponse extends ListResponse
  * MindCore 分页列表：基于 alova/client usePagination，与 Core 管理页保持一致。
  */
 export function useMindcorePagination<TItem, TResponse extends ListResponse<TItem>>(
-  handler: (page: number, pageSize: number) => Method<any, any, TResponse, any, any, any, any>,
+  handler: (page: number, pageSize: number) => Method,
   options: MindcorePaginationOptions<TItem, TResponse> = {}
 ) {
   const {
@@ -29,7 +29,7 @@ export function useMindcorePagination<TItem, TResponse extends ListResponse<TIte
   } = options;
 
   return usePagination(handler, {
-    initialData: { items: [], total: 0 } as TResponse,
+    initialData: { items: [], total: 0 } as unknown as TResponse,
     initialPage,
     initialPageSize,
     data,

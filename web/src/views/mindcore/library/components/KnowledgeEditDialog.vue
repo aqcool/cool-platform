@@ -1,759 +1,458 @@
 <template>
-  <Dialog :open="showModal" @update:open="handleModalOpenChange">
-    <DialogScrollContent
-      class="!h-[640px] !w-[960px] !max-h-[640px] !max-w-[960px] border border-border bg-background p-0 shadow-xl"
-      @interact-outside.prevent
-      @pointer-down-outside.prevent
-    >
-      <div class="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg bg-background">
-        <DialogHeader class="shrink-0 px-5 py-4 pr-12 text-left">
-          <div class="space-y-1.5">
-            <DialogTitle class="text-xl font-semibold tracking-tight text-foreground">
-              {{ formValue.id ? '编辑知识库' : '创建新知识库' }}
-            </DialogTitle>
-            <p class="text-sm text-muted-foreground">
-              配置知识库的基础信息、模型、分块与图谱规则。
-            </p>
-          </div>
-        </DialogHeader>
+  <Dialog :open="open" @update:open="setOpen">
+    <DialogScrollContent class="max-h-[calc(100vh-3rem)] sm:max-w-4xl">
+      <DialogHeader class="pr-8">
+        <DialogTitle>{{ form.id ? "编辑知识库" : "新建知识库" }}</DialogTitle>
+      </DialogHeader>
 
-        <div v-if="loading" class="flex min-h-[420px] items-center justify-center">
-          <div class="flex items-center gap-3 text-sm text-muted-foreground">
-            <Spinner class="h-4 w-4" />
-            <span>请稍候...</span>
-          </div>
-        </div>
+      <div v-if="loading" class="flex min-h-64 items-center justify-center">
+        <Spinner class="size-5" />
+      </div>
+      <form v-else class="flex flex-col gap-5" @submit.prevent="save">
+        <FieldGroup class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
+          <Field :data-invalid="Boolean(errors.name)">
+            <FieldLabel for="knowledge-name">名称</FieldLabel>
+            <Input
+              id="knowledge-name"
+              v-model="form.name"
+              autofocus
+              :aria-invalid="Boolean(errors.name)"
+            />
+            <FieldError v-if="errors.name">{{ errors.name }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel for="knowledge-type">类型</FieldLabel>
+            <Select v-model="form.type">
+              <SelectTrigger id="knowledge-type" class="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="corpus">通用</SelectItem>
+                  <SelectItem value="faq">FAQ</SelectItem>
+                  <SelectItem value="wiki">Wiki</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+        </FieldGroup>
 
-        <form
-          v-else
-          class="flex min-h-0 flex-1 flex-col overflow-hidden"
-          @submit.prevent="confirmForm"
-        >
-          <Tabs v-model="activeTab" class="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div class="shrink-0 border-b border-border px-4 py-2">
-              <TabsList>
-                <TabsTrigger
-                  value="basic"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <CircleHelp class="h-4 w-4" /> 基本信息
-                </TabsTrigger>
-                <TabsTrigger
-                  value="model"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <Database class="h-4 w-4" /> 模型配置
-                </TabsTrigger>
-                <TabsTrigger
-                  v-if="formValue.type === 'document'"
-                  value="chunking"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <Blocks class="h-4 w-4" /> 分块设置
-                </TabsTrigger>
-                <TabsTrigger
-                  v-if="formValue.type === 'document'"
-                  value="graph"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <Share2 class="h-4 w-4" /> 知识图谱
-                </TabsTrigger>
-                <TabsTrigger
-                  v-if="formValue.type === 'document'"
-                  value="advanced"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <Settings2 class="h-4 w-4" /> 高级设置
-                </TabsTrigger>
-                <TabsTrigger
-                  v-if="formValue.type === 'faq'"
-                  value="faq"
-                  class="[&>span]:!flex [&>span]:items-center [&>span]:gap-1.5"
-                >
-                  <MessageSquareQuote class="h-4 w-4" /> FAQ 设置
-                </TabsTrigger>
-              </TabsList>
-            </div>
+        <Tabs v-model="tab" class="flex flex-col gap-4">
+          <TabsList class="grid w-full grid-cols-4">
+            <TabsTrigger value="processing">处理</TabsTrigger>
+            <TabsTrigger value="models">模型</TabsTrigger>
+            <TabsTrigger value="graph">图谱</TabsTrigger>
+            <TabsTrigger value="metadata">元数据</TabsTrigger>
+          </TabsList>
 
-            <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              <TabsContent value="basic" class="mt-0 min-h-0 flex-1 overflow-hidden px-4 pb-4 pt-4">
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-4">
-                    <SectionCard
-                      title="基本配置"
-                      description="设置知识库的名称、类型及描述信息，这是知识库的基础属性。"
-                    >
-                      <template #default>
-                        <div class="space-y-6">
-                          <FieldBlock
-                            label="名称"
-                            hint="为知识库起一个易于识别的名称"
-                            :required="true"
-                            :error="errors.name"
-                          >
-                            <Input
-                              v-model="formValue.name"
-                              placeholder="例如：产品技术文档"
-                              class="h-11 rounded-lg"
-                            />
-                          </FieldBlock>
+          <TabsContent value="processing" class="mt-0">
+            <FieldGroup class="gap-4">
+              <Field orientation="horizontal" class="min-h-9">
+                <FieldLabel for="parent-child">父子分块</FieldLabel>
+                <Switch id="parent-child" v-model="form.parentChild" />
+              </Field>
+              <FieldGroup class="grid gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel>子分块大小</FieldLabel>
+                  <NumberField v-model="form.chunkSize" :min="100" :max="8000" :step="100"
+                    ><NumberFieldInput
+                  /></NumberField>
+                </Field>
+                <Field>
+                  <FieldLabel>重叠长度</FieldLabel>
+                  <NumberField v-model="form.chunkOverlap" :min="0" :max="2000" :step="20"
+                    ><NumberFieldInput
+                  /></NumberField>
+                </Field>
+                <Field v-if="form.parentChild">
+                  <FieldLabel>父分块大小</FieldLabel>
+                  <NumberField v-model="form.parentChunkSize" :min="200" :max="16000" :step="200"
+                    ><NumberFieldInput
+                  /></NumberField>
+                </Field>
+              </FieldGroup>
 
-                          <Separator />
-
-                          <FieldBlock
-                            label="知识库类型"
-                            hint="文档型用于非结构化文件，问答型用于 FAQ 对"
-                            :required="true"
-                            :error="errors.type"
-                          >
-                            <div class="grid gap-3 md:grid-cols-2">
-                              <button
-                                type="button"
-                                class="group relative flex h-24 items-center gap-4 overflow-hidden rounded-xl border-2 p-4 text-left transition-all"
-                                :class="typeCardClass('document')"
-                                @click="formValue.type = 'document'"
-                              >
-                                <div
-                                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-                                  :class="typeIconClass('document')"
-                                >
-                                  <FileText class="h-6 w-6" />
-                                </div>
-                                <div class="flex flex-col">
-                                  <span
-                                    class="text-base font-bold"
-                                    :class="typeTextClass('document')"
-                                    >文档型</span
-                                  >
-                                  <span class="text-xs" :class="typeHintClass('document')"
-                                    >支持 PDF、Word 等文档解析</span
-                                  >
-                                </div>
-                                <div
-                                  v-if="formValue.type === 'document'"
-                                  class="absolute right-0 top-0 rounded-bl-xl bg-blue-500 p-1 shadow-sm"
-                                >
-                                  <Check class="h-4 w-4 text-white" />
-                                </div>
-                              </button>
-
-                              <button
-                                type="button"
-                                class="group relative flex h-24 items-center gap-4 overflow-hidden rounded-xl border-2 p-4 text-left transition-all"
-                                :class="typeCardClass('faq')"
-                                @click="formValue.type = 'faq'"
-                              >
-                                <div
-                                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-                                  :class="typeIconClass('faq')"
-                                >
-                                  <MessageSquareQuote class="h-6 w-6" />
-                                </div>
-                                <div class="flex flex-col">
-                                  <span class="text-base font-bold" :class="typeTextClass('faq')"
-                                    >问答型</span
-                                  >
-                                  <span class="text-xs" :class="typeHintClass('faq')"
-                                    >Q&A 问答对精准匹配</span
-                                  >
-                                </div>
-                                <div
-                                  v-if="formValue.type === 'faq'"
-                                  class="absolute right-0 top-0 rounded-bl-xl bg-blue-500 p-1 shadow-sm"
-                                >
-                                  <Check class="h-4 w-4 text-white" />
-                                </div>
-                              </button>
-                            </div>
-                          </FieldBlock>
-
-                          <Separator />
-
-                          <FieldBlock label="描述" hint="简要描述该知识库的内容和用途">
-                            <Textarea
-                              v-model="formValue.description"
-                              placeholder="请输入描述..."
-                              class="min-h-[112px] rounded-lg"
-                            />
-                          </FieldBlock>
-                        </div>
-                      </template>
-                    </SectionCard>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-
-              <TabsContent value="model" class="mt-0 min-h-0 flex-1 overflow-hidden px-5 pb-5 pt-5">
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-5">
-                    <SectionCard
-                      title="AI 模型选择"
-                      description="选择用于处理和理解知识库内容的 AI 模型。"
-                    >
-                      <template #default>
-                        <div class="space-y-6">
-                          <FieldBlock
-                            label="LLM 大语言模型"
-                            hint="用于生成摘要、回答问题和处理复杂指令"
-                            :required="true"
-                            :error="errors.summaryModelId"
-                          >
-                            <AppSelect
-                              :model-value="formValue.summaryModelId"
-                              placeholder="请选择模型"
-                              :options="llmOptions"
-                              @update:model-value="formValue.summaryModelId = $event"
-                            />
-                          </FieldBlock>
-
-                          <Separator />
-
-                          <FieldBlock
-                            label="Embedding 嵌入模型"
-                            hint="将文本转换为向量以支持语义搜索"
-                            :required="true"
-                            :error="errors.embeddingModelId"
-                          >
-                            <AppSelect
-                              :model-value="formValue.embeddingModelId"
-                              placeholder="请选择模型"
-                              :options="embeddingOptions"
-                              :disabled="!!formValue.id"
-                              @update:model-value="formValue.embeddingModelId = $event"
-                            />
-                            <Alert
-                              v-if="formValue.id"
-                              class="mt-3 border-amber-200 bg-amber-50/80 text-amber-800"
-                            >
-                              <AlertDescription
-                                >知识库中已有文件，为保证检索一致性，无法修改 Embedding
-                                模型</AlertDescription
-                              >
-                            </Alert>
-                          </FieldBlock>
-                        </div>
-                      </template>
-                    </SectionCard>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-
-              <TabsContent
-                v-if="formValue.type === 'document'"
-                value="chunking"
-                class="mt-0 min-h-0 flex-1 overflow-hidden px-5 pb-5 pt-5"
-              >
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-5">
-                    <SectionCard
-                      title="文档分块策略"
-                      description="合理的文档分块策略能显著提升检索的准确性和上下文连贯性。"
-                    >
-                      <template #default>
-                        <div class="space-y-6">
-                          <FieldBlock
-                            label="分块大小"
-                            hint="每个文档片段包含的最大字符数 (100-4000)"
-                          >
-                            <SliderField
-                              :model-value="formValue.chunkingConfig.chunkSize"
-                              :min="100"
-                              :max="4000"
-                              :step="50"
-                              unit="字符"
-                              @update:model-value="formValue.chunkingConfig.chunkSize = $event"
-                            />
-                          </FieldBlock>
-
-                          <Separator />
-
-                          <FieldBlock
-                            label="分块重叠"
-                            hint="相邻分块间的重叠字符数，保持语义连贯性 (0-500)"
-                          >
-                            <SliderField
-                              :model-value="formValue.chunkingConfig.chunkOverlap"
-                              :min="0"
-                              :max="500"
-                              :step="10"
-                              unit="字符"
-                              @update:model-value="formValue.chunkingConfig.chunkOverlap = $event"
-                            />
-                          </FieldBlock>
-
-                          <Separator />
-
-                          <FieldBlock label="分隔符优先级" hint="按顺序尝试使用的文档切分符号">
-                            <div class="space-y-3">
-                              <div class="flex flex-wrap gap-2">
-                                <button
-                                  v-for="option in separatorOptions"
-                                  :key="option.value"
-                                  type="button"
-                                  class="rounded-md border px-3 py-1.5 text-xs transition-colors"
-                                  :class="
-                                    formValue.chunkingConfig.separators.includes(option.value)
-                                      ? 'border-primary bg-primary/10 text-primary'
-                                      : 'border-border bg-background text-muted-foreground hover:bg-accent'
-                                  "
-                                  @click="toggleSeparator(option.value)"
-                                >
-                                  {{ option.label }}
-                                </button>
-                              </div>
-                              <div class="flex gap-2">
-                                <Input
-                                  v-model="customSeparator"
-                                  placeholder="输入自定义分隔符后点击添加"
-                                  @keydown.enter.prevent="addCustomSeparator"
-                                />
-                                <Button type="button" variant="outline" @click="addCustomSeparator"
-                                  >添加</Button
-                                >
-                              </div>
-                              <div class="flex flex-wrap gap-2">
-                                <Badge
-                                  v-for="separator in formValue.chunkingConfig.separators"
-                                  :key="separator"
-                                  variant="secondary"
-                                  class="flex items-center gap-1 rounded-md px-2.5 py-1"
-                                >
-                                  <span>{{ formatSeparator(separator) }}</span>
-                                  <button
-                                    type="button"
-                                    class="rounded-sm hover:text-destructive"
-                                    @click="removeSeparator(separator)"
-                                  >
-                                    <X class="h-3 w-3" />
-                                  </button>
-                                </Badge>
-                              </div>
-                            </div>
-                          </FieldBlock>
-                        </div>
-                      </template>
-                    </SectionCard>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-
-              <TabsContent
-                v-if="formValue.type === 'document'"
-                value="graph"
-                class="mt-0 min-h-0 flex-1 overflow-hidden px-5 pb-5 pt-5"
-              >
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-4">
-                    <SectionCard
-                      title="知识图谱"
-                      description="配置知识图谱抽取参数，构建实体关系网络。"
-                    >
-                      <template #default>
-                        <div class="space-y-6">
-                          <div
-                            class="flex items-center justify-between gap-6 rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm"
-                          >
-                            <div class="space-y-1">
-                              <div class="text-sm font-medium text-gray-800">启用知识图谱</div>
-                              <div class="text-xs text-muted-foreground"
-                                >是否启用知识图谱构建功能</div
-                              >
-                            </div>
-                            <div class="flex items-center gap-3">
-                              <span class="text-xs text-muted-foreground">
-                                {{ graphEnabled ? '开启' : '关闭' }}
-                              </span>
-                              <Switch v-model="graphEnabled" />
-                            </div>
-                          </div>
-
-                          <template v-if="graphEnabled">
-                            <Separator />
-
-                            <FieldBlock
-                              label="关系类型"
-                              hint="定义要提取的关系类型标签，可自定义添加"
-                            >
-                              <div class="space-y-3">
-                                <div class="flex gap-2">
-                                  <Input
-                                    v-model="graphTagInput"
-                                    placeholder="输入关系类型后回车添加"
-                                    @keydown.enter.prevent="addGraphTag"
-                                  />
-                                  <Button type="button" variant="outline" @click="addGraphTag"
-                                    >添加</Button
-                                  >
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    @click="generateRandomTags"
-                                    class="shrink-0"
-                                    >生成示例标签</Button
-                                  >
-                                </div>
-                                <div class="flex flex-wrap gap-2">
-                                  <Badge
-                                    v-for="tag in localGraphExtract.tags"
-                                    :key="tag"
-                                    variant="secondary"
-                                    class="flex items-center gap-1 rounded-md px-2.5 py-1"
-                                  >
-                                    <span>{{ tag }}</span>
-                                    <button
-                                      type="button"
-                                      class="rounded-sm hover:text-destructive"
-                                      @click="removeGraphTag(tag)"
-                                    >
-                                      <X class="h-3 w-3" />
-                                    </button>
-                                  </Badge>
-                                </div>
-                              </div>
-                            </FieldBlock>
-
-                            <Separator />
-
-                            <FieldBlock label="示例文本" hint="用于测试实体关系提取的示例文本">
-                              <div class="space-y-3">
-                                <Textarea
-                                  v-model="localGraphExtract.text"
-                                  placeholder="请输入示例文本"
-                                  class="min-h-[144px] rounded-lg"
-                                />
-                                <div class="flex gap-2">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    @click="generateRandomText"
-                                    >生成随机文本</Button
-                                  >
-                                </div>
-                              </div>
-                            </FieldBlock>
-
-                            <Separator />
-
-                            <div class="space-y-4">
-                              <div class="space-y-1">
-                                <div class="text-2xl font-semibold tracking-tight">管理实体</div>
-                                <div class="text-sm text-muted-foreground">添加或删除实体节点</div>
-                              </div>
-                              <div class="flex items-center justify-between">
-                                <div>
-                                  <div class="text-base font-medium">实体列表</div>
-                                  <div class="text-xs text-muted-foreground"
-                                    >从文本中提取的实体及其属性</div
-                                  >
-                                </div>
-                                <Button type="button" size="sm" @click="addNode">
-                                  <Plus class="h-4 w-4" />
-                                  添加实体
-                                </Button>
-                              </div>
-
-                              <div class="space-y-4">
-                                <div
-                                  v-for="(node, index) in localGraphExtract.nodes"
-                                  :key="index"
-                                  class="rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm"
-                                >
-                                  <div class="mb-3 flex items-start gap-3">
-                                    <div class="pt-2 text-primary">
-                                      <User class="h-4 w-4" />
-                                    </div>
-                                    <Input
-                                      v-model="node.name"
-                                      placeholder="实体名称"
-                                      class="flex-1 rounded-md"
-                                    />
-                                    <Button
-                                      type="button"
-                                      size="icon-sm"
-                                      variant="ghost"
-                                      class="text-destructive hover:text-destructive"
-                                      @click="removeNode(index)"
-                                    >
-                                      <Trash2 class="h-4 w-4" />
-                                    </Button>
-                                  </div>
-                                  <div class="space-y-2 pl-7">
-                                    <div
-                                      v-for="(attr, attrIndex) in node.attributes"
-                                      :key="attrIndex"
-                                      class="flex items-center gap-2"
-                                    >
-                                      <Input
-                                        v-model="node.attributes[attrIndex]"
-                                        placeholder="属性描述"
-                                        class="h-8 rounded-md"
-                                      />
-                                      <Button
-                                        type="button"
-                                        size="icon-sm"
-                                        variant="ghost"
-                                        @click="removeAttribute(index, attrIndex)"
-                                      >
-                                        <X class="h-4 w-4" />
-                                      </Button>
-                                    </div>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      class="w-20"
-                                      @click="addAttribute(index)"
-                                    >
-                                      添加属性
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <Separator />
-
-                            <div class="space-y-4">
-                              <div class="space-y-1">
-                                <div class="text-2xl font-semibold tracking-tight">管理关系</div>
-                                <div class="text-sm text-muted-foreground"
-                                  >添加或删除实体间的关系</div
-                                >
-                              </div>
-                              <div class="flex items-center justify-between">
-                                <div>
-                                  <div class="text-base font-medium">关系列表</div>
-                                  <div class="text-xs text-muted-foreground"
-                                    >定义实体之间的关系连接</div
-                                  >
-                                </div>
-                                <Button type="button" size="sm" @click="addRelation">
-                                  <Plus class="h-4 w-4" />
-                                  添加关系
-                                </Button>
-                              </div>
-
-                              <div class="space-y-3">
-                                <div
-                                  v-for="(relation, index) in localGraphExtract.relations"
-                                  :key="index"
-                                  class="grid items-center gap-3 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_auto_1fr_auto]"
-                                >
-                                  <AppSelect
-                                    :model-value="relation.node1"
-                                    placeholder="源实体"
-                                    :options="nodeOptions"
-                                    @update:model-value="relation.node1 = $event"
-                                  />
-                                  <ArrowRight class="mx-auto h-4 w-4 text-muted-foreground" />
-                                  <Input
-                                    v-model="relation.type"
-                                    placeholder="关系（可自定义）"
-                                    class="rounded-md"
-                                  />
-                                  <ArrowRight class="mx-auto h-4 w-4 text-muted-foreground" />
-                                  <AppSelect
-                                    :model-value="relation.node2"
-                                    placeholder="目标实体"
-                                    :options="nodeOptions"
-                                    @update:model-value="relation.node2 = $event"
-                                  />
-                                  <Button
-                                    type="button"
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    class="text-destructive hover:text-destructive"
-                                    @click="removeRelation(index)"
-                                  >
-                                    <Trash2 class="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-
-                            <Separator />
-
-                            <div class="space-y-4">
-                              <div class="space-y-1">
-                                <div class="text-2xl font-semibold tracking-tight">提取操作</div>
-                                <div class="text-sm text-muted-foreground"
-                                  >执行实体关系提取或管理示例数据</div
-                                >
-                              </div>
-                              <div class="flex flex-wrap gap-3">
-                                <Button type="button" class="shadow-sm" @click="startExtraction"
-                                  >开始提取</Button
-                                >
-                                <Button type="button" variant="outline" @click="defaultExample"
-                                  >默认示例</Button
-                                >
-                                <Button type="button" variant="outline" @click="clearExample"
-                                  >清除示例</Button
-                                >
-                              </div>
-                            </div>
-                          </template>
-                        </div>
-                      </template>
-                    </SectionCard>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-
-              <TabsContent
-                v-if="formValue.type === 'document'"
-                value="advanced"
-                class="mt-0 min-h-0 flex-1 overflow-hidden px-5 pb-5 pt-5"
-              >
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-4">
-                    <FeaturePanel
-                      title="AI 问题生成"
-                      description="预先生成相关问题，提高复杂查询的召回率（会增加处理时间）"
-                      :enabled="questionGenerationEnabled"
-                      @update:enabled="questionGenerationEnabled = $event"
-                    >
-                      <FieldBlock label="生成数量 (每分块)">
-                        <div class="flex max-w-[240px] items-center gap-3">
-                          <NumberField
-                            v-model="formValue.questionGenerationConfig.questionCount"
-                            :min="1"
-                            :max="10"
-                          >
-                            <NumberFieldInput class="rounded-lg" />
-                          </NumberField>
-                          <span class="shrink-0 text-sm text-muted-foreground">个问题</span>
-                        </div>
-                      </FieldBlock>
-                    </FeaturePanel>
-
-                    <FeaturePanel
-                      title="多模态理解"
-                      description="启用图片、视频内容的解析与理解能力"
-                      :enabled="multimodalEnabled"
-                      @update:enabled="multimodalEnabled = $event"
-                    >
-                      <FieldBlock
-                        label="视觉模型"
-                        hint="用于解析图片、图表及视频帧内容的多模态模型"
-                        :required="true"
-                        :error="errors.vllmModelId"
+              <FieldSet v-if="showMultimodal" class="gap-3 rounded-lg border p-4">
+                <FieldLegend variant="label">音视频解析</FieldLegend>
+                <Field orientation="horizontal" class="min-h-9">
+                  <FieldLabel for="media-enabled">启用音视频知识</FieldLabel>
+                  <Switch id="media-enabled" v-model="form.mediaEnabled" />
+                </Field>
+                <template v-if="form.mediaEnabled">
+                  <FieldGroup class="grid gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel>识别语言</FieldLabel>
+                      <Input v-model="form.mediaLanguage" placeholder="留空自动识别，例如 zh" />
+                    </Field>
+                    <Field>
+                      <FieldLabel>知识窗口（毫秒）</FieldLabel>
+                      <NumberField
+                        v-model="form.retrievalWindowMs"
+                        :min="1000"
+                        :max="600000"
+                        :step="1000"
                       >
-                        <AppSelect
-                          :model-value="formValue.multimodalConfig.vllmModelId"
-                          placeholder="选择视觉模型"
-                          :options="vlmOptions"
-                          @update:model-value="formValue.multimodalConfig.vllmModelId = $event"
-                        />
-                      </FieldBlock>
-                    </FeaturePanel>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
+                        <NumberFieldInput />
+                      </NumberField>
+                    </Field>
+                    <Field>
+                      <FieldLabel>技术分片上限（毫秒）</FieldLabel>
+                      <NumberField
+                        v-model="form.maxShardDurationMs"
+                        :min="0"
+                        :max="3600000"
+                        :step="10000"
+                      >
+                        <NumberFieldInput />
+                      </NumberField>
+                    </Field>
+                    <Field>
+                      <FieldLabel>分片重叠（毫秒）</FieldLabel>
+                      <NumberField v-model="form.shardOverlapMs" :min="0" :max="60000" :step="1000">
+                        <NumberFieldInput />
+                      </NumberField>
+                    </Field>
+                    <Field>
+                      <FieldLabel>场景阈值</FieldLabel>
+                      <NumberField v-model="form.sceneThreshold" :min="0.05" :max="1" :step="0.05">
+                        <NumberFieldInput />
+                      </NumberField>
+                    </Field>
+                    <Field>
+                      <FieldLabel>每场景关键帧</FieldLabel>
+                      <NumberField v-model="form.maxKeyframesPerScene" :min="1" :max="5" :step="1">
+                        <NumberFieldInput />
+                      </NumberField>
+                    </Field>
+                  </FieldGroup>
+                  <FieldGroup class="grid gap-3 sm:grid-cols-2">
+                    <Field orientation="horizontal" class="min-h-9">
+                      <FieldLabel for="media-diarization">匿名说话人分离</FieldLabel>
+                      <Switch id="media-diarization" v-model="form.diarization" />
+                    </Field>
+                    <Field orientation="horizontal" class="min-h-9">
+                      <FieldLabel for="media-scenes">视频场景检测</FieldLabel>
+                      <Switch id="media-scenes" v-model="form.sceneDetection" />
+                    </Field>
+                    <Field orientation="horizontal" class="min-h-9">
+                      <FieldLabel for="media-caption">视觉描述</FieldLabel>
+                      <Switch
+                        id="media-caption"
+                        v-model="form.visionCaption"
+                        :disabled="!form.sceneDetection"
+                      />
+                    </Field>
+                    <Field orientation="horizontal" class="min-h-9">
+                      <FieldLabel for="media-events">非语言音频事件</FieldLabel>
+                      <Switch id="media-events" v-model="form.audioEvents" />
+                    </Field>
+                    <Field orientation="horizontal" class="min-h-9">
+                      <FieldLabel for="media-index">多模态向量索引</FieldLabel>
+                      <Switch id="media-index" v-model="form.multimodalIndex" />
+                    </Field>
+                  </FieldGroup>
+                </template>
+              </FieldSet>
+            </FieldGroup>
+          </TabsContent>
 
-              <TabsContent
-                v-if="formValue.type === 'faq'"
-                value="faq"
-                class="mt-0 min-h-0 flex-1 overflow-hidden px-5 pb-5 pt-5"
-              >
-                <ScrollArea class="h-full">
-                  <div class="w-full space-y-5">
-                    <SectionCard
-                      title="问答策略"
-                      description="配置 FAQ 知识库的索引模式，平衡检索精度与存储消耗。"
+          <TabsContent value="models" class="mt-0 flex flex-col gap-5">
+            <FieldSet class="gap-3">
+              <FieldLegend variant="label">检索与解析</FieldLegend>
+              <FieldGroup class="grid gap-4 sm:grid-cols-2">
+                <Field :data-invalid="Boolean(errors.embeddingModel)">
+                  <FieldLabel>向量模型 <span class="text-destructive">*</span></FieldLabel>
+                  <Select v-model="form.embeddingModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.embeddingModel)"
+                      ><SelectValue placeholder="未选择"
+                    /></SelectTrigger>
+                    <SelectContent
+                      ><SelectGroup
+                        ><SelectItem value="none">未选择</SelectItem
+                        ><SelectItem
+                          v-for="option in embeddingOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        ></SelectGroup
+                      ></SelectContent
                     >
-                      <template #default>
-                        <div class="space-y-6">
-                          <FieldBlock
-                            label="内容索引范围"
-                            hint="决定哪些内容会被向量化并参与检索"
-                            :required="true"
-                          >
-                            <SegmentedChoices
-                              :model-value="formValue.faqConfig.indexMode"
-                              :options="faqIndexModeOptions"
-                              @update:model-value="formValue.faqConfig.indexMode = $event"
-                            />
-                          </FieldBlock>
+                  </Select>
+                  <FieldError v-if="errors.embeddingModel">{{ errors.embeddingModel }}</FieldError>
+                </Field>
+                <Field :data-invalid="Boolean(errors.documentParserModel)">
+                  <FieldLabel>文档解析</FieldLabel>
+                  <Select v-model="form.documentParserModel">
+                    <SelectTrigger
+                      class="w-full"
+                      :aria-invalid="Boolean(errors.documentParserModel)"
+                    >
+                      <SelectValue placeholder="MindCore 内置解析" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="none">MindCore 内置解析</SelectItem>
+                        <SelectItem
+                          v-for="option in documentParserOptions"
+                          :key="option.value"
+                          :value="option.value"
+                        >
+                          {{ option.label }}
+                        </SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FieldError v-if="errors.documentParserModel">{{
+                    errors.documentParserModel
+                  }}</FieldError>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
 
-                          <Separator />
+            <FieldSet v-if="showMultimodal" class="gap-3">
+              <FieldLegend variant="label">多模态</FieldLegend>
+              <FieldGroup class="grid gap-4 sm:grid-cols-2">
+                <Field :data-invalid="Boolean(errors.visionModel)">
+                  <FieldLabel>视觉模型</FieldLabel>
+                  <Select v-model="form.visionModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.visionModel)"
+                      ><SelectValue placeholder="未选择"
+                    /></SelectTrigger>
+                    <SelectContent
+                      ><SelectGroup
+                        ><SelectItem value="none">未选择</SelectItem
+                        ><SelectItem
+                          v-for="option in visionOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        ></SelectGroup
+                      ></SelectContent
+                    >
+                  </Select>
+                  <FieldError v-if="errors.visionModel">{{ errors.visionModel }}</FieldError>
+                </Field>
+                <Field :data-invalid="Boolean(errors.speechModel)">
+                  <FieldLabel>语音模型</FieldLabel>
+                  <Select v-model="form.speechModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.speechModel)"
+                      ><SelectValue placeholder="未选择"
+                    /></SelectTrigger>
+                    <SelectContent
+                      ><SelectGroup
+                        ><SelectItem value="none">未选择</SelectItem
+                        ><SelectItem
+                          v-for="option in speechOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        ></SelectGroup
+                      ></SelectContent
+                    >
+                  </Select>
+                  <FieldError v-if="errors.speechModel">{{ errors.speechModel }}</FieldError>
+                </Field>
+                <Field :data-invalid="Boolean(errors.ocrModel)">
+                  <FieldLabel>OCR</FieldLabel>
+                  <Select v-model="form.ocrModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.ocrModel)"
+                      ><SelectValue placeholder="未选择"
+                    /></SelectTrigger>
+                    <SelectContent
+                      ><SelectGroup
+                        ><SelectItem value="none">未选择</SelectItem
+                        ><SelectItem
+                          v-for="option in ocrOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        ></SelectGroup
+                      ></SelectContent
+                    >
+                  </Select>
+                  <FieldError v-if="errors.ocrModel">{{ errors.ocrModel }}</FieldError>
+                </Field>
+                <Field :data-invalid="Boolean(errors.audioEventModel)">
+                  <FieldLabel>音频事件模型</FieldLabel>
+                  <Select v-model="form.audioEventModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.audioEventModel)">
+                      <SelectValue placeholder="未选择" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="none">未选择</SelectItem>
+                        <SelectItem
+                          v-for="option in audioEventOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        >
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FieldError v-if="errors.audioEventModel">{{
+                    errors.audioEventModel
+                  }}</FieldError>
+                </Field>
+                <Field :data-invalid="Boolean(errors.multimodalEmbeddingModel)">
+                  <FieldLabel>多模态向量模型</FieldLabel>
+                  <Select v-model="form.multimodalEmbeddingModel">
+                    <SelectTrigger
+                      class="w-full"
+                      :aria-invalid="Boolean(errors.multimodalEmbeddingModel)"
+                      ><SelectValue placeholder="未选择"
+                    /></SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="none">未选择</SelectItem>
+                        <SelectItem
+                          v-for="option in multimodalEmbeddingOptions"
+                          :key="option.value"
+                          :value="option.value"
+                          >{{ option.label }}</SelectItem
+                        >
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FieldError v-if="errors.multimodalEmbeddingModel">
+                    {{ errors.multimodalEmbeddingModel }}
+                  </FieldError>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
 
-                          <FieldBlock
-                            label="相似问处理"
-                            hint="合并索引节省空间，分别索引提高匹配精度"
-                            :required="true"
-                          >
-                            <SegmentedChoices
-                              :model-value="formValue.faqConfig.questionIndexMode"
-                              :options="faqQuestionModeOptions"
-                              @update:model-value="formValue.faqConfig.questionIndexMode = $event"
-                            />
-                          </FieldBlock>
+            <FieldSet v-if="form.graph.enabled" class="gap-3">
+              <FieldLegend variant="label">知识图谱</FieldLegend>
+              <FieldGroup class="grid gap-4 sm:grid-cols-2">
+                <Field :data-invalid="Boolean(errors.graphModel)">
+                  <FieldLabel>抽取模型 <span class="text-destructive">*</span></FieldLabel>
+                  <Select v-model="form.graphModel">
+                    <SelectTrigger class="w-full" :aria-invalid="Boolean(errors.graphModel)">
+                      <SelectValue placeholder="未选择" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="none">未选择</SelectItem>
+                        <SelectItem
+                          v-for="option in graphOptions"
+                          :key="option.value"
+                          :value="option.value"
+                        >
+                          {{ option.label }}
+                        </SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FieldError v-if="errors.graphModel">{{ errors.graphModel }}</FieldError>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
+          </TabsContent>
 
-                          <Alert class="border-slate-200 bg-slate-50/80">
-                            <AlertDescription class="flex items-start gap-2">
-                              <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                              <span
-                                >FAQ
-                                条目包含标准问、相似问、反例和多个答案。您可以在创建后在详情页中批量导入或逐条编辑。</span
-                              >
-                            </AlertDescription>
-                          </Alert>
-                        </div>
-                      </template>
-                    </SectionCard>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
+          <TabsContent value="graph" class="mt-0">
+            <GraphSchemaEditor v-model="form.graph" />
+          </TabsContent>
+
+          <TabsContent value="metadata" class="mt-0 flex flex-col gap-3">
+            <div
+              v-if="form.metadata.length === 0"
+              class="rounded-lg bg-muted/35 py-8 text-center text-sm text-muted-foreground"
+            >
+              暂无字段
             </div>
-          </Tabs>
-
-          <DialogFooter class="shrink-0 px-5 py-3">
-            <div class="flex justify-end gap-3">
+            <FieldGroup
+              v-for="(field, index) in form.metadata"
+              :key="index"
+              class="grid gap-2 sm:grid-cols-[1fr_1fr_9rem_auto]"
+            >
+              <Input v-model="field.key" placeholder="字段名" />
+              <Input v-model="field.name" placeholder="显示名称" />
+              <Select v-model="field.type">
+                <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="string">文本</SelectItem>
+                    <SelectItem value="number">数字</SelectItem>
+                    <SelectItem value="boolean">布尔</SelectItem>
+                    <SelectItem value="date">日期</SelectItem>
+                    <SelectItem value="datetime">日期时间</SelectItem>
+                    <SelectItem value="string_array">文本数组</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
               <Button
                 type="button"
-                variant="outline"
-                size="lg"
-                class="rounded-lg px-6"
-                @click="closeForm"
-                >取消</Button
-              >
-              <LoadingButton
-                type="submit"
-                :loading="formBtnLoading"
-                size="lg"
-                class="rounded-lg px-6"
-              >
-                确认{{ formValue.id ? '保存' : '创建' }}
-              </LoadingButton>
-            </div>
-          </DialogFooter>
-        </form>
-      </div>
+                variant="ghost"
+                size="icon"
+                @click="form.metadata.splice(index, 1)"
+                ><Trash2 data-icon="inline-start"
+              /></Button>
+            </FieldGroup>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="self-start"
+              @click="addMetadata"
+              ><Plus data-icon="inline-start" />添加字段</Button
+            >
+          </TabsContent>
+        </Tabs>
+
+        <DialogFooter class="mt-1">
+          <Button type="button" variant="outline" @click="setOpen(false)">取消</Button>
+          <Button type="submit" :disabled="saving"
+            ><Spinner v-if="saving" data-icon="inline-start" />保存</Button
+          >
+        </DialogFooter>
+      </form>
     </DialogScrollContent>
   </Dialog>
 </template>
 
-<script lang="ts" setup>
-import { computed, defineComponent, h, ref, watch } from 'vue';
-import { toast } from 'vue-sonner';
-import { UpdateKnowledge, CreateKnowledge, GetKnowledge } from '@/api/mindcore/v1/knowledge';
-import { ListModels, type Integration, type IntegrationItem } from '@/api/mindcore/v1/integration';
-import { State, newState } from '../data';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import LoadingButton from '@/components/ui/button/LoadingButton.vue';
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from "vue";
+import { toast } from "vue-sonner";
+import {
+  CreateKnowledge,
+  GetKnowledge,
+  UpdateKnowledge,
+  type KnowledgeGraphConfig,
+  type KnowledgeGraphPropertySchema,
+  type KnowledgeGraphPropertyType,
+  type KnowledgeMetadataField,
+  type KnowledgeType,
+} from "@/api/mindcore/v1/knowledge";
+import {
+  CAPABILITY_CATEGORY,
+  GetIntegration,
+  INTEGRATION_STATUS,
+  isCapabilityRuntimeEnabled,
+  isIntegrationRuntimeEnabled,
+  ListIntegrations,
+  type Integration,
+} from "@/api/mindcore/v1/integration";
+import {
+  integrationToRuntimeModelOptions,
+  runtimeModelReference,
+  type RuntimeModelOption,
+} from "@/views/mindcore/shared/model-options";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogFooter,
   DialogHeader,
   DialogScrollContent,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
-import { ScrollArea } from '@/components/ui/scroll-area';
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NumberField, NumberFieldInput } from "@/components/ui/number-field";
 import {
   Select,
   SelectContent,
@@ -761,677 +460,482 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { Slider } from '@/components/ui/slider';
-import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
-import { useDictStore } from '@/store/modules/dict';
-import {
-  ArrowRight,
-  Blocks,
-  Check,
-  CircleHelp,
-  Database,
-  FileText,
-  MessageSquareQuote,
-  Plus,
-  Share2,
-  Settings2,
-  Trash2,
-  User,
-  X,
-} from 'lucide-vue-next';
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Trash2 } from "lucide-vue-next";
+import GraphSchemaEditor from "./knowledge-edit/GraphSchemaEditor.vue";
 
-interface SelectOption {
-  label: string;
-  value: string;
+type ModelOption = Pick<RuntimeModelOption, "label" | "value">;
+type ModelField =
+  | "embeddingModel"
+  | "visionModel"
+  | "speechModel"
+  | "ocrModel"
+  | "documentParserModel"
+  | "graphModel"
+  | "audioEventModel"
+  | "multimodalEmbeddingModel";
+type FormErrors = Partial<Record<"name" | ModelField, string>>;
+
+interface FormState {
+  id: string;
+  name: string;
+  type: KnowledgeType;
+  parentChild: boolean;
+  chunkSize: number;
+  chunkOverlap: number;
+  parentChunkSize: number;
+  embeddingModel: string;
+  visionModel: string;
+  speechModel: string;
+  ocrModel: string;
+  documentParserModel: string;
+  graphModel: string;
+  audioEventModel: string;
+  multimodalEmbeddingModel: string;
+  mediaEnabled: boolean;
+  mediaLanguage: string;
+  diarization: boolean;
+  maxShardDurationMs: number;
+  shardOverlapMs: number;
+  sceneDetection: boolean;
+  sceneThreshold: number;
+  maxKeyframesPerScene: number;
+  visionCaption: boolean;
+  audioEvents: boolean;
+  multimodalIndex: boolean;
+  retrievalWindowMs: number;
+  graph: KnowledgeGraphConfig;
+  metadata: KnowledgeMetadataField[];
 }
 
-const emit = defineEmits(['reloadTable']);
-const dictStore = useDictStore();
-
+const emit = defineEmits<{ reloadTable: [] }>();
+const open = ref(false);
 const loading = ref(false);
-const showModal = ref(false);
-const activeTab = ref('basic');
-const customSeparator = ref('');
-const graphTagInput = ref('');
+const saving = ref(false);
+const tab = ref("processing");
+const embeddingOptions = ref<ModelOption[]>([]);
+const visionOptions = ref<ModelOption[]>([]);
+const speechOptions = ref<ModelOption[]>([]);
+const ocrOptions = ref<ModelOption[]>([]);
+const documentParserOptions = ref<ModelOption[]>([]);
+const graphOptions = ref<ModelOption[]>([]);
+const audioEventOptions = ref<ModelOption[]>([]);
+const multimodalEmbeddingOptions = ref<ModelOption[]>([]);
+const form = reactive<FormState>(emptyForm());
+const errors = reactive<FormErrors>({});
+const showMultimodal = computed(() => form.type === "corpus");
 
-const formValue = ref<State>(newState(null));
-const formBtnLoading = ref(false);
-const llmOptions = ref<SelectOption[]>([]);
-const vlmOptions = ref<SelectOption[]>([]);
-const embeddingOptions = ref<SelectOption[]>([]);
-const errors = ref<Record<string, string>>({});
-
-const localGraphExtract = ref({
-  text: '',
-  tags: [] as string[],
-  nodes: [] as Array<{ name: string; attributes: string[] }>,
-  relations: [] as Array<{ node1: string; node2: string; type: string }>,
-});
-
-const separatorOptions: SelectOption[] = [
-  { label: '双换行 (\\n\\n)', value: '\n\n' },
-  { label: '单换行 (\\n)', value: '\n' },
-  { label: '中文句号 (。)', value: '。' },
-  { label: '中文感叹号 (！)', value: '！' },
-  { label: '中文问号 (？)', value: '？' },
-  { label: '英文分号 (;)', value: ';' },
-  { label: '中文分号 (；)', value: '；' },
+const modelFields: ModelField[] = [
+  "embeddingModel",
+  "visionModel",
+  "speechModel",
+  "ocrModel",
+  "documentParserModel",
+  "graphModel",
+  "audioEventModel",
+  "multimodalEmbeddingModel",
 ];
 
-const faqIndexModeOptions = [
-  { label: '仅问题', value: 'question_only' },
-  { label: '问答对', value: 'qa_pair' },
-];
+function emptyForm(): FormState {
+  return {
+    id: "",
+    name: "",
+    type: "corpus",
+    parentChild: true,
+    chunkSize: 800,
+    chunkOverlap: 120,
+    parentChunkSize: 2400,
+    embeddingModel: "none",
+    visionModel: "none",
+    speechModel: "none",
+    ocrModel: "none",
+    documentParserModel: "none",
+    graphModel: "none",
+    audioEventModel: "none",
+    multimodalEmbeddingModel: "none",
+    mediaEnabled: false,
+    mediaLanguage: "",
+    diarization: true,
+    maxShardDurationMs: 0,
+    shardOverlapMs: 0,
+    sceneDetection: true,
+    sceneThreshold: 0.3,
+    maxKeyframesPerScene: 1,
+    visionCaption: true,
+    audioEvents: false,
+    multimodalIndex: false,
+    retrievalWindowMs: 30000,
+    graph: emptyGraphConfig(),
+    metadata: [],
+  };
+}
 
-const faqQuestionModeOptions = [
-  { label: '合并索引', value: 'merged' },
-  { label: '分别索引', value: 'separate' },
-];
+function emptyGraphConfig(): KnowledgeGraphConfig {
+  return {
+    enabled: false,
+    entity_types: [],
+    relation_types: [],
+    instructions: "",
+    examples: [],
+  };
+}
 
-const nodeOptions = computed(() =>
-  localGraphExtract.value.nodes
-    .filter((node) => !!node.name)
-    .map((node) => ({ label: node.name, value: node.name }))
-);
+function normalizeGraphPropertyType(value: unknown): KnowledgeGraphPropertyType {
+  const numberTypes: Record<number, KnowledgeGraphPropertyType> = {
+    1: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_STRING",
+    2: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_NUMBER",
+    3: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_INTEGER",
+    4: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_BOOLEAN",
+    5: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_DATE",
+    6: "KNOWLEDGE_GRAPH_PROPERTY_TYPE_DATETIME",
+  };
+  if (typeof value === "number" && numberTypes[value]) return numberTypes[value];
+  if (typeof value === "string" && value.startsWith("KNOWLEDGE_GRAPH_PROPERTY_TYPE_")) {
+    return value as KnowledgeGraphPropertyType;
+  }
+  return "KNOWLEDGE_GRAPH_PROPERTY_TYPE_STRING";
+}
 
-const graphTagOptions = computed(() =>
-  localGraphExtract.value.tags.map((tag) => ({ label: tag, value: tag }))
-);
+function normalizeGraphProperties(values?: KnowledgeGraphPropertySchema[]) {
+  return (values || []).map((property) => ({
+    key: property.key || "",
+    name: property.name || "",
+    type: normalizeGraphPropertyType(property.type),
+    required: Boolean(property.required),
+    multiple: Boolean(property.multiple),
+    enum_values: [...(property.enum_values || [])],
+    description: property.description || "",
+  }));
+}
 
-const graphEnabled = computed({
-  get: () => formValue.value.nodeExtractConfig.enabled,
-  set: (checked: boolean) => {
-    formValue.value.nodeExtractConfig.enabled = checked;
-
-    if (!checked) return;
-
-    localGraphExtract.value = {
-      text: formValue.value.nodeExtractConfig.text || '',
-      tags: [...(formValue.value.nodeExtractConfig.tags || [])],
-      nodes: formValue.value.nodeExtractConfig.nodes.map((node) => ({
-        name: node.name,
-        attributes: [...(node.attributes || [])],
-      })),
-      relations: formValue.value.nodeExtractConfig.relations.map((relation) => ({
-        node1: relation.node1,
-        node2: relation.node2,
-        type: relation.type,
-      })),
-    };
-  },
-});
-
-const questionGenerationEnabled = computed({
-  get: () => formValue.value.questionGenerationConfig.enabled,
-  set: (checked: boolean) => {
-    formValue.value.questionGenerationConfig.enabled = checked;
-  },
-});
-
-const multimodalEnabled = computed({
-  get: () => formValue.value.multimodalConfig.enabled,
-  set: (checked: boolean) => {
-    formValue.value.multimodalConfig.enabled = checked;
-  },
-});
-
-const FieldBlock = defineComponent({
-  name: 'FieldBlock',
-  props: {
-    label: { type: String, required: true },
-    hint: { type: String, default: '' },
-    error: { type: String, default: '' },
-    required: { type: Boolean, default: false },
-  },
-  setup(props, { slots }) {
-    return () =>
-      h('div', { class: 'space-y-2' }, [
-        h('div', { class: 'space-y-0.5' }, [
-          h('div', { class: 'text-sm font-medium text-foreground' }, [
-            props.label,
-            props.required ? h('span', { class: 'ml-1 text-red-500' }, '*') : null,
-          ]),
-          props.hint
-            ? h('div', { class: 'text-xs leading-4 text-muted-foreground' }, props.hint)
-            : null,
-        ]),
-        slots.default?.(),
-        props.error
-          ? h('div', { class: 'text-xs font-medium text-destructive' }, props.error)
-          : null,
-      ]);
-  },
-});
-
-const SectionCard = defineComponent({
-  name: 'SectionCard',
-  props: {
-    title: { type: String, required: true },
-    description: { type: String, required: true },
-  },
-  setup(props, { slots }) {
-    return () =>
-      h(
-        'div',
-        {
-          class: 'overflow-hidden rounded-lg border border-border bg-card shadow-sm',
-        },
-        [
-          h('div', { class: 'border-b border-border bg-muted/30 px-4 py-3' }, [
-            h(
-              'div',
-              {
-                class: 'text-base font-semibold tracking-tight text-foreground',
-              },
-              props.title
-            ),
-            h('div', { class: 'text-xs leading-4 text-muted-foreground' }, props.description),
-          ]),
-          h('div', { class: 'px-4 py-4' }, slots.default?.()),
-        ]
-      );
-  },
-});
-
-const AppSelect = defineComponent({
-  name: 'AppSelect',
-  props: {
-    modelValue: { type: String, default: '' },
-    placeholder: { type: String, default: '请选择' },
-    disabled: { type: Boolean, default: false },
-    options: {
-      type: Array as () => SelectOption[],
-      default: () => [],
-    },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) {
-    return () =>
-      h(
-        Select,
-        {
-          modelValue: props.modelValue,
-          disabled: props.disabled,
-          'onUpdate:modelValue': (value: string) => emit('update:modelValue', value),
-        },
-        {
-          default: () => [
-            h(
-              SelectTrigger,
-              { class: 'h-11 rounded-lg border-border bg-background' },
-              {
-                default: () => h(SelectValue, { placeholder: props.placeholder }),
-              }
-            ),
-            h(
-              SelectContent,
-              {},
-              {
-                default: () =>
-                  h(
-                    SelectGroup,
-                    {},
-                    {
-                      default: () =>
-                        props.options.map((option) =>
-                          h(
-                            SelectItem,
-                            { value: option.value, key: option.value },
-                            () => option.label
-                          )
-                        ),
-                    }
-                  ),
-              }
-            ),
-          ],
-        }
-      );
-  },
-});
-
-const SliderField = defineComponent({
-  name: 'SliderField',
-  props: {
-    modelValue: { type: Number, required: true },
-    min: { type: Number, required: true },
-    max: { type: Number, required: true },
-    step: { type: Number, default: 1 },
-    unit: { type: String, default: '' },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) {
-    return () =>
-      h('div', { class: 'rounded-xl border border-border bg-muted/30 p-4' }, [
-        h('div', { class: 'flex items-center gap-4' }, [
-          h(Slider, {
-            class: 'flex-1',
-            min: props.min,
-            max: props.max,
-            step: props.step,
-            modelValue: [props.modelValue],
-            'onUpdate:modelValue': (value: number[]) =>
-              emit('update:modelValue', value[0] ?? props.min),
-          }),
-          h(
-            'div',
-            {
-              class:
-                'w-28 rounded-lg border border-border bg-background px-3 py-2 text-center font-mono text-sm font-semibold text-primary',
-            },
-            `${props.modelValue} ${props.unit}`
-          ),
-        ]),
-      ]);
-  },
-});
-
-const FeaturePanel = defineComponent({
-  name: 'FeaturePanel',
-  props: {
-    title: { type: String, required: true },
-    description: { type: String, required: true },
-    enabled: { type: Boolean, required: true },
-  },
-  emits: ['update:enabled'],
-  setup(props, { emit, slots }) {
-    return () =>
-      h(
-        'div',
-        {
-          class: 'overflow-hidden rounded-xl border border-border bg-card shadow-sm',
-        },
-        [
-          h(
-            'div',
-            {
-              class: 'flex items-center justify-between gap-5 bg-muted/30 px-5 py-4',
-            },
-            [
-              h('div', { class: 'pr-8' }, [
-                h(
-                  'div',
-                  {
-                    class: 'mb-1 text-base font-semibold tracking-tight text-foreground',
-                  },
-                  props.title
-                ),
-                h('div', { class: 'text-sm leading-6 text-muted-foreground' }, props.description),
-              ]),
-              h('div', { class: 'flex items-center gap-3' }, [
-                h(
-                  'span',
-                  {
-                    class:
-                      'inline-flex rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground',
-                  },
-                  props.enabled ? '开启' : '关闭'
-                ),
-                h(Switch, {
-                  modelValue: props.enabled,
-                  'onUpdate:modelValue': (value: boolean) => emit('update:enabled', value),
-                }),
-              ]),
-            ]
-          ),
-          props.enabled
-            ? h('div', { class: 'border-t border-border px-5 py-5' }, slots.default?.())
-            : null,
-        ]
-      );
-  },
-});
-
-const SegmentedChoices = defineComponent({
-  name: 'SegmentedChoices',
-  props: {
-    modelValue: { type: String, required: true },
-    options: {
-      type: Array as () => SelectOption[],
-      default: () => [],
-    },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) {
-    return () =>
-      h('div', { class: 'grid gap-3 md:grid-cols-2' }, [
-        ...props.options.map((option) =>
-          h(
-            Button,
-            {
-              type: 'button',
-              variant: props.modelValue === option.value ? 'default' : 'outline',
-              class: 'justify-center rounded-lg border-border py-5 text-sm transition-all',
-              onClick: () => emit('update:modelValue', option.value),
-            },
-            () => option.label
-          )
-        ),
-      ]);
-  },
-});
+function normalizeGraphConfig(value?: KnowledgeGraphConfig): KnowledgeGraphConfig {
+  if (!value) return emptyGraphConfig();
+  return {
+    enabled: Boolean(value.enabled),
+    instructions: value.instructions || "",
+    examples: (value.examples || []).map((example) => ({
+      text: example.text || "",
+      entities: [...(example.entities || [])],
+      relations: [...(example.relations || [])],
+    })),
+    entity_types: (value.entity_types || []).map((entity) => ({
+      key: entity.key || "",
+      name: entity.name || "",
+      description: entity.description || "",
+      properties: normalizeGraphProperties(entity.properties),
+    })),
+    relation_types: (value.relation_types || []).map((relation) => ({
+      key: relation.key || "",
+      name: relation.name || "",
+      description: relation.description || "",
+      source_entity_types: [...(relation.source_entity_types || [])],
+      target_entity_types: [...(relation.target_entity_types || [])],
+      directed: Boolean(relation.directed),
+      prior_weight: Number(relation.prior_weight || 0),
+      properties: normalizeGraphProperties(relation.properties),
+    })),
+  };
+}
+function resetForm(next = emptyForm()) {
+  Object.assign(form, next);
+}
+function resetErrors() {
+  delete errors.name;
+  modelFields.forEach((field) => delete errors[field]);
+}
+function setOpen(value: boolean) {
+  open.value = value;
+  if (!value) {
+    tab.value = "processing";
+    resetForm();
+    resetErrors();
+  }
+}
+function modelValue(value: unknown) {
+  return typeof value === "string" && value ? value : "none";
+}
+function addMetadata() {
+  form.metadata.push({ key: "", name: "", type: "string", filterable: true });
+}
 
 async function loadModels() {
-  dictStore.loadOptions(['model_type']);
-  const modelRes = await ListModels({ page: 1, page_size: 100, integration_type: 'model' });
-  const modelOptions = flattenModelItems(modelRes.items || []);
-
-  llmOptions.value = modelOptions.filter(option => option.type === 'chat_model').map(toSelectOption);
-  embeddingOptions.value = modelOptions.filter(option => option.type === 'embedding_model').map(toSelectOption);
-  vlmOptions.value = modelOptions.filter(option => option.type === 'vision_model' || option.type === 'chat_model').map(toSelectOption);
-}
-
-function flattenModelItems(integrations: Integration[]) {
-  return integrations.flatMap((integration) => {
-    const providerLabel = integration.provider_type || integration.name;
-    return (integration.items || []).map((item: IntegrationItem) => {
-      let type = 'chat_model';
-      try {
-        const data = JSON.parse(item.data || '{}');
-        type = data.type || type;
-      } catch {
-        // keep default
-      }
-      return {
-        type,
-        label: `${providerLabel} / ${item.name}`,
-        value: `${providerLabel}/${item.item_key}`,
-      };
-    });
+  const result = await ListIntegrations({
+    page: 1,
+    page_size: 100,
+    status: INTEGRATION_STATUS.ACTIVE,
+  });
+  const integrations = await Promise.all(
+    (result.items || []).map((item) => GetIntegration(item.id))
+  );
+  embeddingOptions.value = integrationToRuntimeModelOptions(integrations, { type: "embedding" });
+  visionOptions.value = integrationToRuntimeModelOptions(integrations, { type: "chat" }).filter(
+    (option) => option.imageSupport
+  );
+  speechOptions.value = processorOptions(integrations, "asr");
+  ocrOptions.value = processorOptions(integrations, "ocr");
+  documentParserOptions.value = processorOptions(integrations, "document_parse");
+  graphOptions.value = integrationToRuntimeModelOptions(integrations, { type: "chat" });
+  audioEventOptions.value = processorOptions(integrations, "audio_event");
+  multimodalEmbeddingOptions.value = integrationToRuntimeModelOptions(integrations, {
+    type: "embedding",
+  }).filter((option) => {
+    const modalities = new Set(option.inputModalities || []);
+    return (
+      modalities.has("text") &&
+      modalities.has("audio") &&
+      modalities.has("image")
+    );
   });
 }
 
-function toSelectOption(option: { label: string; value: string }): SelectOption {
-  return { label: option.label, value: option.value };
+function processorOptions(integrations: Integration[], type: string): ModelOption[] {
+  return integrations.flatMap((integration) =>
+    (integration.capabilities || [])
+      .filter(
+        (capability) =>
+          isIntegrationRuntimeEnabled(integration) &&
+          capability.category === CAPABILITY_CATEGORY.PROCESSOR &&
+          capability.capability_type === type &&
+          isCapabilityRuntimeEnabled(capability)
+      )
+      .map((capability) => ({
+        label: `${integration.name || integration.provider_key} / ${
+          capability.name || capability.external_id
+        }`,
+        value: runtimeModelReference(integration, capability),
+      }))
+  );
 }
 
-function resetErrors() {
-  errors.value = {};
+function optionExists(value: string, options: ModelOption[]) {
+  return value !== "none" && options.some((option) => option.value === value);
+}
+
+function validateOptionalModel(
+  field: ModelField,
+  value: string,
+  options: ModelOption[],
+  label: string
+) {
+  if (value !== "none" && !optionExists(value, options)) {
+    errors[field] = `${label}不可用，请重新选择`;
+  }
 }
 
 function validateForm() {
-  const nextErrors: Record<string, string> = {};
+  resetErrors();
+  if (!form.name.trim()) errors.name = "请输入名称";
 
-  if (!formValue.value.name.trim()) nextErrors.name = '请输入名称';
-  if (!formValue.value.type) nextErrors.type = '请选择知识库类型';
-  if (!formValue.value.summaryModelId) nextErrors.summaryModelId = '请选择摘要模型';
-  if (!formValue.value.embeddingModelId) nextErrors.embeddingModelId = '请选择 Embedding 模型';
+  if (form.embeddingModel === "none") {
+    errors.embeddingModel = "请选择向量模型";
+  } else if (!optionExists(form.embeddingModel, embeddingOptions.value)) {
+    errors.embeddingModel = "向量模型不可用，请重新选择";
+  }
 
-  if (formValue.value.type === 'document') {
-    if (formValue.value.multimodalConfig.enabled && !formValue.value.multimodalConfig.vllmModelId) {
-      nextErrors.vllmModelId = '请选择视觉模型';
+  if (showMultimodal.value) {
+    validateOptionalModel("visionModel", form.visionModel, visionOptions.value, "视觉模型");
+    validateOptionalModel("speechModel", form.speechModel, speechOptions.value, "语音模型");
+    validateOptionalModel("ocrModel", form.ocrModel, ocrOptions.value, "OCR 能力");
+    validateOptionalModel(
+      "documentParserModel",
+      form.documentParserModel,
+      documentParserOptions.value,
+      "文档解析能力"
+    );
+    validateOptionalModel(
+      "audioEventModel",
+      form.audioEventModel,
+      audioEventOptions.value,
+      "音频事件模型"
+    );
+    validateOptionalModel(
+      "multimodalEmbeddingModel",
+      form.multimodalEmbeddingModel,
+      multimodalEmbeddingOptions.value,
+      "多模态向量模型"
+    );
+    if (form.mediaEnabled) {
+      if (form.speechModel === "none") errors.speechModel = "启用音视频知识后必须选择语音模型";
+      if (form.visionCaption && form.visionModel === "none") {
+        errors.visionModel = "启用视觉描述后必须选择视觉模型";
+      }
+      if (form.audioEvents && form.audioEventModel === "none") {
+        errors.audioEventModel = "启用音频事件后必须选择音频事件模型";
+      }
+      if (form.multimodalIndex && form.multimodalEmbeddingModel === "none") {
+        errors.multimodalEmbeddingModel = "启用多模态索引后必须选择多模态向量模型";
+      }
+    }
+  }
+  if (form.graph.enabled) {
+    if (form.graphModel === "none") {
+      errors.graphModel = "请选择图谱抽取模型";
+    } else if (!optionExists(form.graphModel, graphOptions.value)) {
+      errors.graphModel = "图谱抽取模型不可用，请重新选择";
     }
   }
 
-  errors.value = nextErrors;
-  return Object.keys(nextErrors).length === 0;
+  if (modelFields.some((field) => Boolean(errors[field]))) tab.value = "models";
+  return !errors.name && !modelFields.some((field) => Boolean(errors[field]));
 }
 
-async function confirmForm() {
-  formValue.value.nodeExtractConfig.text = localGraphExtract.value.text;
-  formValue.value.nodeExtractConfig.tags = [...localGraphExtract.value.tags];
-  formValue.value.nodeExtractConfig.nodes = localGraphExtract.value.nodes.map((node) => ({
-    name: node.name,
-    attributes: [...node.attributes],
-  }));
-  formValue.value.nodeExtractConfig.relations = localGraphExtract.value.relations.map(
-    (relation) => ({
-      node1: relation.node1,
-      node2: relation.node2,
-      type: relation.type,
-    })
-  );
-
-  if (!validateForm()) {
-    toast.error('请填写完整信息');
-    return;
-  }
-
-  formBtnLoading.value = true;
-  const isEdit = !!formValue.value.id;
-
-  try {
-    const extraConfig = JSON.stringify({
-      faqConfig: formValue.value.faqConfig,
-      chunkingConfig: formValue.value.chunkingConfig,
-      multimodalConfig: formValue.value.multimodalConfig,
-      nodeExtractConfig: formValue.value.nodeExtractConfig,
-      questionGenerationConfig: formValue.value.questionGenerationConfig,
-    });
-
-    if (isEdit) {
-      await UpdateKnowledge(formValue.value.id, {
-        name: formValue.value.name,
-        description: formValue.value.description,
-        embedding_model: formValue.value.embeddingModelId,
-        summary_model: formValue.value.summaryModelId,
-        extra_config: extraConfig,
-      });
-    } else {
-      await CreateKnowledge({
-        name: formValue.value.name,
-        description: formValue.value.description,
-        format_type: formValue.value.type,
-        embedding_model: formValue.value.embeddingModelId,
-        summary_model: formValue.value.summaryModelId,
-        extra_config: extraConfig,
-      });
-    }
-    toast.success('操作成功');
-    closeForm();
-    emit('reloadTable');
-  } finally {
-    formBtnLoading.value = false;
-  }
-}
-
-function closeForm() {
-  showModal.value = false;
-  loading.value = false;
-  activeTab.value = 'basic';
-  customSeparator.value = '';
-  graphTagInput.value = '';
-  resetErrors();
-}
-
-function handleModalOpenChange(open: boolean) {
-  if (open) {
-    showModal.value = true;
-    return;
-  }
-  closeForm();
-}
-
-async function openModal(state: State | any) {
-  showModal.value = true;
-  activeTab.value = 'basic';
-  customSeparator.value = '';
-  graphTagInput.value = '';
-  resetErrors();
-  await loadModels();
-
-  if (!state || (!state.id && !state.ref_id && !state.refId)) {
-    formValue.value = newState(null);
-    localGraphExtract.value = {
-      text: formValue.value.nodeExtractConfig.text || '',
-      tags: [...(formValue.value.nodeExtractConfig.tags || [])],
-      nodes: [...(formValue.value.nodeExtractConfig.nodes || [])],
-      relations: [...(formValue.value.nodeExtractConfig.relations || [])],
-    };
-    return;
-  }
-
+async function openModal(state?: { id?: string; ref_id?: string; refId?: string } | null) {
+  open.value = true;
   loading.value = true;
+  tab.value = "processing";
+  resetForm();
+  resetErrors();
   try {
-    // Use ref_id if available (from resource table), otherwise use id (from knowledge table)
-    // Support both snake_case and camelCase field names
-    const knowledgeId = state.refId || state.ref_id || state.id;
-    const res = await GetKnowledge(knowledgeId);
-    formValue.value = newState(res);
-    localGraphExtract.value = {
-      text: formValue.value.nodeExtractConfig.text || '',
-      tags: [...(formValue.value.nodeExtractConfig.tags || [])],
-      nodes: [...(formValue.value.nodeExtractConfig.nodes || [])],
-      relations: [...(formValue.value.nodeExtractConfig.relations || [])],
-    };
+    await loadModels();
+    const id = state?.refId || state?.ref_id || state?.id;
+    if (!id) return;
+    const current = await GetKnowledge(id);
+    const processing = current.processing_config || {};
+    const media = processing.media;
+    const bindings = current.model_bindings || {};
+    resetForm({
+      id: current.id,
+      name: current.name,
+      type: current.type,
+      parentChild: processing.parent_child,
+      chunkSize: processing.chunk_size || 800,
+      chunkOverlap: processing.chunk_overlap,
+      parentChunkSize: processing.parent_chunk_size || 2400,
+      embeddingModel: modelValue(bindings.embedding),
+      visionModel: modelValue(bindings.vision),
+      speechModel: modelValue(bindings.asr),
+      ocrModel: modelValue(bindings.ocr),
+      documentParserModel: modelValue(bindings.document_parse),
+      graphModel: modelValue(bindings.graph_extract),
+      audioEventModel: modelValue(bindings.audio_event),
+      multimodalEmbeddingModel: modelValue(bindings.multimodal_embedding),
+      mediaEnabled: Boolean(media?.enabled),
+      mediaLanguage: media?.language || "",
+      diarization: media?.diarization ?? true,
+      maxShardDurationMs: Number(media?.max_shard_duration_ms || 0),
+      shardOverlapMs: Number(media?.shard_overlap_ms || 0),
+      sceneDetection: media?.scene_detection ?? true,
+      sceneThreshold: Number(media?.scene_threshold || 0.3),
+      maxKeyframesPerScene: Number(media?.max_keyframes_per_scene || 1),
+      visionCaption: media?.vision_caption ?? true,
+      audioEvents: Boolean(media?.audio_events),
+      multimodalIndex: Boolean(media?.multimodal_index),
+      retrievalWindowMs: Number(media?.retrieval_window_ms || 30000),
+      graph: normalizeGraphConfig(processing.graph),
+      metadata: (current.metadata_schema || []).map((field) => Object.assign({}, field)),
+    });
   } finally {
     loading.value = false;
   }
 }
 
-function formatSeparator(separator: string) {
-  if (separator === '\n\n') return '\\n\\n';
-  if (separator === '\n') return '\\n';
-  return separator;
-}
-
-function toggleSeparator(separator: string) {
-  const list = formValue.value.chunkingConfig.separators;
-  if (list.includes(separator)) {
-    formValue.value.chunkingConfig.separators = list.filter((item) => item !== separator);
-    return;
-  }
-  formValue.value.chunkingConfig.separators = [...list, separator];
-}
-
-function addCustomSeparator() {
-  if (!customSeparator.value) return;
-  if (!formValue.value.chunkingConfig.separators.includes(customSeparator.value)) {
-    formValue.value.chunkingConfig.separators = [
-      ...formValue.value.chunkingConfig.separators,
-      customSeparator.value,
-    ];
-  }
-  customSeparator.value = '';
-}
-
-function removeSeparator(separator: string) {
-  formValue.value.chunkingConfig.separators = formValue.value.chunkingConfig.separators.filter(
-    (item) => item !== separator
-  );
-}
-
-function addGraphTag() {
-  const value = graphTagInput.value.trim();
-  if (!value) return;
-  if (!localGraphExtract.value.tags.includes(value)) {
-    localGraphExtract.value.tags = [...localGraphExtract.value.tags, value];
-  }
-  graphTagInput.value = '';
-}
-
-function removeGraphTag(tag: string) {
-  localGraphExtract.value.tags = localGraphExtract.value.tags.filter((item) => item !== tag);
-}
-
-function generateRandomTags() {
-  localGraphExtract.value.tags = ['作者', '别名', '出生地', '职业', '成就', '亲属'];
-}
-
-function generateRandomText() {
-  localGraphExtract.value.text =
-    '《红楼梦》，又名《石头记》，是清代作家曹雪芹创作的中国古典四大名著之一，被誉为中国封建社会的百科全书。该书前80回由曹雪芹所著，后40回一般认为是高鹗所续。小说以贾、史、王、薛四大家族的兴衰为背景，以贾宝玉、林黛玉和薛宝钗的爱情悲剧为主线，刻画了以贾宝玉和金陵十二钗为中心的正邪两赋、贤愚并出的高度复杂的人物群像。成书于乾隆年间（1743年前后），是中国文学史上现实主义的高峰，对后世影响深远。';
-}
-
-function addAttribute(nodeIndex: number) {
-  if (!localGraphExtract.value.nodes[nodeIndex].attributes) {
-    localGraphExtract.value.nodes[nodeIndex].attributes = [];
-  }
-  localGraphExtract.value.nodes[nodeIndex].attributes.push('');
-}
-
-function removeAttribute(nodeIndex: number, attrIndex: number) {
-  localGraphExtract.value.nodes[nodeIndex].attributes.splice(attrIndex, 1);
-}
-
-function addNode() {
-  localGraphExtract.value.nodes.push({ name: '', attributes: [] });
-}
-
-function removeNode(index: number) {
-  localGraphExtract.value.nodes.splice(index, 1);
-}
-
-function addRelation() {
-  localGraphExtract.value.relations.push({ node1: '', node2: '', type: '' });
-}
-
-function removeRelation(index: number) {
-  localGraphExtract.value.relations.splice(index, 1);
-}
-
-function clearExample() {
-  localGraphExtract.value.text = '';
-  localGraphExtract.value.nodes = [];
-  localGraphExtract.value.relations = [];
-}
-
-function defaultExample() {
-  localGraphExtract.value.text =
-    '《红楼梦》，又名《石头记》，是清代作家曹雪芹创作的中国古典四大名著之一，被誉为中国封建社会的百科全书。该书前80回由曹雪芹所著，后40回一般认为是高鹗所续。小说以贾、史、王、薛四大家族的兴衰为背景，以贾宝玉、林黛玉和薛宝钗的爱情悲剧为主线，刻画了以贾宝玉和金陵十二钗为中心的正邪两赋、贤愚并出的高度复杂的人物群像。成书于乾隆年间（1743年前后），是中国文学史上现实主义的高峰，对后世影响深远。';
-  localGraphExtract.value.tags = ['作者', '别名'];
-  localGraphExtract.value.nodes = [
-    {
-      name: '红楼梦',
-      attributes: ['中国古典四大名著之一', '又名《石头记》', '被誉为中国封建社会的百科全书'],
+async function save() {
+  if (!validateForm()) return;
+  const metadata = form.metadata
+    .filter((field) => field.key.trim() && field.name.trim())
+    .map((field) => Object.assign({}, field, { key: field.key.trim(), name: field.name.trim() }));
+  const processing_config = {
+    parent_child: form.parentChild,
+    chunk_size: form.chunkSize,
+    chunk_overlap: form.chunkOverlap,
+    parent_chunk_size: form.parentChunkSize,
+    graph: form.graph,
+    media: {
+      enabled: showMultimodal.value && form.mediaEnabled,
+      language: form.mediaLanguage.trim(),
+      diarization: showMultimodal.value && form.mediaEnabled && form.diarization,
+      max_shard_duration_ms: form.maxShardDurationMs,
+      shard_overlap_ms: form.shardOverlapMs,
+      scene_detection: showMultimodal.value && form.mediaEnabled && form.sceneDetection,
+      scene_threshold: form.sceneThreshold,
+      max_keyframes_per_scene: form.maxKeyframesPerScene,
+      vision_caption:
+        showMultimodal.value && form.mediaEnabled && form.sceneDetection && form.visionCaption,
+      audio_events: showMultimodal.value && form.mediaEnabled && form.audioEvents,
+      multimodal_index: showMultimodal.value && form.mediaEnabled && form.multimodalIndex,
+      retrieval_window_ms: form.retrievalWindowMs,
     },
-    { name: '石头记', attributes: ['《红楼梦》的别名'] },
-    { name: '曹雪芹', attributes: ['清代作家', '《红楼梦》前 80 回的作者'] },
-    { name: '高鹗', attributes: ['一般认为是《红楼梦》后 40 回的续写者'] },
-  ];
-  localGraphExtract.value.relations = [
-    { node1: '红楼梦', node2: '石头记', type: '别名' },
-    { node1: '红楼梦', node2: '曹雪芹', type: '作者' },
-    { node1: '红楼梦', node2: '高鹗', type: '作者' },
-  ];
-}
-
-function startExtraction() {
-  toast.loading('正在提取中...');
-  setTimeout(() => {
-    defaultExample();
-    toast.success('提取完成');
-  }, 1000);
-}
-
-function typeCardClass(type: 'document' | 'faq') {
-  return formValue.value.type === type
-    ? 'border-blue-500 bg-blue-50/50 shadow-md shadow-blue-500/10'
-    : 'border-border bg-background hover:border-blue-300 hover:bg-accent';
-}
-
-function typeIconClass(type: 'document' | 'faq') {
-  return formValue.value.type === type
-    ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-    : 'bg-muted text-muted-foreground group-hover:bg-background group-hover:text-blue-500';
-}
-
-function typeTextClass(type: 'document' | 'faq') {
-  return formValue.value.type === type ? 'text-blue-700' : 'text-foreground';
-}
-
-function typeHintClass(type: 'document' | 'faq') {
-  return formValue.value.type === type ? 'text-blue-600/80' : 'text-muted-foreground';
+  };
+  const model_bindings = {
+    embedding: form.embeddingModel === "none" ? "" : form.embeddingModel,
+    vision: showMultimodal.value && form.visionModel !== "none" ? form.visionModel : "",
+    asr: showMultimodal.value && form.speechModel !== "none" ? form.speechModel : "",
+    ocr: showMultimodal.value && form.ocrModel !== "none" ? form.ocrModel : "",
+    document_parse:
+      showMultimodal.value && form.documentParserModel !== "none" ? form.documentParserModel : "",
+    graph_extract: form.graph.enabled && form.graphModel !== "none" ? form.graphModel : "",
+    audio_event:
+      showMultimodal.value && form.audioEventModel !== "none" ? form.audioEventModel : "",
+    multimodal_embedding:
+      showMultimodal.value && form.multimodalEmbeddingModel !== "none"
+        ? form.multimodalEmbeddingModel
+        : "",
+  };
+  saving.value = true;
+  try {
+    if (form.id)
+      await UpdateKnowledge(form.id, {
+        name: form.name.trim(),
+        type: form.type,
+        processing_config,
+        model_bindings,
+        metadata_schema: metadata,
+        replace_metadata_schema: true,
+      });
+    else
+      await CreateKnowledge({
+        name: form.name.trim(),
+        type: form.type,
+        processing_config,
+        model_bindings,
+        metadata_schema: metadata,
+      });
+    toast.success("已保存");
+    setOpen(false);
+    emit("reloadTable");
+  } finally {
+    saving.value = false;
+  }
 }
 
 watch(
-  () => formValue.value.type,
+  () => form.type,
   (type) => {
-    if (type === 'faq' && ['chunking', 'graph', 'advanced'].includes(activeTab.value)) {
-      activeTab.value = 'faq';
+    if (type !== "corpus") {
+      form.visionModel = "none";
+      form.speechModel = "none";
+      form.ocrModel = "none";
+      form.documentParserModel = "none";
+      form.audioEventModel = "none";
+      form.multimodalEmbeddingModel = "none";
+      form.mediaEnabled = false;
     }
-    if (type === 'document' && activeTab.value === 'faq') {
-      activeTab.value = 'basic';
-    }
+    modelFields.forEach((field) => delete errors[field]);
   }
 );
 
-defineExpose({
-  openModal,
+watch(
+  () => form.graph.enabled,
+  (enabled) => {
+    if (!enabled) form.graphModel = "none";
+    delete errors.graphModel;
+  }
+);
+
+watch(
+  () => form.name,
+  () => delete errors.name
+);
+
+modelFields.forEach((field) => {
+  watch(
+    () => form[field],
+    () => delete errors[field]
+  );
 });
+
+defineExpose({ openModal });
 </script>

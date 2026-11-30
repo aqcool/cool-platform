@@ -3,44 +3,48 @@ package nodes
 import (
 	"context"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/execute"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
 )
 
 // StartExecutor maps start node variable config onto the execution context.
 type StartExecutor struct{}
 
-func (StartExecutor) Execute(ctx context.Context, node *graph.Node, execCtx *execute.Context, deps *Deps) (*Result, error) {
-	if vars, ok := node.Data["variables"].([]any); ok {
-		for _, item := range vars {
-			m, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			name, _ := m["name"].(string)
-			if name == "" {
-				continue
-			}
-			if _, exists := execCtx.Get(name); exists {
-				continue
-			}
-			src, _ := m["default"].(string)
-			if src == "" {
-				src, _ = m["source"].(string)
-			}
-			if src != "" {
-				execCtx.Set(name, execCtx.Substitute(src))
-			}
+func (StartExecutor) ExecuteTyped(_ context.Context, node *graph.Node, invocation TypedInvocation, _ *Deps) (*TypedExecutionResult, error) {
+	defaults := startVariableDefaults(node)
+	outputs := make(map[string]any, len(invocation.OutputPorts))
+	for _, port := range invocation.OutputPorts {
+		if value, exists := invocation.SeededOutputs[port.ID]; exists {
+			outputs[port.ID] = value
+			continue
+		}
+		if value, exists := defaults[port.DisplayName]; exists {
+			outputs[port.ID] = value
+			continue
+		}
+		outputs[port.ID] = nil
+	}
+	return &TypedExecutionResult{Result: &Result{}, PortValues: outputs}, nil
+}
+
+func startVariableDefaults(node *graph.Node) map[string]any {
+	defaults := map[string]any{}
+	if node == nil {
+		return defaults
+	}
+	variables, _ := node.Data["variables"].([]any)
+	for _, raw := range variables {
+		variable, _ := raw.(map[string]any)
+		name, _ := variable["name"].(string)
+		if name == "" {
+			continue
+		}
+		if value, exists := variable["default"]; exists && value != nil {
+			defaults[name] = value
+			continue
+		}
+		if value, exists := variable["source"]; exists && value != nil {
+			defaults[name] = value
 		}
 	}
-	// Legacy: single input_variable copies from "input" key if present
-	if iv := execute.DataString(node.Data, "input_variable"); iv != "" {
-		if v, ok := execCtx.Get("input"); ok {
-			execCtx.Set(iv, v)
-		} else if v, ok := execCtx.Get(iv); !ok || v == nil {
-			// keep as-is
-			_ = ok
-		}
-	}
-	return &Result{}, nil
+	return defaults
 }

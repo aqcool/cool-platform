@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	custommixin "github.com/aqcool/cool-platform/app/core/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // LockoutPolicy 锁定策略配置
@@ -17,14 +17,15 @@ type LockoutPolicy struct {
 
 func (LockoutPolicy) Mixin() []ent.Mixin {
 	return []ent.Mixin{
-		custommixin.TimeMixin{},
-		custommixin.TenantMixin{},
+		mixin.TimeMixin{},
+		mixin.TenantMixin{},
 	}
 }
 
 func (LockoutPolicy) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "lockout_policies"},
+		schema.Comment("锁定策略表"),
 	}
 }
 

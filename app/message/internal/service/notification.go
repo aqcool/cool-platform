@@ -2,26 +2,25 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
-	v1 "github.com/aqcool/cool-platform/api/message/v1"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
-
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/message/v1"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type NotificationService struct {
 	v1.UnimplementedNotificationServiceServer
 
-	uc  *biz.NotificationUsecase
-	log *log.Helper
+	uc  *deliverybiz.NotificationUsecase
+	log *slog.Logger
 }
 
 // NewNotificationService creates a new NotificationService.
-func NewNotificationService(uc *biz.NotificationUsecase, logger log.Logger) *NotificationService {
+func NewNotificationService(uc *deliverybiz.NotificationUsecase, logger *slog.Logger) *NotificationService {
 	return &NotificationService{
 		uc:  uc,
-		log: log.NewHelper(logger),
+		log: logger,
 	}
 }
 

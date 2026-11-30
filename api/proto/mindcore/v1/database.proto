@@ -1,0 +1,248 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+message Database {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string type = 4; // mysql, postgresql
+  string host = 5;
+  int32 port = 6;
+  string username = 7;
+  string password = 8; // encrypted or write-only
+  string database = 9;
+  int32 status = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+  string table_desc = 13;
+  string icon_uri = 14;
+  repeated DatabaseField field_list = 15;
+  int32 rw_mode = 16;
+  bool runtime_access_disabled = 17;
+  int32 record_count = 18;
+}
+
+message ListDatabasesResponse {
+  repeated Database items = 1;
+  int32 total = 2;
+}
+
+enum DatabaseFieldType {
+  DATABASE_FIELD_TYPE_UNSPECIFIED = 0;
+  DATABASE_FIELD_TYPE_TEXT = 1;
+  DATABASE_FIELD_TYPE_NUMBER = 2;
+  DATABASE_FIELD_TYPE_DATE = 3;
+  DATABASE_FIELD_TYPE_FLOAT = 4;
+  DATABASE_FIELD_TYPE_BOOLEAN = 5;
+}
+
+message DatabaseField {
+  int64 id = 1;
+  string name = 2;
+  string desc = 3;
+  DatabaseFieldType type = 4;
+  bool must_required = 5;
+  bool is_system_field = 6;
+}
+
+message DatabaseRecord {
+  string id = 1;
+  map<string, string> values = 2;
+}
+
+message ListDatabaseRecordsResponse {
+  repeated DatabaseRecord items = 1;
+  int32 total = 2;
+  bool has_more = 3;
+}
+
+message CreateDatabaseRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string type = 2;
+  string host = 3;
+  int32 port = 4;
+  string username = 5;
+  string password = 6;
+  string database = 7;
+  string table_desc = 8;
+  string icon_uri = 9;
+  repeated DatabaseField field_list = 10;
+  int32 rw_mode = 11;
+  bool runtime_access_disabled = 12;
+}
+
+message GetDatabaseRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateDatabaseRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string type = 3;
+  optional string host = 4;
+  optional int32 port = 5;
+  optional string username = 6;
+  optional string password = 7;
+  optional string database = 8;
+  optional int32 status = 9;
+  optional string table_desc = 10;
+  optional string icon_uri = 11;
+  repeated DatabaseField field_list = 12;
+  optional int32 rw_mode = 13;
+  optional bool runtime_access_disabled = 14;
+}
+
+message ListDatabasesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteDatabaseRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message TestDatabaseConnectionRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message TestDatabaseConfigRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string type = 2 [(google.api.field_behavior) = REQUIRED];
+  string host = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 port = 4 [(google.api.field_behavior) = REQUIRED];
+  string username = 5 [(google.api.field_behavior) = REQUIRED];
+  string password = 6 [(google.api.field_behavior) = REQUIRED];
+  string database = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListDatabaseRecordsRequest {
+  int64 database_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message UpdateDatabaseRecordsRequest {
+  int64 database_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated DatabaseRecord record_data_add = 2;
+  repeated DatabaseRecord record_data_alter = 3;
+  repeated DatabaseRecord record_data_delete = 4;
+}
+
+message ResetDatabaseRecordsRequest {
+  int64 database_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RunDatabaseValidationRequest {
+  int64 database_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string operation = 2;
+  string filter = 3;
+  int32 limit = 4;
+  string record_id = 5;
+  string values_json = 6;
+}
+
+message RunDatabaseValidationResponse {
+  bool success = 1;
+  string message = 2;
+  string operation = 3;
+  int64 duration_ms = 4;
+  int32 affected_count = 5;
+  repeated DatabaseRecord items = 6;
+  string audit_table = 7;
+  int64 audit_id = 8;
+}
+
+message ListDatabasesByAgentRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListDatabasesByAgentResponse {
+  repeated Database items = 1;
+}
+
+message TestConnectionResponse {
+  bool success = 1;
+  string message = 2;
+  string version = 3; // database version
+  int32 latency_ms = 4; // connection latency in milliseconds
+}
+
+service DatabaseService {
+  rpc CreateDatabase(CreateDatabaseRequest) returns (Database) {
+    option (google.api.http) = {
+      post: "/v1/database/create"
+      body: "*"
+    };
+  }
+  rpc GetDatabase(GetDatabaseRequest) returns (Database) {
+    option (google.api.http) = {
+      get: "/v1/database/detail"
+    };
+  }
+  rpc UpdateDatabase(UpdateDatabaseRequest) returns (Database) {
+    option (google.api.http) = {
+      post: "/v1/database/update"
+      body: "*"
+    };
+  }
+  rpc ListDatabases(ListDatabasesRequest) returns (ListDatabasesResponse) {
+    option (google.api.http) = {
+      get: "/v1/database/list"
+    };
+  }
+  rpc DeleteDatabase(DeleteDatabaseRequest) returns (Database) {
+    option (google.api.http) = {
+      post: "/v1/database/delete"
+      body: "*"
+    };
+  }
+  rpc TestDatabaseConnection(TestDatabaseConnectionRequest) returns (TestConnectionResponse) {
+    option (google.api.http) = {
+      post: "/v1/database/test-connection"
+      body: "*"
+    };
+  }
+  rpc TestDatabaseConfig(TestDatabaseConfigRequest) returns (TestConnectionResponse) {
+    option (google.api.http) = {
+      post: "/v1/database/test-config"
+      body: "*"
+    };
+  }
+  rpc ListDatabaseRecords(ListDatabaseRecordsRequest) returns (ListDatabaseRecordsResponse) {
+    option (google.api.http) = {
+      get: "/v1/database/records"
+    };
+  }
+  rpc UpdateDatabaseRecords(UpdateDatabaseRecordsRequest) returns (ListDatabaseRecordsResponse) {
+    option (google.api.http) = {
+      post: "/v1/database/update-records"
+      body: "*"
+    };
+  }
+  rpc ResetDatabaseRecords(ResetDatabaseRecordsRequest) returns (ListDatabaseRecordsResponse) {
+    option (google.api.http) = {
+      post: "/v1/database/reset"
+      body: "*"
+    };
+  }
+  rpc RunDatabaseValidation(RunDatabaseValidationRequest) returns (RunDatabaseValidationResponse) {
+    option (google.api.http) = {
+      post: "/v1/database/runtime-validate"
+      body: "*"
+    };
+  }
+  rpc ListDatabasesByAgent(ListDatabasesByAgentRequest) returns (ListDatabasesByAgentResponse) {
+    option (google.api.http) = {
+      get: "/v1/database/list-by-agent"
+    };
+  }
+}

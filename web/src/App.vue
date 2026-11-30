@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen overflow-hidden" :class="{ dark: settingStore.darkTheme }">
+  <div class="h-screen overflow-hidden" :class="{ dark: isDark }">
     <LoadingBarProvider>
       <TooltipProvider>
         <RouterView />
@@ -15,10 +15,9 @@ import 'vue-sonner/style.css';
 import { LoadingBarProvider } from '@/components/loading-bar';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useProjectSettingStore } from '@/store/modules/projectSetting';
-import { useThemeInit } from '@/composables/useTheme';
+import { useDarkMode, useThemeInit } from '@/composables/useTheme';
 
-const settingStore = useProjectSettingStore();
+const { isDark } = useDarkMode();
 
 // 初始化主题 CSS 变量（从持久化 store 恢复主题色、圆角等）
 useThemeInit();

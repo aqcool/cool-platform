@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia';
+import { decodeJwt } from 'jose';
 import { createStorage, storage } from '@/utils/storage';
 import {
   ACCESS_TOKEN,
   REFRESH_TOKEN,
   CURRENT_CONFIG,
-  CURRENT_DICT,
   CURRENT_LOGIN_CONFIG,
   CURRENT_USER,
 } from '@/store/mutation-types';
@@ -12,17 +12,21 @@ import { fetchGroupConfig, getPublicLoginConfig } from '@/composables/useCoreCon
 import {
   login as loginApi,
   logout as logoutApi,
-  refreshToken as refreshTokenApi,
+  switchTenant as switchTenantApi,
 } from '@/api/core/v1/auth';
+import { registerTokenSync } from '@/api/shared/alova';
+import { authorizeConsole } from '@/router/console-login';
 import { getProfile, getAccess } from '@/api/core/v1/account';
-import type { Account, ApiId, AuthLoginResponse } from '@/api/shared/types';
+import type { Account } from '@/api/types/core/v1/account';
+import type { ApiId } from '@/types/api';
+import type { AuthLoginResponse, VerificationCodeType } from '@/api/types/core/v1/auth';
 import { CONFIG_GROUP_BASIC } from '@/constants/configuration';
-import { isWechatBrowser } from '@/utils/is';
 const Storage = createStorage({ storage: localStorage });
 
 export interface UserInfoState {
   id: ApiId;
   tenantId: number;
+  isSuper: boolean;
   deptName: string;
   roleName: string;
   cityLabel: string;
@@ -61,12 +65,6 @@ export interface LoginConfigState {
   role_id: number | null;
   dept_id: number | null;
   post_ids: number[];
-  protocol: string;
-  policy: string;
-  sso_enable: number;
-  sso_method: string;
-  redirect_url: string;
-  sso_jwt_secret: string;
   i18n_switch: boolean;
   default_language: string;
   projectName: string;
@@ -92,7 +90,7 @@ export const useUserStore = defineStore('app-member', {
     realName: '',
     avatar: '',
     permissions: [],
-    info: Storage.get(CURRENT_USER, null),
+    info: null,
     config: Storage.get(CURRENT_CONFIG, null),
     loginConfig: Storage.get(CURRENT_LOGIN_CONFIG, null),
     currentTenantId: 0,
@@ -121,37 +119,26 @@ export const useUserStore = defineStore('app-member', {
     getCurrentTenantId(): number {
       return this.currentTenantId;
     },
-    // 是否为 master 租户（平台管理租户）
+    // 是否为平台超级管理员
+    isSuperAdmin(): boolean {
+      return Boolean(this.info?.isSuper);
+    },
+    // 是否为平台管理权限（保留旧 getter 名称兼容既有调用方，改为基于 isSuper 判断）
     isMasterTenant(): boolean {
-      // master 租户的 ID 通常为 1，或者通过配置判断
-      return this.info?.tenantId === 1;
+      return Boolean(this.info?.isSuper);
     },
   },
   actions: {
     setToken(token: string, expiresIn?: number) {
       this.token = token;
-      // 使用后端返回的 expires_in（毫秒），默认 24 小时
-      const ex = expiresIn ? expiresIn * 1000 : 24 * 60 * 60 * 1000;
+      // storage.set 的 expire 单位为秒，默认 12 小时
+      const ex = expiresIn && expiresIn > 0 ? expiresIn : 12 * 60 * 60;
       storage.set(ACCESS_TOKEN, token, ex);
     },
     setRefreshToken(token: string, expiresIn?: number) {
-      // Refresh token 有效期较长，默认 7 天
-      const ex = expiresIn ? expiresIn * 1000 : 7 * 24 * 60 * 60 * 1000;
+      // storage.set 的 expire 单位为秒，Refresh token 默认 7 天
+      const ex = expiresIn && expiresIn > 0 ? expiresIn : 7 * 24 * 60 * 60;
       storage.set(REFRESH_TOKEN, token, ex);
-    },
-    async refreshAccessToken() {
-      const refreshToken = storage.get(REFRESH_TOKEN, '');
-      if (!refreshToken) {
-        throw new Error('No refresh token available');
-      }
-      const response = await refreshTokenApi({ refresh_token: refreshToken });
-      if (response.access_token) {
-        this.setToken(response.access_token);
-      }
-      if (response.refresh_token) {
-        this.setRefreshToken(response.refresh_token);
-      }
-      return response;
     },
     setAvatar(avatar: string) {
       this.avatar = avatar;
@@ -165,6 +152,12 @@ export const useUserStore = defineStore('app-member', {
     setPermissions(permissions: string[]) {
       this.permissions = permissions;
     },
+    // 重新读取 Core 的动态访问集合，供权限变更后无需重新登录即可收敛页面能力。
+    async RefreshAccess() {
+      const access = await getAccess();
+      this.setPermissions(access.permissions || []);
+      return access;
+    },
     setUserInfo(info: UserInfoState | null) {
       this.info = info;
     },
@@ -177,6 +170,29 @@ export const useUserStore = defineStore('app-member', {
     setCurrentTenantId(tenantId: number) {
       this.currentTenantId = tenantId;
     },
+    // 仅平台超管可切换租户：调用后端换票接口获取目标租户作用域的新 Token
+    async switchTenant(tenantId: number) {
+      if (!this.info?.isSuper) {
+        throw new Error('仅平台超级管理员可切换租户');
+      }
+      const response = await switchTenantApi(tenantId);
+      const accessToken = response.access_token || response.accessToken;
+      const refreshToken = response.refresh_token || response.refreshToken;
+      const rawExpiresIn = response.expires_in ?? response.expiresIn;
+      const expiresIn = rawExpiresIn !== undefined ? Number(rawExpiresIn) : undefined;
+      if (!accessToken) {
+        throw new Error('切换租户失败：未返回有效令牌');
+      }
+      this.setToken(
+        accessToken,
+        Number.isFinite(expiresIn) && (expiresIn as number) > 0 ? expiresIn : undefined
+      );
+      if (refreshToken) {
+        this.setRefreshToken(refreshToken);
+      }
+      this.setCurrentTenantId(tenantId);
+      return response;
+    },
     // 统一登录
     async login(userInfo: {
       identity: string;
@@ -185,7 +201,7 @@ export const useUserStore = defineStore('app-member', {
       captcha_type?: string;
       captcha_key?: string;
       captcha_value?: string;
-      verification_code_type?: number;
+      verification_code_type?: VerificationCodeType;
       verification_code?: string;
       remember_device?: boolean;
     }) {
@@ -203,14 +219,7 @@ export const useUserStore = defineStore('app-member', {
         });
 
         if (response.status === 'success' && response.access_token) {
-          // 使用后端返回的 expires_in 设置存储过期时间
-          const expiresInMs = response.expires_in ? response.expires_in * 1000 : 24 * 60 * 60 * 1000;
-          storage.set(ACCESS_TOKEN, response.access_token, expiresInMs);
-          this.setToken(response.access_token, response.expires_in);
-          if (response.refresh_token) {
-            // Refresh token 有效期通常更长，使用默认 7 天
-            storage.set(REFRESH_TOKEN, response.refresh_token, 7 * 24 * 60 * 60 * 1000);
-          }
+          await authorizeConsole(response.access_token);
         }
         return Promise.resolve(response);
       } catch (e) {
@@ -222,6 +231,7 @@ export const useUserStore = defineStore('app-member', {
       return {
         id: account.id,
         tenantId: Number(account.tenant_id),
+        isSuper: Boolean(account.is_super),
         username: account.username || '',
         realName: account.real_name,
         avatar: account.avatar,
@@ -253,16 +263,15 @@ export const useUserStore = defineStore('app-member', {
         this.setUsername(account.username);
         this.setRealName(account.real_name);
         this.setAvatar(account.avatar);
-        // 设置当前租户ID（用户所属租户）
-        this.setCurrentTenantId(Number(account.tenant_id));
+        // Profile 保留账号归属，当前管理视角取自通过网关验证的会话。
+        this.setCurrentTenantId(Number(decodeJwt(this.token).tid));
 
         // 加载用户权限
         try {
-          const access = await getAccess();
-          this.setPermissions(access.permissions || []);
-        } catch (error) {
-          console.warn('Failed to load user permissions:', error);
-          // 权限加载失败不影响主流程，但记录错误
+          await this.RefreshAccess();
+        } catch {
+          // 登录初始化保持失败关闭；具体业务页可重新读取动态访问集合并显示真实错误。
+          this.setPermissions([]);
         }
 
         return Promise.resolve(account);
@@ -296,28 +305,20 @@ export const useUserStore = defineStore('app-member', {
         return Promise.reject(error);
       }
     },
-    // 是否允许获取微信openid
-    allowWxOpenId(): boolean {
-      if (!isWechatBrowser()) {
-        return false;
-      }
-      return this.info === null || this.info.openId === '';
-    },
     // 登出
     async logout() {
       try {
         await logoutApi();
       } catch (error) {
-        console.warn('Logout API failed:', error);
         // 忽略登出错误，继续清理本地状态
       }
       // 清理本地状态
+      this.token = '';
       this.setPermissions([]);
       this.setUserInfo(null);
       storage.remove(ACCESS_TOKEN);
       storage.remove(REFRESH_TOKEN);
       storage.remove(CURRENT_USER);
-      storage.remove(CURRENT_DICT);
       return Promise.resolve();
     },
   },
@@ -327,3 +328,11 @@ export const useUserStore = defineStore('app-member', {
 export function useUserStoreWidthOut() {
   return useUserStore();
 }
+
+registerTokenSync((token) => {
+  try {
+    useUserStoreWidthOut().token = token;
+  } catch {
+    // Pinia 尚未挂载时忽略，挂载后 state 会直接从 storage 读取最新 token
+  }
+});

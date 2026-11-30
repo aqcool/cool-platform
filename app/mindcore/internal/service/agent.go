@@ -2,23 +2,27 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"log/slog"
 
-	v1 "github.com/aqcool/cool-platform/api/mindcore/v1"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
+	agentbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/agent"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // AgentService is the agent service.
 type AgentService struct {
 	v1.UnimplementedAgentServiceServer
 
-	uc  *biz.AgentUsecase
-	log *log.Helper
+	uc  *agentbiz.AgentUsecase
+	run *agentbiz.AgentRunUsecase
+	log *slog.Logger
 }
 
 // NewAgentService new a AgentService.
-func NewAgentService(uc *biz.AgentUsecase, logger log.Logger) *AgentService {
-	return &AgentService{uc: uc, log: log.NewHelper(logger)}
+func NewAgentService(uc *agentbiz.AgentUsecase, run *agentbiz.AgentRunUsecase, logger *slog.Logger) *AgentService {
+	return &AgentService{uc: uc, run: run, log: logger}
 }
 
 func (s *AgentService) CreateAgent(ctx context.Context, req *v1.CreateAgentRequest) (*v1.Agent, error) {
@@ -41,82 +45,73 @@ func (s *AgentService) DeleteAgent(ctx context.Context, req *v1.DeleteAgentReque
 	return s.uc.DeleteAgent(ctx, req)
 }
 
-func (s *AgentService) CreateAgentVersion(ctx context.Context, req *v1.CreateAgentVersionRequest) (*v1.AgentVersion, error) {
-	return s.uc.CreateAgentVersionForService(ctx, req)
+func (s *AgentService) PublishAgent(ctx context.Context, req *v1.PublishAgentRequest) (*v1.Agent, error) {
+	return s.uc.PublishAgent(ctx, req)
 }
 
-func (s *AgentService) PublishAgent(ctx context.Context, req *v1.PublishAgentRequest) (*v1.AgentVersion, error) {
-	return s.uc.PublishAgentForService(ctx, req)
+func (s *AgentService) UnpublishAgent(ctx context.Context, req *v1.UnpublishAgentRequest) (*v1.Agent, error) {
+	return s.uc.UnpublishAgent(ctx, req)
 }
 
-func (s *AgentService) GetAgentVersion(ctx context.Context, req *v1.GetAgentVersionRequest) (*v1.AgentVersion, error) {
-	return s.uc.GetAgentVersionForService(ctx, req)
+func (s *AgentService) RunAgent(ctx context.Context, req *v1.RunAgentRequest) (*v1.RunAgentResponse, error) {
+	return s.run.RunAgent(ctx, req)
 }
 
-func (s *AgentService) ListAgentVersions(ctx context.Context, req *v1.ListAgentVersionsRequest) (*v1.AgentVersionResponse, error) {
-	return s.uc.ListAgentVersionsForService(ctx, req)
+func (s *AgentService) RunAgentChat(req *v1.RunAgentRequest, stream v1.AgentService_RunAgentChatServer) error {
+	errorEmitted := false
+	err := s.run.RunAgentChat(stream.Context(), req, func(event *agentbiz.AgentChatEvent) error {
+		if event == nil {
+			return nil
+		}
+		if event.Event == "chat.error" {
+			errorEmitted = true
+		}
+		data, err := mapToStructPB(event.Data)
+		if err != nil {
+			return err
+		}
+		return stream.Send(&v1.AgentChatEvent{
+			Event:               event.Event,
+			AgentRunId:          event.AgentRunID,
+			WorkflowExecutionId: event.WorkflowExecutionID,
+			SessionId:           event.SessionID,
+			NodeId:              event.NodeID,
+			Content:             event.Content,
+			Data:                data,
+		})
+	})
+	// 业务层已下发 chat.error 事件时不再向上返回错误，避免 Kratos SSE Close 追加重复的 error 帧。
+	if err != nil && errorEmitted {
+		return nil
+	}
+	return err
 }
 
-func (s *AgentService) CopyAgent(ctx context.Context, req *v1.CopyAgentRequest) (*v1.Agent, error) {
-	return s.uc.CopyAgent(ctx, req)
+// mapToStructPB 通过 JSON 往返将任意可序列化 map 转为 structpb.Struct，
+// 避免 structpb.NewStruct 拒绝自定义结构体或具名枚举类型。
+func mapToStructPB(data map[string]any) (*structpb.Struct, error) {
+	if len(data) == 0 {
+		return nil, nil
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+	st := &structpb.Struct{}
+	if err := protojson.Unmarshal(raw, st); err != nil {
+		return nil, err
+	}
+	return st, nil
 }
 
-func (s *AgentService) CheckAgentVersionNumber(ctx context.Context, req *v1.CheckAgentVersionNumberRequest) (*v1.CheckAgentVersionNumberResponse, error) {
-	return s.uc.CheckAgentVersionNumber(ctx, req)
+func (s *AgentService) GetAgentRun(ctx context.Context, req *v1.GetAgentRunRequest) (*v1.AgentRun, error) {
+	return s.run.GetAgentRun(ctx, req)
 }
 
-func (s *AgentService) GetPublishRecordList(ctx context.Context, req *v1.GetPublishRecordListRequest) (*v1.PublishRecordResponse, error) {
-	return s.uc.GetPublishRecordList(ctx, req)
-}
-
-func (s *AgentService) GetPublishRecordDetail(ctx context.Context, req *v1.GetPublishRecordDetailRequest) (*v1.PublishRecord, error) {
-	return s.uc.GetPublishRecordDetail(ctx, req)
-}
-
-func (s *AgentService) GetPublishConnectorList(ctx context.Context, req *v1.GetPublishConnectorListRequest) (*v1.PublishConnectorListResponse, error) {
-	return s.uc.GetPublishConnectorList(ctx, req)
-}
-
-func (s *AgentService) GetPublishedConnector(ctx context.Context, req *v1.GetPublishedConnectorRequest) (*v1.PublishConnector, error) {
-	return s.uc.GetPublishedConnector(ctx, req)
-}
-
-func (s *AgentService) PublishAgentToConnector(ctx context.Context, req *v1.PublishAgentToConnectorRequest) (*v1.PublishConnector, error) {
-	return s.uc.PublishAgentToConnector(ctx, req)
-}
-
-func (s *AgentService) UnpublishAgentFromConnector(ctx context.Context, req *v1.UnpublishAgentFromConnectorRequest) (*v1.PublishConnector, error) {
-	return s.uc.UnpublishAgentFromConnector(ctx, req)
-}
-
-func (s *AgentService) GetOnlineAgent(ctx context.Context, req *v1.GetOnlineAgentRequest) (*v1.Agent, error) {
-	return s.uc.GetOnlineAgent(ctx, req)
-}
-
-func (s *AgentService) GetAgentOnlineInfo(ctx context.Context, req *v1.GetAgentOnlineInfoRequest) (*v1.GetAgentOnlineInfoResponse, error) {
-	return s.uc.GetAgentOnlineInfo(ctx, req)
+func (s *AgentService) ListAgentRuns(ctx context.Context, req *v1.ListAgentRunsRequest) (*v1.ListAgentRunsResponse, error) {
+	return s.run.ListAgentRuns(ctx, req)
 }
 
 func (s *AgentService) GetUserRecentlyEditAgents(ctx context.Context, req *v1.GetUserRecentlyEditAgentsRequest) (*v1.GetUserRecentlyEditAgentsResponse, error) {
 	return s.uc.GetUserRecentlyEditAgents(ctx, req)
-}
-
-func (s *AgentService) MoveAgentToFolder(ctx context.Context, req *v1.MoveAgentToFolderRequest) (*v1.Agent, error) {
-	return s.uc.MoveAgentToFolder(ctx, req)
-}
-
-func (s *AgentService) RollbackAgentVersion(ctx context.Context, req *v1.RollbackAgentVersionRequest) (*v1.AgentVersion, error) {
-	return s.uc.RollbackAgentVersion(ctx, req)
-}
-
-func (s *AgentService) GetAgentInnerTaskList(ctx context.Context, req *v1.GetAgentInnerTaskListRequest) (*v1.GetAgentInnerTaskListResponse, error) {
-	return s.uc.GetAgentInnerTaskList(ctx, req)
-}
-
-func (s *AgentService) GetOnlineAgentByApp(ctx context.Context, req *v1.GetOnlineAgentByAppRequest) (*v1.Agent, error) {
-	return s.uc.GetOnlineAgentByApp(ctx, req)
-}
-
-func (s *AgentService) ListAgentTemplates(ctx context.Context, req *v1.ListAgentTemplatesRequest) (*v1.ListAgentTemplatesResponse, error) {
-	return s.uc.ListAgentTemplates(ctx, req)
 }

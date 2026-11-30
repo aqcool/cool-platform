@@ -25,7 +25,7 @@ const fieldLabelMap: Record<string, string> = {
   score: '匹配分数',
   link: '原文链接',
   document_title: '文档标题',
-  document_name: '文档名称',
+  item_title: '内容标题',
   filename: '文件名',
   url: '来源链接',
   tool_call_id: '工具调用ID',

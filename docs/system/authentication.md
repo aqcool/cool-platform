@@ -1,481 +1,141 @@
 # 认证系统
 
-Cool-Platform 支持多种认证方式,包括密码登录、OAuth 2.0、OIDC、SAML SSO 和 API Key,满足不同场景的认证需求。
+Cool-Platform 将“凭据验证”和“业务授权”分为两个边界：Gateway 在公网边缘验证外部请求携带的 JWT 或 API Key，签发短生命周期内部 JWT；下游微服务通过统一中间件验签并还原强类型身份，再按本地端点策略与 Casbin / Scope 执行授权。无凭据不等于无权限；Gateway 将无凭据请求作为匿名流量转发，最终由目标服务的 Fail-Closed 策略决定是否放行。
 
-## 认证架构
+## 请求链路
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      认证层                                  │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  密码登录          OAuth 2.0/OIDC     SAML SSO     API Key │
-│  (内部用户)        (第三方应用)        (企业SSO)    (API调用)│
-│       │                  │                 │            │   │
-│       └──────────────────┴─────────────────┴────────────┘   │
-│                              │                              │
-│                              ▼                              │
-│                      Token 签发                              │
-│       Access Token (JWT)  |  Refresh Token  |  ID Token     │
-│                              │                              │
-│                              ▼                              │
-│                      权限验证                                │
-│       租户隔离  |  Scope  |  OpenFGA 细粒度权限              │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+```text
+外部 HTTP / Socket.IO
+  → Gateway CORS / 预检
+  → Gateway 边缘认证
+      - 清除外部客户端自报的 X-Internal-Token 及历史 X-User-* 头
+      - 校验 Bearer JWT（JWKS + Redis 吊销）或 API Key（Redis 快照）
+      - 签发短生命周期内部 JWT（X-Internal-Token，HS256，默认 60s）
+  → 路由、重试与流式代理
+  → 微服务 TrustedIdentityMiddleware（验签内部 JWT，拒绝明文 X-User-*）
+  → TenantMiddleware → pkg/authz/middleware → Service → Biz
 ```
 
-## 认证方式对比
+Gateway 认证位于代理与重试之外，单个请求无论后端重试多少次，仅执行一次 JWKS / Redis / API Key 校验。下游业务服务不再重复解析公网 RS256 JWT。
 
-| 认证方式 | 使用场景 | Token 类型 | 安全等级 |
-|----------|----------|-----------|----------|
-| **密码登录** | Cool-Platform 自有用户 | Access + Refresh | 高 |
-| **OAuth 2.0** | 第三方应用接入 | Access + Refresh | 高 |
-| **OIDC** | 内部系统集成 | ID Token + Access | 高 |
-| **API Key** | API 调用、服务间通信 | API Key + Secret | 中 |
-| **SAML 2.0** | 企业 SSO | SAML Assertion → JWT | 高 |
+## 公共身份契约与内部 JWT
 
-## 密码登录
-
-### 登录流程
-
-```
-用户发起登录
-→ 识别租户(域名/Header/JWT)
-→ 校验用户名/邮箱 + 密码
-→ 查询 account 表
-→ 校验密码哈希(bcrypt)
-→ 检查账号状态
-→ 签发 JWT (Access Token + Refresh Token)
-→ 创建登录会话
-→ 返回用户上下文
-```
-
-### Token 设计
-
-**Access Token**:
-- 类型: JWT
-- 有效期: 2 小时
-- 存储: 前端内存(Pinia state)
-- 用途: API 请求认证
-
-**Refresh Token**:
-- 类型: JWT
-- 有效期: 7 天
-- 存储: HttpOnly Cookie
-- 用途: 刷新 Access Token
-
-**JWT Claims**:
-```json
-{
-  "uid": "123456789",
-  "tid": "1",
-  "acc": "admin",
-  "jti": "550e8400-e29b-41d4-a716-446655440000",
-  "iat": 1709500800,
-  "exp": 1709508000
-}
-```
-
-### Token 刷新流程
-
-```
-前端检测到 Access Token 过期
-→ 使用 Refresh Token 调用 /v1/auth/refresh
-→ 后端验证 Refresh Token
-→ 检查是否被吊销
-→ 签发新的 Access Token
-→ 轮换 Refresh Token(可选)
-→ 返回新 Token 对
-```
-
-### 会话管理
+`pkg/authn` 定义跨服务通用的强类型 `Claims`、Context 读写以及内部短 JWT 编解码器（`InternalTokenCodec`）：
 
 ```go
-type LoginSession struct {
-    ID         string
-    UserID     int64
-    TenantID   int64
-    Device     string  // 设备信息
-    IP         string
-    UserAgent  string
-    LastActive time.Time
-    ExpiresAt  time.Time
-}
-
-// 创建会话
-func (uc *AuthUsecase) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
-    // 1. 验证凭证
-    account, err := uc.verifyCredentials(ctx, req)
-    
-    // 2. 签发 Token
-    accessToken, refreshToken := uc.tokenService.IssueTokens(account)
-    
-    // 3. 创建会话
-    session := &biz.LoginSession{
-        UserID:   account.ID,
-        TenantID: account.TenantID,
-        Device:   req.Device,
-        IP:       GetClientIP(ctx),
-    }
-    uc.sessionRepo.Create(ctx, session)
-    
-    return &LoginResponse{
-        Account:      account,
-        Token:        accessToken,
-        RefreshToken: refreshToken,
-    }, nil
-}
-
-// 登出
-func (uc *AuthUsecase) Logout(ctx context.Context, sessionID string) error {
-    // 1. 吊销会话
-    uc.sessionRepo.Revoke(ctx, sessionID)
-    
-    // 2. Token 加入黑名单(可选)
-    uc.tokenService.Blacklist(ctx, accessToken)
-    
-    return nil
-}
-```
-
-## OAuth 2.0 授权服务器
-
-### 支持的授权类型
-
-| 授权类型 | 用途 | 安全等级 |
-|----------|------|----------|
-| `authorization_code` | Web 应用 | 高 |
-| `authorization_code` + PKCE | 移动应用、SPA | 高 |
-| `client_credentials` | 服务间调用 | 中 |
-| `refresh_token` | Token 刷新 | - |
-
-### OAuth 客户端管理
-
-**oauth_client 表**:
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int64 | 主键 |
-| `tenant_id` | int64 | 所属租户 |
-| `client_id` | string | 客户端标识 |
-| `client_secret` | string | 客户端密钥 |
-| `name` | string | 应用名称 |
-| `redirect_uris` | []string | 回调地址白名单 |
-| `grant_types` | []string | 授权类型 |
-| `scopes` | []string | 允许的权限范围 |
-| `is_confidential` | bool | 是否机密客户端 |
-
-### 授权码流程
-
-```
-1. 客户端重定向用户到授权端点
-   GET /oauth2/authorize
-   ?response_type=code
-   &client_id={client_id}
-   &redirect_uri={redirect_uri}
-   &scope=openid profile email
-   &state={state}
-   &code_challenge={code_challenge}
-   &code_challenge_method=S256
-
-2. 用户登录并授权
-
-3. 授权服务器重定向到回调地址
-   {redirect_uri}?code={authorization_code}&state={state}
-
-4. 客户端用授权码换取 Token
-   POST /oauth2/token
-   grant_type=authorization_code
-   &code={code}
-   &client_id={client_id}
-   &code_verifier={code_verifier}
-   &redirect_uri={redirect_uri}
-
-5. 返回 Token
-   {
-     "access_token": "eyJhbGci...",
-     "token_type": "Bearer",
-     "expires_in": 7200,
-     "refresh_token": "dGhpcy...",
-     "id_token": "eyJhbGci..."
-   }
-```
-
-## OIDC (OpenID Connect)
-
-### OIDC 端点
-
-| 端点 | 路径 | 说明 |
-|------|------|------|
-| Discovery | `/.well-known/openid-configuration` | OIDC 配置元数据 |
-| Authorization | `/oauth2/authorize` | 授权端点 |
-| Token | `/oauth2/token` | Token 端点 |
-| UserInfo | `/oauth2/userinfo` | 用户信息端点 |
-| JWKS | `/oauth2/jwks` | JSON Web Key Set |
-| Revocation | `/oauth2/revoke` | Token 吊销端点 |
-
-### ID Token
-
-```json
-{
-  "iss": "https://auth.cool-platform.com",
-  "sub": "123456789",
-  "aud": "client_id",
-  "exp": 1709508000,
-  "iat": 1709500800,
-  "name": "管理员",
-  "email": "admin@example.com",
-  "picture": "https://example.com/avatar.png"
-}
-```
-
-### Discovery 文档
-
-```json
-{
-  "issuer": "https://auth.cool-platform.com",
-  "authorization_endpoint": "https://auth.cool-platform.com/oauth2/authorize",
-  "token_endpoint": "https://auth.cool-platform.com/oauth2/token",
-  "userinfo_endpoint": "https://auth.cool-platform.com/oauth2/userinfo",
-  "jwks_uri": "https://auth.cool-platform.com/oauth2/jwks",
-  "response_types_supported": ["code", "id_token"],
-  "grant_types_supported": ["authorization_code", "refresh_token"],
-  "subject_types_supported": ["public"],
-  "id_token_signing_alg_values_supported": ["RS256"]
-}
-```
-
-## SAML SSO
-
-### SAML 架构
-
-```
-┌──────────────┐         ┌──────────────┐         ┌──────────────┐
-│   用户浏览器   │         │  SP (本系统)  │         │  IdP (企业)   │
-└──────┬───────┘         └──────┬───────┘         └──────┬───────┘
-       │                        │                        │
-       │  1. 访问应用            │                        │
-       ├───────────────────────►│                        │
-       │                        │                        │
-       │  2. 302 重定向到 IdP   │                        │
-       │◄───────────────────────┤                        │
-       │                        │                        │
-       │  3. SAML AuthnRequest  │                        │
-       ├────────────────────────────────────────────────►│
-       │                        │                        │
-       │                        │  4. 用户认证            │
-       │                        │◄───────────────────────┤
-       │                        │                        │
-       │  5. SAML Response (POST)                        │
-       ├────────────────────────────────────────────────►│
-       │                        │                        │
-       │  6. ACS 处理            │                        │
-       ├───────────────────────►│                        │
-       │                        │                        │
-       │  7. 签发 JWT, 重定向    │                        │
-       │◄───────────────────────┤                        │
-       │                        │                        │
-```
-
-### SAML 流程
-
-1. **SP 元数据**: `/saml/metadata`
-   - 提供 Service Provider 元数据 XML
-   - IdP 用于配置信任关系
-
-2. **发起 SSO**: `/saml/sso?provider={provider_id}`
-   - 生成 SAML AuthnRequest
-   - 重定向到 IdP 登录页面
-
-3. **ACS 响应**: `/saml/acs`
-   - 接收 IdP 的 SAML Response
-   - 验证签名和断言
-   - 查找或创建用户
-   - 签发 JWT
-   - 重定向到应用
-
-### SAML Provider 管理
-
-```go
-type SAMLProvider struct {
-    ID          int64
+type Claims struct {
+    SubjectType SubjectType // user | apikey | oauth_client | service
+    SubjectID   string
+    UserID      int64
     TenantID    int64
-    Name        string
-    EntityID    string  // IdP Entity ID
-    SSOURL      string  // IdP SSO URL
-    Certificate string  // IdP 证书
-    Metadata    string  // IdP 元数据 XML
+    IsSuper     bool
+    Scopes      []string
+    TokenID     string
+    ExpiresAt   time.Time
 }
 ```
 
-### SAML 用户绑定
+支持的主体类型：
 
-```go
-type SAMLBinding struct {
-    ID         int64
-    TenantID   int64
-    AccountID  int64
-    ProviderID int64
-    NameID     string  // SAML NameID
-}
+| 类型 | 含义 | 授权方式 |
+|------|------|----------|
+| `user` | 平台登录用户 | Casbin 角色权限 |
+| `apikey` | API Key 调用方 | 凭据 Scope |
+| `oauth_client` | `client_credentials` 客户端 | OAuth Scope |
+| `service` | 微服务间内部调用主体 | 仅允许显式登记的内部端点 |
 
-// SSO 登录后绑定用户
-func (uc *SAMLUsecase) HandleACS(ctx context.Context, samlResponse string) (*LoginResponse, error) {
-    // 1. 解析并验证 SAML Response
-    assertion, err := uc.samlService.ValidateAssertion(samlResponse)
-    
-    // 2. 查找绑定
-    binding, err := uc.bindingRepo.FindByProviderAndNameID(
-        ctx, assertion.ProviderID, assertion.NameID)
-    
-    if err != nil {
-        // 3. 未绑定: 自动创建或要求绑定
-        account, err = uc.createAccountFromAssertion(ctx, assertion)
-    } else {
-        // 4. 已绑定: 获取账号
-        account, err = uc.accountRepo.GetByID(ctx, binding.AccountID)
-    }
-    
-    // 5. 签发 JWT
-    token, _ := uc.tokenService.IssueTokens(account)
-    
-    return &LoginResponse{Account: account, Token: token}, nil
-}
-```
+### 内部短 JWT 协议（`X-Internal-Token`）
 
-## API Key 认证
+Gateway → 微服务以及微服务间 HTTP/gRPC 调用统一使用短生命周期内部 JWT，彻底替代历史明文 `X-User-*` 头信任模型：
 
-### API Key 结构
+- **Header**：`X-Internal-Token`（独立于外部 `Authorization` 头）。
+- **算法与生命周期**：HS256，`iss = cool-platform-internal`，默认有效期 **60s**。
+- **内外密钥隔离**：严禁复用对外用户登录的 RS256 密钥。密钥按“显式配置 → `COOL_INTERNAL_JWT_SECRET` → `INTERNAL_JWT_SECRET` → 本地开发默认值”顺序解析；生产环境必须显式配置强随机密钥（至少 16 字节）。
+- **下游校验**：各服务统一接入 `pkg/middleware.TrustedIdentityMiddleware()`。无 `X-Internal-Token` 时若检测到任意历史明文身份头（`X-User-ID`、`X-Tenant-ID`、`X-User-Is-Super` 等），直接返回 `401` 防止内网直连或 SSRF 伪造；完全无身份头时按匿名请求进入下游策略判定。
+- **服务间透传**：微服务发起内部 HTTP/gRPC 调用时，通过 `pkg/middleware.InternalJWTClientMiddleware(serviceName, ...)` 自动签发 `X-Internal-Token`——若当前 Context 已有身份则透传该身份，否则以 `SubjectService` 签发短期服务令牌。
 
-```json
-{
-  "id": "1",
-  "name": "生产环境密钥",
-  "key": "sk_live_xxxxxxxx",
-  "secret": "xxxxxxxxxxxxxxxx",
-  "expires_at": "2027-01-01T00:00:00Z",
-  "status": 1
-}
-```
+## Gateway 边缘认证
 
-### 使用方式
+Gateway 采用被动认证模式：
 
-```http
-GET /v1/accounts
-Authorization: ApiKey sk_live_xxxxxxxx:xxxxxxxxxxxxxxxx
-```
+1. 入站先调用 `authn.ClearIdentityHeaders` 清除客户端伪造的 `X-Internal-Token` 与历史明文身份头。
+2. 存在 `X-API-Key` 时，仅校验 `X-API-Key` + `X-API-Secret`，失败不回退 Bearer。
+3. 否则识别 `Authorization: Bearer <token>`；Basic 等其他 Scheme 原样透传给 OAuth 协议端点。
+4. 未携带受支持凭据时匿名放行；只要显式提供了无效凭据，立即在 Gateway 拒绝，不降级为匿名。
 
-### 验证流程
+### 外部 JWT 校验
 
-```go
-func APIKeyMiddleware() middleware.Middleware {
-    return func(handler middleware.Handler) middleware.Handler {
-        return func(ctx context.Context, req interface{}) (interface{}, error) {
-            // 1. 提取 API Key
-            authHeader := GetAuthHeader(ctx)
-            key, secret := parseAPIKey(authHeader)
-            
-            // 2. 查询 API Key
-            apiKey, err := apiKeyRepo.FindByKey(ctx, key)
-            
-            // 3. 验证 Secret
-            if !bcrypt.CompareHashAndPassword(apiKey.Secret, []byte(secret)) {
-                return nil, errors.Unauthorized("INVALID_API_KEY", "API Key 无效")
-            }
-            
-            // 4. 检查过期
-            if apiKey.ExpiresAt.Before(time.Now()) {
-                return nil, errors.Unauthorized("API_KEY_EXPIRED", "API Key 已过期")
-            }
-            
-            // 5. 注入上下文
-            ctx = auth.NewContext(ctx, &auth.Claims{
-                UserID:   apiKey.UserID,
-                TenantID: apiKey.TenantID,
-            })
-            
-            return handler(ctx, req)
-        }
-    }
-}
-```
+Gateway 仅接受 RS256 Access Token，强制校验 `kid`、`iss`、`aud`、`exp`、`nbf`、`iat`、`jti`：
 
-## 安全策略
+- `typ=access` 还原为 `user`；`typ=client` 还原为 `oauth_client`；`typ=refresh` 禁止访问业务接口。
+- 仅从 `Authorization: Bearer` 读取，不读取 Token Cookie。
+- 同时检查 Redis JTI 吊销与用户级吊销时间。
+- JWKS 启动时预加载，配置/Redis/初始 JWKS 不可用时阻止启动；运行时对 TTL 到期和未知 `kid` 合并节流刷新，超过 `max_stale` 返回 `503`。
 
-### 1. 密码安全
+### API Key 校验
 
-- 使用 bcrypt 哈希存储密码
-- 密码强度校验
-- 登录失败次数限制(防暴力破解)
+Core 作为控制面，在创建、更新、禁用、删除和 Secret 轮换时将最小运行时快照写入 Redis（不含原始 Key 或明文 Secret）。Gateway 按 `sha256(X-API-Key)` 读取快照，依次校验 bcrypt Secret、启用状态与过期时间、IP/Origin 白名单以及 Redis 原子限流；具体端点 Scope 由下游 `pkg/authz` 判定。
 
-### 2. Token 安全
+### 失败语义
 
-- Access Token 短期有效(2小时)
-- Refresh Token HttpOnly Cookie
-- Token 吊销机制(黑名单)
-- JWT 签名验证
+| HTTP 状态 | 场景 |
+|-----------|------|
+| `401` | 显式提供的凭据缺失必要字段、格式错误、过期、吊销或验签失败 |
+| `403` | 主体类型、IP、Origin 或权限不允许 |
+| `429` | API Key 触发限流 |
+| `503` | Redis、JWKS 等认证依赖不可用，无法安全判定 |
 
-### 3. 会话安全
+## Core 认证控制面
 
-- 会话超时自动失效
-- 并发会话数限制
-- 异地登录检测(可选)
+Core Biz 中的 `Tokens` 是平台 RS256 Access/Refresh Token 的唯一签发组件，当前主流程覆盖：
 
-### 4. 传输安全
+- **登录方式**：账号密码、图形/滑块验证码、2FA（TOTP + 备用码）、第三方 OAuth2、OIDC、API Key。
+- **Token 契约**：RS256 + `kid`，默认 `iss=kratos`，`aud` 需与 Gateway 一致，载荷包含 `uid`、`tid`、`is_super`、`jti`、`typ`、`scp`、`cid` 与吊销完整性标记 `fam`（`required` / `none`）。
+- **会话与吊销**：普通 Logout 按 Refresh Family 撤销当前会话（Access-only Token 撤销自身 JTI）；Logout All 执行用户级吊销，并通过毫秒级时间戳关闭并发刷新/授权码签发窗口。
+- **OAuth 2.0 / OIDC**：支持授权码模式（含 PKCE、一次性消费、Refresh Rotation）、`client_credentials`、Introspection、Revoke 与 OIDC Discovery（`/.well-known/openid-configuration`、`/.well-known/jwks.json`）。
 
-- 生产环境强制 HTTPS
-- HSTS Header
-- Secure Cookie
+### 平台超管租户切换
 
-### 5. CORS 配置
+- **接口**：`POST /v1/auth/switch-tenant`（`Authenticated` 级别，需已登录用户身份）。
+- **规则**：仅 `claims.IsSuper == true` 的平台超管可调用；校验目标租户存在且处于启用状态（`status == 1`）后，签发携带目标 `tenant_id` 的新 Access/Refresh Token 对，并原子登记到 Redis 吊销映射。非超管调用直接返回 `403`。
 
-```go
-// 允许的域名白名单
-corsConfig := cors.Config{
-    AllowOrigins: []string{
-        "https://app.cool-platform.com",
-        "https://admin.cool-platform.com",
-    },
-    AllowMethods: []string{"GET", "POST", "PUT", "DELETE"},
-    AllowHeaders: []string{"Authorization", "Content-Type"},
-}
-```
+### 已归档的未来规划
 
-## 第三方登录
+以下能力已从当前主干代码剥离，归档为未来规划（详见 [Core 服务待办](../module/core/todo.md)）：
 
-### 支持的第三方平台
+- **WebAuthN / Passkey 无密码登录**：待补齐挑战防重放、多设备凭证管理 UI 与风控审计后重做。
+- **自助注册与找回密码**：待 Message 服务云厂商原生 Email/SMS 通道与频控闭环完成后上线。
 
-- **微信**: 微信公众号/小程序登录
-- **企业微信**: 企业内部应用登录
-- **钉钉**: 钉钉企业应用登录
+## 前端认证行为
 
-### OAuth 绑定流程
+前端 Alova 请求通过本地 `method.meta` 控制认证（不向服务端发送自定义跳过头）：
 
-```
-1. 用户点击第三方登录
-   ↓
-2. 重定向到第三方授权页面
-   ↓
-3. 用户授权后回调
-   ↓
-4. 获取 access_token 和 openid
-   ↓
-5. 查询 oauth 表匹配 (oauth_client + oauth_openid)
-   ↓
-6a. 已绑定: 直接登录
-6b. 未绑定: 要求绑定已有账号或创建新账号
-   ↓
-7. 签发 JWT
+- `auth: "none"`：不附带 Bearer，401 不触发刷新或跳转（用于登录、刷新、验证码、公开配置等）。
+- 默认请求：附带 Bearer，401 时最多刷新并重试一次。
+- Logout：附带 Bearer 但不刷新，失败时清理本地会话。
+- 同源多标签页共享 Token，刷新前使用浏览器互斥锁防止重复提交旧 Refresh Token，并通过 `BroadcastChannel` 同步结果。
+
+## Redis 吊销与快照协议
+
+```text
+blacklist:token:<jti>               # 单 Token 吊销
+blacklist:user:<user-id>            # 用户级秒级吊销（Gateway 读取）
+blacklist:user-ms:<user-id>         # 用户级毫秒吊销（Core 并发窗口保护）
+token:access-refresh:<access-jti>   # Access → Refresh 映射
+refresh:family:<refresh-jti>        # Refresh → Family 映射
+blacklist:family:<family-id>        # 会话级 Family 吊销
+session:refresh-family:<session-id> # Session → Family 映射
+refresh:family-session:<family-id>  # Family → Session 映射
+apikey:session:v1:<sha256(api-key)> # API Key 运行时快照
 ```
 
 ## 相关文档
 
-- [认证 API](../module/core/api/auth.md)
 - [权限系统](./permissions.md)
 - [多租户架构](./multi-tenant.md)
-- [微服务架构](./microservices.md)
+- [Core 服务待办](../module/core/todo.md)
+- [Gateway 架构](../module/gateway/architecture.md)
 
 ---
 
-**更新时间**: 2026-05-17 03:18:00
+**更新时间**: 2026-11-27

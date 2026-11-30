@@ -1,54 +1,86 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { X, Database, Search } from 'lucide-vue-next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ListDatabases } from '@/api/mindcore/v1/database';
-import { useMindcoreRequest } from '@/views/mindcore/shared/composables';
+import { computed, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { AlertTriangle, ExternalLink, X, Database, Search } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  isDatabaseRuntimeAccessDisabled,
+  isDatabaseRuntimeWritable,
+  ListDatabases,
+  type Database as DatabaseAsset,
+} from "@/api/mindcore/v1/database";
+import { useMindcoreRequest } from "@/views/mindcore/shared/composables";
 
 const props = defineProps<{
   modelValue: string;
 }>();
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string];
+  "update:modelValue": [value: string];
 }>();
 
 const showDialog = ref(false);
-const searchQuery = ref('');
+const searchQuery = ref("");
+const boundSearchQuery = ref("");
+const router = useRouter();
 
-const { loading, data: databaseRes, send: loadDatabases } = useMindcoreRequest(
-  () => ListDatabases({ page_size: 100 }),
-  { initialData: { items: [], total: 0 } }
+const {
+  loading,
+  data: databaseRes,
+  send: loadDatabases,
+} = useMindcoreRequest(() => ListDatabases({ page_size: 100 }), {
+  initialData: { items: [], total: 0 },
+});
+
+const allDatabases = computed(() => databaseRes.value?.items ?? []);
+const availableDatabases = computed(() =>
+  allDatabases.value.filter((db) => !isDatabaseRuntimeAccessDisabled(db))
 );
-
-const availableDatabases = computed(() => databaseRes.value?.items ?? []);
 
 interface BoundDatabase {
   id: string;
   name: string;
+  accessMode: string;
+  writeDisabled: boolean;
+  runtimeDisabled: boolean;
 }
 
-function parseIds(raw: string): string[] {
+interface DatabaseBinding {
+  id: string;
+  tableId?: string;
+  accessMode: string;
+}
+
+type DatabaseAccessMode = "read" | "write";
+
+function parseBindings(raw: string): DatabaseBinding[] {
   try {
-    const parsed = JSON.parse(raw || '[]');
+    const parsed = JSON.parse(raw || "[]");
     if (Array.isArray(parsed)) {
       return parsed
         .map((item) => {
-          if (typeof item === 'number' || typeof item === 'string') return String(item);
-          if (item && typeof item === 'object') {
-            const id = item.database_id ?? item.id;
-            if (id != null) return String(id);
+          if (item && typeof item === "object") {
+            const id = item.source_id;
+            if (id != null) {
+              return {
+                id: String(id),
+                tableId: item.table_id != null ? String(item.table_id) : undefined,
+                accessMode: String(item.access_mode || "read"),
+              };
+            }
           }
-          return '';
+          return null;
         })
-        .filter(Boolean);
-    }
-    if (parsed && typeof parsed === 'object') {
-      const ids = parsed.database_ids || parsed.database_id;
-      if (Array.isArray(ids)) return ids.map(String);
-      if (ids != null) return [String(ids)];
+        .filter(Boolean) as DatabaseBinding[];
     }
   } catch {
     // ignore
@@ -56,46 +88,104 @@ function parseIds(raw: string): string[] {
   return [];
 }
 
+function parseIds(raw: string): string[] {
+  return parseBindings(raw).map((item) => item.id);
+}
+
+function normalizeAccessMode(mode: unknown): DatabaseAccessMode {
+  return String(mode) === "write" ? "write" : "read";
+}
+
+function isDatabaseWriteDisabled(db?: DatabaseAsset) {
+  return !isDatabaseRuntimeWritable(db);
+}
+
 const boundDatabases = computed<BoundDatabase[]>(() => {
-  return parseIds(props.modelValue).map((id) => ({
-    id,
-    name: availableDatabases.value.find((d) => String(d.id) === id)?.name || `数据库 #${id}`,
-  }));
+  return parseBindings(props.modelValue).map((binding) => {
+    const db = allDatabases.value.find((d) => String(d.id) === binding.id);
+    const runtimeDisabled = Boolean(!db || isDatabaseRuntimeAccessDisabled(db));
+    const writeDisabled = isDatabaseWriteDisabled(db);
+    return {
+      id: binding.id,
+      name: db?.name || `数据库 #${binding.id}`,
+      accessMode: writeDisabled ? "read" : normalizeAccessMode(binding.accessMode),
+      writeDisabled,
+      runtimeDisabled,
+    };
+  });
+});
+
+const filteredBoundDatabases = computed(() => {
+  const q = boundSearchQuery.value.trim().toLowerCase();
+  if (!q) return boundDatabases.value;
+  return boundDatabases.value.filter((db) => db.name.toLowerCase().includes(q));
 });
 
 const pickerList = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   let list = availableDatabases.value;
   if (q) {
-    list = list.filter((d) => (d.name || '').toLowerCase().includes(q));
+    list = list.filter((d) => (d.name || "").toLowerCase().includes(q));
   }
   const bound = new Set(parseIds(props.modelValue));
   return list.filter((d) => !bound.has(String(d.id)));
 });
 
-function emitIds(ids: string[]) {
-  const unique = [...new Set(ids)];
+function databaseRuntimeLabel(db: DatabaseAsset) {
+  if (isDatabaseRuntimeAccessDisabled(db)) return "运行访问关闭";
+  if (db.rw_mode === 2) return "只读";
+  return "可读写";
+}
+
+function emitBindings(bindings: DatabaseBinding[]) {
+  const seen = new Set<string>();
+  const unique = bindings.filter((binding) => {
+    if (!binding.id || seen.has(binding.id)) return false;
+    seen.add(binding.id);
+    return true;
+  });
   emit(
-    'update:modelValue',
-    JSON.stringify(unique.map((id) => ({ database_id: Number(id) }))),
+    "update:modelValue",
+    JSON.stringify(
+      unique.map((binding) => (Object.assign({source_id:Number(binding.id)}, binding.tableId?{table_id:Number(binding.tableId)}:{}, {access_mode:normalizeAccessMode(binding.accessMode)})))
+    )
   );
 }
 
 function addDatabase(row: { id: string | number; name?: string }) {
-  const ids = parseIds(props.modelValue);
+  const bindings = parseBindings(props.modelValue);
+  const ids = bindings.map((item) => item.id);
   const idStr = String(row.id);
   if (!ids.includes(idStr)) {
-    emitIds([...ids, idStr]);
+    emitBindings([...bindings, { id: idStr, accessMode: "read" }]);
   }
   showDialog.value = false;
 }
 
 function removeDatabase(id: string) {
-  emitIds(parseIds(props.modelValue).filter((x) => x !== id));
+  emitBindings(parseBindings(props.modelValue).filter((binding) => binding.id !== id));
+}
+
+function updateAccessMode(id: string, mode: string) {
+  const db = availableDatabases.value.find((item) => String(item.id) === id);
+  const accessMode = isDatabaseWriteDisabled(db) ? "read" : normalizeAccessMode(mode);
+  emitBindings(
+    parseBindings(props.modelValue).map((binding) =>
+      binding.id === id ? { ...binding, accessMode } : binding
+    )
+  );
+}
+
+function openDatabase(id: string) {
+  router.push({ path: "/mindcore/library/database", query: { id } });
 }
 
 watch(showDialog, (v) => {
   if (v) loadDatabases();
+});
+
+onMounted(() => {
+  loadDatabases();
 });
 
 defineExpose({
@@ -107,29 +197,101 @@ defineExpose({
 
 <template>
   <div>
-    <div v-if="boundDatabases.length === 0" class="rounded-lg border border-dashed border-gray-200 py-6 text-center text-xs text-gray-400">
+    <div
+      v-if="boundDatabases.length === 0"
+      class="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center text-xs text-slate-400"
+    >
       未绑定数据库
     </div>
-    <ul v-else class="space-y-2">
-      <li
-        v-for="db in boundDatabases"
-        :key="db.id"
-        class="flex items-center justify-between rounded-md border border-gray-100 bg-gray-50 px-3 py-2 text-sm"
-      >
-        <div class="flex min-w-0 items-center gap-2">
-          <Database class="size-4 shrink-0 text-amber-600" />
-          <span class="truncate text-gray-800">{{ db.name }}</span>
-        </div>
-        <button type="button" class="text-gray-400 hover:text-red-500" @click="removeDatabase(db.id)">
-          <X class="size-4" />
-        </button>
-      </li>
-    </ul>
+    <div v-else class="space-y-2">
+      <div class="relative">
+        <Search class="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+        <Input v-model="boundSearchQuery" placeholder="搜索已绑定数据库" class="h-8 pl-8 text-xs" />
+      </div>
+      <ul class="space-y-2">
+        <li
+          v-for="db in filteredBoundDatabases"
+          :key="db.id"
+          class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm"
+        >
+          <div class="flex min-w-0 items-center gap-2">
+            <div
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600"
+            >
+              <Database class="size-4" />
+            </div>
+            <div class="min-w-0">
+              <div class="flex min-w-0 items-center gap-1.5">
+                <div class="max-w-[220px] truncate text-sm font-medium text-slate-900">
+                  {{ db.name }}
+                </div>
+                <AlertTriangle v-if="db.runtimeDisabled" class="size-3.5 shrink-0 text-amber-500" />
+              </div>
+              <div class="text-xs text-slate-500">
+                {{
+                  db.runtimeDisabled
+                    ? "数据库不可访问"
+                    : db.writeDisabled
+                    ? "数据库只读"
+                    : "数据库可读写"
+                }}
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span
+                  class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                >
+                  {{ db.accessMode === "write" ? "读写" : "只读" }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-1">
+            <Select
+              :model-value="db.accessMode"
+              :disabled="db.writeDisabled"
+              @update:model-value="updateAccessMode(db.id, String($event ?? 'read'))"
+            >
+              <SelectTrigger class="h-7 w-[88px] rounded-md border-slate-200 bg-white px-2 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="read">只读</SelectItem>
+                <SelectItem value="write">读写</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="size-7 text-slate-400 hover:text-slate-900"
+              title="打开数据库资产"
+              @click="openDatabase(db.id)"
+            >
+              <ExternalLink class="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="size-7 text-slate-400 hover:text-destructive"
+              title="移除绑定"
+              @click="removeDatabase(db.id)"
+            >
+              <X class="size-4" />
+            </Button>
+          </div>
+        </li>
+        <li
+          v-if="filteredBoundDatabases.length === 0"
+          class="py-4 text-center text-xs text-slate-400"
+        >
+          无匹配结果
+        </li>
+      </ul>
+    </div>
 
     <Dialog v-model:open="showDialog">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>添加数据库</DialogTitle>
+          <DialogTitle>绑定数据库</DialogTitle>
         </DialogHeader>
         <div class="relative mb-3">
           <Search class="absolute left-2.5 top-2.5 size-4 text-gray-400" />
@@ -143,10 +305,13 @@ defineExpose({
           <li
             v-for="db in pickerList"
             :key="db.id"
-            class="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 hover:bg-gray-50"
+            class="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 hover:bg-slate-50"
             @click="addDatabase(db)"
           >
-            <span class="text-sm text-gray-800">{{ db.name }}</span>
+            <div class="min-w-0">
+              <div class="truncate text-sm text-gray-800">{{ db.name }}</div>
+              <div class="text-xs text-slate-400">{{ databaseRuntimeLabel(db) }}</div>
+            </div>
             <Button variant="ghost" size="sm" class="h-7 text-xs">添加</Button>
           </li>
         </ul>

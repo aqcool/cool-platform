@@ -624,6 +624,16 @@ func StatusLTE(v int) predicate.Role {
 	return predicate.Role(sql.FieldLTE(FieldStatus, v))
 }
 
+// AccessPolicyIsNil applies the IsNil predicate on the "access_policy" field.
+func AccessPolicyIsNil() predicate.Role {
+	return predicate.Role(sql.FieldIsNull(FieldAccessPolicy))
+}
+
+// AccessPolicyNotNil applies the NotNil predicate on the "access_policy" field.
+func AccessPolicyNotNil() predicate.Role {
+	return predicate.Role(sql.FieldNotNull(FieldAccessPolicy))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldCreatedAt, v))

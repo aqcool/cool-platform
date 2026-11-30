@@ -35,7 +35,7 @@ const hasErrors = computed(() => props.errors.length > 0);
           工作流定义 JSON
         </DialogTitle>
         <DialogDescription>
-          用于调试后端 runtime definition，应用前会重新解析并回写画布。
+          用于检查工作流运行定义，应用前会重新解析并回写画布。
         </DialogDescription>
       </DialogHeader>
       <div class="space-y-3">
@@ -46,7 +46,7 @@ const hasErrors = computed(() => props.errors.length > 0);
       </div>
       <DialogFooter>
         <Button variant="outline" @click="open = false">关闭</Button>
-        <Button :disabled="hasErrors" @click="emit('apply')">解析并应用到画布</Button>
+        <Button :disabled="hasErrors" @click="emit('apply')">校验并应用到画布</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

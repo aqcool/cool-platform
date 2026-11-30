@@ -24,7 +24,7 @@ export function setObjToUrlParams(baseUrl: string, obj: object): string {
     parameters += key + '=' + encodeURIComponent(obj[key]) + '&';
   }
   parameters = parameters.replace(/&$/, '');
-  if (/\?$/.test(baseUrl)) {
+  if (baseUrl.endsWith('?')) {
     url = baseUrl + parameters;
   } else {
     url = baseUrl.replace(/\/?$/, '?') + parameters;
@@ -64,9 +64,7 @@ export function goBackOrToPage(to: RouteLocationRaw): void {
   if (router.currentRoute.value.matched.length > 0) {
     router.go(-1);
   } else {
-    router.push(to).catch((e) => {
-      console.log('返回上一页失败:', e);
-    });
+    router.push(to).catch(() => {});
   }
 }
 
@@ -96,7 +94,7 @@ export async function jump(url: string, params?: Record<string, any>) {
   const response = await fetch(fullUrl, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 

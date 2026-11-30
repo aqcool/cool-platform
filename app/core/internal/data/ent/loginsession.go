@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/loginsession"
 )
 
-// LoginSession is the model entity for the LoginSession schema.
+// 登录会话表
 type LoginSession struct {
 	config `json:"-"`
 	// ID of the ent.

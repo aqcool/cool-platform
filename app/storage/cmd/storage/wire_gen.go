@@ -7,14 +7,14 @@
 package main
 
 import (
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	"github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/conf"
 	"github.com/aqcool/cool-platform/app/storage/internal/data"
 	"github.com/aqcool/cool-platform/app/storage/internal/server"
 	"github.com/aqcool/cool-platform/app/storage/internal/service"
 	"github.com/aqcool/cool-platform/pkg/config"
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/go-kratos/kratos/v3"
+	"log/slog"
 )
 
 import (
@@ -24,7 +24,7 @@ import (
 // Injectors from wire.go:
 
 // wireApp init kratos application.
-func wireApp(configServer *config.Server, confData *conf.Data, storage *conf.Storage, logger log.Logger) (*kratos.App, func(), error) {
+func wireApp(configServer *config.Server, confData *conf.Data, storage *conf.Storage, core *conf.Core, logger *slog.Logger) (*kratos.App, func(), error) {
 	client, err := data.NewEntClient(confData, logger)
 	if err != nil {
 		return nil, nil, err
@@ -38,16 +38,35 @@ func wireApp(configServer *config.Server, confData *conf.Data, storage *conf.Sto
 		return nil, nil, err
 	}
 	fileRepo := data.NewFileRepo(dataData, logger)
-	tenantStorageConfigRepo := data.NewTenantStorageConfigRepo(dataData, logger)
-	s3ClientManager := data.NewS3ClientManager(s3Client, storage, tenantStorageConfigRepo, logger)
-	fileUsecase := biz.NewFileUsecase(fileRepo, s3ClientManager, logger)
+	coreConfigClient, cleanup2, err := data.NewCoreConfigClient(core, logger)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	s3ClientManager := data.NewS3ClientManager(s3Client, storage, coreConfigClient, logger)
+	fileUsecase := file.NewFileUsecase(fileRepo, s3ClientManager, logger)
 	fileService := service.NewFileService(fileUsecase, logger)
-	tenantStorageConfigUsecase := biz.NewTenantStorageConfigUsecase(tenantStorageConfigRepo, logger)
-	tenantStorageConfigService := service.NewTenantStorageConfigService(tenantStorageConfigUsecase, logger)
-	grpcServer := server.NewGRPCServer(configServer, fileService, tenantStorageConfigService)
-	httpServer := server.NewHTTPServer(configServer, fileService, tenantStorageConfigService)
+	redisClient, cleanup3, err := data.NewRedisClient(confData)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	authzService, cleanup4, err := data.NewAuthorizationService(confData, redisClient, logger)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	policyResolver := service.NewAuthorizationPolicy(authzService)
+	grpcServer := server.NewGRPCServer(configServer, fileService, authzService, policyResolver)
+	httpServer := server.NewHTTPServer(configServer, fileService, authzService, policyResolver, logger)
 	app := newApp(logger, grpcServer, httpServer)
 	return app, func() {
+		cleanup4()
+		cleanup3()
+		cleanup2()
 		cleanup()
 	}, nil
 }

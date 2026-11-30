@@ -1,576 +1,81 @@
 # Knowledge API
 
-知识库(Knowledge)相关接口,包含知识库管理、文档管理、切片(Chunk)管理等。
+Knowledge 使用当前三层模型：`Knowledge -> KnowledgeItem -> Chunk`。`Chunk` 是 PostgreSQL 中最小知识单元；向量索引固定写入 Qdrant，实体、关系和来源证据固定写入 Neo4j。异步摄取由 Hatchet 记录执行历史，MindCore 不建立任务表，也不提供旧后端兼容层。
 
-## 概述
+## 数据边界
 
-Knowledge 模块提供了完整的知识库管理能力,支持上传文档、自动解析切片、向量嵌入等功能。知识库可以被 Agent 引用,用于检索增强生成(RAG)。
+- `Knowledge`：知识库及摄取配置、模型绑定、自定义元数据 Schema。
+- `KnowledgeItem`：文档、网页、手工内容、FAQ、Wiki、图片、音频或视频。
+- `Chunk`：父子分块、文本或多媒体定位信息，以及外部索引使用的稳定 ID。
+- 召回模式、TopK、阈值、重排和图谱检索参数保存于 Agent 的 `knowledge_config`，不保存在 Knowledge。
+- 不提供文档版本、审核、摄取任务、SQL 向量索引或 Agent-Knowledge 关联表。
+- 不接受已删除字段、旧 JSON 字符串或字段别名；旧知识数据不会迁移到当前接口。
 
-## 知识库管理
+## Knowledge
 
-### 创建知识库
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/v1/knowledge/create` | 创建知识库 |
+| GET | `/v1/knowledge/detail` | 查询知识库 |
+| POST | `/v1/knowledge/update` | 更新知识库及摄取配置 |
+| GET | `/v1/knowledge/list` | 分页查询知识库 |
+| POST | `/v1/knowledge/delete` | 删除知识库 |
 
-```http
-POST /v1/knowledge/create
-Content-Type: application/json
+`/v1/knowledge/list` 增加 `mine_only`（默认 false）。为 true 时只返回当前租户中 `owner_id=Claims.UserID` 的知识库，必须为有效 user subject；API Key/OAuth Client 不能通过此参数请求个人空间。前端不传 owner_id，现有列表分页、搜索和详情接口继续复用。本人拥有关系不替代详情/编辑接口的原有授权。
 
-{
-  "name": "产品知识库",
-  "description": "公司产品文档和资料",
-  "format_type": "text",
-  "icon_uri": "knowledge_icon.png",
-  "embedding_model": "text-embedding-3-large",
-  "summary_model": "gpt-4",
-  "extra_config": "{}"
-}
-```
+`type` 只接受 `corpus`、`faq`、`wiki`。`metadata_schema` 定义租户自定义字段；每个字段包含 `key`、`name`、`type`、`required`、`filterable`、`multiple` 和可选默认值。
 
-**请求参数**:
+`processing_config` 是强类型对象，包含 `parent_child`、`chunk_size`、`chunk_overlap`、`parent_chunk_size`、`graph` 和 `media`。`graph` 可声明实体类型、实体属性、关系类型、方向、允许的起止实体类型、关系属性、先验权重、抽取指令和示例；未知类型、重复 key、无效端点或属性类型会在写入前被拒绝。`media` 控制语言、匿名说话人、技术分片、视频场景、关键帧、视觉描述、音频事件、多模态索引和检索语义窗口。`model_bindings` 只包含 `embedding`、`vision`、`asr`、`ocr`、`graph_extract`、`document_parse`、`audio_event`、`multimodal_embedding`；视频由 ASR+视觉+多模态向量编排解析，不接受 `video_generation` 绑定。
 
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `name` | string | 是 | 知识库名称 |
-| `description` | string | 否 | 知识库描述 |
-| `format_type` | string | 否 | 格式类型 |
-| `icon_uri` | string | 否 | 图标 URI |
-| `embedding_model` | string | 否 | 嵌入模型 |
-| `summary_model` | string | 否 | 摘要模型 |
-| `extra_config` | string | 否 | 额外配置(JSON) |
+创建和更新均按知识库类型校验能力，不只校验引用格式：
 
-**响应**: Knowledge 对象
+| 类型 | 必选 | 可选 |
+|---|---|---|
+| `corpus` | Embedding；启用媒体时必须选择 ASR | Vision、ASR、OCR、Document Parse、Audio Event、Multimodal Embedding；启用对应增强项时能力变为必选；启用图谱时必须选择 Graph Extract |
+| `faq` | Embedding | 启用图谱时必须选择 Graph Extract |
+| `wiki` | Embedding | 启用图谱时必须选择 Graph Extract |
 
-### 获取知识库详情
+每个绑定必须属于当前租户，Integration 必须为 active/healthy，Capability 必须为 active 且分类、能力类型和输入模态与字段一致。开启多模态索引时，`multimodal_embedding` 必须同时支持 `text`、`audio`、`image`；视频场景实际使用音频区间和 `media_scene_frames` 多帧画面，不要求原始视频输入或视频生成能力。关闭图谱时 `graph_extract` 必须为空；类型不支持的绑定会直接返回 `KNOWLEDGE_INVALID`。
 
-```http
-GET /v1/knowledge/detail?id={id}
-```
+## KnowledgeItem
 
-**请求参数**:
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/v1/knowledge/item/create` | 创建手工或引用内容 |
+| POST | `/v1/knowledge/item/upload` | Multipart 上传文件 |
+| GET | `/v1/knowledge/item/detail` | 查询内容详情 |
+| POST | `/v1/knowledge/item/update` | 更新内容、父级和自定义元数据 |
+| GET | `/v1/knowledge/item/list` | 分页查询内容 |
+| POST | `/v1/knowledge/item/delete` | 删除内容 |
 
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `id` | int64 | 是 | 知识库ID |
+`kind` 只接受 `document`、`web`、`manual`、`faq`、`wiki`、`image`、`audio`、`video`。创建或上传后服务端写入 `pending`，并将稳定的 `knowledge_id/item_id` 交给 Hatchet 摄取工作流；`hatchet_run_id` 仅保存外部运行标识。
 
-**响应**: Knowledge 对象
+上传使用 `multipart/form-data`：
 
-### 更新知识库
+- `knowledge_id`：必填。
+- `kind`：必填。
+- `file`：必填。
+- `title`：可选，默认使用文件名。
+- `custom_metadata`：可选 JSON 对象。
 
-```http
-POST /v1/knowledge/update
-Content-Type: application/json
+## Chunk
 
-{
-  "id": 1,
-  "name": "新产品知识库",
-  "description": "更新后的描述",
-  "icon_uri": "new_icon.png",
-  "status": 1,
-  "embedding_model": "text-embedding-3-small",
-  "summary_model": "gpt-3.5-turbo",
-  "extra_config": "{}"
-}
-```
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/v1/knowledge/chunk/create` | 创建 Chunk |
+| GET | `/v1/knowledge/chunk/detail` | 查询 Chunk |
+| POST | `/v1/knowledge/chunk/update` | 更新 Chunk |
+| GET | `/v1/knowledge/chunk/list` | 查询 Item 下的 Chunk |
+| POST | `/v1/knowledge/chunk/delete` | 删除 Chunk |
 
-**请求参数**:
+`parent_id` 表达父子分块。`locator` 保存页码、时间段、画面区域等定位信息；`artifacts` 保存解析产物引用和阶段处理指纹；`metadata` 保存 Chunk 级扩展数据。Qdrant 与 Neo4j 均以 `tenant_id + knowledge_id + item_id + chunk_id` 作为外部载荷中的稳定归属信息。
 
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `id` | int64 | 是 | 知识库ID |
-| `name` | string | 否 | 名称(可选) |
-| `description` | string | 否 | 描述(可选) |
-| `icon_uri` | string | 否 | 图标(可选) |
-| `status` | int32 | 否 | 状态(可选) |
-| `embedding_model` | string | 否 | 嵌入模型(可选) |
-| `summary_model` | string | 否 | 摘要模型(可选) |
-| `extra_config` | string | 否 | 额外配置(可选) |
+当前摄取器已经完成文本来源、内置文档解析、HunyuanOCR/PaddleOCR/TurboOCR 图片 OCR、HunyuanOCR 文档图片结构化解析、PaddleOCR/MinerU/TurboOCR 文档解析、父子分块、Embedding、图谱抽取和 Chunk 级增量索引。解析执行统一收口在 `internal/infra/parser`，Knowledge Data 层只做能力解析与结果持久化。UTF-8 文本/Markdown 直接进入分块器；没有 `document_parse` 绑定时，Office 由进程内 `anydoc-go` 完整输出 Block/Note/Asset 关联，PDF 由 pdf-inspector CLI 输出逐页 Markdown 和 OCR 页，有绑定时调用对应 Processor；图片绑定 `document_parse` 时优先执行结构化解析，否则使用 `ocr`。所有结构块坐标先在 Provider 适配器中归一化，再在摄取持久化边界统一校验，只保存 `page-normalized/top-left/ratio`。PaddleOCR 与 MinerU 支持官方和自部署模式；HunyuanOCR 与 TurboOCR 只支持自部署。没有相应绑定时图片和需 OCR 的 PDF 明确失败。
 
-**响应**: Knowledge 对象
+音频和视频由 MindCore 本地 FFmpeg 探测与切片，再调用租户绑定的私有 ASR、视觉、音频事件和多模态向量能力。音频保留 `media_audio` 标准音轨，视频额外保留浏览器可播放的 `media_preview` MP4；视频场景保留多帧 `media_scene_frames` 制品、帧时间与前后邻接。时间起止同时投影到 Chunk 的可索引列，旧数据在服务启动时分批补齐。文本/媒体向量按最终 top-k 有界扩大候选池，融合后由 PostgreSQL 应用状态、元数据、去重和 Token 预算，再按 seed 时间范围扩展同一 Item 的邻近片段。Agent Knowledge 的“画面复核”独立于文本重排，可设置复核 1–20 个候选；一次查询只解析一次 Knowledge `vision` 绑定，最多 3 路并发、总上限 30 秒。部分失败时保留其他候选并写入 `visual_verification_status`，全部失败才中止查询。Embedding、rerank、vision、graph 和媒体处理调用分别以 `knowledge_model` / `knowledge_media` 写入 Integration usage，并关联 trace/span。阶段指纹保证单独更换视觉、事件或媒体向量能力不会重复 ASR。
 
-### 知识库列表
+## 删除语义
 
-```http
-GET /v1/knowledge/list?page=1&page_size=20&filter=&order_by=
-```
+删除 Knowledge、KnowledgeItem 或 Chunk 会先删除 PostgreSQL 中对应的当前业务数据，并提交确定范围的 Hatchet 清理运行。Hatchet worker 按 `tenant_id + knowledge_id + item_id + chunk_id` 删除 Qdrant 向量和 Neo4j evidence；外部清理是最终一致的，删除 API 成功只表示 PostgreSQL 当前事实已删除，不能伪装成外部存储已经同步完成。
 
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `page` | int32 | 否 | 页码,默认 1 |
-| `page_size` | int32 | 否 | 每页数量,默认 20 |
-| `filter` | string | 否 | 过滤条件 |
-| `order_by` | string | 否 | 排序字段 |
-
-**响应**:
-
-```json
-{
-  "items": [Knowledge...],
-  "total": 100
-}
-```
-
-### 删除知识库
-
-```http
-POST /v1/knowledge/delete
-Content-Type: application/json
-
-{
-  "id": 1
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `id` | int64 | 是 | 知识库ID |
-
-**响应**: Knowledge 对象
-
-## 文档管理
-
-### 创建文档
-
-```http
-POST /v1/knowledge/document/create
-Content-Type: application/json
-
-{
-  "knowledge_id": 1,
-  "name": "产品手册.pdf",
-  "source_uri": "document/product_manual.pdf",
-  "mime_type": "application/pdf"
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `name` | string | 是 | 文档名称 |
-| `source_uri` | string | 否 | 文档URI |
-| `mime_type` | string | 否 | MIME 类型 |
-
-**响应**: KnowledgeDocument 对象
-
-### 上传文档
-
-```http
-POST /v1/knowledge/document/upload
-Content-Type: multipart/form-data
-
-knowledge_id: 1
-name: 产品手册.pdf
-mime_type: application/pdf
-content: <file_content>
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `name` | string | 是 | 文档名称 |
-| `mime_type` | string | 是 | MIME 类型 |
-| `content` | bytes | 是 | 文件内容 |
-
-**响应**: KnowledgeDocument 对象
-
-**说明**: 上传文档后会自动触发解析流程。
-
-### 获取文档解析进度
-
-```http
-GET /v1/knowledge/document/progress?document_id=1
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `document_id` | int64 | 是 | 文档ID |
-
-**响应**:
-
-```json
-{
-  "progress": {
-    "document_id": 1,
-    "parse_status": 1,
-    "current_stage": "chunking",
-    "processed_count": 50,
-    "total_count": 100,
-    "error_message": "",
-    "chunk_count": 45
-  }
-}
-```
-
-### 文档列表
-
-```http
-GET /v1/knowledge/document/list?knowledge_id=1&page=1&page_size=20&filter=&order_by=
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `page` | int32 | 否 | 页码,默认 1 |
-| `page_size` | int32 | 否 | 每页数量,默认 20 |
-| `filter` | string | 否 | 过滤条件 |
-| `order_by` | string | 否 | 排序字段 |
-
-**响应**:
-
-```json
-{
-  "items": [KnowledgeDocument...],
-  "total": 50
-}
-```
-
-### 获取文档详情
-
-```http
-GET /v1/knowledge/document/detail?knowledge_id=1&document_id=1
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `document_id` | int64 | 是 | 文档ID |
-
-**响应**: KnowledgeDocument 对象
-
-### 获取文档
-
-```http
-GET /v1/knowledge/document/get?id=1
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `id` | int64 | 是 | 文档ID |
-
-**响应**: KnowledgeDocument 对象
-
-### 删除文档
-
-```http
-POST /v1/knowledge/document/delete
-Content-Type: application/json
-
-{
-  "knowledge_id": 1,
-  "document_id": 1
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `document_id` | int64 | 是 | 文档ID |
-
-**响应**: KnowledgeDocument 对象
-
-## 切片(Chunk)管理
-
-### 切片列表
-
-```http
-GET /v1/knowledge/chunk/list?knowledge_id=1&document_id=1&page=1&page_size=20
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `knowledge_id` | int64 | 是 | 知识库ID |
-| `document_id` | int64 | 是 | 文档ID |
-| `page` | int32 | 否 | 页码,默认 1 |
-| `page_size` | int32 | 否 | 每页数量,默认 20 |
-
-**响应**:
-
-```json
-{
-  "items": [Chunk...],
-  "total": 200
-}
-```
-
-### 创建切片
-
-```http
-POST /v1/knowledge/chunk/create
-Content-Type: application/json
-
-{
-  "document_id": 1,
-  "content": "切片内容文本",
-  "metadata_json": "{\"page\":1,\"section\":\"introduction\"}"
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `document_id` | int64 | 是 | 文档ID |
-| `content` | string | 是 | 切片内容 |
-| `metadata_json` | string | 否 | 元数据(JSON) |
-
-**响应**: Chunk 对象
-
-### 更新切片
-
-```http
-POST /v1/knowledge/chunk/update
-Content-Type: application/json
-
-{
-  "chunk_id": 1,
-  "content": "更新后的切片内容",
-  "metadata_json": "{}"
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `chunk_id` | int64 | 是 | 切片ID |
-| `content` | string | 否 | 内容(可选) |
-| `metadata_json` | string | 否 | 元数据(可选) |
-
-**响应**: Chunk 对象
-
-### 删除切片
-
-```http
-POST /v1/knowledge/chunk/delete
-Content-Type: application/json
-
-{
-  "chunk_id": 1
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `chunk_id` | int64 | 是 | 切片ID |
-
-**响应**: Chunk 对象
-
-### 更新切片向量状态
-
-```http
-POST /v1/knowledge/chunk/update-embedding-status
-Content-Type: application/json
-
-{
-  "chunk_id": 1,
-  "embedding_status": 2,
-  "error_message": ""
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `chunk_id` | int64 | 是 | 切片ID |
-| `embedding_status` | int32 | 是 | 向量状态:0待处理 1处理中 2已完成 3失败 |
-| `error_message` | string | 否 | 错误信息(失败时) |
-
-**响应**: Chunk 对象
-
-## 文档审阅
-
-### 创建文档审阅
-
-```http
-POST /v1/knowledge/document/create-review
-Content-Type: application/json
-
-{
-  "document_id": 1,
-  "reviewer_id": 1,
-  "comments": "需要修改部分内容"
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `document_id` | int64 | 是 | 文档ID |
-| `reviewer_id` | int64 | 否 | 审阅者ID |
-| `comments` | string | 否 | 审阅意见 |
-
-**响应**: DocumentReview 对象
-
-### 获取文档审阅
-
-```http
-GET /v1/knowledge/document/review?document_id=1
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `document_id` | int64 | 是 | 文档ID |
-
-**响应**: DocumentReview 对象
-
-### 保存文档审阅
-
-```http
-POST /v1/knowledge/document/save-review
-Content-Type: application/json
-
-{
-  "document_id": 1,
-  "status": 1,
-  "comments": "已通过",
-  "reviewer_id": 1
-}
-```
-
-**请求参数**:
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `document_id` | int64 | 是 | 文档ID |
-| `status` | int32 | 是 | 审阅状态:0待审阅 1已通过 2需修改 3已拒绝 |
-| `comments` | string | 否 | 审阅意见 |
-| `reviewer_id` | int64 | 否 | 审阅者ID |
-
-**响应**: DocumentReview 对象
-
-## 数据模型
-
-### Knowledge
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int64 | 知识库ID |
-| `tenant_id` | int64 | 租户ID |
-| `name` | string | 知识库名称 |
-| `description` | string | 知识库描述 |
-| `owner_id` | int64 | 负责人ID |
-| `format_type` | string | 格式类型 |
-| `status` | int32 | 状态:1正常 2已禁用 3已删除 |
-| `icon_uri` | string | 图标 URI |
-| `embedding_model` | string | 嵌入模型 |
-| `summary_model` | string | 摘要模型 |
-| `extra_config` | string | 额外配置(JSON) |
-| `created_at` | timestamp | 创建时间 |
-| `updated_at` | timestamp | 更新时间 |
-
-### KnowledgeDocument
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int64 | 文档ID |
-| `tenant_id` | int64 | 租户ID |
-| `knowledge_id` | int64 | 知识库ID |
-| `name` | string | 文档名称 |
-| `source_uri` | string | 文档源URI |
-| `mime_type` | string | MIME 类型 |
-| `status` | int32 | 状态:1正常 2已删除 |
-| `parse_status` | int32 | 解析状态:0待解析 1解析中 2已完成 3失败 |
-| `chunk_count` | int32 | 切片数量 |
-| `created_at` | timestamp | 创建时间 |
-| `updated_at` | timestamp | 更新时间 |
-
-### Chunk
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int64 | 切片ID |
-| `tenant_id` | int64 | 租户ID |
-| `document_id` | int64 | 文档ID |
-| `content` | string | 切片内容 |
-| `metadata_json` | string | 元数据(JSON) |
-| `embedding_status` | int32 | 向量状态:0待处理 1处理中 2已完成 3失败 |
-| `created_at` | timestamp | 创建时间 |
-
-### DocumentReview
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int64 | 审阅ID |
-| `tenant_id` | int64 | 租户ID |
-| `document_id` | int64 | 文档ID |
-| `reviewer_id` | int64 | 审阅者ID |
-| `status` | int32 | 状态:0待审阅 1已通过 2需修改 3已拒绝 |
-| `comments` | string | 审阅意见 |
-| `reviewed_at` | timestamp | 审阅时间 |
-| `created_at` | timestamp | 创建时间 |
-
-## 状态说明
-
-### 文档解析状态
-
-| 值 | 说明 |
-|----|------|
-| `0` | 待解析 |
-| `1` | 解析中 |
-| `2` | 已完成 |
-| `3` | 失败 |
-
-### 向量状态
-
-| 值 | 说明 |
-|----|------|
-| `0` | 待处理 |
-| `1` | 处理中 |
-| `2` | 已完成 |
-| `3` | 失败 |
-
-### 审阅状态
-
-| 值 | 说明 |
-|----|------|
-| `0` | 待审阅 |
-| `1` | 已通过 |
-| `2` | 需修改 |
-| `3` | 已拒绝 |
-
-## 错误码
-
-| 错误码 | HTTP 状态 | 说明 |
-|--------|----------|------|
-| `KNOWLEDGE_NOT_FOUND` | 404 | 知识库不存在 |
-| `KNOWLEDGE_ALREADY_EXISTS` | 409 | 知识库已存在 |
-| `DOCUMENT_NOT_FOUND` | 404 | 文档不存在 |
-| `DOCUMENT_PARSE_FAILED` | 500 | 文档解析失败 |
-| `CHUNK_NOT_FOUND` | 404 | 切片不存在 |
-| `EMBEDDING_FAILED` | 500 | 向量嵌入失败 |
-| `FILE_TOO_LARGE` | 413 | 文件过大 |
-| `UNSUPPORTED_FILE_TYPE` | 415 | 不支持的文件类型 |
-
----
-
-**相关文档**:
-- [Agent API](./agent.md)
-- [集成 API](./integration.md)
-
----
-
-**更新时间**: 2026-06-09
+**更新时间**: 2026-08-27

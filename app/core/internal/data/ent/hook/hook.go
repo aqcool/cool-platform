@@ -33,18 +33,6 @@ func (f AccountPostFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountPostMutation", m)
 }
 
-// The ActionExecutionLogFunc type is an adapter to allow the use of ordinary
-// function as ActionExecutionLog mutator.
-type ActionExecutionLogFunc func(context.Context, *ent.ActionExecutionLogMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ActionExecutionLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ActionExecutionLogMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ActionExecutionLogMutation", m)
-}
-
 // The ApikeyFunc type is an adapter to allow the use of ordinary
 // function as Apikey mutator.
 type ApikeyFunc func(context.Context, *ent.ApikeyMutation) (ent.Value, error)
@@ -69,28 +57,16 @@ func (f AuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuditLogMutation", m)
 }
 
-// The AuthActionFunc type is an adapter to allow the use of ordinary
-// function as AuthAction mutator.
-type AuthActionFunc func(context.Context, *ent.AuthActionMutation) (ent.Value, error)
+// The CertificateFunc type is an adapter to allow the use of ordinary
+// function as Certificate mutator.
+type CertificateFunc func(context.Context, *ent.CertificateMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AuthActionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AuthActionMutation); ok {
+func (f CertificateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CertificateMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuthActionMutation", m)
-}
-
-// The BlacklistFunc type is an adapter to allow the use of ordinary
-// function as Blacklist mutator.
-type BlacklistFunc func(context.Context, *ent.BlacklistMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f BlacklistFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.BlacklistMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BlacklistMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CertificateMutation", m)
 }
 
 // The ConfigurationFunc type is an adapter to allow the use of ordinary
@@ -129,42 +105,6 @@ func (f DeviceTrustFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DeviceTrustMutation", m)
 }
 
-// The DictDataFunc type is an adapter to allow the use of ordinary
-// function as DictData mutator.
-type DictDataFunc func(context.Context, *ent.DictDataMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DictDataFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DictDataMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DictDataMutation", m)
-}
-
-// The DictTypeFunc type is an adapter to allow the use of ordinary
-// function as DictType mutator.
-type DictTypeFunc func(context.Context, *ent.DictTypeMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DictTypeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DictTypeMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DictTypeMutation", m)
-}
-
-// The KeyFunc type is an adapter to allow the use of ordinary
-// function as Key mutator.
-type KeyFunc func(context.Context, *ent.KeyMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f KeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.KeyMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KeyMutation", m)
-}
-
 // The LockoutPolicyFunc type is an adapter to allow the use of ordinary
 // function as LockoutPolicy mutator.
 type LockoutPolicyFunc func(context.Context, *ent.LockoutPolicyMutation) (ent.Value, error)
@@ -187,30 +127,6 @@ func (f LoginSessionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoginSessionMutation", m)
-}
-
-// The MenuFunc type is an adapter to allow the use of ordinary
-// function as Menu mutator.
-type MenuFunc func(context.Context, *ent.MenuMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f MenuFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.MenuMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MenuMutation", m)
-}
-
-// The MfaPolicyFunc type is an adapter to allow the use of ordinary
-// function as MfaPolicy mutator.
-type MfaPolicyFunc func(context.Context, *ent.MfaPolicyMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f MfaPolicyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.MfaPolicyMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MfaPolicyMutation", m)
 }
 
 // The OAuthClientFunc type is an adapter to allow the use of ordinary
@@ -319,30 +235,6 @@ func (f RoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RoleMutation", m)
-}
-
-// The SAMLBindingFunc type is an adapter to allow the use of ordinary
-// function as SAMLBinding mutator.
-type SAMLBindingFunc func(context.Context, *ent.SAMLBindingMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f SAMLBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.SAMLBindingMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SAMLBindingMutation", m)
-}
-
-// The SAMLProviderFunc type is an adapter to allow the use of ordinary
-// function as SAMLProvider mutator.
-type SAMLProviderFunc func(context.Context, *ent.SAMLProviderMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f SAMLProviderFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.SAMLProviderMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SAMLProviderMutation", m)
 }
 
 // The SessionEventFunc type is an adapter to allow the use of ordinary

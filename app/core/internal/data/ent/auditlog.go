@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/auditlog"
 )
 
-// AuditLog is the model entity for the AuditLog schema.
+// 审计与服务日志表
 type AuditLog struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -20,33 +21,35 @@ type AuditLog struct {
 	ID int64 `json:"id,omitempty"`
 	// 租户ID
 	TenantID int64 `json:"tenant_id,omitempty"`
-	// 用户ID
-	UserID *int64 `json:"user_id,omitempty"`
-	// 操作类型
-	Action string `json:"action,omitempty"`
-	// 资源类型
-	ResourceType string `json:"resource_type,omitempty"`
-	// 资源ID
-	ResourceID *int64 `json:"resource_id,omitempty"`
-	// 资源名称
-	ResourceName *string `json:"resource_name,omitempty"`
-	// 操作详情(JSON)
-	Details *string `json:"details,omitempty"`
-	// 变更前数据(JSON)
-	OldValues *string `json:"old_values,omitempty"`
-	// 变更后数据(JSON)
-	NewValues *string `json:"new_values,omitempty"`
-	// IP地址
-	IPAddress *string `json:"ip_address,omitempty"`
+	// 操作人ID
+	UserID int64 `json:"user_id,omitempty"`
+	// 操作人名称
+	Username string `json:"username,omitempty"`
+	// 日志类型: access_log / serve_log
+	LogType string `json:"log_type,omitempty"`
+	// 日志级别: INFO / WARN / ERROR
+	Level string `json:"level,omitempty"`
+	// 服务名
+	Service string `json:"service,omitempty"`
+	// HTTP方法
+	Method string `json:"method,omitempty"`
+	// 请求路径
+	URL string `json:"url,omitempty"`
+	// 客户端IP
+	IP string `json:"ip,omitempty"`
+	// HTTP状态码
+	StatusCode int `json:"status_code,omitempty"`
+	// 耗时(毫秒)
+	TakeUpTime int64 `json:"take_up_time,omitempty"`
 	// User-Agent
-	UserAgent *string `json:"user_agent,omitempty"`
-	// 请求ID
-	RequestID *string `json:"request_id,omitempty"`
-	// 操作状态
-	Status string `json:"status,omitempty"`
-	// 错误信息
-	ErrorMessage *string `json:"error_message,omitempty"`
-	// 创建时间
+	UserAgent string `json:"user_agent,omitempty"`
+	// 链路ID
+	TraceID string `json:"trace_id,omitempty"`
+	// 日志消息内容
+	Message string `json:"message,omitempty"`
+	// 扩展元数据
+	Metadata map[string]interface{} `json:"metadata,omitempty"`
+	// 记录时间
 	CreatedAt    time.Time `json:"created_at,omitempty"`
 	selectValues sql.SelectValues
 }
@@ -56,9 +59,11 @@ func (*AuditLog) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case auditlog.FieldID, auditlog.FieldTenantID, auditlog.FieldUserID, auditlog.FieldResourceID:
+		case auditlog.FieldMetadata:
+			values[i] = new([]byte)
+		case auditlog.FieldID, auditlog.FieldTenantID, auditlog.FieldUserID, auditlog.FieldStatusCode, auditlog.FieldTakeUpTime:
 			values[i] = new(sql.NullInt64)
-		case auditlog.FieldAction, auditlog.FieldResourceType, auditlog.FieldResourceName, auditlog.FieldDetails, auditlog.FieldOldValues, auditlog.FieldNewValues, auditlog.FieldIPAddress, auditlog.FieldUserAgent, auditlog.FieldRequestID, auditlog.FieldStatus, auditlog.FieldErrorMessage:
+		case auditlog.FieldUsername, auditlog.FieldLogType, auditlog.FieldLevel, auditlog.FieldService, auditlog.FieldMethod, auditlog.FieldURL, auditlog.FieldIP, auditlog.FieldUserAgent, auditlog.FieldTraceID, auditlog.FieldMessage:
 			values[i] = new(sql.NullString)
 		case auditlog.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -93,89 +98,87 @@ func (_m *AuditLog) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value.Valid {
-				_m.UserID = new(int64)
-				*_m.UserID = value.Int64
+				_m.UserID = value.Int64
 			}
-		case auditlog.FieldAction:
+		case auditlog.FieldUsername:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field action", values[i])
+				return fmt.Errorf("unexpected type %T for field username", values[i])
 			} else if value.Valid {
-				_m.Action = value.String
+				_m.Username = value.String
 			}
-		case auditlog.FieldResourceType:
+		case auditlog.FieldLogType:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field resource_type", values[i])
+				return fmt.Errorf("unexpected type %T for field log_type", values[i])
 			} else if value.Valid {
-				_m.ResourceType = value.String
+				_m.LogType = value.String
 			}
-		case auditlog.FieldResourceID:
+		case auditlog.FieldLevel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field level", values[i])
+			} else if value.Valid {
+				_m.Level = value.String
+			}
+		case auditlog.FieldService:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field service", values[i])
+			} else if value.Valid {
+				_m.Service = value.String
+			}
+		case auditlog.FieldMethod:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field method", values[i])
+			} else if value.Valid {
+				_m.Method = value.String
+			}
+		case auditlog.FieldURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field url", values[i])
+			} else if value.Valid {
+				_m.URL = value.String
+			}
+		case auditlog.FieldIP:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ip", values[i])
+			} else if value.Valid {
+				_m.IP = value.String
+			}
+		case auditlog.FieldStatusCode:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field resource_id", values[i])
+				return fmt.Errorf("unexpected type %T for field status_code", values[i])
 			} else if value.Valid {
-				_m.ResourceID = new(int64)
-				*_m.ResourceID = value.Int64
+				_m.StatusCode = int(value.Int64)
 			}
-		case auditlog.FieldResourceName:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field resource_name", values[i])
+		case auditlog.FieldTakeUpTime:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field take_up_time", values[i])
 			} else if value.Valid {
-				_m.ResourceName = new(string)
-				*_m.ResourceName = value.String
-			}
-		case auditlog.FieldDetails:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field details", values[i])
-			} else if value.Valid {
-				_m.Details = new(string)
-				*_m.Details = value.String
-			}
-		case auditlog.FieldOldValues:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field old_values", values[i])
-			} else if value.Valid {
-				_m.OldValues = new(string)
-				*_m.OldValues = value.String
-			}
-		case auditlog.FieldNewValues:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field new_values", values[i])
-			} else if value.Valid {
-				_m.NewValues = new(string)
-				*_m.NewValues = value.String
-			}
-		case auditlog.FieldIPAddress:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field ip_address", values[i])
-			} else if value.Valid {
-				_m.IPAddress = new(string)
-				*_m.IPAddress = value.String
+				_m.TakeUpTime = value.Int64
 			}
 		case auditlog.FieldUserAgent:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field user_agent", values[i])
 			} else if value.Valid {
-				_m.UserAgent = new(string)
-				*_m.UserAgent = value.String
+				_m.UserAgent = value.String
 			}
-		case auditlog.FieldRequestID:
+		case auditlog.FieldTraceID:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field request_id", values[i])
+				return fmt.Errorf("unexpected type %T for field trace_id", values[i])
 			} else if value.Valid {
-				_m.RequestID = new(string)
-				*_m.RequestID = value.String
+				_m.TraceID = value.String
 			}
-		case auditlog.FieldStatus:
+		case auditlog.FieldMessage:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
+				return fmt.Errorf("unexpected type %T for field message", values[i])
 			} else if value.Valid {
-				_m.Status = value.String
+				_m.Message = value.String
 			}
-		case auditlog.FieldErrorMessage:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field error_message", values[i])
-			} else if value.Valid {
-				_m.ErrorMessage = new(string)
-				*_m.ErrorMessage = value.String
+		case auditlog.FieldMetadata:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Metadata); err != nil {
+					return fmt.Errorf("unmarshal field metadata: %w", err)
+				}
 			}
 		case auditlog.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -222,64 +225,47 @@ func (_m *AuditLog) String() string {
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
-	if v := _m.UserID; v != nil {
-		builder.WriteString("user_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("user_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
-	builder.WriteString("action=")
-	builder.WriteString(_m.Action)
+	builder.WriteString("username=")
+	builder.WriteString(_m.Username)
 	builder.WriteString(", ")
-	builder.WriteString("resource_type=")
-	builder.WriteString(_m.ResourceType)
+	builder.WriteString("log_type=")
+	builder.WriteString(_m.LogType)
 	builder.WriteString(", ")
-	if v := _m.ResourceID; v != nil {
-		builder.WriteString("resource_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("level=")
+	builder.WriteString(_m.Level)
 	builder.WriteString(", ")
-	if v := _m.ResourceName; v != nil {
-		builder.WriteString("resource_name=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("service=")
+	builder.WriteString(_m.Service)
 	builder.WriteString(", ")
-	if v := _m.Details; v != nil {
-		builder.WriteString("details=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("method=")
+	builder.WriteString(_m.Method)
 	builder.WriteString(", ")
-	if v := _m.OldValues; v != nil {
-		builder.WriteString("old_values=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("url=")
+	builder.WriteString(_m.URL)
 	builder.WriteString(", ")
-	if v := _m.NewValues; v != nil {
-		builder.WriteString("new_values=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("ip=")
+	builder.WriteString(_m.IP)
 	builder.WriteString(", ")
-	if v := _m.IPAddress; v != nil {
-		builder.WriteString("ip_address=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("status_code=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusCode))
 	builder.WriteString(", ")
-	if v := _m.UserAgent; v != nil {
-		builder.WriteString("user_agent=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("take_up_time=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TakeUpTime))
 	builder.WriteString(", ")
-	if v := _m.RequestID; v != nil {
-		builder.WriteString("request_id=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("user_agent=")
+	builder.WriteString(_m.UserAgent)
 	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(_m.Status)
+	builder.WriteString("trace_id=")
+	builder.WriteString(_m.TraceID)
 	builder.WriteString(", ")
-	if v := _m.ErrorMessage; v != nil {
-		builder.WriteString("error_message=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("message=")
+	builder.WriteString(_m.Message)
+	builder.WriteString(", ")
+	builder.WriteString("metadata=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Metadata))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

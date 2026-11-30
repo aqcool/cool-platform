@@ -39,13 +39,13 @@ func NewIPValidator(trustedCIDRs []string) (*IPValidator, error) {
 // 默认信任常见内网 IP 段和 localhost
 func NewDefaultIPValidator() *IPValidator {
 	defaultCIDRs := []string{
-		"10.0.0.0/8",        // 私有网络 A 类
-		"172.16.0.0/12",     // 私有网络 B 类
-		"192.168.0.0/16",    // 私有网络 C 类
-		"127.0.0.1/8",       // 本地回环
-		"::1/128",           // IPv6 本地回环
-		"fc00::/7",          // IPv6 私有网络
-		"fd00::/8",          // IPv6 私有网络
+		"10.0.0.0/8",     // 私有网络 A 类
+		"172.16.0.0/12",  // 私有网络 B 类
+		"192.168.0.0/16", // 私有网络 C 类
+		"127.0.0.1/8",    // 本地回环
+		"::1/128",        // IPv6 本地回环
+		"fc00::/7",       // IPv6 私有网络
+		"fd00::/8",       // IPv6 私有网络
 	}
 
 	validator, _ := NewIPValidator(defaultCIDRs)
@@ -74,8 +74,10 @@ func (v *IPValidator) isTrustedProxy(ip net.IP) bool {
 	return false
 }
 
-// GetClientIP 从请求中提取真实的客户端 IP
-// 优先级：受信任代理的 X-Forwarded-For > X-Real-IP > RemoteAddr
+// GetClientIP 从请求中提取真实的客户端 IP。
+// Gateway 会先清理公网请求中的伪造 IP 头，再以自己看到的 RemoteAddr
+// 写入 X-Client-IP。因此只有请求来自受信代理时才接受该头，避免 Core
+// 把已经确定的客户端 IP 重新解释成 Gateway 容器地址。
 func (v *IPValidator) GetClientIP(r *http.Request) net.IP {
 	// 获取 RemoteAddr（格式：IP:Port）
 	remoteIP, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -89,6 +91,13 @@ func (v *IPValidator) GetClientIP(r *http.Request) net.IP {
 
 	// 检查是否来自受信任的代理
 	if v.isTrustedProxy(ip) {
+		clientIPs := r.Header.Values("X-Client-IP")
+		if len(clientIPs) == 1 {
+			if clientIP := net.ParseIP(strings.TrimSpace(clientIPs[0])); clientIP != nil {
+				return clientIP
+			}
+		}
+
 		// 尝试从 X-Forwarded-For 获取第一个非私有 IP
 		xff := r.Header.Get("X-Forwarded-For")
 		if xff != "" {

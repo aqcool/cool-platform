@@ -160,7 +160,7 @@ const data = ref<State>(new State());
 
 const getInfo = () => {
   loading.value = true;
-  View(params)
+  View({ id: String(params.id) })
     .then((res) => {
       data.value = res as unknown as State;
     })
@@ -179,8 +179,8 @@ onMounted(() => {
 </script>
 
 <style lang="less" scoped>
-  .json-width {
-    width: 100%;
-    min-width: 3.125rem;
-  }
+.json-width {
+  width: 100%;
+  min-width: 3.125rem;
+}
 </style>

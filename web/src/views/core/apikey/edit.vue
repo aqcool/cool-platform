@@ -30,7 +30,10 @@
               <p v-if="errors.name" class="text-sm text-destructive">{{ errors.name }}</p>
             </div>
 
-            <div v-if="createdSecret" class="space-y-2 rounded-md border border-orange-200 bg-orange-50 p-3">
+            <div
+              v-if="createdSecret"
+              class="space-y-2 rounded-md border border-orange-200 bg-orange-50 p-3"
+            >
               <Label for="secret">Secret（仅展示一次）</Label>
               <div class="flex gap-2">
                 <Input id="secret" :model-value="createdSecret" readonly class="font-mono" />
@@ -80,7 +83,7 @@
 <script lang="ts" setup>
 import { State, newState } from './model';
 import { toast } from 'vue-sonner';
-import { useProjectSettingStore } from '@/store/modules/projectSetting';
+
 import {
   Dialog,
   DialogContent,
@@ -97,7 +100,7 @@ import { createAPIKey, getAPIKey, updateAPIKey } from '@/api/core/v1/apikey';
 import { useClipboard } from '@vueuse/core';
 
 const emit = defineEmits(['reloadTable']);
-const settingStore = useProjectSettingStore();
+
 const { copy } = useClipboard();
 
 const loading = ref(false);

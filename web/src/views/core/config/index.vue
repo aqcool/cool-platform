@@ -4,7 +4,7 @@
     <div class="shrink-0">
       <h2 class="text-xl font-semibold tracking-tight">配置管理</h2>
       <p class="text-sm text-muted-foreground">
-        {{ currentTab?.description || '管理系统各项配置，包括基础信息、登录策略、存储驱动、预览服务。' }}
+        {{ currentTab?.description || '管理系统各项配置，包括基础信息、登录策略、存储驱动。' }}
       </p>
     </div>
 
@@ -57,13 +57,13 @@ import ConfigSidebar from './components/config-sidebar.vue';
 const BasicSetting = defineAsyncComponent(() => import('./basic.vue'));
 const UploadSetting = defineAsyncComponent(() => import('./storage.vue'));
 const LoginSetting = defineAsyncComponent(() => import('./login.vue'));
-const PreviewSetting = defineAsyncComponent(() => import('./preview.vue'));
+const SecuritySetting = defineAsyncComponent(() => import('./security.vue'));
 
 const typeTabList = [
   { name: '基本设置', key: 1, component: BasicSetting, description: '配置系统基础信息，如站点名称、Logo、主题等。' },
   { name: '登录注册', key: 6, component: LoginSetting, description: '配置用户登录与注册策略，包括认证方式、密码规则等。' },
   { name: '存储配置', key: 8, component: UploadSetting, description: '配置存储驱动，支持本地、S3、OSS 等多种存储方式。' },
-  { name: '预览配置', key: 10, component: PreviewSetting, description: '配置预览服务，设置文件预览格式和转换选项。' },
+  { name: '安全设置', key: 9, component: SecuritySetting, description: '配置 IP 黑白名单、登录安全策略和密码策略。' },
 ] as const;
 
 const route = useRoute();

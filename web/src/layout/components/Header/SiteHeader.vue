@@ -4,39 +4,28 @@ import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { toast } from 'vue-sonner'
 import {
-  Bell,
-  Bot,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Globe,
-  LogOut,
-  Maximize,
-  Minimize,
-  RefreshCw,
-  ShieldCheck,
   X,
 } from 'lucide-vue-next'
-import MessageBell from '../MessageBell.vue'
-import NotificationBell from '../NotificationBell.vue'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
+import InboxBell from '../InboxBell.vue'
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,7 +37,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { SidebarTrigger } from '@/components/ui/sidebar'
 import Search from './Search.vue'
 import ThemeSetting from '@/components/ThemeSetting.vue'
 import NavUser from '@/components/NavUser.vue'
@@ -62,28 +50,10 @@ import { useTabsViewStore } from '@/store/modules/tabsView'
 import type { RouteItem } from '@/store/modules/tabsView'
 import { useUserStore } from '@/store/modules/user'
 import { storage } from '@/utils/storage'
-import { useTabsContextMenu } from '@/composables/useTabsContextMenu'
+import { getTabsContextMenuOptions } from '@/composables/useTabsContextMenu'
 import { useTabsOperations } from '@/composables/useTabsOperations'
 import { useTabsScroll } from '@/composables/useTabsScroll'
 import { getLucideIconComponent } from '@/utils/icons'
-
-interface LocaleOption {
-  key: string
-  label: string
-  abbr: string
-  color: string
-}
-
-interface BreadcrumbRoute {
-  name?: string
-  key?: string
-  meta?: {
-    title?: string
-    icon?: unknown
-  }
-  children?: BreadcrumbRoute[]
-  label?: string
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -92,18 +62,13 @@ const userStore = useUserStore()
 const tabsViewStore = useTabsViewStore()
 const go = useGo()
 const { getDarkTheme } = useDesignSetting()
-const { getHeaderSetting, getCrumbsSetting, getMultiTabsSetting } = useProjectSetting()
+const { getCrumbsSetting, getMultiTabsSetting } = useProjectSetting()
 
 const isMultiTabs = computed(() => unref(getMultiTabsSetting).show)
-const isFullscreen = ref(false)
 
-const headerSetting = computed(() => getHeaderSetting.value)
 const crumbsSetting = computed(() => getCrumbsSetting.value)
 const locale = computed(() => i18nStore.getLocale())
 const showLocaleSwitch = computed(() => Boolean(userStore.loginConfig?.i18n_switch))
-const userDisplayName = computed(() => userStore.realName || userStore.username || 'Administrator')
-const userRoleLabel = computed(() => userStore.info?.roleName || 'Workspace Admin')
-const userAvatar = computed(() => userStore.avatar || '')
 
 const {
   navScroll,
@@ -114,15 +79,6 @@ const {
   updateNavScroll,
   observeResize,
 } = useTabsScroll()
-
-const {
-  dropdownX,
-  dropdownY,
-  showContextMenu,
-  contextMenuOptions,
-  handleContextMenu,
-  closeContextMenu,
-} = useTabsContextMenu()
 
 const {
   getSimpleRoute,
@@ -167,6 +123,7 @@ try {
 }
 
 const routes = router.getRoutes()
+cacheRoutes = cacheRoutes.filter((cached) => router.hasRoute(cached.name))
 cacheRoutes.forEach((cacheRoute) => {
   const matchedRoute = routes.find((item) => item.path === cacheRoute.path)
   if (matchedRoute) {
@@ -226,15 +183,6 @@ function closeTabItem(tab: RouteItem) {
   updateNavScroll(activeKey.value, false)
 }
 
-function handleMenuClick(key: string, event: MouseEvent) {
-  event.stopPropagation()
-  closeContextMenu()
-  const targetRoute = tabsList.value.find((item) => item.fullPath === activeKey.value)
-  if (targetRoute) {
-    handleTabOperation(key, targetRoute)
-  }
-}
-
 function handleTabOperation(key: string, targetRoute: RouteItem) {
   switch (key) {
     case '1':
@@ -263,19 +211,13 @@ function closeHandleSelect(key: string) {
 
 let cleanupResizeObserver: (() => void) | null = null
 
-const handleFullscreenChange = () => {
-  isFullscreen.value = document.fullscreenElement !== null;
-};
-
 onMounted(() => {
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   cleanupResizeObserver = observeResize(() => {
     updateNavScroll(activeKey.value, true)
   })
 })
 
 onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
   if (cleanupResizeObserver) {
     cleanupResizeObserver()
   }
@@ -305,22 +247,8 @@ const generator = (routerMap: any[]) => {
 
 const breadcrumbList = computed(() => generator(route.matched))
 
-function toggleFullScreen() {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen()
-    return
-  }
-  if (document.exitFullscreen) {
-    document.exitFullscreen()
-  }
-}
-
-function openChat() {
-  router.push('/mindcore/develop')
-}
-
-function localeSelect(key: string) {
-  i18nStore.setLocale(key)
+function localeSelect(key: unknown) {
+  i18nStore.setLocale(String(key) as 'zh-CN' | 'en')
   toast.success('切换成功')
   setTimeout(() => {
     location.reload()
@@ -333,10 +261,6 @@ function localeSelect(key: string) {
     <div class="rounded-xl bg-background">
       <div class="flex h-[var(--header-height,3.25rem)] items-center gap-3 px-3 sm:px-4">
         <div class="flex min-w-0 items-center gap-3">
-          <div class="flex items-center gap-2">
-            <SidebarTrigger class="h-8 w-8 rounded-md text-foreground" />
-          </div>
-
           <div v-if="crumbsSetting.show" class="hidden min-w-0 lg:block">
             <Breadcrumb>
               <BreadcrumbList class="flex-nowrap">
@@ -371,48 +295,6 @@ function localeSelect(key: string) {
           </div>
 
           <div class="hidden items-center gap-1 md:flex">
-            <TooltipProvider v-if="headerSetting.isReload">
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon" class="h-8 w-8 rounded-md text-foreground" @click="reloadPage">
-                    <RefreshCw class="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>刷新页面</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon" class="h-8 w-8 rounded-md text-foreground" @click="openChat">
-                    <Bot class="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>AI 助手</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
-            <MessageBell />
-            <NotificationBell />
-
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    class="hidden h-8 w-8 rounded-md text-foreground lg:inline-flex"
-                    @click="toggleFullScreen"
-                  >
-                    <Maximize v-if="!isFullscreen" class="h-4 w-4" />
-                    <Minimize v-else class="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{{ isFullscreen ? '退出全屏' : '全屏显示' }}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
             <DropdownMenu v-if="showLocaleSwitch">
               <TooltipProvider>
                 <Tooltip>
@@ -448,6 +330,10 @@ function localeSelect(key: string) {
               </DropdownMenuContent>
             </DropdownMenu>
             <ThemeSetting />
+          </div>
+
+          <div class="inline-flex items-center gap-0.5">
+            <InboxBell />
             <NavUser variant="header" />
           </div>
         </div>
@@ -462,118 +348,108 @@ function localeSelect(key: string) {
             class="relative flex-1 overflow-hidden"
             :class="{ 'px-8': scrollable }"
           >
-          <button
-            type="button"
-            class="absolute left-0 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-background transition hover:bg-muted"
-            :class="{ hidden: !scrollable }"
-            aria-label="向左滚动标签栏"
-            @click="scrollPrev"
-          >
-            <ChevronLeft class="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            class="absolute right-0 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-background transition hover:bg-muted"
-            :class="{ hidden: !scrollable }"
-            aria-label="向右滚动标签栏"
-            @click="scrollNext"
-          >
-            <ChevronRight class="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <div ref="navScroll" class="overflow-hidden whitespace-nowrap">
-            <div class="flex gap-1.5">
-              <div
-                v-for="element in tabsList"
-                :key="element.fullPath"
-                class="relative flex shrink-0 items-center"
-              >
-                <button
-                  :id="`tag${element.fullPath.split('/').join('\\/')}`"
-                  type="button"
-                  class="group inline-flex h-8 items-center rounded-md border px-3 py-1.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  :class="[
-                    tabBaseClass,
-                    activeKey === element.fullPath ? `${activeTabClass} pr-7 font-medium` : !element.meta.affix ? 'pr-7' : 'pr-3',
-                  ]"
-                  :aria-current="activeKey === element.fullPath ? 'page' : undefined"
-                  :aria-label="`切换到 ${element.meta.title}`"
-                  @click.stop="goPage(element)"
-                  @contextmenu.prevent="handleContextMenu($event, tabsList.length, element.path, PageEnum.BASE_HOME_REDIRECT)"
-                >
-                  <span
-                    class="max-w-40 truncate align-middle"
-                    :class="activeKey === element.fullPath ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'"
-                  >
-                    {{ element.meta.title }}
-                  </span>
-                </button>
-                <button
-                  v-if="!element.meta.affix"
-                  type="button"
-                  class="absolute right-1.5 inline-flex h-4 w-4 items-center justify-center rounded-sm text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  :aria-label="`关闭标签 ${element.meta.title}`"
-                  @click.stop="closeTabItem(element)"
-                >
-                  <X class="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <Teleport to="body">
-            <div
-              v-if="showContextMenu"
-              class="fixed inset-0 z-50"
-              @click="closeContextMenu"
-              @contextmenu.prevent="closeContextMenu"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="absolute left-0 top-1/2 z-10 size-7 -translate-y-1/2 bg-background"
+              :class="{ hidden: !scrollable }"
+              aria-label="向左滚动标签栏"
+              @click="scrollPrev"
             >
-              <div
-                class="absolute z-50 min-w-36 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
-                :style="{ left: dropdownX + 'px', top: dropdownY + 'px' }"
-              >
-                <button
-                  v-for="item in contextMenuOptions"
-                  :key="item.key"
-                  :disabled="item.disabled"
-                  class="relative flex w-full cursor-pointer select-none items-center rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
-                  @click="handleMenuClick(item.key, $event)"
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="absolute right-0 top-1/2 z-10 size-7 -translate-y-1/2 bg-background"
+              :class="{ hidden: !scrollable }"
+              aria-label="向右滚动标签栏"
+              @click="scrollNext"
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+
+            <div ref="navScroll" class="overflow-hidden whitespace-nowrap">
+              <div class="flex gap-1.5">
+                <ContextMenu
+                  v-for="element in tabsList"
+                  :key="element.fullPath"
                 >
-                  <component :is="item.icon" class="mr-2 h-4 w-4" v-if="item.icon" />
-                  {{ item.label }}
-                </button>
+                  <ContextMenuTrigger as-child>
+                    <div class="relative flex shrink-0 items-center">
+                      <Button
+                        :id="`tag${element.fullPath.split('/').join('\\/')}`"
+                        variant="ghost"
+                        size="sm"
+                        class="group border text-[13px]"
+                        :class="[
+                          tabBaseClass,
+                          activeKey === element.fullPath ? `${activeTabClass} pr-7 font-medium` : !element.meta.affix ? 'pr-7' : 'pr-3',
+                        ]"
+                        :aria-current="activeKey === element.fullPath ? 'page' : undefined"
+                        :aria-label="`切换到 ${element.meta.title}`"
+                        @click.stop="goPage(element)"
+                      >
+                        <span
+                          class="max-w-40 truncate align-middle"
+                          :class="activeKey === element.fullPath ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'"
+                        >
+                          {{ element.meta.title }}
+                        </span>
+                      </Button>
+                      <Button
+                        v-if="!element.meta.affix"
+                        variant="ghost"
+                        size="icon-sm"
+                        class="absolute right-1.5 size-4 rounded-sm text-muted-foreground hover:text-foreground"
+                        :aria-label="`关闭标签 ${element.meta.title}`"
+                        @click.stop="closeTabItem(element)"
+                      >
+                        <X aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent class="w-40">
+                    <ContextMenuGroup>
+                      <ContextMenuItem
+                        v-for="item in getTabsContextMenuOptions(tabsList.length, element.path, PageEnum.BASE_HOME_REDIRECT)"
+                        :key="item.key"
+                        :disabled="item.disabled"
+                        @select="handleTabOperation(item.key, element)"
+                      >
+                        <component :is="item.icon" v-if="item.icon" />
+                        {{ item.label }}
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </ContextMenuContent>
+                </ContextMenu>
               </div>
             </div>
-          </Teleport>
           </div>
 
           <div class="flex h-8 w-8 min-w-8 items-center justify-center rounded-md">
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <button
-                type="button"
-                class="flex h-full w-full items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 hover:bg-muted"
-                aria-label="打开标签页操作菜单"
-              >
-                <ChevronDown class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="z-50 w-40 rounded-lg">
-              <DropdownMenuItem
-                v-for="item in dropdownMenuOptions"
-                :key="item.key"
-                :disabled="item.disabled"
-                @click="closeHandleSelect(item.key)"
-              >
-                <component :is="item.icon" class="mr-2 h-4 w-4" v-if="item.icon" />
-                {{ item.label }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <Button variant="ghost" size="icon-sm" aria-label="打开标签页操作菜单">
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-40">
+                <DropdownMenuItem
+                  v-for="item in dropdownMenuOptions"
+                  :key="item.key"
+                  :disabled="item.disabled"
+                  @click="closeHandleSelect(item.key)"
+                >
+                  <component :is="item.icon" v-if="item.icon" />
+                  {{ item.label }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
-    </div>
     </div>
   </header>
 </template>

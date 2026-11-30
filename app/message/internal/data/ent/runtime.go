@@ -409,8 +409,6 @@ func init() {
 	templateMixin := schema.Template{}.Mixin()
 	templateMixinFields0 := templateMixin[0].Fields()
 	_ = templateMixinFields0
-	templateMixinFields1 := templateMixin[1].Fields()
-	_ = templateMixinFields1
 	templateFields := schema.Template{}.Fields()
 	_ = templateFields
 	// templateDescCreatedAt is the schema descriptor for created_at field.
@@ -424,43 +422,43 @@ func init() {
 	// template.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	template.UpdateDefaultUpdatedAt = templateDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// templateDescTenantID is the schema descriptor for tenant_id field.
-	templateDescTenantID := templateMixinFields1[0].Descriptor()
+	templateDescTenantID := templateFields[1].Descriptor()
 	// template.DefaultTenantID holds the default value on creation for the tenant_id field.
 	template.DefaultTenantID = templateDescTenantID.Default.(int64)
 	// templateDescCode is the schema descriptor for code field.
-	templateDescCode := templateFields[1].Descriptor()
+	templateDescCode := templateFields[2].Descriptor()
 	// template.CodeValidator is a validator for the "code" field. It is called by the builders before save.
 	template.CodeValidator = templateDescCode.Validators[0].(func(string) error)
 	// templateDescName is the schema descriptor for name field.
-	templateDescName := templateFields[2].Descriptor()
+	templateDescName := templateFields[3].Descriptor()
 	// template.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	template.NameValidator = templateDescName.Validators[0].(func(string) error)
 	// templateDescChannel is the schema descriptor for channel field.
-	templateDescChannel := templateFields[3].Descriptor()
+	templateDescChannel := templateFields[4].Descriptor()
 	// template.DefaultChannel holds the default value on creation for the channel field.
 	template.DefaultChannel = templateDescChannel.Default.(int)
 	// templateDescSubject is the schema descriptor for subject field.
-	templateDescSubject := templateFields[4].Descriptor()
+	templateDescSubject := templateFields[5].Descriptor()
 	// template.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
 	template.SubjectValidator = templateDescSubject.Validators[0].(func(string) error)
 	// templateDescContent is the schema descriptor for content field.
-	templateDescContent := templateFields[5].Descriptor()
+	templateDescContent := templateFields[6].Descriptor()
 	// template.ContentValidator is a validator for the "content" field. It is called by the builders before save.
 	template.ContentValidator = templateDescContent.Validators[0].(func(string) error)
 	// templateDescVariables is the schema descriptor for variables field.
-	templateDescVariables := templateFields[6].Descriptor()
+	templateDescVariables := templateFields[7].Descriptor()
 	// template.VariablesValidator is a validator for the "variables" field. It is called by the builders before save.
 	template.VariablesValidator = templateDescVariables.Validators[0].(func(string) error)
 	// templateDescDescription is the schema descriptor for description field.
-	templateDescDescription := templateFields[7].Descriptor()
+	templateDescDescription := templateFields[8].Descriptor()
 	// template.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	template.DescriptionValidator = templateDescDescription.Validators[0].(func(string) error)
 	// templateDescIsBuiltin is the schema descriptor for is_builtin field.
-	templateDescIsBuiltin := templateFields[8].Descriptor()
+	templateDescIsBuiltin := templateFields[9].Descriptor()
 	// template.DefaultIsBuiltin holds the default value on creation for the is_builtin field.
 	template.DefaultIsBuiltin = templateDescIsBuiltin.Default.(bool)
 	// templateDescStatus is the schema descriptor for status field.
-	templateDescStatus := templateFields[9].Descriptor()
+	templateDescStatus := templateFields[10].Descriptor()
 	// template.DefaultStatus holds the default value on creation for the status field.
 	template.DefaultStatus = templateDescStatus.Default.(int)
 	verificationcodeMixin := schema.VerificationCode{}.Mixin()

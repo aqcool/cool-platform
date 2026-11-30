@@ -1,0 +1,84 @@
+# Loki 配置 - 本地文件系统存储
+# 适合单机部署，挂载持久卷即可持久化
+
+auth_enabled: false  # 单租户模式，多租户通过标签区分
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+# Schema 配置（Loki 3.x 推荐使用 tsdb）
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+# 存储配置
+storage_config:
+  filesystem:
+    directory: /loki/chunks
+  tsdb_shipper:
+    active_index_directory: /loki/tsdb-index
+    cache_location: /loki/tsdb-cache
+
+# 保留策略：30 天后自动删除
+limits_config:
+  retention_period: 720h
+  max_query_length: 721h
+  deletion_mode: filter-and-delete  # Loki 3.x 替代废弃的 allow_deletes
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  ingestion_rate_mb: 16         # 每租户每秒写入限制
+  ingestion_burst_size_mb: 32
+  # OTLP 日志属性映射
+  # resource_attributes 支持 index_label → 成为 stream selector 标签
+  # log_attributes 仅支持 structured_metadata → 通过管道过滤查询
+  otlp_config:
+    resource_attributes:
+      attributes_config:
+        - action: index_label
+          attributes:
+            - service.name
+            - service.instance.id
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true       # 必须开启，retention 才生效
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 5
+  delete_request_store: filesystem
+
+# WAL 防丢
+ingester:
+  wal:
+    enabled: true
+    dir: /loki/wal
+  max_chunk_age: 1h
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /loki/rules
+  rule_path: /loki/rules-temp
+  alertmanager_url: http://alertmanager:9093
+  ring:
+    kvstore:
+      store: inmemory
+  enable_api: true
+
+analytics:
+  reporting_enabled: false

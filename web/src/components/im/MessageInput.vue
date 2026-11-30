@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { FileText, ImageIcon, Loader2, Paperclip, Send, Smile, X } from 'lucide-vue-next'
+import { AtSign, FileText, ImageIcon, Loader2, Paperclip, Reply, Send, Smile, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
 import { getDownloadUrl, BizType, FileVisibility } from '@/api/storage/v1/file'
 import { useStorageUpload } from '@/composables/useStorageUpload'
 import { useImStore } from '@/store/modules/im'
-import { formatFileSize, isImageMime } from './utils'
+import { formatFileSize, getDisplayName, isImageMime } from './utils'
 import { toast } from 'vue-sonner'
 
 const TYPING_IDLE_MS = 1500
@@ -99,6 +99,13 @@ function insertEmoji(emoji: string) {
   cursorPosition.value = start + emoji.length
 }
 
+function insertMention(name: string) {
+  const token = `@${name} `
+  const start = cursorPosition.value
+  messageText.value = `${messageText.value.slice(0, start)}${token}${messageText.value.slice(start)}`
+  cursorPosition.value = start + token.length
+}
+
 function openFilePicker() {
   fileInput.value?.click()
 }
@@ -108,7 +115,7 @@ async function uploadDraftAttachment(id: string, file: File) {
     imStore.updateDraftAttachment(id, { status: 'uploading', progress: 30 })
     const storageFile = await uploader.uploadFile(file)
     imStore.updateDraftAttachment(id, { progress: 80 })
-    const download = await getDownloadUrl(storageFile.id).send()
+    const download = await getDownloadUrl(storageFile.object_key).send()
     imStore.updateDraftAttachment(id, {
       status: 'uploaded',
       progress: 100,
@@ -169,8 +176,9 @@ async function handleSendMessage() {
   clearTypingTimer()
   stopTyping(conversationId)
 
+  const replyToId = imStore.replyingTo?.id
   if (content) {
-    const sent = await imStore.sendNewMessage(content)
+    const sent = await imStore.sendNewMessage(content, 1, undefined, replyToId)
     if (!sent) {
       return
     }
@@ -181,6 +189,7 @@ async function handleSendMessage() {
   }
 
   messageText.value = ''
+  imStore.replyingTo = null
   imStore.clearDraftAttachments()
 }
 
@@ -219,6 +228,27 @@ onBeforeUnmount(() => {
 <template>
   <div class="border-t bg-background px-4 py-3">
     <input ref="fileInput" type="file" multiple class="hidden" @change="handleFileChange" />
+
+    <div
+      v-if="imStore.replyingTo"
+      class="mb-2.5 flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-1.5 text-xs"
+    >
+      <div class="flex min-w-0 items-center gap-2">
+        <Reply class="h-3.5 w-3.5 shrink-0 text-primary" />
+        <span class="shrink-0 font-medium text-foreground">
+          回复 {{ getDisplayName(imStore.accountDirectory.get(String(imStore.replyingTo.sender_id))) }}：
+        </span>
+        <span class="truncate text-muted-foreground">{{ imStore.replyingTo.content }}</span>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="h-6 w-6 shrink-0"
+        @click="imStore.replyingTo = null"
+      >
+        <X class="h-3.5 w-3.5" />
+      </Button>
+    </div>
 
     <div v-if="imStore.draftAttachments.length > 0" class="mb-3 flex flex-wrap gap-2">
       <div
@@ -264,14 +294,36 @@ onBeforeUnmount(() => {
           </PopoverTrigger>
           <PopoverContent align="start" class="w-64 p-2">
             <div class="grid grid-cols-8 gap-1">
-              <button
+              <Button
                 v-for="emoji in EMOJI_OPTIONS"
                 :key="emoji"
-                type="button"
-                class="flex h-8 items-center justify-center rounded-md text-lg hover:bg-muted"
+                variant="ghost"
+                size="icon-sm"
+                class="text-lg"
                 @click="insertEmoji(emoji)"
               >
                 {{ emoji }}
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <Popover v-if="imStore.currentConversationParticipants.length > 0">
+          <PopoverTrigger as-child>
+            <Button variant="ghost" size="icon" class="h-9 w-9 rounded-md" title="提及成员">
+              <AtSign class="h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" class="w-52 p-1.5">
+            <div class="max-h-48 space-y-0.5 overflow-y-auto">
+              <button
+                v-for="member in imStore.currentConversationParticipants"
+                :key="member.id"
+                type="button"
+                class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-muted"
+                @click="insertMention(getDisplayName(member))"
+              >
+                <span class="truncate font-medium">{{ getDisplayName(member) }}</span>
               </button>
             </div>
           </PopoverContent>

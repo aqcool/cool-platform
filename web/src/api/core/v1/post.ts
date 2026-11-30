@@ -2,7 +2,7 @@
  * Post API - 岗位管理
  */
 import { coreAlova } from '@/api/shared/alova';
-import type { ApiId, ApiIdInput, PageRequest } from '@/api/shared/types';
+import type { ApiId, ApiIdInput, PageRequest } from '@/types/api';
 
 export interface Post {
   id: ApiId;
@@ -25,7 +25,7 @@ export interface PostSet {
  * GET /v1/post/list
  */
 export function listPosts(params?: PageRequest) {
-  return coreAlova.Get<PostSet>('/v1/post/list', { params });
+  return coreAlova.Get<PostSet>('/core/v1/post/list', { params });
 }
 
 /**
@@ -33,7 +33,7 @@ export function listPosts(params?: PageRequest) {
  * GET /v1/post/detail
  */
 export function getPost(id: ApiIdInput) {
-  return coreAlova.Get<Post>('/v1/post/detail', { params: { id } });
+  return coreAlova.Get<Post>('/core/v1/post/detail', { params: { id } });
 }
 
 /**
@@ -41,7 +41,7 @@ export function getPost(id: ApiIdInput) {
  * POST /v1/post/create
  */
 export function createPost(post: Partial<Post>) {
-  return coreAlova.Post<Post>('/v1/post/create', {
+  return coreAlova.Post<Post>('/core/v1/post/create', {
     code: post.code,
     name: post.name,
     remark: post.remark,
@@ -55,7 +55,7 @@ export function createPost(post: Partial<Post>) {
  * POST /v1/post/update
  */
 export function updatePost(id: ApiIdInput, post: Partial<Post>) {
-  return coreAlova.Post<Post>('/v1/post/update', {
+  return coreAlova.Post<Post>('/core/v1/post/update', {
     id,
     code: post.code,
     name: post.name,
@@ -70,23 +70,5 @@ export function updatePost(id: ApiIdInput, post: Partial<Post>) {
  * POST /v1/post/delete
  */
 export function deletePost(id: ApiIdInput) {
-  return coreAlova.Post<void>('/v1/post/delete', { id });
-}
-
-// ==================== 旧版 API（待迁移） ====================
-
-export function getPostList(params?: Record<string, any>) {
-  return coreAlova.Get<{ list: any[] }>('/core/post/list', { params });
-}
-
-export function getPostOption(params?: Record<string, any>) {
-  return getPostList(params);
-}
-
-export function Edit(params?: Record<string, any>) {
-  return coreAlova.Post<void>('/core/post/edit', params);
-}
-
-export function Delete(params?: { ids: number[] }) {
-  return coreAlova.Post<void>('/core/post/delete', params);
+  return coreAlova.Post<void>('/core/v1/post/delete', { id });
 }

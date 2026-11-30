@@ -1,13 +1,35 @@
 <template>
   <div class="flex h-full flex-col gap-4">
-    <div class="shrink-0">
-      <h1 class="text-2xl font-semibold tracking-tight">附件管理</h1>
-      <p class="mt-1 text-sm text-muted-foreground">管理和组织系统中的所有文件资源</p>
+    <!-- 参考 File Manager 顶栏：标题 + 新建文件夹 / 上传 -->
+    <div class="flex shrink-0 items-center justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight">附件管理</h1>
+        <p class="mt-1 text-sm text-muted-foreground">管理和组织系统中的所有文件资源</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <FileOverviewPopover />
+        <Button variant="outline" class="h-8 gap-2" @click="handleShowUploadModal">
+          <Upload class="h-4 w-4" />
+          上传
+        </Button>
+      </div>
     </div>
 
-    <div class="shrink-0 flex items-center gap-3">
-      <!-- 左侧：面包屑导航 + 返回上级 -->
-      <div class="flex items-center gap-2">
+    <StorageUsageCards :loading="storageUsageLoading" :cards="storageUsageCards" />
+
+    <div class="flex shrink-0 items-center gap-3">
+      <Button
+        variant="ghost"
+        size="icon"
+        class="size-9 shrink-0"
+        aria-label="创建目录"
+        @click="handleAddFolder"
+      >
+        <FolderPlus class="h-4 w-4" />
+      </Button>
+
+      <!-- 面包屑导航 + 返回上级 -->
+      <div class="flex min-w-0 items-center gap-2">
         <Button variant="ghost" class="h-9 w-9 shrink-0 p-0" @click="goUpOne" :disabled="currentPid === 0" aria-label="返回上级">
           <ChevronLeft class="h-4 w-4" />
         </Button>
@@ -15,18 +37,18 @@
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink as-child>
-                <button type="button" class="hover:text-foreground transition-colors cursor-pointer" @click="goToBreadcrumb(0)" aria-label="首页">
+                <Button variant="link" size="sm" class="h-auto cursor-pointer p-0 text-muted-foreground" @click="goToBreadcrumb(0)" aria-label="首页">
                   <Home class="h-4 w-4" />
-                </button>
+                </Button>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <template v-for="(item, index) in breadcrumbs" :key="item.id">
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink v-if="index < breadcrumbs.length - 1" as-child>
-                  <button type="button" class="hover:text-foreground transition-colors" @click="goToBreadcrumb(item.id)">
+                  <Button variant="link" size="sm" class="h-auto p-0 text-muted-foreground" @click="goToBreadcrumb(item.id)">
                     {{ item.name }}
-                  </button>
+                  </Button>
                 </BreadcrumbLink>
                 <BreadcrumbPage v-else class="max-w-40 truncate">
                   {{ item.name }}
@@ -37,63 +59,50 @@
         </Breadcrumb>
       </div>
 
-      <!-- 右侧：操作区靠右对齐 -->
-      <div class="flex items-center gap-2 ml-auto">
-        <!-- 主要操作 -->
-        <div class="flex items-center gap-2">
-          <Button v-if="checkedIds.length > 0" variant="outline" class="h-9 gap-1.5" @click="batchMove">
-            <FolderOpen class="h-4 w-4" />
-            <span class="hidden sm:inline">批量移动</span>
-          </Button>
-          <Button v-if="checkedIds.length > 0" variant="destructive" class="h-9 gap-1.5" @click="batchDelete">
-            <Trash2 class="h-4 w-4" />
-            <span class="hidden sm:inline">批量删除</span>
-            <span class="sm:hidden">{{ checkedIds.length }}</span>
-          </Button>
-          <Button class="h-9 gap-1.5 bg-foreground text-background hover:bg-foreground/90" @click="handleShowUploadModal">
-            <Upload class="h-4 w-4" />
-            上传
-          </Button>
-          <Button variant="outline" class="h-9 gap-1.5" @click="handleAddFolder">
-            <FolderPlus class="h-4 w-4" />
-            <span class="hidden md:inline">新建文件夹</span>
-          </Button>
+      <!-- 批量操作 + 搜索 + 视图切换 -->
+      <div class="ml-auto flex items-center gap-2">
+        <Button v-if="checkedIds.length > 0" variant="outline" class="h-9 gap-1.5" @click="batchMove">
+          <FolderOpen class="h-4 w-4" />
+          <span class="hidden sm:inline">批量移动</span>
+        </Button>
+        <Button v-if="checkedIds.length > 0" variant="destructive" class="h-9 gap-1.5" @click="batchDelete">
+          <Trash2 class="h-4 w-4" />
+          <span class="hidden sm:inline">批量删除</span>
+          <span class="sm:hidden">{{ checkedIds.length }}</span>
+        </Button>
+
+        <div v-if="checkedIds.length > 0" class="hidden h-6 w-px bg-border sm:block" />
+
+        <div class="relative w-44 xl:w-56">
+          <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+          <Input
+            v-model="searchParams.name"
+            placeholder="搜索文件名..."
+            class="h-9 w-full rounded-md pl-8 pr-3 text-sm"
+            @keyup.enter="handleSearch"
+          />
         </div>
-
-        <!-- 分隔线 -->
-        <div class="h-6 w-px bg-border" />
-
-        <!-- 搜索 + 视图切换 -->
-        <div class="flex items-center gap-2">
-          <div class="relative w-44 xl:w-56">
-            <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-            <Input
-              v-model="searchParams.name"
-              placeholder="搜索文件名..."
-              class="h-9 w-full rounded-md pl-8 pr-3 text-sm"
-              @keyup.enter="handleSearch"
-            />
-          </div>
-          <div class="flex items-center rounded-md border bg-background">
-            <button
-              type="button"
-              class="flex h-8 w-8 items-center justify-center rounded-l-md transition-colors hover:bg-muted"
-              :class="viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
-              @click="viewMode = 'list'"
-              aria-label="列表视图"
-            >
-              <ListIcon class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              class="flex h-8 w-8 items-center justify-center rounded-r-md transition-colors hover:bg-muted"
-              :class="viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
-              @click="viewMode = 'grid'"
-              aria-label="宫格视图"
-            >
-              <LayoutGrid class="h-4 w-4" />
-            </button>
-          </div>
+        <div class="flex items-center rounded-md border bg-background">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="rounded-r-none"
+            :class="viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
+            @click="viewMode = 'list'"
+            aria-label="列表视图"
+          >
+            <ListIcon class="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="rounded-l-none"
+            :class="viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
+            @click="viewMode = 'grid'"
+            aria-label="宫格视图"
+          >
+            <LayoutGrid class="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </div>
@@ -122,7 +131,7 @@
               </div>
               <div class="hidden w-28 shrink-0 md:block">大小</div>
               <div class="hidden w-28 shrink-0 lg:block">类型</div>
-              <div class="hidden w-40 shrink-0 xl:block">修改时间</div>
+              <div class="hidden w-40 shrink-0 xl:block">上传时间</div>
               <div class="hidden w-28 shrink-0 xl:block">协作</div>
               <div class="w-24 shrink-0 text-right">操作</div>
             </div>
@@ -130,7 +139,7 @@
             <div
               v-for="item in listData"
               :key="item.id"
-              class="group mt-3 flex min-h-16 items-center rounded-xl border bg-card px-4 py-2.5 transition-colors duration-200 hover:bg-muted/30"
+              class="group mt-3 flex min-h-16 cursor-pointer items-center rounded-xl border bg-card px-4 py-2.5 transition-colors duration-200 hover:bg-muted/30"
               :class="{
                 'border-primary/50 bg-primary/5': checkedIds.includes(item.id),
                 'ring-2 ring-primary bg-primary/10': dragOverId === item.id,
@@ -141,8 +150,9 @@
               @dragover="onDragOver($event, item)"
               @dragleave="onDragLeave($event, item)"
               @drop="onDrop($event, item)"
+              @click="handleItemOpen(item)"
             >
-              <div class="flex w-12 shrink-0 items-center">
+              <div class="flex w-12 shrink-0 items-center" @click.stop>
                 <Checkbox
                   :model-value="checkedIds.includes(item.id) ? true : false"
                   @update:model-value="(val: boolean) => handleGridCheck(val, item.id)"
@@ -151,22 +161,21 @@
 
               <div class="min-w-0 flex-1 flex items-center gap-4 pr-4">
                 <img :src="getFileSvgIcon(item)" :alt="`${getKindLabel(getFileCategory(item))}图标`" class="h-10 w-10 shrink-0" />
-                <button
-                  type="button"
-                  class="min-w-0 truncate text-left text-sm text-muted-foreground"
-                  :class="{ 'cursor-pointer hover:text-primary': getFileCategory(item) === 'folder' }"
+                <Button
+                  variant="link"
+                  class="h-auto min-w-0 truncate p-0 text-left text-sm text-muted-foreground"
                   :title="item.name"
-                  @click="enterFolder(item)"
+                  @click.stop="handleItemOpen(item)"
                 >
                   {{ item.name }}
-                </button>
+                </Button>
               </div>
 
               <div class="hidden w-28 shrink-0 text-sm text-muted-foreground md:block">{{ item.sizeFormat || '0 B' }}</div>
               <div class="hidden w-28 shrink-0 text-sm text-muted-foreground lg:block">{{ getKindLabel(getFileCategory(item)) }}</div>
               <div class="hidden w-40 shrink-0 text-sm xl:block">
-                <div class="font-medium text-foreground">{{ formatTime(item.updated_at).split(' ')[0] || '-' }}</div>
-                <div class="text-muted-foreground">{{ formatTime(item.updated_at).split(' ')[1] || '' }}</div>
+                <div class="font-medium text-foreground">{{ formatTime(item.created_at).split(' ')[0] || '-' }}</div>
+                <div class="text-muted-foreground">{{ formatTime(item.created_at).split(' ')[1] || '' }}</div>
               </div>
               <div class="hidden w-28 shrink-0 xl:block">
                 <div v-if="item.sharedUsers?.length" class="flex -space-x-2">
@@ -189,7 +198,7 @@
               <div class="flex w-24 shrink-0 items-center justify-end gap-1">
                 <Tooltip>
                   <TooltipTrigger as-child>
-                    <Button variant="ghost" size="icon" class="size-10 text-muted-foreground hover:text-amber-500" aria-label="收藏">
+                    <Button variant="ghost" size="icon" class="size-10 text-muted-foreground hover:text-amber-500" aria-label="收藏" @click.stop>
                       <Star class="h-5 w-5" />
                     </Button>
                   </TooltipTrigger>
@@ -197,11 +206,15 @@
                 </Tooltip>
                 <DropdownMenu>
                   <DropdownMenuTrigger as-child>
-                    <Button variant="ghost" size="icon" class="size-10 text-muted-foreground hover:text-foreground" aria-label="更多操作">
+                    <Button variant="ghost" size="icon" class="size-10 text-muted-foreground hover:text-foreground" aria-label="更多操作" @click.stop>
                       <MoreVertical class="h-5 w-5" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                    <DropdownMenuItem v-if="getFileCategory(item) !== 'folder'" @click="handleActionSelect('preview', item)">
+                      <Eye class="mr-2 h-4 w-4" />
+                      预览
+                    </DropdownMenuItem>
                     <DropdownMenuItem v-if="getFileCategory(item) !== 'folder'" @click="handleActionSelect('copy_link', item)">
                       <Link class="mr-2 h-4 w-4" />
                       复制链接
@@ -266,7 +279,7 @@
                     'opacity-50': draggingId === item.id,
                   }"
                   draggable="true"
-                  @click="getFileCategory(item) === 'folder' ? enterFolder(item) : handleGridCheck(!checkedIds.includes(item.id), item.id)"
+                  @click="handleItemOpen(item)"
                   @dragstart="onDragStart($event, item)"
                   @dragover="onDragOver($event, item)"
                   @dragleave="onDragLeave($event, item)"
@@ -315,6 +328,10 @@
                               </DropdownMenuItem>
                             </template>
                             <template v-else>
+                              <DropdownMenuItem @click="handleActionSelect('preview', item)">
+                                <Eye class="mr-2 h-4 w-4" />
+                                预览
+                              </DropdownMenuItem>
                               <DropdownMenuItem @click="handleActionSelect('copy_link', item)">
                                 <Link class="mr-2 h-4 w-4" />
                                 复制链接
@@ -354,7 +371,7 @@
                       {{ item.sizeFormat || '0 B' }} · {{ item.fileCount || 0 }} 个文件
                     </p>
                     <p v-else class="mt-1 text-xs text-muted-foreground">
-                      {{ item.sizeFormat }} · {{ formatTime(item.updated_at) || '-' }}
+                      {{ item.sizeFormat }} · {{ formatTime(item.created_at) || '-' }}
                     </p>
                     <!-- 协作用户 -->
                     <div v-if="item.sharedUsers?.length" class="mt-3 flex -space-x-2">
@@ -458,6 +475,18 @@
     <UploadModal ref="uploadModalRef" :pid="currentPid" @reload-table="reloadTable" />
     <FolderModal ref="folderModalRef" @reload="reloadTable" />
     <MoveModal ref="moveModalRef" @success="reloadTable" />
+    <FilePreviewModal
+      :open="previewState.isOpen"
+      :file-url="previewState.fileUrl"
+      :file-name="previewState.fileName"
+      :mime-type="previewState.mimeType"
+      :file-size="previewState.fileSize"
+      :loading="previewState.loading"
+      :error="previewState.error"
+      @update:open="closePreview"
+      @download="downloadFile"
+      @retry="retryLoad"
+    />
   </div>
 </template>
 
@@ -483,7 +512,6 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Pagination,
   PaginationContent,
@@ -514,6 +542,12 @@ import {
 import UploadModal from './UploadModal.vue';
 import FolderModal from './FolderModal.vue';
 import MoveModal from './MoveModal.vue';
+import StorageUsageCards from './StorageUsageCards.vue';
+import FileOverviewPopover from './FileOverviewPopover.vue';
+import FilePreviewModal from './FilePreviewModal.vue';
+import { useStorageUsage } from './useStorageUsage';
+import { useFilePreview } from './useFilePreview';
+import { formatToDateTime } from '@/utils/date';
 import codeIcon from '@/assets/svg/file/code.svg';
 import cssIcon from '@/assets/svg/file/css.svg';
 import exeIcon from '@/assets/svg/file/exe.svg';
@@ -557,11 +591,61 @@ import {
   ChevronLeft,
   ChevronRight,
   Home,
+  Eye,
 } from 'lucide-vue-next';
 
-const fileIcons = import.meta.glob('@/assets/svg/file/*.svg', { eager: true, as: 'url' });
+const extIconMap: Record<string, string> = {
+  jpg: jpegIcon,
+  jpeg: jpegIcon,
+  png: pngIcon,
+  gif: gifIcon,
+  svg: svgIcon,
+  pdf: pdfIcon,
+  doc: wordIcon,
+  docx: wordIcon,
+  word: wordIcon,
+  xls: excelIcon,
+  xlsx: excelIcon,
+  excel: excelIcon,
+  ppt: pptIcon,
+  pptx: pptIcon,
+  powerpoint: powerpointIcon,
+  mp3: mp3Icon,
+  mp4: mp4Icon,
+  zip: zipIcon,
+  rar: rarIcon,
+  txt: txtIcon,
+  md: mdIcon,
+  js: jsIcon,
+  json: jsonIcon,
+  css: cssIcon,
+  code: codeIcon,
+  exe: exeIcon,
+  video: videoIcon,
+};
+
+function getFileExt(item: any) {
+  let ext = (item?.ext || '').toLowerCase().replace(/^\./, '');
+  if (!ext && item?.name?.includes('.')) {
+    ext = item.name.split('.').pop()?.toLowerCase() || '';
+  }
+  return ext;
+}
+
+function resolveImageIcon(mimeType: string, ext: string) {
+  if (ext === 'png' || mimeType.includes('png')) return pngIcon;
+  if (ext === 'gif' || mimeType.includes('gif')) return gifIcon;
+  if (ext === 'svg' || mimeType.includes('svg')) return svgIcon;
+  if (['jpg', 'jpeg', 'webp', 'bmp', 'ico'].includes(ext) || mimeType.includes('jpeg') || mimeType.includes('jpg')) {
+    return jpegIcon;
+  }
+  return pngIcon;
+}
 
 const confirm = useConfirm();
+
+const { loading: storageUsageLoading, cards: storageUsageCards, loadUsage: loadStorageUsage } = useStorageUsage();
+const { state: previewState, openPreview, closePreview, retryLoad, downloadFile } = useFilePreview();
 
 const uploadModalRef = ref();
 const folderModalRef = ref();
@@ -607,10 +691,12 @@ watch(
 function getFileCategory(item: any) {
   if (!item) return 'other';
   if (item.type === 'folder') return 'folder';
-  if (item.mime_type?.startsWith('image/')) return 'image';
+  const ext = getFileExt(item);
+  if (item.mime_type?.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico'].includes(ext)) {
+    return 'image';
+  }
   if (item.mime_type?.startsWith('video/')) return 'video';
   if (item.mime_type?.startsWith('audio/')) return 'audio';
-  const ext = (item.ext || '').toLowerCase().replace(/^\./, '');
   if (['doc', 'docx'].includes(ext)) return 'doc';
   if (['xls', 'xlsx'].includes(ext)) return 'excel';
   if (['ppt', 'pptx'].includes(ext)) return 'ppt';
@@ -630,19 +716,21 @@ async function loadData() {
     });
 
     listData.value = (res.items || []).map((file: StorageFile) => ({
+      ...file,
       id: file.id,
       name: file.name,
       type: file.type,
       ext: file.ext || '',
       mime_type: file.mime_type || '',
       size: file.size || 0,
+      object_key: file.object_key || '',
+      bucket: file.bucket || '',
       sizeFormat: file.type === 'folder' ? '' : formatFileSize(file.size || 0),
       updated_at: file.updated_at || '',
       created_at: file.created_at || '',
     }));
     pagination.itemCount = res.total || 0;
   } catch (error) {
-    console.error(error);
     toast.error('加载数据失败');
   } finally {
     loading.value = false;
@@ -673,6 +761,14 @@ function enterFolder(item: any) {
     pagination.page = 1;
     loadData();
   }
+}
+
+function handleItemOpen(item: any) {
+  if (getFileCategory(item) === 'folder') {
+    enterFolder(item);
+    return;
+  }
+  handleActionSelect('preview', item);
 }
 
 function goToBreadcrumb(id: number) {
@@ -769,7 +865,6 @@ async function onDrop(event: DragEvent, targetFolder: any) {
         .finally(() => (loading.value = false));
     }
   } catch (e) {
-    console.error('Invalid drag data', e);
   }
 }
 
@@ -778,17 +873,24 @@ async function resolveDownloadUrl(record: Recordable) {
     return record.fileUrl;
   }
 
-  const urlRes = await getDownloadUrl(record.id);
+  if (!record.object_key) {
+    throw new Error('文件缺少 object_key');
+  }
+
+  const urlRes = await getDownloadUrl(record.object_key);
   record.fileUrl = urlRes.download_url;
   return record.fileUrl;
 }
 
 async function handleDown(record: Recordable) {
+  if (getFileCategory(record) === 'folder') {
+    toast.error('文件夹不支持下载');
+    return;
+  }
   try {
     const url = await resolveDownloadUrl(record);
     window.open(url);
   } catch (error) {
-    console.error(error);
     toast.error('获取下载链接失败');
   }
 }
@@ -810,7 +912,6 @@ async function handleDelete(record: Recordable) {
       toast.success('删除成功');
       reloadTable();
     } catch (error) {
-      console.error(error);
       toast.error('删除失败');
     }
   }
@@ -853,7 +954,6 @@ async function batchDelete() {
       toast.success('删除成功');
       reloadTable();
     } catch (error) {
-      console.error(error);
       toast.error('删除失败');
     }
   }
@@ -862,15 +962,12 @@ async function batchDelete() {
 function getFileSvgIcon(item: any) {
   if (getFileCategory(item) === 'folder') return folderIcon;
 
-  const ext = (item?.ext || '').toLowerCase().replace(/^\./, '');
-  const mimeType = item?.mime_type || '';
+  const ext = getFileExt(item);
+  const mimeType = (item?.mime_type || '').toLowerCase();
 
-  // 直接用后缀名匹配 SVG 文件
-  const iconPath = `/src/assets/svg/file/${ext}.svg`;
-  if (fileIcons[iconPath]) return fileIcons[iconPath];
+  if (extIconMap[ext]) return extIconMap[ext];
 
-  // 按 mimeType 匹配
-  if (mimeType.startsWith('image/')) return filesIcon;
+  if (mimeType.startsWith('image/')) return resolveImageIcon(mimeType, ext);
   if (mimeType.startsWith('video/')) return videoIcon;
   if (mimeType.startsWith('audio/')) return mp3Icon;
   if (mimeType.includes('spreadsheet')) return excelIcon;
@@ -881,8 +978,9 @@ function getFileSvgIcon(item: any) {
   return fileIcon;
 }
 
-function formatTime(timeStr: string) {
-  return timeStr || '';
+function formatTime(timeStr?: string) {
+  if (!timeStr) return '';
+  return formatToDateTime(timeStr);
 }
 
 function getKindLabel(kind: string) {
@@ -903,6 +1001,13 @@ function getKindLabel(kind: string) {
 }
 
 function handleActionSelect(key: string, record: any) {
+  if (key === 'preview') {
+    if (getFileCategory(record) === 'folder') {
+      toast.error('文件夹不支持预览');
+      return;
+    }
+    openPreview(record.object_key, record.name, record.mime_type, record.sizeFormat);
+  }
   if (key === 'rename') {
     if (getFileCategory(record) !== 'folder') {
       toast.error('仅支持文件夹重命名');
@@ -919,6 +1024,10 @@ function handleActionSelect(key: string, record: any) {
     });
   }
   if (key === 'copy_link') {
+    if (getFileCategory(record) === 'folder') {
+      toast.error('文件夹不支持复制链接');
+      return;
+    }
     if (!navigator.clipboard) {
       toast.error('当前浏览器不支持复制');
       return;
@@ -927,8 +1036,7 @@ function handleActionSelect(key: string, record: any) {
     resolveDownloadUrl(record)
       .then(url => navigator.clipboard.writeText(url))
       .then(() => toast.success('链接已复制到剪贴板'))
-      .catch((error) => {
-        console.error(error);
+      .catch(() => {
         toast.error('复制失败');
       });
   }
@@ -952,5 +1060,8 @@ function handleJumpPage() {
   loadData();
 }
 
-onMounted(() => loadData());
+onMounted(() => {
+  loadData();
+  loadStorageUsage();
+});
 </script>

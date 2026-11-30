@@ -6,21 +6,14 @@ import (
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/actionexecutionlog"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/auditlog"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/authaction"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/blacklist"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/configuration"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/devicetrust"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dictdata"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dicttype"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/key"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/loginsession"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/menu"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/mfapolicy"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauth"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthconsent"
@@ -30,8 +23,6 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/permissiongroup"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlbinding"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlprovider"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/schema"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/sessionevent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/tenant"
@@ -122,36 +113,10 @@ func init() {
 	accountDescName := accountFields[25].Descriptor()
 	// account.DefaultName holds the default value on creation for the name field.
 	account.DefaultName = accountDescName.Default.(string)
-	actionexecutionlogFields := schema.ActionExecutionLog{}.Fields()
-	_ = actionexecutionlogFields
-	// actionexecutionlogDescTriggerPoint is the schema descriptor for trigger_point field.
-	actionexecutionlogDescTriggerPoint := actionexecutionlogFields[2].Descriptor()
-	// actionexecutionlog.TriggerPointValidator is a validator for the "trigger_point" field. It is called by the builders before save.
-	actionexecutionlog.TriggerPointValidator = actionexecutionlogDescTriggerPoint.Validators[0].(func(string) error)
-	// actionexecutionlogDescTenantID is the schema descriptor for tenant_id field.
-	actionexecutionlogDescTenantID := actionexecutionlogFields[4].Descriptor()
-	// actionexecutionlog.DefaultTenantID holds the default value on creation for the tenant_id field.
-	actionexecutionlog.DefaultTenantID = actionexecutionlogDescTenantID.Default.(int64)
-	// actionexecutionlogDescRequestID is the schema descriptor for request_id field.
-	actionexecutionlogDescRequestID := actionexecutionlogFields[6].Descriptor()
-	// actionexecutionlog.RequestIDValidator is a validator for the "request_id" field. It is called by the builders before save.
-	actionexecutionlog.RequestIDValidator = actionexecutionlogDescRequestID.Validators[0].(func(string) error)
-	// actionexecutionlogDescStatus is the schema descriptor for status field.
-	actionexecutionlogDescStatus := actionexecutionlogFields[9].Descriptor()
-	// actionexecutionlog.StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	actionexecutionlog.StatusValidator = actionexecutionlogDescStatus.Validators[0].(func(string) error)
-	// actionexecutionlogDescErrorMessage is the schema descriptor for error_message field.
-	actionexecutionlogDescErrorMessage := actionexecutionlogFields[10].Descriptor()
-	// actionexecutionlog.ErrorMessageValidator is a validator for the "error_message" field. It is called by the builders before save.
-	actionexecutionlog.ErrorMessageValidator = actionexecutionlogDescErrorMessage.Validators[0].(func(string) error)
-	// actionexecutionlogDescDurationMs is the schema descriptor for duration_ms field.
-	actionexecutionlogDescDurationMs := actionexecutionlogFields[11].Descriptor()
-	// actionexecutionlog.DefaultDurationMs holds the default value on creation for the duration_ms field.
-	actionexecutionlog.DefaultDurationMs = actionexecutionlogDescDurationMs.Default.(int64)
-	// actionexecutionlogDescRetryCount is the schema descriptor for retry_count field.
-	actionexecutionlogDescRetryCount := actionexecutionlogFields[12].Descriptor()
-	// actionexecutionlog.DefaultRetryCount holds the default value on creation for the retry_count field.
-	actionexecutionlog.DefaultRetryCount = actionexecutionlogDescRetryCount.Default.(int32)
+	// accountDescIsSuper is the schema descriptor for is_super field.
+	accountDescIsSuper := accountFields[26].Descriptor()
+	// account.DefaultIsSuper holds the default value on creation for the is_super field.
+	account.DefaultIsSuper = accountDescIsSuper.Default.(bool)
 	apikeyFields := schema.Apikey{}.Fields()
 	_ = apikeyFields
 	// apikeyDescRateLimit is the schema descriptor for rate_limit field.
@@ -178,110 +143,108 @@ func init() {
 	auditlogDescTenantID := auditlogFields[1].Descriptor()
 	// auditlog.DefaultTenantID holds the default value on creation for the tenant_id field.
 	auditlog.DefaultTenantID = auditlogDescTenantID.Default.(int64)
-	// auditlogDescAction is the schema descriptor for action field.
-	auditlogDescAction := auditlogFields[3].Descriptor()
-	// auditlog.ActionValidator is a validator for the "action" field. It is called by the builders before save.
-	auditlog.ActionValidator = auditlogDescAction.Validators[0].(func(string) error)
-	// auditlogDescResourceType is the schema descriptor for resource_type field.
-	auditlogDescResourceType := auditlogFields[4].Descriptor()
-	// auditlog.ResourceTypeValidator is a validator for the "resource_type" field. It is called by the builders before save.
-	auditlog.ResourceTypeValidator = auditlogDescResourceType.Validators[0].(func(string) error)
-	// auditlogDescResourceName is the schema descriptor for resource_name field.
-	auditlogDescResourceName := auditlogFields[6].Descriptor()
-	// auditlog.ResourceNameValidator is a validator for the "resource_name" field. It is called by the builders before save.
-	auditlog.ResourceNameValidator = auditlogDescResourceName.Validators[0].(func(string) error)
-	// auditlogDescIPAddress is the schema descriptor for ip_address field.
-	auditlogDescIPAddress := auditlogFields[10].Descriptor()
-	// auditlog.IPAddressValidator is a validator for the "ip_address" field. It is called by the builders before save.
-	auditlog.IPAddressValidator = auditlogDescIPAddress.Validators[0].(func(string) error)
+	// auditlogDescUserID is the schema descriptor for user_id field.
+	auditlogDescUserID := auditlogFields[2].Descriptor()
+	// auditlog.DefaultUserID holds the default value on creation for the user_id field.
+	auditlog.DefaultUserID = auditlogDescUserID.Default.(int64)
+	// auditlogDescUsername is the schema descriptor for username field.
+	auditlogDescUsername := auditlogFields[3].Descriptor()
+	// auditlog.DefaultUsername holds the default value on creation for the username field.
+	auditlog.DefaultUsername = auditlogDescUsername.Default.(string)
+	// auditlog.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	auditlog.UsernameValidator = auditlogDescUsername.Validators[0].(func(string) error)
+	// auditlogDescLogType is the schema descriptor for log_type field.
+	auditlogDescLogType := auditlogFields[4].Descriptor()
+	// auditlog.LogTypeValidator is a validator for the "log_type" field. It is called by the builders before save.
+	auditlog.LogTypeValidator = auditlogDescLogType.Validators[0].(func(string) error)
+	// auditlogDescLevel is the schema descriptor for level field.
+	auditlogDescLevel := auditlogFields[5].Descriptor()
+	// auditlog.DefaultLevel holds the default value on creation for the level field.
+	auditlog.DefaultLevel = auditlogDescLevel.Default.(string)
+	// auditlog.LevelValidator is a validator for the "level" field. It is called by the builders before save.
+	auditlog.LevelValidator = auditlogDescLevel.Validators[0].(func(string) error)
+	// auditlogDescService is the schema descriptor for service field.
+	auditlogDescService := auditlogFields[6].Descriptor()
+	// auditlog.DefaultService holds the default value on creation for the service field.
+	auditlog.DefaultService = auditlogDescService.Default.(string)
+	// auditlog.ServiceValidator is a validator for the "service" field. It is called by the builders before save.
+	auditlog.ServiceValidator = auditlogDescService.Validators[0].(func(string) error)
+	// auditlogDescMethod is the schema descriptor for method field.
+	auditlogDescMethod := auditlogFields[7].Descriptor()
+	// auditlog.DefaultMethod holds the default value on creation for the method field.
+	auditlog.DefaultMethod = auditlogDescMethod.Default.(string)
+	// auditlog.MethodValidator is a validator for the "method" field. It is called by the builders before save.
+	auditlog.MethodValidator = auditlogDescMethod.Validators[0].(func(string) error)
+	// auditlogDescURL is the schema descriptor for url field.
+	auditlogDescURL := auditlogFields[8].Descriptor()
+	// auditlog.DefaultURL holds the default value on creation for the url field.
+	auditlog.DefaultURL = auditlogDescURL.Default.(string)
+	// auditlog.URLValidator is a validator for the "url" field. It is called by the builders before save.
+	auditlog.URLValidator = auditlogDescURL.Validators[0].(func(string) error)
+	// auditlogDescIP is the schema descriptor for ip field.
+	auditlogDescIP := auditlogFields[9].Descriptor()
+	// auditlog.DefaultIP holds the default value on creation for the ip field.
+	auditlog.DefaultIP = auditlogDescIP.Default.(string)
+	// auditlog.IPValidator is a validator for the "ip" field. It is called by the builders before save.
+	auditlog.IPValidator = auditlogDescIP.Validators[0].(func(string) error)
+	// auditlogDescStatusCode is the schema descriptor for status_code field.
+	auditlogDescStatusCode := auditlogFields[10].Descriptor()
+	// auditlog.DefaultStatusCode holds the default value on creation for the status_code field.
+	auditlog.DefaultStatusCode = auditlogDescStatusCode.Default.(int)
+	// auditlogDescTakeUpTime is the schema descriptor for take_up_time field.
+	auditlogDescTakeUpTime := auditlogFields[11].Descriptor()
+	// auditlog.DefaultTakeUpTime holds the default value on creation for the take_up_time field.
+	auditlog.DefaultTakeUpTime = auditlogDescTakeUpTime.Default.(int64)
 	// auditlogDescUserAgent is the schema descriptor for user_agent field.
-	auditlogDescUserAgent := auditlogFields[11].Descriptor()
+	auditlogDescUserAgent := auditlogFields[12].Descriptor()
+	// auditlog.DefaultUserAgent holds the default value on creation for the user_agent field.
+	auditlog.DefaultUserAgent = auditlogDescUserAgent.Default.(string)
 	// auditlog.UserAgentValidator is a validator for the "user_agent" field. It is called by the builders before save.
 	auditlog.UserAgentValidator = auditlogDescUserAgent.Validators[0].(func(string) error)
-	// auditlogDescRequestID is the schema descriptor for request_id field.
-	auditlogDescRequestID := auditlogFields[12].Descriptor()
-	// auditlog.RequestIDValidator is a validator for the "request_id" field. It is called by the builders before save.
-	auditlog.RequestIDValidator = auditlogDescRequestID.Validators[0].(func(string) error)
-	// auditlogDescStatus is the schema descriptor for status field.
-	auditlogDescStatus := auditlogFields[13].Descriptor()
-	// auditlog.DefaultStatus holds the default value on creation for the status field.
-	auditlog.DefaultStatus = auditlogDescStatus.Default.(string)
-	// auditlog.StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	auditlog.StatusValidator = auditlogDescStatus.Validators[0].(func(string) error)
-	// auditlogDescErrorMessage is the schema descriptor for error_message field.
-	auditlogDescErrorMessage := auditlogFields[14].Descriptor()
-	// auditlog.ErrorMessageValidator is a validator for the "error_message" field. It is called by the builders before save.
-	auditlog.ErrorMessageValidator = auditlogDescErrorMessage.Validators[0].(func(string) error)
-	authactionFields := schema.AuthAction{}.Fields()
-	_ = authactionFields
-	// authactionDescTenantID is the schema descriptor for tenant_id field.
-	authactionDescTenantID := authactionFields[1].Descriptor()
-	// authaction.DefaultTenantID holds the default value on creation for the tenant_id field.
-	authaction.DefaultTenantID = authactionDescTenantID.Default.(int64)
-	// authactionDescName is the schema descriptor for name field.
-	authactionDescName := authactionFields[2].Descriptor()
-	// authaction.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	authaction.NameValidator = authactionDescName.Validators[0].(func(string) error)
-	// authactionDescDescription is the schema descriptor for description field.
-	authactionDescDescription := authactionFields[3].Descriptor()
-	// authaction.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	authaction.DescriptionValidator = authactionDescDescription.Validators[0].(func(string) error)
-	// authactionDescTriggerPoint is the schema descriptor for trigger_point field.
-	authactionDescTriggerPoint := authactionFields[4].Descriptor()
-	// authaction.TriggerPointValidator is a validator for the "trigger_point" field. It is called by the builders before save.
-	authaction.TriggerPointValidator = authactionDescTriggerPoint.Validators[0].(func(string) error)
-	// authactionDescExecutorType is the schema descriptor for executor_type field.
-	authactionDescExecutorType := authactionFields[5].Descriptor()
-	// authaction.DefaultExecutorType holds the default value on creation for the executor_type field.
-	authaction.DefaultExecutorType = authactionDescExecutorType.Default.(string)
-	// authaction.ExecutorTypeValidator is a validator for the "executor_type" field. It is called by the builders before save.
-	authaction.ExecutorTypeValidator = authactionDescExecutorType.Validators[0].(func(string) error)
-	// authactionDescFailureStrategy is the schema descriptor for failure_strategy field.
-	authactionDescFailureStrategy := authactionFields[8].Descriptor()
-	// authaction.DefaultFailureStrategy holds the default value on creation for the failure_strategy field.
-	authaction.DefaultFailureStrategy = authactionDescFailureStrategy.Default.(string)
-	// authaction.FailureStrategyValidator is a validator for the "failure_strategy" field. It is called by the builders before save.
-	authaction.FailureStrategyValidator = authactionDescFailureStrategy.Validators[0].(func(string) error)
-	// authactionDescRetryCount is the schema descriptor for retry_count field.
-	authactionDescRetryCount := authactionFields[9].Descriptor()
-	// authaction.DefaultRetryCount holds the default value on creation for the retry_count field.
-	authaction.DefaultRetryCount = authactionDescRetryCount.Default.(int32)
-	// authactionDescTimeoutSeconds is the schema descriptor for timeout_seconds field.
-	authactionDescTimeoutSeconds := authactionFields[10].Descriptor()
-	// authaction.DefaultTimeoutSeconds holds the default value on creation for the timeout_seconds field.
-	authaction.DefaultTimeoutSeconds = authactionDescTimeoutSeconds.Default.(int32)
-	// authactionDescAsyncExecution is the schema descriptor for async_execution field.
-	authactionDescAsyncExecution := authactionFields[11].Descriptor()
-	// authaction.DefaultAsyncExecution holds the default value on creation for the async_execution field.
-	authaction.DefaultAsyncExecution = authactionDescAsyncExecution.Default.(bool)
-	// authactionDescExecutionOrder is the schema descriptor for execution_order field.
-	authactionDescExecutionOrder := authactionFields[12].Descriptor()
-	// authaction.DefaultExecutionOrder holds the default value on creation for the execution_order field.
-	authaction.DefaultExecutionOrder = authactionDescExecutionOrder.Default.(int32)
-	// authactionDescStatus is the schema descriptor for status field.
-	authactionDescStatus := authactionFields[13].Descriptor()
-	// authaction.DefaultStatus holds the default value on creation for the status field.
-	authaction.DefaultStatus = authactionDescStatus.Default.(int32)
-	blacklistFields := schema.Blacklist{}.Fields()
-	_ = blacklistFields
-	// blacklistDescRemark is the schema descriptor for remark field.
-	blacklistDescRemark := blacklistFields[2].Descriptor()
-	// blacklist.DefaultRemark holds the default value on creation for the remark field.
-	blacklist.DefaultRemark = blacklistDescRemark.Default.(string)
-	// blacklistDescStatus is the schema descriptor for status field.
-	blacklistDescStatus := blacklistFields[3].Descriptor()
-	// blacklist.DefaultStatus holds the default value on creation for the status field.
-	blacklist.DefaultStatus = blacklistDescStatus.Default.(int)
-	// blacklistDescCreatedAt is the schema descriptor for created_at field.
-	blacklistDescCreatedAt := blacklistFields[4].Descriptor()
-	// blacklist.DefaultCreatedAt holds the default value on creation for the created_at field.
-	blacklist.DefaultCreatedAt = blacklistDescCreatedAt.Default.(func() time.Time)
-	// blacklistDescUpdatedAt is the schema descriptor for updated_at field.
-	blacklistDescUpdatedAt := blacklistFields[5].Descriptor()
-	// blacklist.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	blacklist.DefaultUpdatedAt = blacklistDescUpdatedAt.Default.(func() time.Time)
-	// blacklist.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	blacklist.UpdateDefaultUpdatedAt = blacklistDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// auditlogDescTraceID is the schema descriptor for trace_id field.
+	auditlogDescTraceID := auditlogFields[13].Descriptor()
+	// auditlog.DefaultTraceID holds the default value on creation for the trace_id field.
+	auditlog.DefaultTraceID = auditlogDescTraceID.Default.(string)
+	// auditlog.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	auditlog.TraceIDValidator = auditlogDescTraceID.Validators[0].(func(string) error)
+	// auditlogDescMessage is the schema descriptor for message field.
+	auditlogDescMessage := auditlogFields[14].Descriptor()
+	// auditlog.DefaultMessage holds the default value on creation for the message field.
+	auditlog.DefaultMessage = auditlogDescMessage.Default.(string)
+	// auditlogDescCreatedAt is the schema descriptor for created_at field.
+	auditlogDescCreatedAt := auditlogFields[16].Descriptor()
+	// auditlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	auditlog.DefaultCreatedAt = auditlogDescCreatedAt.Default.(func() time.Time)
+	certificateFields := schema.Certificate{}.Fields()
+	_ = certificateFields
+	// certificateDescTenantID is the schema descriptor for tenant_id field.
+	certificateDescTenantID := certificateFields[1].Descriptor()
+	// certificate.DefaultTenantID holds the default value on creation for the tenant_id field.
+	certificate.DefaultTenantID = certificateDescTenantID.Default.(int64)
+	// certificateDescType is the schema descriptor for type field.
+	certificateDescType := certificateFields[2].Descriptor()
+	// certificate.TypeValidator is a validator for the "type" field. It is called by the builders before save.
+	certificate.TypeValidator = certificateDescType.Validators[0].(func(string) error)
+	// certificateDescAlgorithm is the schema descriptor for algorithm field.
+	certificateDescAlgorithm := certificateFields[3].Descriptor()
+	// certificate.AlgorithmValidator is a validator for the "algorithm" field. It is called by the builders before save.
+	certificate.AlgorithmValidator = certificateDescAlgorithm.Validators[0].(func(string) error)
+	// certificateDescKeyID is the schema descriptor for key_id field.
+	certificateDescKeyID := certificateFields[4].Descriptor()
+	// certificate.KeyIDValidator is a validator for the "key_id" field. It is called by the builders before save.
+	certificate.KeyIDValidator = certificateDescKeyID.Validators[0].(func(string) error)
+	// certificateDescSequence is the schema descriptor for sequence field.
+	certificateDescSequence := certificateFields[7].Descriptor()
+	// certificate.DefaultSequence holds the default value on creation for the sequence field.
+	certificate.DefaultSequence = certificateDescSequence.Default.(int32)
+	// certificateDescStatus is the schema descriptor for status field.
+	certificateDescStatus := certificateFields[11].Descriptor()
+	// certificate.DefaultStatus holds the default value on creation for the status field.
+	certificate.DefaultStatus = certificateDescStatus.Default.(int32)
+	// certificateDescIsActive is the schema descriptor for is_active field.
+	certificateDescIsActive := certificateFields[12].Descriptor()
+	// certificate.DefaultIsActive holds the default value on creation for the is_active field.
+	certificate.DefaultIsActive = certificateDescIsActive.Default.(bool)
 	configurationFields := schema.Configuration{}.Fields()
 	_ = configurationFields
 	// configurationDescTenantID is the schema descriptor for tenant_id field.
@@ -404,100 +367,6 @@ func init() {
 	devicetrustDescCreatedAt := devicetrustFields[8].Descriptor()
 	// devicetrust.DefaultCreatedAt holds the default value on creation for the created_at field.
 	devicetrust.DefaultCreatedAt = devicetrustDescCreatedAt.Default.(func() time.Time)
-	dictdataFields := schema.DictData{}.Fields()
-	_ = dictdataFields
-	// dictdataDescValueType is the schema descriptor for value_type field.
-	dictdataDescValueType := dictdataFields[3].Descriptor()
-	// dictdata.DefaultValueType holds the default value on creation for the value_type field.
-	dictdata.DefaultValueType = dictdataDescValueType.Default.(string)
-	// dictdataDescListClass is the schema descriptor for list_class field.
-	dictdataDescListClass := dictdataFields[5].Descriptor()
-	// dictdata.DefaultListClass holds the default value on creation for the list_class field.
-	dictdata.DefaultListClass = dictdataDescListClass.Default.(string)
-	// dictdataDescIsDefault is the schema descriptor for is_default field.
-	dictdataDescIsDefault := dictdataFields[6].Descriptor()
-	// dictdata.DefaultIsDefault holds the default value on creation for the is_default field.
-	dictdata.DefaultIsDefault = dictdataDescIsDefault.Default.(int)
-	// dictdataDescSort is the schema descriptor for sort field.
-	dictdataDescSort := dictdataFields[7].Descriptor()
-	// dictdata.DefaultSort holds the default value on creation for the sort field.
-	dictdata.DefaultSort = dictdataDescSort.Default.(int)
-	// dictdataDescRemark is the schema descriptor for remark field.
-	dictdataDescRemark := dictdataFields[8].Descriptor()
-	// dictdata.DefaultRemark holds the default value on creation for the remark field.
-	dictdata.DefaultRemark = dictdataDescRemark.Default.(string)
-	// dictdataDescStatus is the schema descriptor for status field.
-	dictdataDescStatus := dictdataFields[9].Descriptor()
-	// dictdata.DefaultStatus holds the default value on creation for the status field.
-	dictdata.DefaultStatus = dictdataDescStatus.Default.(int)
-	// dictdataDescCreatedAt is the schema descriptor for created_at field.
-	dictdataDescCreatedAt := dictdataFields[10].Descriptor()
-	// dictdata.DefaultCreatedAt holds the default value on creation for the created_at field.
-	dictdata.DefaultCreatedAt = dictdataDescCreatedAt.Default.(func() time.Time)
-	// dictdataDescUpdatedAt is the schema descriptor for updated_at field.
-	dictdataDescUpdatedAt := dictdataFields[11].Descriptor()
-	// dictdata.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	dictdata.DefaultUpdatedAt = dictdataDescUpdatedAt.Default.(func() time.Time)
-	// dictdata.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	dictdata.UpdateDefaultUpdatedAt = dictdataDescUpdatedAt.UpdateDefault.(func() time.Time)
-	dicttypeFields := schema.DictType{}.Fields()
-	_ = dicttypeFields
-	// dicttypeDescPid is the schema descriptor for pid field.
-	dicttypeDescPid := dicttypeFields[1].Descriptor()
-	// dicttype.DefaultPid holds the default value on creation for the pid field.
-	dicttype.DefaultPid = dicttypeDescPid.Default.(int64)
-	// dicttypeDescSort is the schema descriptor for sort field.
-	dicttypeDescSort := dicttypeFields[4].Descriptor()
-	// dicttype.DefaultSort holds the default value on creation for the sort field.
-	dicttype.DefaultSort = dicttypeDescSort.Default.(int)
-	// dicttypeDescRemark is the schema descriptor for remark field.
-	dicttypeDescRemark := dicttypeFields[5].Descriptor()
-	// dicttype.DefaultRemark holds the default value on creation for the remark field.
-	dicttype.DefaultRemark = dicttypeDescRemark.Default.(string)
-	// dicttypeDescStatus is the schema descriptor for status field.
-	dicttypeDescStatus := dicttypeFields[6].Descriptor()
-	// dicttype.DefaultStatus holds the default value on creation for the status field.
-	dicttype.DefaultStatus = dicttypeDescStatus.Default.(int)
-	// dicttypeDescCreatedAt is the schema descriptor for created_at field.
-	dicttypeDescCreatedAt := dicttypeFields[7].Descriptor()
-	// dicttype.DefaultCreatedAt holds the default value on creation for the created_at field.
-	dicttype.DefaultCreatedAt = dicttypeDescCreatedAt.Default.(func() time.Time)
-	// dicttypeDescUpdatedAt is the schema descriptor for updated_at field.
-	dicttypeDescUpdatedAt := dicttypeFields[8].Descriptor()
-	// dicttype.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	dicttype.DefaultUpdatedAt = dicttypeDescUpdatedAt.Default.(func() time.Time)
-	// dicttype.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	dicttype.UpdateDefaultUpdatedAt = dicttypeDescUpdatedAt.UpdateDefault.(func() time.Time)
-	keyFields := schema.Key{}.Fields()
-	_ = keyFields
-	// keyDescTenantID is the schema descriptor for tenant_id field.
-	keyDescTenantID := keyFields[1].Descriptor()
-	// key.DefaultTenantID holds the default value on creation for the tenant_id field.
-	key.DefaultTenantID = keyDescTenantID.Default.(int64)
-	// keyDescType is the schema descriptor for type field.
-	keyDescType := keyFields[2].Descriptor()
-	// key.TypeValidator is a validator for the "type" field. It is called by the builders before save.
-	key.TypeValidator = keyDescType.Validators[0].(func(string) error)
-	// keyDescAlgorithm is the schema descriptor for algorithm field.
-	keyDescAlgorithm := keyFields[3].Descriptor()
-	// key.AlgorithmValidator is a validator for the "algorithm" field. It is called by the builders before save.
-	key.AlgorithmValidator = keyDescAlgorithm.Validators[0].(func(string) error)
-	// keyDescKeyID is the schema descriptor for key_id field.
-	keyDescKeyID := keyFields[4].Descriptor()
-	// key.KeyIDValidator is a validator for the "key_id" field. It is called by the builders before save.
-	key.KeyIDValidator = keyDescKeyID.Validators[0].(func(string) error)
-	// keyDescSequence is the schema descriptor for sequence field.
-	keyDescSequence := keyFields[7].Descriptor()
-	// key.DefaultSequence holds the default value on creation for the sequence field.
-	key.DefaultSequence = keyDescSequence.Default.(int32)
-	// keyDescStatus is the schema descriptor for status field.
-	keyDescStatus := keyFields[11].Descriptor()
-	// key.DefaultStatus holds the default value on creation for the status field.
-	key.DefaultStatus = keyDescStatus.Default.(int32)
-	// keyDescIsActive is the schema descriptor for is_active field.
-	keyDescIsActive := keyFields[12].Descriptor()
-	// key.DefaultIsActive holds the default value on creation for the is_active field.
-	key.DefaultIsActive = keyDescIsActive.Default.(bool)
 	lockoutpolicyMixin := schema.LockoutPolicy{}.Mixin()
 	lockoutpolicyMixinFields0 := lockoutpolicyMixin[0].Fields()
 	_ = lockoutpolicyMixinFields0
@@ -631,146 +500,6 @@ func init() {
 	loginsession.DefaultUpdatedAt = loginsessionDescUpdatedAt.Default.(func() time.Time)
 	// loginsession.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	loginsession.UpdateDefaultUpdatedAt = loginsessionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	menuFields := schema.Menu{}.Fields()
-	_ = menuFields
-	// menuDescTenantID is the schema descriptor for tenant_id field.
-	menuDescTenantID := menuFields[1].Descriptor()
-	// menu.DefaultTenantID holds the default value on creation for the tenant_id field.
-	menu.DefaultTenantID = menuDescTenantID.Default.(int64)
-	// menuDescPid is the schema descriptor for pid field.
-	menuDescPid := menuFields[2].Descriptor()
-	// menu.DefaultPid holds the default value on creation for the pid field.
-	menu.DefaultPid = menuDescPid.Default.(int64)
-	// menuDescPath is the schema descriptor for path field.
-	menuDescPath := menuFields[5].Descriptor()
-	// menu.DefaultPath holds the default value on creation for the path field.
-	menu.DefaultPath = menuDescPath.Default.(string)
-	// menuDescIcon is the schema descriptor for icon field.
-	menuDescIcon := menuFields[6].Descriptor()
-	// menu.DefaultIcon holds the default value on creation for the icon field.
-	menu.DefaultIcon = menuDescIcon.Default.(string)
-	// menuDescType is the schema descriptor for type field.
-	menuDescType := menuFields[7].Descriptor()
-	// menu.DefaultType holds the default value on creation for the type field.
-	menu.DefaultType = menuDescType.Default.(int)
-	// menuDescRedirect is the schema descriptor for redirect field.
-	menuDescRedirect := menuFields[8].Descriptor()
-	// menu.DefaultRedirect holds the default value on creation for the redirect field.
-	menu.DefaultRedirect = menuDescRedirect.Default.(string)
-	// menuDescComponent is the schema descriptor for component field.
-	menuDescComponent := menuFields[9].Descriptor()
-	// menu.DefaultComponent holds the default value on creation for the component field.
-	menu.DefaultComponent = menuDescComponent.Default.(string)
-	// menuDescAlwaysShow is the schema descriptor for always_show field.
-	menuDescAlwaysShow := menuFields[10].Descriptor()
-	// menu.DefaultAlwaysShow holds the default value on creation for the always_show field.
-	menu.DefaultAlwaysShow = menuDescAlwaysShow.Default.(int)
-	// menuDescIsRoot is the schema descriptor for is_root field.
-	menuDescIsRoot := menuFields[11].Descriptor()
-	// menu.DefaultIsRoot holds the default value on creation for the is_root field.
-	menu.DefaultIsRoot = menuDescIsRoot.Default.(int)
-	// menuDescIsFrame is the schema descriptor for is_frame field.
-	menuDescIsFrame := menuFields[12].Descriptor()
-	// menu.DefaultIsFrame holds the default value on creation for the is_frame field.
-	menu.DefaultIsFrame = menuDescIsFrame.Default.(int)
-	// menuDescFrameSrc is the schema descriptor for frame_src field.
-	menuDescFrameSrc := menuFields[13].Descriptor()
-	// menu.DefaultFrameSrc holds the default value on creation for the frame_src field.
-	menu.DefaultFrameSrc = menuDescFrameSrc.Default.(string)
-	// menuDescKeepAlive is the schema descriptor for keep_alive field.
-	menuDescKeepAlive := menuFields[14].Descriptor()
-	// menu.DefaultKeepAlive holds the default value on creation for the keep_alive field.
-	menu.DefaultKeepAlive = menuDescKeepAlive.Default.(int)
-	// menuDescHidden is the schema descriptor for hidden field.
-	menuDescHidden := menuFields[15].Descriptor()
-	// menu.DefaultHidden holds the default value on creation for the hidden field.
-	menu.DefaultHidden = menuDescHidden.Default.(int)
-	// menuDescAffix is the schema descriptor for affix field.
-	menuDescAffix := menuFields[16].Descriptor()
-	// menu.DefaultAffix holds the default value on creation for the affix field.
-	menu.DefaultAffix = menuDescAffix.Default.(int)
-	// menuDescSort is the schema descriptor for sort field.
-	menuDescSort := menuFields[17].Descriptor()
-	// menu.DefaultSort holds the default value on creation for the sort field.
-	menu.DefaultSort = menuDescSort.Default.(int)
-	// menuDescRemark is the schema descriptor for remark field.
-	menuDescRemark := menuFields[18].Descriptor()
-	// menu.DefaultRemark holds the default value on creation for the remark field.
-	menu.DefaultRemark = menuDescRemark.Default.(string)
-	// menuDescStatus is the schema descriptor for status field.
-	menuDescStatus := menuFields[19].Descriptor()
-	// menu.DefaultStatus holds the default value on creation for the status field.
-	menu.DefaultStatus = menuDescStatus.Default.(int)
-	// menuDescUpdatedAt is the schema descriptor for updated_at field.
-	menuDescUpdatedAt := menuFields[20].Descriptor()
-	// menu.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	menu.DefaultUpdatedAt = menuDescUpdatedAt.Default.(func() time.Time)
-	// menu.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	menu.UpdateDefaultUpdatedAt = menuDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// menuDescCreatedAt is the schema descriptor for created_at field.
-	menuDescCreatedAt := menuFields[21].Descriptor()
-	// menu.DefaultCreatedAt holds the default value on creation for the created_at field.
-	menu.DefaultCreatedAt = menuDescCreatedAt.Default.(func() time.Time)
-	mfapolicyFields := schema.MfaPolicy{}.Fields()
-	_ = mfapolicyFields
-	// mfapolicyDescTenantID is the schema descriptor for tenant_id field.
-	mfapolicyDescTenantID := mfapolicyFields[1].Descriptor()
-	// mfapolicy.DefaultTenantID holds the default value on creation for the tenant_id field.
-	mfapolicy.DefaultTenantID = mfapolicyDescTenantID.Default.(int64)
-	// mfapolicyDescName is the schema descriptor for name field.
-	mfapolicyDescName := mfapolicyFields[2].Descriptor()
-	// mfapolicy.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	mfapolicy.NameValidator = mfapolicyDescName.Validators[0].(func(string) error)
-	// mfapolicyDescDescription is the schema descriptor for description field.
-	mfapolicyDescDescription := mfapolicyFields[3].Descriptor()
-	// mfapolicy.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	mfapolicy.DescriptionValidator = mfapolicyDescDescription.Validators[0].(func(string) error)
-	// mfapolicyDescPolicyType is the schema descriptor for policy_type field.
-	mfapolicyDescPolicyType := mfapolicyFields[4].Descriptor()
-	// mfapolicy.DefaultPolicyType holds the default value on creation for the policy_type field.
-	mfapolicy.DefaultPolicyType = mfapolicyDescPolicyType.Default.(string)
-	// mfapolicy.PolicyTypeValidator is a validator for the "policy_type" field. It is called by the builders before save.
-	mfapolicy.PolicyTypeValidator = mfapolicyDescPolicyType.Validators[0].(func(string) error)
-	// mfapolicyDescTriggerNewDevice is the schema descriptor for trigger_new_device field.
-	mfapolicyDescTriggerNewDevice := mfapolicyFields[8].Descriptor()
-	// mfapolicy.DefaultTriggerNewDevice holds the default value on creation for the trigger_new_device field.
-	mfapolicy.DefaultTriggerNewDevice = mfapolicyDescTriggerNewDevice.Default.(bool)
-	// mfapolicyDescTriggerNewIP is the schema descriptor for trigger_new_ip field.
-	mfapolicyDescTriggerNewIP := mfapolicyFields[9].Descriptor()
-	// mfapolicy.DefaultTriggerNewIP holds the default value on creation for the trigger_new_ip field.
-	mfapolicy.DefaultTriggerNewIP = mfapolicyDescTriggerNewIP.Default.(bool)
-	// mfapolicyDescTriggerGeoAnomaly is the schema descriptor for trigger_geo_anomaly field.
-	mfapolicyDescTriggerGeoAnomaly := mfapolicyFields[12].Descriptor()
-	// mfapolicy.DefaultTriggerGeoAnomaly holds the default value on creation for the trigger_geo_anomaly field.
-	mfapolicy.DefaultTriggerGeoAnomaly = mfapolicyDescTriggerGeoAnomaly.Default.(bool)
-	// mfapolicyDescRiskScoreThreshold is the schema descriptor for risk_score_threshold field.
-	mfapolicyDescRiskScoreThreshold := mfapolicyFields[14].Descriptor()
-	// mfapolicy.DefaultRiskScoreThreshold holds the default value on creation for the risk_score_threshold field.
-	mfapolicy.DefaultRiskScoreThreshold = mfapolicyDescRiskScoreThreshold.Default.(int32)
-	// mfapolicyDescTriggerSensitiveAction is the schema descriptor for trigger_sensitive_action field.
-	mfapolicyDescTriggerSensitiveAction := mfapolicyFields[15].Descriptor()
-	// mfapolicy.DefaultTriggerSensitiveAction holds the default value on creation for the trigger_sensitive_action field.
-	mfapolicy.DefaultTriggerSensitiveAction = mfapolicyDescTriggerSensitiveAction.Default.(bool)
-	// mfapolicyDescTimeWindow is the schema descriptor for time_window field.
-	mfapolicyDescTimeWindow := mfapolicyFields[17].Descriptor()
-	// mfapolicy.TimeWindowValidator is a validator for the "time_window" field. It is called by the builders before save.
-	mfapolicy.TimeWindowValidator = mfapolicyDescTimeWindow.Validators[0].(func(string) error)
-	// mfapolicyDescSessionTimeoutMinutes is the schema descriptor for session_timeout_minutes field.
-	mfapolicyDescSessionTimeoutMinutes := mfapolicyFields[19].Descriptor()
-	// mfapolicy.DefaultSessionTimeoutMinutes holds the default value on creation for the session_timeout_minutes field.
-	mfapolicy.DefaultSessionTimeoutMinutes = mfapolicyDescSessionTimeoutMinutes.Default.(int32)
-	// mfapolicyDescDeviceTrustDays is the schema descriptor for device_trust_days field.
-	mfapolicyDescDeviceTrustDays := mfapolicyFields[20].Descriptor()
-	// mfapolicy.DefaultDeviceTrustDays holds the default value on creation for the device_trust_days field.
-	mfapolicy.DefaultDeviceTrustDays = mfapolicyDescDeviceTrustDays.Default.(int32)
-	// mfapolicyDescPriority is the schema descriptor for priority field.
-	mfapolicyDescPriority := mfapolicyFields[23].Descriptor()
-	// mfapolicy.DefaultPriority holds the default value on creation for the priority field.
-	mfapolicy.DefaultPriority = mfapolicyDescPriority.Default.(int32)
-	// mfapolicyDescStatus is the schema descriptor for status field.
-	mfapolicyDescStatus := mfapolicyFields[24].Descriptor()
-	// mfapolicy.DefaultStatus holds the default value on creation for the status field.
-	mfapolicy.DefaultStatus = mfapolicyDescStatus.Default.(int32)
 	oauthclientFields := schema.OAuthClient{}.Fields()
 	_ = oauthclientFields
 	// oauthclientDescTenantID is the schema descriptor for tenant_id field.
@@ -1140,157 +869,87 @@ func init() {
 	// role.DefaultStatus holds the default value on creation for the status field.
 	role.DefaultStatus = roleDescStatus.Default.(int)
 	// roleDescCreatedAt is the schema descriptor for created_at field.
-	roleDescCreatedAt := roleFields[12].Descriptor()
+	roleDescCreatedAt := roleFields[13].Descriptor()
 	// role.DefaultCreatedAt holds the default value on creation for the created_at field.
 	role.DefaultCreatedAt = roleDescCreatedAt.Default.(func() time.Time)
 	// roleDescUpdatedAt is the schema descriptor for updated_at field.
-	roleDescUpdatedAt := roleFields[13].Descriptor()
+	roleDescUpdatedAt := roleFields[14].Descriptor()
 	// role.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	role.DefaultUpdatedAt = roleDescUpdatedAt.Default.(func() time.Time)
 	// role.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	role.UpdateDefaultUpdatedAt = roleDescUpdatedAt.UpdateDefault.(func() time.Time)
-	samlbindingFields := schema.SAMLBinding{}.Fields()
-	_ = samlbindingFields
-	// samlbindingDescTenantID is the schema descriptor for tenant_id field.
-	samlbindingDescTenantID := samlbindingFields[3].Descriptor()
-	// samlbinding.DefaultTenantID holds the default value on creation for the tenant_id field.
-	samlbinding.DefaultTenantID = samlbindingDescTenantID.Default.(int64)
-	// samlbindingDescNameID is the schema descriptor for name_id field.
-	samlbindingDescNameID := samlbindingFields[4].Descriptor()
-	// samlbinding.NameIDValidator is a validator for the "name_id" field. It is called by the builders before save.
-	samlbinding.NameIDValidator = samlbindingDescNameID.Validators[0].(func(string) error)
-	// samlbindingDescNameIDFormat is the schema descriptor for name_id_format field.
-	samlbindingDescNameIDFormat := samlbindingFields[5].Descriptor()
-	// samlbinding.NameIDFormatValidator is a validator for the "name_id_format" field. It is called by the builders before save.
-	samlbinding.NameIDFormatValidator = samlbindingDescNameIDFormat.Validators[0].(func(string) error)
-	// samlbindingDescSessionIndex is the schema descriptor for session_index field.
-	samlbindingDescSessionIndex := samlbindingFields[7].Descriptor()
-	// samlbinding.SessionIndexValidator is a validator for the "session_index" field. It is called by the builders before save.
-	samlbinding.SessionIndexValidator = samlbindingDescSessionIndex.Validators[0].(func(string) error)
-	// samlbindingDescCreatedAt is the schema descriptor for created_at field.
-	samlbindingDescCreatedAt := samlbindingFields[8].Descriptor()
-	// samlbinding.DefaultCreatedAt holds the default value on creation for the created_at field.
-	samlbinding.DefaultCreatedAt = samlbindingDescCreatedAt.Default.(func() time.Time)
-	// samlbindingDescUpdatedAt is the schema descriptor for updated_at field.
-	samlbindingDescUpdatedAt := samlbindingFields[9].Descriptor()
-	// samlbinding.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	samlbinding.DefaultUpdatedAt = samlbindingDescUpdatedAt.Default.(func() time.Time)
-	// samlbinding.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	samlbinding.UpdateDefaultUpdatedAt = samlbindingDescUpdatedAt.UpdateDefault.(func() time.Time)
-	samlproviderFields := schema.SAMLProvider{}.Fields()
-	_ = samlproviderFields
-	// samlproviderDescTenantID is the schema descriptor for tenant_id field.
-	samlproviderDescTenantID := samlproviderFields[1].Descriptor()
-	// samlprovider.DefaultTenantID holds the default value on creation for the tenant_id field.
-	samlprovider.DefaultTenantID = samlproviderDescTenantID.Default.(int64)
-	// samlproviderDescName is the schema descriptor for name field.
-	samlproviderDescName := samlproviderFields[2].Descriptor()
-	// samlprovider.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	samlprovider.NameValidator = samlproviderDescName.Validators[0].(func(string) error)
-	// samlproviderDescEntityID is the schema descriptor for entity_id field.
-	samlproviderDescEntityID := samlproviderFields[3].Descriptor()
-	// samlprovider.EntityIDValidator is a validator for the "entity_id" field. It is called by the builders before save.
-	samlprovider.EntityIDValidator = samlproviderDescEntityID.Validators[0].(func(string) error)
-	// samlproviderDescMetadataURL is the schema descriptor for metadata_url field.
-	samlproviderDescMetadataURL := samlproviderFields[4].Descriptor()
-	// samlprovider.MetadataURLValidator is a validator for the "metadata_url" field. It is called by the builders before save.
-	samlprovider.MetadataURLValidator = samlproviderDescMetadataURL.Validators[0].(func(string) error)
-	// samlproviderDescSSOURL is the schema descriptor for sso_url field.
-	samlproviderDescSSOURL := samlproviderFields[6].Descriptor()
-	// samlprovider.SSOURLValidator is a validator for the "sso_url" field. It is called by the builders before save.
-	samlprovider.SSOURLValidator = samlproviderDescSSOURL.Validators[0].(func(string) error)
-	// samlproviderDescSloURL is the schema descriptor for slo_url field.
-	samlproviderDescSloURL := samlproviderFields[7].Descriptor()
-	// samlprovider.SloURLValidator is a validator for the "slo_url" field. It is called by the builders before save.
-	samlprovider.SloURLValidator = samlproviderDescSloURL.Validators[0].(func(string) error)
-	// samlproviderDescWantSignedAssertion is the schema descriptor for want_signed_assertion field.
-	samlproviderDescWantSignedAssertion := samlproviderFields[9].Descriptor()
-	// samlprovider.DefaultWantSignedAssertion holds the default value on creation for the want_signed_assertion field.
-	samlprovider.DefaultWantSignedAssertion = samlproviderDescWantSignedAssertion.Default.(bool)
-	// samlproviderDescWantSignedResponse is the schema descriptor for want_signed_response field.
-	samlproviderDescWantSignedResponse := samlproviderFields[10].Descriptor()
-	// samlprovider.DefaultWantSignedResponse holds the default value on creation for the want_signed_response field.
-	samlprovider.DefaultWantSignedResponse = samlproviderDescWantSignedResponse.Default.(bool)
-	// samlproviderDescNameIDFormat is the schema descriptor for name_id_format field.
-	samlproviderDescNameIDFormat := samlproviderFields[11].Descriptor()
-	// samlprovider.DefaultNameIDFormat holds the default value on creation for the name_id_format field.
-	samlprovider.DefaultNameIDFormat = samlproviderDescNameIDFormat.Default.(string)
-	// samlprovider.NameIDFormatValidator is a validator for the "name_id_format" field. It is called by the builders before save.
-	samlprovider.NameIDFormatValidator = samlproviderDescNameIDFormat.Validators[0].(func(string) error)
-	// samlproviderDescStatus is the schema descriptor for status field.
-	samlproviderDescStatus := samlproviderFields[13].Descriptor()
-	// samlprovider.DefaultStatus holds the default value on creation for the status field.
-	samlprovider.DefaultStatus = samlproviderDescStatus.Default.(int)
-	// samlproviderDescCreatedAt is the schema descriptor for created_at field.
-	samlproviderDescCreatedAt := samlproviderFields[14].Descriptor()
-	// samlprovider.DefaultCreatedAt holds the default value on creation for the created_at field.
-	samlprovider.DefaultCreatedAt = samlproviderDescCreatedAt.Default.(func() time.Time)
-	// samlproviderDescUpdatedAt is the schema descriptor for updated_at field.
-	samlproviderDescUpdatedAt := samlproviderFields[15].Descriptor()
-	// samlprovider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	samlprovider.DefaultUpdatedAt = samlproviderDescUpdatedAt.Default.(func() time.Time)
-	// samlprovider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	samlprovider.UpdateDefaultUpdatedAt = samlproviderDescUpdatedAt.UpdateDefault.(func() time.Time)
 	sessioneventFields := schema.SessionEvent{}.Fields()
 	_ = sessioneventFields
 	// sessioneventDescEventType is the schema descriptor for event_type field.
 	sessioneventDescEventType := sessioneventFields[2].Descriptor()
 	// sessionevent.EventTypeValidator is a validator for the "event_type" field. It is called by the builders before save.
 	sessionevent.EventTypeValidator = sessioneventDescEventType.Validators[0].(func(string) error)
+	// sessioneventDescIdentity is the schema descriptor for identity field.
+	sessioneventDescIdentity := sessioneventFields[5].Descriptor()
+	// sessionevent.DefaultIdentity holds the default value on creation for the identity field.
+	sessionevent.DefaultIdentity = sessioneventDescIdentity.Default.(string)
+	// sessionevent.IdentityValidator is a validator for the "identity" field. It is called by the builders before save.
+	sessionevent.IdentityValidator = sessioneventDescIdentity.Validators[0].(func(string) error)
 	// sessioneventDescIPAddress is the schema descriptor for ip_address field.
-	sessioneventDescIPAddress := sessioneventFields[5].Descriptor()
+	sessioneventDescIPAddress := sessioneventFields[6].Descriptor()
 	// sessionevent.DefaultIPAddress holds the default value on creation for the ip_address field.
 	sessionevent.DefaultIPAddress = sessioneventDescIPAddress.Default.(string)
 	// sessionevent.IPAddressValidator is a validator for the "ip_address" field. It is called by the builders before save.
 	sessionevent.IPAddressValidator = sessioneventDescIPAddress.Validators[0].(func(string) error)
 	// sessioneventDescUserAgent is the schema descriptor for user_agent field.
-	sessioneventDescUserAgent := sessioneventFields[6].Descriptor()
+	sessioneventDescUserAgent := sessioneventFields[7].Descriptor()
 	// sessionevent.DefaultUserAgent holds the default value on creation for the user_agent field.
 	sessionevent.DefaultUserAgent = sessioneventDescUserAgent.Default.(string)
 	// sessioneventDescDeviceFingerprint is the schema descriptor for device_fingerprint field.
-	sessioneventDescDeviceFingerprint := sessioneventFields[7].Descriptor()
+	sessioneventDescDeviceFingerprint := sessioneventFields[8].Descriptor()
 	// sessionevent.DefaultDeviceFingerprint holds the default value on creation for the device_fingerprint field.
 	sessionevent.DefaultDeviceFingerprint = sessioneventDescDeviceFingerprint.Default.(string)
 	// sessionevent.DeviceFingerprintValidator is a validator for the "device_fingerprint" field. It is called by the builders before save.
 	sessionevent.DeviceFingerprintValidator = sessioneventDescDeviceFingerprint.Validators[0].(func(string) error)
 	// sessioneventDescGeoCity is the schema descriptor for geo_city field.
-	sessioneventDescGeoCity := sessioneventFields[8].Descriptor()
+	sessioneventDescGeoCity := sessioneventFields[9].Descriptor()
 	// sessionevent.DefaultGeoCity holds the default value on creation for the geo_city field.
 	sessionevent.DefaultGeoCity = sessioneventDescGeoCity.Default.(string)
 	// sessionevent.GeoCityValidator is a validator for the "geo_city" field. It is called by the builders before save.
 	sessionevent.GeoCityValidator = sessioneventDescGeoCity.Validators[0].(func(string) error)
 	// sessioneventDescGeoCountry is the schema descriptor for geo_country field.
-	sessioneventDescGeoCountry := sessioneventFields[9].Descriptor()
+	sessioneventDescGeoCountry := sessioneventFields[10].Descriptor()
 	// sessionevent.DefaultGeoCountry holds the default value on creation for the geo_country field.
 	sessionevent.DefaultGeoCountry = sessioneventDescGeoCountry.Default.(string)
 	// sessionevent.GeoCountryValidator is a validator for the "geo_country" field. It is called by the builders before save.
 	sessionevent.GeoCountryValidator = sessioneventDescGeoCountry.Validators[0].(func(string) error)
 	// sessioneventDescGeoLatitude is the schema descriptor for geo_latitude field.
-	sessioneventDescGeoLatitude := sessioneventFields[10].Descriptor()
+	sessioneventDescGeoLatitude := sessioneventFields[11].Descriptor()
 	// sessionevent.DefaultGeoLatitude holds the default value on creation for the geo_latitude field.
 	sessionevent.DefaultGeoLatitude = sessioneventDescGeoLatitude.Default.(float64)
 	// sessioneventDescGeoLongitude is the schema descriptor for geo_longitude field.
-	sessioneventDescGeoLongitude := sessioneventFields[11].Descriptor()
+	sessioneventDescGeoLongitude := sessioneventFields[12].Descriptor()
 	// sessionevent.DefaultGeoLongitude holds the default value on creation for the geo_longitude field.
 	sessionevent.DefaultGeoLongitude = sessioneventDescGeoLongitude.Default.(float64)
 	// sessioneventDescAuthMethod is the schema descriptor for auth_method field.
-	sessioneventDescAuthMethod := sessioneventFields[12].Descriptor()
+	sessioneventDescAuthMethod := sessioneventFields[13].Descriptor()
 	// sessionevent.DefaultAuthMethod holds the default value on creation for the auth_method field.
 	sessionevent.DefaultAuthMethod = sessioneventDescAuthMethod.Default.(string)
 	// sessionevent.AuthMethodValidator is a validator for the "auth_method" field. It is called by the builders before save.
 	sessionevent.AuthMethodValidator = sessioneventDescAuthMethod.Validators[0].(func(string) error)
 	// sessioneventDescRiskScore is the schema descriptor for risk_score field.
-	sessioneventDescRiskScore := sessioneventFields[13].Descriptor()
+	sessioneventDescRiskScore := sessioneventFields[14].Descriptor()
 	// sessionevent.DefaultRiskScore holds the default value on creation for the risk_score field.
 	sessionevent.DefaultRiskScore = sessioneventDescRiskScore.Default.(int)
 	// sessioneventDescRiskLevel is the schema descriptor for risk_level field.
-	sessioneventDescRiskLevel := sessioneventFields[14].Descriptor()
+	sessioneventDescRiskLevel := sessioneventFields[15].Descriptor()
 	// sessionevent.DefaultRiskLevel holds the default value on creation for the risk_level field.
 	sessionevent.DefaultRiskLevel = sessioneventDescRiskLevel.Default.(string)
 	// sessionevent.RiskLevelValidator is a validator for the "risk_level" field. It is called by the builders before save.
 	sessionevent.RiskLevelValidator = sessioneventDescRiskLevel.Validators[0].(func(string) error)
+	// sessioneventDescTraceID is the schema descriptor for trace_id field.
+	sessioneventDescTraceID := sessioneventFields[16].Descriptor()
+	// sessionevent.DefaultTraceID holds the default value on creation for the trace_id field.
+	sessionevent.DefaultTraceID = sessioneventDescTraceID.Default.(string)
+	// sessionevent.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	sessionevent.TraceIDValidator = sessioneventDescTraceID.Validators[0].(func(string) error)
 	// sessioneventDescCreatedAt is the schema descriptor for created_at field.
-	sessioneventDescCreatedAt := sessioneventFields[16].Descriptor()
+	sessioneventDescCreatedAt := sessioneventFields[18].Descriptor()
 	// sessionevent.DefaultCreatedAt holds the default value on creation for the created_at field.
 	sessionevent.DefaultCreatedAt = sessioneventDescCreatedAt.Default.(func() time.Time)
 	tenantFields := schema.Tenant{}.Fields()

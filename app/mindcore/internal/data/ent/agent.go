@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
 )
 
-// Agent is the model entity for the Agent schema.
+// Agent表
 type Agent struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -26,10 +27,6 @@ type Agent struct {
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 删除时间(软删除)
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// 所属文件夹ID
-	FolderID *int64 `json:"folder_id,omitempty"`
-	// 所属应用ID
-	AppID *int64 `json:"app_id,omitempty"`
 	// 创建者ID
 	CreatorID int64 `json:"creator_id,omitempty"`
 	// Agent名称
@@ -38,30 +35,28 @@ type Agent struct {
 	Description string `json:"description,omitempty"`
 	// 系统提示词
 	SystemPrompt string `json:"system_prompt,omitempty"`
-	// 模型名称
+	// 模型名称或 integration_capability 引用
 	Model string `json:"model,omitempty"`
-	// 工具配置(JSON)
-	ToolsConfig string `json:"tools_config,omitempty"`
-	// 插件配置(JSON)
-	PluginConfig string `json:"plugin_config,omitempty"`
-	// 数据库配置(JSON)
-	DatabaseConfig string `json:"database_config,omitempty"`
-	// 知识库配置(JSON)
-	KnowledgeConfig string `json:"knowledge_config,omitempty"`
-	// 绑定工作流ID
-	WorkflowID *int64 `json:"workflow_id,omitempty"`
+	// 模型配置(JSON)
+	ModelConfig string `json:"model_config,omitempty"`
 	// 头像URI
 	AvatarURI string `json:"avatar_uri,omitempty"`
 	// 开场白
 	OpeningMessage string `json:"opening_message,omitempty"`
 	// 推荐问题(JSON数组)
 	SuggestedQuestionsJSON string `json:"suggested_questions_json,omitempty"`
-	// 创建来源: scratch|template|duplicate
-	CreateFrom string `json:"create_from,omitempty"`
-	// 状态: 1草稿 2已发布 3已下线 4已删除
+	// Agent扩展配置(JSON)
+	BotExtInfo string `json:"bot_ext_info,omitempty"`
+	// 知识库绑定与召回配置
+	KnowledgeConfig []map[string]interface{} `json:"knowledge_config,omitempty"`
+	// 状态: 1正常 2禁用 3删除
 	Status int `json:"status,omitempty"`
-	// 已发布的版本号
-	PublishedVersion int32 `json:"published_version,omitempty"`
+	// 是否已发布到应用中心
+	Published bool `json:"published,omitempty"`
+	// 发布时间
+	PublishedAt *time.Time `json:"published_at,omitempty"`
+	// 是否为租户默认Agent
+	IsDefault bool `json:"is_default,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AgentQuery when eager-loading is set.
 	Edges        AgentEdges `json:"edges"`
@@ -70,75 +65,53 @@ type Agent struct {
 
 // AgentEdges holds the relations/edges for other nodes in the graph.
 type AgentEdges struct {
-	// Versions holds the value of the versions edge.
-	Versions []*SingleAgentVersion `json:"versions,omitempty"`
-	// ToolDrafts holds the value of the tool_drafts edge.
-	ToolDrafts []*AgentToolDraft `json:"tool_drafts,omitempty"`
-	// ToolVersions holds the value of the tool_versions edge.
-	ToolVersions []*AgentToolVersion `json:"tool_versions,omitempty"`
-	// Databases holds the value of the databases edge.
-	Databases []*AgentToDatabase `json:"databases,omitempty"`
-	// ShortcutCommands holds the value of the shortcut_commands edge.
-	ShortcutCommands []*ShortcutCommand `json:"shortcut_commands,omitempty"`
-	// RunRecords holds the value of the run_records edge.
-	RunRecords []*RunRecord `json:"run_records,omitempty"`
+	// ToolBindings holds the value of the tool_bindings edge.
+	ToolBindings []*AgentTool `json:"tool_bindings,omitempty"`
+	// DatabaseBindings holds the value of the database_bindings edge.
+	DatabaseBindings []*AgentDatabase `json:"database_bindings,omitempty"`
+	// WorkflowBindings holds the value of the workflow_bindings edge.
+	WorkflowBindings []*AgentWorkflow `json:"workflow_bindings,omitempty"`
+	// Runs holds the value of the runs edge.
+	Runs []*AgentRun `json:"runs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [4]bool
 }
 
-// VersionsOrErr returns the Versions value or an error if the edge
+// ToolBindingsOrErr returns the ToolBindings value or an error if the edge
 // was not loaded in eager-loading.
-func (e AgentEdges) VersionsOrErr() ([]*SingleAgentVersion, error) {
+func (e AgentEdges) ToolBindingsOrErr() ([]*AgentTool, error) {
 	if e.loadedTypes[0] {
-		return e.Versions, nil
+		return e.ToolBindings, nil
 	}
-	return nil, &NotLoadedError{edge: "versions"}
+	return nil, &NotLoadedError{edge: "tool_bindings"}
 }
 
-// ToolDraftsOrErr returns the ToolDrafts value or an error if the edge
+// DatabaseBindingsOrErr returns the DatabaseBindings value or an error if the edge
 // was not loaded in eager-loading.
-func (e AgentEdges) ToolDraftsOrErr() ([]*AgentToolDraft, error) {
+func (e AgentEdges) DatabaseBindingsOrErr() ([]*AgentDatabase, error) {
 	if e.loadedTypes[1] {
-		return e.ToolDrafts, nil
+		return e.DatabaseBindings, nil
 	}
-	return nil, &NotLoadedError{edge: "tool_drafts"}
+	return nil, &NotLoadedError{edge: "database_bindings"}
 }
 
-// ToolVersionsOrErr returns the ToolVersions value or an error if the edge
+// WorkflowBindingsOrErr returns the WorkflowBindings value or an error if the edge
 // was not loaded in eager-loading.
-func (e AgentEdges) ToolVersionsOrErr() ([]*AgentToolVersion, error) {
+func (e AgentEdges) WorkflowBindingsOrErr() ([]*AgentWorkflow, error) {
 	if e.loadedTypes[2] {
-		return e.ToolVersions, nil
+		return e.WorkflowBindings, nil
 	}
-	return nil, &NotLoadedError{edge: "tool_versions"}
+	return nil, &NotLoadedError{edge: "workflow_bindings"}
 }
 
-// DatabasesOrErr returns the Databases value or an error if the edge
+// RunsOrErr returns the Runs value or an error if the edge
 // was not loaded in eager-loading.
-func (e AgentEdges) DatabasesOrErr() ([]*AgentToDatabase, error) {
+func (e AgentEdges) RunsOrErr() ([]*AgentRun, error) {
 	if e.loadedTypes[3] {
-		return e.Databases, nil
+		return e.Runs, nil
 	}
-	return nil, &NotLoadedError{edge: "databases"}
-}
-
-// ShortcutCommandsOrErr returns the ShortcutCommands value or an error if the edge
-// was not loaded in eager-loading.
-func (e AgentEdges) ShortcutCommandsOrErr() ([]*ShortcutCommand, error) {
-	if e.loadedTypes[4] {
-		return e.ShortcutCommands, nil
-	}
-	return nil, &NotLoadedError{edge: "shortcut_commands"}
-}
-
-// RunRecordsOrErr returns the RunRecords value or an error if the edge
-// was not loaded in eager-loading.
-func (e AgentEdges) RunRecordsOrErr() ([]*RunRecord, error) {
-	if e.loadedTypes[5] {
-		return e.RunRecords, nil
-	}
-	return nil, &NotLoadedError{edge: "run_records"}
+	return nil, &NotLoadedError{edge: "runs"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -146,11 +119,15 @@ func (*Agent) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case agent.FieldID, agent.FieldTenantID, agent.FieldFolderID, agent.FieldAppID, agent.FieldCreatorID, agent.FieldWorkflowID, agent.FieldStatus, agent.FieldPublishedVersion:
+		case agent.FieldKnowledgeConfig:
+			values[i] = new([]byte)
+		case agent.FieldPublished, agent.FieldIsDefault:
+			values[i] = new(sql.NullBool)
+		case agent.FieldID, agent.FieldTenantID, agent.FieldCreatorID, agent.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case agent.FieldName, agent.FieldDescription, agent.FieldSystemPrompt, agent.FieldModel, agent.FieldToolsConfig, agent.FieldPluginConfig, agent.FieldDatabaseConfig, agent.FieldKnowledgeConfig, agent.FieldAvatarURI, agent.FieldOpeningMessage, agent.FieldSuggestedQuestionsJSON, agent.FieldCreateFrom:
+		case agent.FieldName, agent.FieldDescription, agent.FieldSystemPrompt, agent.FieldModel, agent.FieldModelConfig, agent.FieldAvatarURI, agent.FieldOpeningMessage, agent.FieldSuggestedQuestionsJSON, agent.FieldBotExtInfo:
 			values[i] = new(sql.NullString)
-		case agent.FieldCreatedAt, agent.FieldUpdatedAt, agent.FieldDeletedAt:
+		case agent.FieldCreatedAt, agent.FieldUpdatedAt, agent.FieldDeletedAt, agent.FieldPublishedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -198,20 +175,6 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
 			}
-		case agent.FieldFolderID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field folder_id", values[i])
-			} else if value.Valid {
-				_m.FolderID = new(int64)
-				*_m.FolderID = value.Int64
-			}
-		case agent.FieldAppID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field app_id", values[i])
-			} else if value.Valid {
-				_m.AppID = new(int64)
-				*_m.AppID = value.Int64
-			}
 		case agent.FieldCreatorID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field creator_id", values[i])
@@ -242,36 +205,11 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Model = value.String
 			}
-		case agent.FieldToolsConfig:
+		case agent.FieldModelConfig:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field tools_config", values[i])
+				return fmt.Errorf("unexpected type %T for field model_config", values[i])
 			} else if value.Valid {
-				_m.ToolsConfig = value.String
-			}
-		case agent.FieldPluginConfig:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field plugin_config", values[i])
-			} else if value.Valid {
-				_m.PluginConfig = value.String
-			}
-		case agent.FieldDatabaseConfig:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field database_config", values[i])
-			} else if value.Valid {
-				_m.DatabaseConfig = value.String
-			}
-		case agent.FieldKnowledgeConfig:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field knowledge_config", values[i])
-			} else if value.Valid {
-				_m.KnowledgeConfig = value.String
-			}
-		case agent.FieldWorkflowID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field workflow_id", values[i])
-			} else if value.Valid {
-				_m.WorkflowID = new(int64)
-				*_m.WorkflowID = value.Int64
+				_m.ModelConfig = value.String
 			}
 		case agent.FieldAvatarURI:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -291,11 +229,19 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SuggestedQuestionsJSON = value.String
 			}
-		case agent.FieldCreateFrom:
+		case agent.FieldBotExtInfo:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field create_from", values[i])
+				return fmt.Errorf("unexpected type %T for field bot_ext_info", values[i])
 			} else if value.Valid {
-				_m.CreateFrom = value.String
+				_m.BotExtInfo = value.String
+			}
+		case agent.FieldKnowledgeConfig:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field knowledge_config", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.KnowledgeConfig); err != nil {
+					return fmt.Errorf("unmarshal field knowledge_config: %w", err)
+				}
 			}
 		case agent.FieldStatus:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -303,11 +249,24 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = int(value.Int64)
 			}
-		case agent.FieldPublishedVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field published_version", values[i])
+		case agent.FieldPublished:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field published", values[i])
 			} else if value.Valid {
-				_m.PublishedVersion = int32(value.Int64)
+				_m.Published = value.Bool
+			}
+		case agent.FieldPublishedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field published_at", values[i])
+			} else if value.Valid {
+				_m.PublishedAt = new(time.Time)
+				*_m.PublishedAt = value.Time
+			}
+		case agent.FieldIsDefault:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_default", values[i])
+			} else if value.Valid {
+				_m.IsDefault = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -322,34 +281,24 @@ func (_m *Agent) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryVersions queries the "versions" edge of the Agent entity.
-func (_m *Agent) QueryVersions() *SingleAgentVersionQuery {
-	return NewAgentClient(_m.config).QueryVersions(_m)
+// QueryToolBindings queries the "tool_bindings" edge of the Agent entity.
+func (_m *Agent) QueryToolBindings() *AgentToolQuery {
+	return NewAgentClient(_m.config).QueryToolBindings(_m)
 }
 
-// QueryToolDrafts queries the "tool_drafts" edge of the Agent entity.
-func (_m *Agent) QueryToolDrafts() *AgentToolDraftQuery {
-	return NewAgentClient(_m.config).QueryToolDrafts(_m)
+// QueryDatabaseBindings queries the "database_bindings" edge of the Agent entity.
+func (_m *Agent) QueryDatabaseBindings() *AgentDatabaseQuery {
+	return NewAgentClient(_m.config).QueryDatabaseBindings(_m)
 }
 
-// QueryToolVersions queries the "tool_versions" edge of the Agent entity.
-func (_m *Agent) QueryToolVersions() *AgentToolVersionQuery {
-	return NewAgentClient(_m.config).QueryToolVersions(_m)
+// QueryWorkflowBindings queries the "workflow_bindings" edge of the Agent entity.
+func (_m *Agent) QueryWorkflowBindings() *AgentWorkflowQuery {
+	return NewAgentClient(_m.config).QueryWorkflowBindings(_m)
 }
 
-// QueryDatabases queries the "databases" edge of the Agent entity.
-func (_m *Agent) QueryDatabases() *AgentToDatabaseQuery {
-	return NewAgentClient(_m.config).QueryDatabases(_m)
-}
-
-// QueryShortcutCommands queries the "shortcut_commands" edge of the Agent entity.
-func (_m *Agent) QueryShortcutCommands() *ShortcutCommandQuery {
-	return NewAgentClient(_m.config).QueryShortcutCommands(_m)
-}
-
-// QueryRunRecords queries the "run_records" edge of the Agent entity.
-func (_m *Agent) QueryRunRecords() *RunRecordQuery {
-	return NewAgentClient(_m.config).QueryRunRecords(_m)
+// QueryRuns queries the "runs" edge of the Agent entity.
+func (_m *Agent) QueryRuns() *AgentRunQuery {
+	return NewAgentClient(_m.config).QueryRuns(_m)
 }
 
 // Update returns a builder for updating this Agent.
@@ -389,16 +338,6 @@ func (_m *Agent) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.FolderID; v != nil {
-		builder.WriteString("folder_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.AppID; v != nil {
-		builder.WriteString("app_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
 	builder.WriteString("creator_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
 	builder.WriteString(", ")
@@ -414,22 +353,8 @@ func (_m *Agent) String() string {
 	builder.WriteString("model=")
 	builder.WriteString(_m.Model)
 	builder.WriteString(", ")
-	builder.WriteString("tools_config=")
-	builder.WriteString(_m.ToolsConfig)
-	builder.WriteString(", ")
-	builder.WriteString("plugin_config=")
-	builder.WriteString(_m.PluginConfig)
-	builder.WriteString(", ")
-	builder.WriteString("database_config=")
-	builder.WriteString(_m.DatabaseConfig)
-	builder.WriteString(", ")
-	builder.WriteString("knowledge_config=")
-	builder.WriteString(_m.KnowledgeConfig)
-	builder.WriteString(", ")
-	if v := _m.WorkflowID; v != nil {
-		builder.WriteString("workflow_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("model_config=")
+	builder.WriteString(_m.ModelConfig)
 	builder.WriteString(", ")
 	builder.WriteString("avatar_uri=")
 	builder.WriteString(_m.AvatarURI)
@@ -440,14 +365,25 @@ func (_m *Agent) String() string {
 	builder.WriteString("suggested_questions_json=")
 	builder.WriteString(_m.SuggestedQuestionsJSON)
 	builder.WriteString(", ")
-	builder.WriteString("create_from=")
-	builder.WriteString(_m.CreateFrom)
+	builder.WriteString("bot_ext_info=")
+	builder.WriteString(_m.BotExtInfo)
+	builder.WriteString(", ")
+	builder.WriteString("knowledge_config=")
+	builder.WriteString(fmt.Sprintf("%v", _m.KnowledgeConfig))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
-	builder.WriteString("published_version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.PublishedVersion))
+	builder.WriteString("published=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Published))
+	builder.WriteString(", ")
+	if v := _m.PublishedAt; v != nil {
+		builder.WriteString("published_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("is_default=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsDefault))
 	builder.WriteByte(')')
 	return builder.String()
 }

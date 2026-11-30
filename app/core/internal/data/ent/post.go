@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 )
 
-// Post is the model entity for the Post schema.
+// 岗位表
 type Post struct {
 	config `json:"-"`
 	// ID of the ent.

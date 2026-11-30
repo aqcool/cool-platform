@@ -12,20 +12,14 @@ type Account func(*sql.Selector)
 // AccountPost is the predicate function for accountpost builders.
 type AccountPost func(*sql.Selector)
 
-// ActionExecutionLog is the predicate function for actionexecutionlog builders.
-type ActionExecutionLog func(*sql.Selector)
-
 // Apikey is the predicate function for apikey builders.
 type Apikey func(*sql.Selector)
 
 // AuditLog is the predicate function for auditlog builders.
 type AuditLog func(*sql.Selector)
 
-// AuthAction is the predicate function for authaction builders.
-type AuthAction func(*sql.Selector)
-
-// Blacklist is the predicate function for blacklist builders.
-type Blacklist func(*sql.Selector)
+// Certificate is the predicate function for certificate builders.
+type Certificate func(*sql.Selector)
 
 // Configuration is the predicate function for configuration builders.
 type Configuration func(*sql.Selector)
@@ -36,26 +30,11 @@ type Dept func(*sql.Selector)
 // DeviceTrust is the predicate function for devicetrust builders.
 type DeviceTrust func(*sql.Selector)
 
-// DictData is the predicate function for dictdata builders.
-type DictData func(*sql.Selector)
-
-// DictType is the predicate function for dicttype builders.
-type DictType func(*sql.Selector)
-
-// Key is the predicate function for key builders.
-type Key func(*sql.Selector)
-
 // LockoutPolicy is the predicate function for lockoutpolicy builders.
 type LockoutPolicy func(*sql.Selector)
 
 // LoginSession is the predicate function for loginsession builders.
 type LoginSession func(*sql.Selector)
-
-// Menu is the predicate function for menu builders.
-type Menu func(*sql.Selector)
-
-// MfaPolicy is the predicate function for mfapolicy builders.
-type MfaPolicy func(*sql.Selector)
 
 // OAuthClient is the predicate function for oauthclient builders.
 type OAuthClient func(*sql.Selector)
@@ -83,12 +62,6 @@ type Post func(*sql.Selector)
 
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)
-
-// SAMLBinding is the predicate function for samlbinding builders.
-type SAMLBinding func(*sql.Selector)
-
-// SAMLProvider is the predicate function for samlprovider builders.
-type SAMLProvider func(*sql.Selector)
 
 // SessionEvent is the predicate function for sessionevent builders.
 type SessionEvent func(*sql.Selector)

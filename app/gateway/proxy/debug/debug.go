@@ -1,13 +1,15 @@
 package debug
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/pprof"
 	"path"
 	"strings"
 
+	"log/slog"
+
 	rmux "github.com/aqcool/cool-platform/app/gateway/router/mux"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/gorilla/mux"
 )
 
@@ -69,5 +71,5 @@ func (d *debugService) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 func (d *debugService) Register(name string, debuggable Debuggable) {
 	path := path.Join(_debugPrefix, name)
 	d.mux.PathPrefix(path).Handler(debuggable.DebugHandler())
-	log.Infof("register debug: %s", path)
+	slog.Info(fmt.Sprintf("register debug: %s", path))
 }

@@ -4,12 +4,12 @@ import { PageEnum } from '@/enums/pageEnum';
 import { RedirectName } from '@/router/constant';
 
 // 不需要出现在标签页中的路由
-const whiteList = [
+const whiteList = new Set([
   PageEnum.BASE_LOGIN_NAME,
   PageEnum.ERROR_PAGE_NAME,
   RedirectName,
   `${RedirectName}Son`,
-];
+]);
 
 export type RouteItem = Partial<RouteLocationNormalized> & {
   fullPath: string;
@@ -39,11 +39,11 @@ export const useTabsViewStore = defineStore('app-tabs-view', {
   getters: {},
   actions: {
     initTabs(routes) {
-      this.tabsList = routes.filter((route) => !whiteList.includes(route.name));
+      this.tabsList = routes.filter((route) => !whiteList.has(route.name));
     },
     addTabs(route): boolean {
       // 添加标签页
-      if (whiteList.includes(route.name)) return false;
+      if (whiteList.has(route.name)) return false;
       const isExists = this.tabsList.some((item) => item.fullPath == route.fullPath);
       if (!isExists) {
         this.tabsList.push(route);

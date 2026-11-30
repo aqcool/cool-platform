@@ -34,81 +34,22 @@ const (
 	FieldInputParams = "input_params"
 	// FieldOutputParams holds the string denoting the output_params field in the database.
 	FieldOutputParams = "output_params"
-	// FieldDraftDefinition holds the string denoting the draft_definition field in the database.
-	FieldDraftDefinition = "draft_definition"
-	// FieldCurrentVersion holds the string denoting the current_version field in the database.
-	FieldCurrentVersion = "current_version"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldFlowMode holds the string denoting the flow_mode field in the database.
-	FieldFlowMode = "flow_mode"
 	// FieldSchemaType holds the string denoting the schema_type field in the database.
 	FieldSchemaType = "schema_type"
-	// FieldCollaboratorMode holds the string denoting the collaborator_mode field in the database.
-	FieldCollaboratorMode = "collaborator_mode"
 	// FieldCreatorID holds the string denoting the creator_id field in the database.
 	FieldCreatorID = "creator_id"
-	// FieldAuthorID holds the string denoting the author_id field in the database.
-	FieldAuthorID = "author_id"
-	// FieldAppID holds the string denoting the app_id field in the database.
-	FieldAppID = "app_id"
-	// FieldSourceID holds the string denoting the source_id field in the database.
-	FieldSourceID = "source_id"
-	// FieldContentType holds the string denoting the content_type field in the database.
-	FieldContentType = "content_type"
-	// FieldTag holds the string denoting the tag field in the database.
-	FieldTag = "tag"
-	// FieldMode holds the string denoting the mode field in the database.
-	FieldMode = "mode"
 	// FieldIconURI holds the string denoting the icon_uri field in the database.
 	FieldIconURI = "icon_uri"
 	// FieldUpdaterID holds the string denoting the updater_id field in the database.
 	FieldUpdaterID = "updater_id"
-	// FieldLatestVersion holds the string denoting the latest_version field in the database.
-	FieldLatestVersion = "latest_version"
-	// FieldLatestVersionTs holds the string denoting the latest_version_ts field in the database.
-	FieldLatestVersionTs = "latest_version_ts"
-	// FieldDraftInputParams holds the string denoting the draft_input_params field in the database.
-	FieldDraftInputParams = "draft_input_params"
-	// FieldDraftOutputParams holds the string denoting the draft_output_params field in the database.
-	FieldDraftOutputParams = "draft_output_params"
-	// FieldCommitID holds the string denoting the commit_id field in the database.
-	FieldCommitID = "commit_id"
-	// FieldDraftModified holds the string denoting the draft_modified field in the database.
-	FieldDraftModified = "draft_modified"
-	// FieldDraftTestRunSuccess holds the string denoting the draft_test_run_success field in the database.
-	FieldDraftTestRunSuccess = "draft_test_run_success"
-	// EdgeReleaseRecords holds the string denoting the release_records edge name in mutations.
-	EdgeReleaseRecords = "release_records"
-	// EdgeChatflowRoleConfig holds the string denoting the chatflow_role_config edge name in mutations.
-	EdgeChatflowRoleConfig = "chatflow_role_config"
-	// EdgeChatflowRoles holds the string denoting the chatflow_roles edge name in mutations.
-	EdgeChatflowRoles = "chatflow_roles"
 	// EdgeExecutions holds the string denoting the executions edge name in mutations.
 	EdgeExecutions = "executions"
+	// EdgeAgentBindings holds the string denoting the agent_bindings edge name in mutations.
+	EdgeAgentBindings = "agent_bindings"
 	// Table holds the table name of the workflow in the database.
 	Table = "workflow"
-	// ReleaseRecordsTable is the table that holds the release_records relation/edge.
-	ReleaseRecordsTable = "app_release_record"
-	// ReleaseRecordsInverseTable is the table name for the AppReleaseRecord entity.
-	// It exists in this package in order to avoid circular dependency with the "appreleaserecord" package.
-	ReleaseRecordsInverseTable = "app_release_record"
-	// ReleaseRecordsColumn is the table column denoting the release_records relation/edge.
-	ReleaseRecordsColumn = "workflow_id"
-	// ChatflowRoleConfigTable is the table that holds the chatflow_role_config relation/edge.
-	ChatflowRoleConfigTable = "chat_flow_role_config"
-	// ChatflowRoleConfigInverseTable is the table name for the ChatFlowRoleConfig entity.
-	// It exists in this package in order to avoid circular dependency with the "chatflowroleconfig" package.
-	ChatflowRoleConfigInverseTable = "chat_flow_role_config"
-	// ChatflowRoleConfigColumn is the table column denoting the chatflow_role_config relation/edge.
-	ChatflowRoleConfigColumn = "workflow_id"
-	// ChatflowRolesTable is the table that holds the chatflow_roles relation/edge.
-	ChatflowRolesTable = "chatflow_role"
-	// ChatflowRolesInverseTable is the table name for the ChatflowRole entity.
-	// It exists in this package in order to avoid circular dependency with the "chatflowrole" package.
-	ChatflowRolesInverseTable = "chatflow_role"
-	// ChatflowRolesColumn is the table column denoting the chatflow_roles relation/edge.
-	ChatflowRolesColumn = "workflow_id"
 	// ExecutionsTable is the table that holds the executions relation/edge.
 	ExecutionsTable = "workflow_execution"
 	// ExecutionsInverseTable is the table name for the WorkflowExecution entity.
@@ -116,6 +57,13 @@ const (
 	ExecutionsInverseTable = "workflow_execution"
 	// ExecutionsColumn is the table column denoting the executions relation/edge.
 	ExecutionsColumn = "workflow_id"
+	// AgentBindingsTable is the table that holds the agent_bindings relation/edge.
+	AgentBindingsTable = "agent_workflow"
+	// AgentBindingsInverseTable is the table name for the AgentWorkflow entity.
+	// It exists in this package in order to avoid circular dependency with the "agentworkflow" package.
+	AgentBindingsInverseTable = "agent_workflow"
+	// AgentBindingsColumn is the table column denoting the agent_bindings relation/edge.
+	AgentBindingsColumn = "workflow_id"
 )
 
 // Columns holds all SQL columns for workflow fields.
@@ -131,28 +79,11 @@ var Columns = []string{
 	FieldCanvas,
 	FieldInputParams,
 	FieldOutputParams,
-	FieldDraftDefinition,
-	FieldCurrentVersion,
 	FieldStatus,
-	FieldFlowMode,
 	FieldSchemaType,
-	FieldCollaboratorMode,
 	FieldCreatorID,
-	FieldAuthorID,
-	FieldAppID,
-	FieldSourceID,
-	FieldContentType,
-	FieldTag,
-	FieldMode,
 	FieldIconURI,
 	FieldUpdaterID,
-	FieldLatestVersion,
-	FieldLatestVersionTs,
-	FieldDraftInputParams,
-	FieldDraftOutputParams,
-	FieldCommitID,
-	FieldDraftModified,
-	FieldDraftTestRunSuccess,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -184,50 +115,16 @@ var (
 	DefaultInputParams string
 	// DefaultOutputParams holds the default value on creation for the "output_params" field.
 	DefaultOutputParams string
-	// DefaultDraftDefinition holds the default value on creation for the "draft_definition" field.
-	DefaultDraftDefinition string
-	// DefaultCurrentVersion holds the default value on creation for the "current_version" field.
-	DefaultCurrentVersion int
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus int32
-	// DefaultFlowMode holds the default value on creation for the "flow_mode" field.
-	DefaultFlowMode string
 	// DefaultSchemaType holds the default value on creation for the "schema_type" field.
 	DefaultSchemaType string
-	// DefaultCollaboratorMode holds the default value on creation for the "collaborator_mode" field.
-	DefaultCollaboratorMode string
 	// DefaultCreatorID holds the default value on creation for the "creator_id" field.
 	DefaultCreatorID int64
-	// DefaultAuthorID holds the default value on creation for the "author_id" field.
-	DefaultAuthorID int64
-	// DefaultAppID holds the default value on creation for the "app_id" field.
-	DefaultAppID int64
-	// DefaultSourceID holds the default value on creation for the "source_id" field.
-	DefaultSourceID int64
-	// DefaultContentType holds the default value on creation for the "content_type" field.
-	DefaultContentType string
-	// DefaultTag holds the default value on creation for the "tag" field.
-	DefaultTag int32
-	// DefaultMode holds the default value on creation for the "mode" field.
-	DefaultMode int32
 	// DefaultIconURI holds the default value on creation for the "icon_uri" field.
 	DefaultIconURI string
 	// DefaultUpdaterID holds the default value on creation for the "updater_id" field.
 	DefaultUpdaterID int64
-	// DefaultLatestVersion holds the default value on creation for the "latest_version" field.
-	DefaultLatestVersion string
-	// DefaultLatestVersionTs holds the default value on creation for the "latest_version_ts" field.
-	DefaultLatestVersionTs int64
-	// DefaultDraftInputParams holds the default value on creation for the "draft_input_params" field.
-	DefaultDraftInputParams string
-	// DefaultDraftOutputParams holds the default value on creation for the "draft_output_params" field.
-	DefaultDraftOutputParams string
-	// DefaultCommitID holds the default value on creation for the "commit_id" field.
-	DefaultCommitID string
-	// DefaultDraftModified holds the default value on creation for the "draft_modified" field.
-	DefaultDraftModified bool
-	// DefaultDraftTestRunSuccess holds the default value on creation for the "draft_test_run_success" field.
-	DefaultDraftTestRunSuccess bool
 )
 
 // OrderOption defines the ordering options for the Workflow queries.
@@ -288,24 +185,9 @@ func ByOutputParams(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOutputParams, opts...).ToFunc()
 }
 
-// ByDraftDefinition orders the results by the draft_definition field.
-func ByDraftDefinition(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftDefinition, opts...).ToFunc()
-}
-
-// ByCurrentVersion orders the results by the current_version field.
-func ByCurrentVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCurrentVersion, opts...).ToFunc()
-}
-
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
-// ByFlowMode orders the results by the flow_mode field.
-func ByFlowMode(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldFlowMode, opts...).ToFunc()
 }
 
 // BySchemaType orders the results by the schema_type field.
@@ -313,44 +195,9 @@ func BySchemaType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSchemaType, opts...).ToFunc()
 }
 
-// ByCollaboratorMode orders the results by the collaborator_mode field.
-func ByCollaboratorMode(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCollaboratorMode, opts...).ToFunc()
-}
-
 // ByCreatorID orders the results by the creator_id field.
 func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
-}
-
-// ByAuthorID orders the results by the author_id field.
-func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
-}
-
-// ByAppID orders the results by the app_id field.
-func ByAppID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAppID, opts...).ToFunc()
-}
-
-// BySourceID orders the results by the source_id field.
-func BySourceID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSourceID, opts...).ToFunc()
-}
-
-// ByContentType orders the results by the content_type field.
-func ByContentType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldContentType, opts...).ToFunc()
-}
-
-// ByTag orders the results by the tag field.
-func ByTag(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTag, opts...).ToFunc()
-}
-
-// ByMode orders the results by the mode field.
-func ByMode(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMode, opts...).ToFunc()
 }
 
 // ByIconURI orders the results by the icon_uri field.
@@ -361,83 +208,6 @@ func ByIconURI(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdaterID orders the results by the updater_id field.
 func ByUpdaterID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdaterID, opts...).ToFunc()
-}
-
-// ByLatestVersion orders the results by the latest_version field.
-func ByLatestVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLatestVersion, opts...).ToFunc()
-}
-
-// ByLatestVersionTs orders the results by the latest_version_ts field.
-func ByLatestVersionTs(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLatestVersionTs, opts...).ToFunc()
-}
-
-// ByDraftInputParams orders the results by the draft_input_params field.
-func ByDraftInputParams(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftInputParams, opts...).ToFunc()
-}
-
-// ByDraftOutputParams orders the results by the draft_output_params field.
-func ByDraftOutputParams(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftOutputParams, opts...).ToFunc()
-}
-
-// ByCommitID orders the results by the commit_id field.
-func ByCommitID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCommitID, opts...).ToFunc()
-}
-
-// ByDraftModified orders the results by the draft_modified field.
-func ByDraftModified(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftModified, opts...).ToFunc()
-}
-
-// ByDraftTestRunSuccess orders the results by the draft_test_run_success field.
-func ByDraftTestRunSuccess(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftTestRunSuccess, opts...).ToFunc()
-}
-
-// ByReleaseRecordsCount orders the results by release_records count.
-func ByReleaseRecordsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newReleaseRecordsStep(), opts...)
-	}
-}
-
-// ByReleaseRecords orders the results by release_records terms.
-func ByReleaseRecords(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newReleaseRecordsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByChatflowRoleConfigCount orders the results by chatflow_role_config count.
-func ByChatflowRoleConfigCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newChatflowRoleConfigStep(), opts...)
-	}
-}
-
-// ByChatflowRoleConfig orders the results by chatflow_role_config terms.
-func ByChatflowRoleConfig(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newChatflowRoleConfigStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByChatflowRolesCount orders the results by chatflow_roles count.
-func ByChatflowRolesCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newChatflowRolesStep(), opts...)
-	}
-}
-
-// ByChatflowRoles orders the results by chatflow_roles terms.
-func ByChatflowRoles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newChatflowRolesStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
 }
 
 // ByExecutionsCount orders the results by executions count.
@@ -453,31 +223,31 @@ func ByExecutions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newExecutionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-func newReleaseRecordsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ReleaseRecordsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ReleaseRecordsTable, ReleaseRecordsColumn),
-	)
+
+// ByAgentBindingsCount orders the results by agent_bindings count.
+func ByAgentBindingsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAgentBindingsStep(), opts...)
+	}
 }
-func newChatflowRoleConfigStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ChatflowRoleConfigInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ChatflowRoleConfigTable, ChatflowRoleConfigColumn),
-	)
-}
-func newChatflowRolesStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ChatflowRolesInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ChatflowRolesTable, ChatflowRolesColumn),
-	)
+
+// ByAgentBindings orders the results by agent_bindings terms.
+func ByAgentBindings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAgentBindingsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
 }
 func newExecutionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ExecutionsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ExecutionsTable, ExecutionsColumn),
+	)
+}
+func newAgentBindingsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AgentBindingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AgentBindingsTable, AgentBindingsColumn),
 	)
 }

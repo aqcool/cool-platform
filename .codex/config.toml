@@ -1,0 +1,14 @@
+[mcp_servers.ai-elements-vue]
+command = "npx"
+args = [
+    "-y",
+    "mcp-remote",
+    "https://registry.ai-elements-vue.com/mcp",
+]
+
+[mcp_servers.shadcnVue]
+command = "npx"
+args = [
+    "shadcn-vue@latest",
+    "mcp",
+]

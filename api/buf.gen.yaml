@@ -1,0 +1,32 @@
+version: v2
+clean: true
+managed:
+  enabled: true
+  disable:
+    - module: buf.build/googleapis/googleapis
+    - module: buf.build/bufbuild/protovalidate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/aqcool/cool-platform/api/gen
+inputs:
+  - directory: proto
+plugins:
+  # generate go code
+  - remote: buf.build/protocolbuffers/go:v1.36.11
+    out: gen
+    opt: paths=source_relative
+  # generate grpc service code
+  - remote: buf.build/grpc/go:v1.6.2
+    out: gen
+    opt: paths=source_relative
+  # generate rest service code
+  - local: ["go", "run", "github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3@v3.0.0-20260617100506-4e232a3eff59"]
+    out: gen
+    opt: paths=source_relative
+  # generate openapi docs (all services merged into one file)
+  - local: ["go", "run", "github.com/google/gnostic/cmd/protoc-gen-openapi@v0.7.1"]
+    out: gen/docs
+    strategy: all
+    opt:
+      - fq_schema_naming=true
+      - default_response=false

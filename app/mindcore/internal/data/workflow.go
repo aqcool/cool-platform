@@ -3,15 +3,14 @@ package data
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"time"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
+	workflowbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/app"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowversion"
 	"github.com/go-kratos/aip-go/ents"
 	"github.com/yitter/idgenerator-go/idgen"
 )
@@ -20,329 +19,172 @@ type workflowRepo struct {
 	data *Data
 }
 
-// NewWorkflowRepo creates a new WorkflowRepo instance and initializes workflow module.
 func NewWorkflowRepo(data *Data) *workflowRepo {
-	repo := &workflowRepo{data: data}
-	// Initialize workflow module repository singleton
-	// This is a temporary solution - workflow module uses gorm-gen internally
-	// and will be migrated to use Ent-based dataRepo in future
-	return repo
+	return &workflowRepo{data: data}
 }
 
 func (r *workflowRepo) FindByID(ctx context.Context, id int64) (*ent.Workflow, error) {
-	var po *ent.Workflow
-	var err error
+	conditions := []predicate.Workflow{workflow.IDEQ(id), workflow.StatusNEQ(3)}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		po, err = r.data.db.Workflow.Query().
-			Where(workflow.IDEQ(id), workflow.TenantIDEQ(tenantID)).
-			Only(ctx)
-	} else {
-		po, err = r.data.db.Workflow.Get(ctx, id)
+		conditions = append(conditions, workflow.TenantIDEQ(tenantID))
 	}
+	po, err := r.data.db.Workflow.Query().Where(conditions...).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrWorkflowNotFound
+			return nil, workflowbiz.ErrWorkflowNotFound
 		}
 		return nil, err
 	}
 	return po, nil
 }
 
-func (r *workflowRepo) ListWorkflows(ctx context.Context, opts ...biz.ListOption) ([]*ent.Workflow, error) {
-	o := biz.ListOptions{Limit: 20}
+func (r *workflowRepo) ListWorkflows(ctx context.Context, opts ...querybiz.ListOption) ([]*ent.Workflow, int, error) {
+	o := querybiz.ListOptions{Limit: 20}
 	for _, opt := range opts {
 		opt(&o)
 	}
-	conditions := []predicate.Workflow{ents.ApplyFilter(o.Filter)}
+	conditions := []predicate.Workflow{ents.ApplyFilter(o.Filter), workflow.StatusNEQ(3)}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 		conditions = append(conditions, workflow.TenantIDEQ(tenantID))
 	}
-	pos, err := r.data.db.Workflow.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
+	if o.Name != "" {
+		conditions = append(conditions, workflow.NameContains(o.Name))
+	}
+	query := r.data.db.Workflow.Query().Where(conditions...)
+	total, err := query.Clone().Count(ctx)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return pos, nil
-}
-
-func (r *workflowRepo) CountWorkflows(ctx context.Context, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.Workflow{ents.ApplyFilter(opts.Filter)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, workflow.TenantIDEQ(tenantID))
-	}
-	return r.data.db.Workflow.Query().Where(conditions...).Count(ctx)
+	items, err := query.Order(ents.ApplyOrderBy(o.OrderBy)).Offset(o.Offset).Limit(o.Limit).All(ctx)
+	return items, total, err
 }
 
 func (r *workflowRepo) CreateWorkflow(ctx context.Context, w *ent.Workflow) (*ent.Workflow, error) {
 	builder := r.data.db.Workflow.Create().
 		SetID(idgen.NextId()).
 		SetName(w.Name).
-		SetOwnerID(w.OwnerID)
+		SetDescription(w.Description).
+		SetOwnerID(w.OwnerID).
+		SetCanvas(w.Canvas).
+		SetInputParams(w.InputParams).
+		SetOutputParams(w.OutputParams).
+		SetStatus(w.Status).
+		SetSchemaType(w.SchemaType).
+		SetCreatorID(w.CreatorID).
+		SetIconURI(w.IconURI).
+		SetUpdaterID(w.UpdaterID)
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 		builder.SetTenantID(tenantID)
+	} else if w.TenantID > 0 {
+		builder.SetTenantID(w.TenantID)
 	}
-	if w.Description != "" {
-		builder.SetDescription(w.Description)
-	}
-	if w.DraftDefinition != "" {
-		builder.SetDraftDefinition(w.DraftDefinition)
-	}
-	if w.FlowMode != "" {
-		builder.SetFlowMode(w.FlowMode)
-	}
-	if w.SchemaType != "" {
-		builder.SetSchemaType(w.SchemaType)
-	}
-	if w.CollaboratorMode != "" {
-		builder.SetCollaboratorMode(w.CollaboratorMode)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
+	return builder.Save(ctx)
 }
 
 func (r *workflowRepo) UpdateWorkflow(ctx context.Context, w *ent.Workflow) (*ent.Workflow, error) {
+	if _, err := r.FindByID(ctx, w.ID); err != nil {
+		return nil, err
+	}
 	builder := r.data.db.Workflow.UpdateOneID(w.ID).
+		Where(workflow.IDEQ(w.ID), workflow.StatusNEQ(3)).
 		SetName(w.Name).
 		SetDescription(w.Description).
-		SetStatus(w.Status)
-	if w.DraftDefinition != "" {
-		builder.SetDraftDefinition(w.DraftDefinition)
-	}
-	if w.FlowMode != "" {
-		builder.SetFlowMode(w.FlowMode)
-	}
-	if w.SchemaType != "" {
-		builder.SetSchemaType(w.SchemaType)
-	}
-	if w.CollaboratorMode != "" {
-		builder.SetCollaboratorMode(w.CollaboratorMode)
+		SetCanvas(w.Canvas).
+		SetInputParams(w.InputParams).
+		SetOutputParams(w.OutputParams).
+		SetStatus(w.Status).
+		SetSchemaType(w.SchemaType).
+		SetIconURI(w.IconURI).
+		SetUpdaterID(w.UpdaterID)
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(workflow.TenantIDEQ(tenantID))
 	}
 	po, err := builder.Save(ctx)
 	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, workflowbiz.ErrWorkflowNotFound
+		}
 		return nil, err
 	}
 	return po, nil
 }
 
 func (r *workflowRepo) DeleteWorkflow(ctx context.Context, id int64) error {
-	return r.data.db.Workflow.UpdateOneID(id).SetStatus(4).Exec(ctx) // 4=已删除
-}
-
-func (r *workflowRepo) PublishWorkflow(ctx context.Context, workflowID int64, version int, definition, changeLog string, publishedBy int64) (*ent.WorkflowVersion, error) {
-	// Create version snapshot
-	vPo, err := r.data.db.WorkflowVersion.Create().
-		SetID(idgen.NextId()).
-		SetWorkflowID(workflowID).
-		SetVersion(fmt.Sprintf("v%d", version)).
-		SetCanvas(definition).
-		SetVersionDescription(changeLog).
-		Save(ctx)
-	if err != nil {
-		return nil, err
+	if _, err := r.FindByID(ctx, id); err != nil {
+		return err
 	}
-
-	// Update workflow status and version
-	_, err = r.data.db.Workflow.UpdateOneID(workflowID).
-		SetCurrentVersion(version).
-		SetStatus(2). // 2=已发布
-		Save(ctx)
-	if err != nil {
-		return nil, err
+	builder := r.data.db.Workflow.UpdateOneID(id).
+		Where(workflow.IDEQ(id), workflow.StatusNEQ(3)).
+		SetStatus(3).
+		SetDeletedAt(time.Now())
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(workflow.TenantIDEQ(tenantID))
 	}
-
-	return vPo, nil
-}
-
-func (r *workflowRepo) FindLatestVersion(ctx context.Context, workflowID int64) (*ent.WorkflowVersion, error) {
-	vPo, err := r.data.db.WorkflowVersion.Query().
-		Where(workflowversion.WorkflowIDEQ(workflowID)).
-		Order(ent.Desc(workflowversion.FieldVersion)).
-		First(ctx)
-	if err != nil {
+	if err := builder.Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrWorkflowNotFound
+			return workflowbiz.ErrWorkflowNotFound
 		}
-		return nil, err
+		return err
 	}
-	return vPo, nil
-}
-
-func (r *workflowRepo) FindVersionByWorkflowID(ctx context.Context, workflowID int64, version int) (*ent.WorkflowVersion, error) {
-	vPo, err := r.data.db.WorkflowVersion.Query().
-		Where(
-			workflowversion.WorkflowIDEQ(workflowID),
-			workflowversion.VersionEQ(fmt.Sprintf("v%d", version)),
-		).
-		First(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrWorkflowVersionNotFound
-		}
-		return nil, err
-	}
-	return vPo, nil
+	return nil
 }
 
 func (r *workflowRepo) FindByIDs(ctx context.Context, ids []int64) ([]*ent.Workflow, error) {
 	if len(ids) == 0 {
 		return []*ent.Workflow{}, nil
 	}
-	pos, err := r.data.db.Workflow.Query().
-		Where(workflow.IDIn(ids...)).
-		All(ctx)
+	conditions := []predicate.Workflow{workflow.IDIn(ids...), workflow.StatusNEQ(3)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		conditions = append(conditions, workflow.TenantIDEQ(tenantID))
+	}
+	return r.data.db.Workflow.Query().Where(conditions...).All(ctx)
+}
+
+func (r *workflowRepo) GetReferences(ctx context.Context, workflowID int64) ([]*workflowbiz.WorkflowReference, error) {
+	query := r.data.db.AgentWorkflow.Query().Where(agentworkflow.WorkflowIDEQ(workflowID), agentworkflow.EnabledEQ(true))
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		query = query.Where(agentworkflow.TenantIDEQ(tenantID))
+	}
+	bindings, err := query.All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return pos, nil
-}
-
-func (r *workflowRepo) ListVersions(ctx context.Context, workflowID int64, opts ...biz.ListOption) ([]*ent.WorkflowVersion, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
+	refs := make([]*workflowbiz.WorkflowReference, 0, len(bindings))
+	for _, binding := range bindings {
+		refs = append(refs, &workflowbiz.WorkflowReference{RefType: "agent", RefID: binding.AgentID})
 	}
-	conditions := []predicate.WorkflowVersion{workflowversion.WorkflowIDEQ(workflowID)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, workflowversion.TenantIDEQ(tenantID))
-	}
-	pos, err := r.data.db.WorkflowVersion.Query().
-		Where(conditions...).
-		Order(ent.Desc(workflowversion.FieldVersion)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return pos, nil
-}
-
-func (r *workflowRepo) CountVersions(ctx context.Context, workflowID int64) (int, error) {
-	conditions := []predicate.WorkflowVersion{workflowversion.WorkflowIDEQ(workflowID)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, workflowversion.TenantIDEQ(tenantID))
-	}
-	return r.data.db.WorkflowVersion.Query().Where(conditions...).Count(ctx)
-}
-
-func (r *workflowRepo) GetReferences(ctx context.Context, workflowID int64) ([]*biz.WorkflowReference, error) {
-	var refs []*biz.WorkflowReference
-
-	// Check apps referencing this workflow
-	appPos, _ := r.data.db.App.Query().
-		Where(app.DefaultWorkflowIDEQ(workflowID)).
-		All(ctx)
-	for _, po := range appPos {
-		refs = append(refs, &biz.WorkflowReference{
-			RefType: "app",
-			RefID:   po.ID,
-			RefName: po.Name,
-		})
-	}
-
-	// Check agents referencing this workflow
-	agentPos, _ := r.data.db.Agent.Query().
-		Where(agent.WorkflowIDEQ(workflowID)).
-		All(ctx)
-	for _, po := range agentPos {
-		refs = append(refs, &biz.WorkflowReference{
-			RefType: "agent",
-			RefID:   po.ID,
-			RefName: po.Name,
-		})
-	}
-
 	return refs, nil
 }
 
 func (r *workflowRepo) QueryNodeTypes(ctx context.Context, workflowID int64) ([]string, error) {
-	wf, err := r.data.db.Workflow.Get(ctx, workflowID)
+	wf, err := r.FindByID(ctx, workflowID)
 	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrWorkflowNotFound
-		}
 		return nil, err
 	}
-	if wf.DraftDefinition == "" {
+	if wf.Canvas == "" {
 		return []string{}, nil
 	}
-
-	type nodeDef struct {
-		Type string `json:"type"`
+	var raw struct {
+		Nodes []struct {
+			Type string `json:"type"`
+		} `json:"nodes"`
 	}
-	type definition struct {
-		Nodes []nodeDef `json:"nodes"`
-	}
-	var def definition
-	if err := json.Unmarshal([]byte(wf.DraftDefinition), &def); err != nil {
+	if err := json.Unmarshal([]byte(wf.Canvas), &raw); err != nil {
 		return nil, err
 	}
-
-	typeSet := make(map[string]bool)
-	for _, n := range def.Nodes {
-		if n.Type != "" {
-			typeSet[n.Type] = true
+	seen := make(map[string]struct{})
+	for _, node := range raw.Nodes {
+		if node.Type != "" {
+			seen[node.Type] = struct{}{}
 		}
 	}
-	types := make([]string, 0, len(typeSet))
-	for t := range typeSet {
-		types = append(types, t)
+	out := make([]string, 0, len(seen))
+	for typ := range seen {
+		out = append(out, typ)
 	}
-	return types, nil
+	return out, nil
 }
 
-// ===== Workflow Module Ent-based Methods =====
-// DISABLED: These methods depend on coze-studio which has thrift compatibility issues
-
-// EntToEntityWorkflow converts ent.Workflow to entity.Workflow
-// DISABLED: depends on coze-studio entity package
-/*
-func EntToEntityWorkflow(wf *ent.Workflow) *entity.Workflow {
-	e := &entity.Workflow{
-		ID:         wf.ID,
-		CommitID:   wf.CommitID,
-		TenantID:   wf.TenantID,
-		CreatorID:  wf.CreatorID,
-		AuthorID:   wf.AuthorID,
-		CreatedAt:  wf.CreatedAt,
-		UpdatedAt:  wf.UpdatedAt,
-		ContentType: v1.WorkFlowType(wf.ContentType),
-		Tag:        int32(wf.Tag),
-		Name:       wf.Name,
-		Desc:       wf.Description,
-		IconURI:    wf.IconURI,
-		Mode:       v1.WorkflowMode(wf.Mode),
-		HasPublished: wf.Status == 2,
-		DraftCanvas:       wf.DraftDefinition,
-		DraftInputParams:  wf.DraftInputParams,
-		DraftOutputParams: wf.DraftOutputParams,
-		DraftModified:     wf.DraftModified,
-		DraftTestRunSuccess: wf.DraftTestRunSuccess,
-	}
-
-	if wf.AppID > 0 {
-		e.AppID = ptr.Of(wf.AppID)
-	}
-	if wf.SourceID > 0 {
-		e.SourceID = ptr.Of(wf.SourceID)
-	}
-	if wf.LatestVersion != "" {
-		e.LatestPublishedVersion = ptr.Of(wf.LatestVersion)
-	}
-
-	return e
-}
-*/
-
-// CreateMetaForWorkflow creates workflow metadata (for workflow module)
-// DISABLED: depends on coze-studio vo package
 func (r *workflowRepo) CreateMetaForWorkflow(ctx context.Context, name string, tenantID, creatorID int64) (int64, error) {
 	id := idgen.NextId()
 	wf, err := r.data.db.Workflow.Create().
@@ -350,6 +192,8 @@ func (r *workflowRepo) CreateMetaForWorkflow(ctx context.Context, name string, t
 		SetName(name).
 		SetTenantID(tenantID).
 		SetCreatorID(creatorID).
+		SetOwnerID(creatorID).
+		SetStatus(1).
 		Save(ctx)
 	if err != nil {
 		return 0, err
@@ -357,93 +201,46 @@ func (r *workflowRepo) CreateMetaForWorkflow(ctx context.Context, name string, t
 	return wf.ID, nil
 }
 
-// CreateOrUpdateDraftForWorkflow creates or updates draft (for workflow module)
-// DISABLED: depends on coze-studio vo package - simplified stub
-func (r *workflowRepo) CreateOrUpdateDraftForWorkflow(ctx context.Context, id int64, canvas string) error {
-	_, err := r.data.db.Workflow.UpdateOneID(id).
-		SetDraftDefinition(canvas).
-		Save(ctx)
-	return err
-}
-
-// GetMetaForWorkflow gets workflow metadata (for workflow module).
 func (r *workflowRepo) GetMetaForWorkflow(ctx context.Context, id int64) (interface{}, error) {
 	return r.FindByID(ctx, id)
 }
 
-// GetEntityForWorkflow gets workflow entity (for workflow module).
 func (r *workflowRepo) GetEntityForWorkflow(ctx context.Context, id int64) (interface{}, error) {
 	return r.FindByID(ctx, id)
 }
 
-// UpdateMetaForWorkflow updates workflow metadata (for workflow module)
-// DISABLED: depends on coze-studio vo package - simplified stub
 func (r *workflowRepo) UpdateMetaForWorkflow(ctx context.Context, id int64, name string) error {
-	_, err := r.data.db.Workflow.UpdateOneID(id).
-		SetName(name).
-		Save(ctx)
-	return err
-}
-
-// GetDraftForWorkflow gets workflow draft canvas JSON.
-func (r *workflowRepo) GetDraftForWorkflow(ctx context.Context, id int64) (interface{}, error) {
-	wf, err := r.FindByID(ctx, id)
-	if err != nil {
-		return nil, err
+	if _, err := r.FindByID(ctx, id); err != nil {
+		return err
 	}
-	return wf.DraftDefinition, nil
+	builder := r.data.db.Workflow.UpdateOneID(id).
+		Where(workflow.IDEQ(id), workflow.StatusNEQ(3)).
+		SetName(name)
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(workflow.TenantIDEQ(tenantID))
+	}
+	if err := builder.Exec(ctx); err != nil {
+		if ent.IsNotFound(err) {
+			return workflowbiz.ErrWorkflowNotFound
+		}
+		return err
+	}
+	return nil
 }
 
-// MGetEntitiesForWorkflow gets multiple workflow entities (for workflow module).
 func (r *workflowRepo) MGetEntitiesForWorkflow(ctx context.Context, ids []int64) (interface{}, int64, error) {
 	items, err := r.FindByIDs(ctx, ids)
-	if err != nil {
-		return nil, 0, err
-	}
-	return items, int64(len(items)), nil
+	return items, int64(len(items)), err
 }
 
-// MDeleteWorkflows deletes multiple workflows (for workflow module)
 func (r *workflowRepo) MDeleteWorkflows(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := r.data.db.Workflow.Update().
-		Where(workflow.IDIn(ids...)).
-		SetStatus(4). // 4=已删除
-		Save(ctx)
-	return err
-}
-
-// UpdateWorkflowDraftTestRunSuccess updates draft test run success flag (for workflow module)
-func (r *workflowRepo) UpdateWorkflowDraftTestRunSuccess(ctx context.Context, id int64) error {
-	_, err := r.data.db.Workflow.UpdateOneID(id).
-		SetDraftTestRunSuccess(true).
-		Save(ctx)
-	return err
-}
-
-// GetLatestVersionForWorkflow gets latest version info (for workflow module).
-func (r *workflowRepo) GetLatestVersionForWorkflow(ctx context.Context, id int64) (interface{}, error) {
-	return r.FindLatestVersion(ctx, id)
-}
-
-// CreateVersionForWorkflow creates a new version (for workflow module)
-// DISABLED: depends on coze-studio vo package - simplified stub
-func (r *workflowRepo) CreateVersionForWorkflow(ctx context.Context, id int64, canvas string, versionNum int) error {
-	_, err := r.data.db.WorkflowVersion.Create().
-		SetID(idgen.NextId()).
-		SetWorkflowID(id).
-		SetVersion(fmt.Sprintf("v%d", versionNum)).
-		SetCanvas(canvas).
-		Save(ctx)
-	if err != nil {
-		return err
+	conditions := []predicate.Workflow{workflow.IDIn(ids...)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		conditions = append(conditions, workflow.TenantIDEQ(tenantID))
 	}
-	// Update workflow status
-	_, err = r.data.db.Workflow.UpdateOneID(id).
-		SetCurrentVersion(versionNum).
-		SetStatus(2). // 2=已发布
-		Save(ctx)
+	_, err := r.data.db.Workflow.Update().Where(conditions...).SetStatus(3).SetDeletedAt(time.Now()).Save(ctx)
 	return err
 }

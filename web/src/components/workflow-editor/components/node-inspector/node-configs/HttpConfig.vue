@@ -1,99 +1,74 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { computed, shallowRef, watch } from "vue";
+import { AlertCircle } from "lucide-vue-next";
+import WorkflowVariableInput from "@/components/workflow-editor/WorkflowVariableInput.vue";
+import type { WorkflowContextVariable } from "@/components/workflow-editor/context-variables";
 
-interface Props {
+const props = defineProps<{
   data: Record<string, unknown>;
-}
+  contextVariables?: WorkflowContextVariable[];
+}>();
 
-interface Emits {
-  (e: 'update', data: Record<string, unknown>): void;
-}
+const emit = defineEmits<{
+  update: [data: Record<string, unknown>];
+}>();
 
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
+const headersDraft = shallowRef("{}");
 
-const url = computed(() => (props.data.url as string) || '');
-const method = computed(() => (props.data.method as string) || 'GET');
-const headers = computed(() => JSON.stringify(props.data.headers || {}, null, 2));
-const body = computed(() => (props.data.body as string) || '');
-const timeout = computed(() => Number(props.data.timeout) || 30000);
-const outputVariable = computed(() => (props.data.output_variable as string) || 'response');
+watch(
+  () => props.data.headers,
+  (headers) => {
+    if (!headers || typeof headers !== "object" || Array.isArray(headers)) {
+      headersDraft.value = "{}";
+      return;
+    }
+    headersDraft.value = JSON.stringify(headers, null, 2);
+  },
+  { immediate: true, deep: true }
+);
 
-function updateField(field: string, value: string | number | Record<string, unknown>) {
-  emit('update', { ...props.data, [field]: value });
-}
+const parseError = computed(() => {
+  try {
+    const value = JSON.parse(headersDraft.value || "{}");
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? ""
+      : "请求头必须是 JSON 对象";
+  } catch {
+    return "JSON 格式不正确";
+  }
+});
 
 function updateHeaders(value: string) {
+  headersDraft.value = value;
   try {
-    const parsed = JSON.parse(value);
-    emit('update', { ...props.data, headers: parsed });
+    const parsed = JSON.parse(value || "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+    emit("update", { ...props.data, headers: parsed });
   } catch {
-    // 忽略解析错误，用户还在输入中
+    // 输入过程中保留当前文本，合法后再提交结构化值。
   }
 }
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="space-y-2">
-      <Label class="text-sm font-medium">URL</Label>
-      <Input :model-value="url" placeholder="https://api.example.com/endpoint" @update:model-value="updateField('url', $event)" />
+  <div class="space-y-3">
+    <div>
+      <div class="text-sm font-medium">请求头</div>
+      <p class="mt-1 text-xs leading-5 text-muted-foreground">
+        使用 JSON 对象配置请求头；在值中按 / 插入上游变量。
+      </p>
     </div>
-
-    <div class="space-y-2">
-      <Label class="text-sm font-medium">方法</Label>
-      <Select :model-value="method" @update:model-value="updateField('method', $event)">
-        <SelectTrigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="GET">GET</SelectItem>
-          <SelectItem value="POST">POST</SelectItem>
-          <SelectItem value="PUT">PUT</SelectItem>
-          <SelectItem value="DELETE">DELETE</SelectItem>
-          <SelectItem value="PATCH">PATCH</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
-    <div class="space-y-2">
-      <Label class="text-sm font-medium">Headers (JSON)</Label>
-      <Textarea 
-        :model-value="headers" 
-        class="min-h-[80px] font-mono text-sm"
-        @update:model-value="updateHeaders($event)" 
-      />
-    </div>
-
-    <div v-if="method !== 'GET'" class="space-y-2">
-      <Label class="text-sm font-medium">Body</Label>
-      <Textarea 
-        :model-value="body" 
-        class="min-h-[100px] font-mono text-sm"
-        placeholder='{"key": "value"}'
-        @update:model-value="updateField('body', $event)" 
-      />
-    </div>
-
-    <div class="space-y-2">
-      <Label class="text-sm font-medium">超时 (ms)</Label>
-      <NumberField
-        :model-value="timeout"
-        :min="1000"
-        @update:model-value="updateField('timeout', $event)"
-      >
-        <NumberFieldInput />
-      </NumberField>
-    </div>
-
-    <div class="space-y-2">
-      <Label class="text-sm font-medium">输出变量</Label>
-      <Input :model-value="outputVariable" placeholder="response" @update:model-value="updateField('output_variable', $event)" />
+    <WorkflowVariableInput
+      :model-value="headersDraft"
+      :options="contextVariables || []"
+      binding-key="headers"
+      mode="template"
+      placeholder='{ "Authorization": "Bearer ..." }'
+      @update:model-value="updateHeaders"
+    />
+    <div v-if="parseError" class="flex items-center gap-1.5 text-xs text-destructive">
+      <AlertCircle class="size-3.5" />
+      {{ parseError }}
     </div>
   </div>
 </template>

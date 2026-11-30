@@ -3,14 +3,17 @@ package client
 import (
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/gateway/middleware"
-	"github.com/go-kratos/kratos/v2/selector"
+	pkgAuthn "github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/go-kratos/kratos/v3/selector"
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/net/http2"
 )
@@ -56,9 +59,24 @@ func defaultCheckRedirect(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
 			return errors.New("stopped after 10 redirects")
 		}
+		if len(via) > 0 && !sameOrigin(via[0].URL, req.URL) {
+			// Go 会自动复制大部分自定义 Header。可信身份只能发给原始后端，
+			// 不能因后端返回跨 Origin 重定向而泄露给另一个主机或降级连接。
+			pkgAuthn.ClearIdentityHeaders(req.Header)
+			req.Header.Del("X-Client-IP")
+			req.Header.Del("X-Forwarded-For")
+			req.Header.Del("X-Real-IP")
+		}
 		return nil
 	}
 	return http.ErrUseLastResponse
+}
+
+func sameOrigin(left, right *url.URL) bool {
+	if left == nil || right == nil {
+		return false
+	}
+	return strings.EqualFold(left.Scheme, right.Scheme) && strings.EqualFold(left.Host, right.Host)
 }
 
 func defaultClient() *http.Client {
@@ -142,7 +160,7 @@ func (s *HTTPSClientStore) GetClient(name string) *http.Client {
 	}
 	tlsConfig, ok := s.clientConfigs[name]
 	if !ok {
-		LOG.Warnf("tls config not found for %s, using default instead", name)
+		LOG.Warn(fmt.Sprintf("tls config not found for %s, using default instead", name))
 		return _globalHTTPSClient
 	}
 	client = createHTTPSClient(tlsConfig)

@@ -4,6 +4,8 @@
 
 API 密钥管理服务提供租户级别的 API 密钥创建、管理、验证功能。支持权限范围控制、速率限制、IP 白名单等安全特性。
 
+管理接口的租户范围来自 Gateway 已认证身份中的 `tenant_id`。请求方不能通过请求参数创建、查询或修改其他租户的 API Key；Proto 中保留的请求 `tenant_id` 字段仅用于现有契约兼容，服务端不将其作为租户事实来源。
+
 ## 接口列表
 
 ### 创建 API 密钥
@@ -14,7 +16,6 @@ Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "tenant_id": 1,
   "name": "生产环境密钥",
   "scopes": ["read:users", "write:users"],
   "rate_limit": 1000,
@@ -28,7 +29,6 @@ Content-Type: application/json
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `tenant_id` | int64 | 是 | 租户 ID |
 | `name` | string | 是 | 密钥名称 |
 | `scopes` | string[] | 否 | 权限范围列表 |
 | `rate_limit` | int32 | 否 | 速率限制（次/分钟），默认 100 |
@@ -44,7 +44,7 @@ Content-Type: application/json
     "id": 1,
     "tenant_id": 1,
     "name": "生产环境密钥",
-    "key": "REPLACE_ME",
+    "key": "ak_abc123def456",
     "scopes": ["read:users", "write:users"],
     "rate_limit": 1000,
     "allowed_ips": ["192.168.1.0/24", "10.0.0.1"],
@@ -55,7 +55,7 @@ Content-Type: application/json
     "created_at": "2026-06-09T10:00:00Z",
     "updated_at": "2026-06-09T10:00:00Z"
   },
-  "secret": "REPLACE_ME"
+  "secret": "sk_xyz789uvw456"
 }
 ```
 
@@ -76,14 +76,14 @@ Authorization: Bearer {token}
 |------|------|------|------|
 | `id` | int64 | 是 | 密钥 ID |
 
-**响应**：返回 APIKey 对象（不含 secret）
+**响应**：返回当前身份所属租户的 APIKey 对象（不含 secret）；其他租户的 ID 按不存在处理。
 
 ---
 
 ### 列出 API 密钥
 
 ```http
-GET /v1/apikey/list?tenant_id=1&page=1&page_size=20&status=1
+GET /v1/apikey/list?page=1&page_size=20&status=1
 Authorization: Bearer {token}
 ```
 
@@ -91,7 +91,6 @@ Authorization: Bearer {token}
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| `tenant_id` | int64 | 租户 ID（必填） |
 | `page` | int32 | 页码，默认 1 |
 | `page_size` | int32 | 每页数量，默认 20 |
 | `status` | int32 | 状态过滤：1 启用，2 禁用，0 全部 |
@@ -105,7 +104,7 @@ Authorization: Bearer {token}
       "id": 1,
       "tenant_id": 1,
       "name": "生产环境密钥",
-      "key": "REPLACE_ME",
+      "key": "ak_abc123def456",
       "scopes": ["read:users"],
       "rate_limit": 1000,
       "status": 1,
@@ -148,7 +147,7 @@ Content-Type: application/json
 | `expires_at` | timestamp | 否 | 过期时间 |
 | `status` | int32 | 否 | 状态：1 启用，2 禁用 |
 
-**响应**：返回更新后的 APIKey 对象
+**响应**：返回更新后的 APIKey 对象。只能更新当前身份所属租户的记录。
 
 ---
 
@@ -170,7 +169,7 @@ Content-Type: application/json
 |------|------|------|------|
 | `id` | int64 | 是 | 密钥 ID |
 
-**响应**：空
+**响应**：空。只能删除当前身份所属租户的记录。
 
 ---
 
@@ -196,11 +195,11 @@ Content-Type: application/json
 
 ```json
 {
-  "secret": "REPLACE_ME"
+  "secret": "sk_newsecret123456"
 }
 ```
 
-**注意**：新的 secret 仅在此响应中返回一次。
+**注意**：新的 secret 仅在此响应中返回一次，且只能为当前身份所属租户的记录重新生成。
 
 ---
 
@@ -211,8 +210,8 @@ POST /v1/apikey/validate
 Content-Type: application/json
 
 {
-  "key": "REPLACE_ME",
-  "secret": "REPLACE_ME",
+  "key": "ak_abc123def456",
+  "secret": "sk_xyz789uvw456",
   "required_scope": "read:users"
 }
 ```
@@ -283,14 +282,8 @@ Content-Type: application/json
 
 ```http
 GET /v1/users/list
-Authorization: Bearer REPLACE_ME
-X-API-Secret: REPLACE_ME
-```
-
-或
-
-```http
-GET /v1/users/list?api_key=REPLACE_ME&api_secret=REPLACE_ME
+X-API-Key: ak_abc123def456
+X-API-Secret: sk_xyz789uvw456
 ```
 
 ---
@@ -301,4 +294,4 @@ GET /v1/users/list?api_key=REPLACE_ME&api_secret=REPLACE_ME
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-09-01

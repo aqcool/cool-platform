@@ -133,7 +133,6 @@ async function confirmForm(e?: Event) {
 
     await uploadFile(file);
   } catch (error) {
-    console.error('转存失败:', error);
     toast.error(error instanceof Error ? error.message : '转存失败');
   } finally {
     formBtnLoading.value = false;

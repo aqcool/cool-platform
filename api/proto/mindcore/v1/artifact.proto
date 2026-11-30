@@ -1,0 +1,38 @@
+syntax = "proto3";
+package mindcore.v1;
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+message Artifact {
+  int64 id = 1;
+  string name = 2;
+  int32 version = 3;
+  string mime_type = 4;
+  int64 size_bytes = 5;
+  string session_id = 6;
+  int64 agent_id = 7;
+  int64 run_id = 8;
+  string agent_name = 9;
+  string storage_status = 10;
+  google.protobuf.Timestamp created_at = 11;
+  string source_session_id = 12;
+}
+message ListArtifactsRequest { int32 page = 1; int32 page_size = 2; string keyword = 3; string kind = 4; }
+message ListArtifactsResponse { repeated Artifact items = 1; int32 total = 2; }
+message DownloadArtifactRequest { int64 id = 1; string session_id = 2; string name = 3; optional int32 version = 4; }
+message DownloadArtifactResponse { bytes data = 1; string name = 2; string mime_type = 3; }
+message ListArtifactVersionsRequest { int64 id = 1; int32 page = 2; int32 page_size = 3; }
+message ListArtifactVersionsResponse { repeated Artifact items = 1; int32 total = 2; }
+// 默认删除指定版本；all_versions=true 删除同一存储身份的所有版本。
+message DeleteArtifactRequest { int64 id = 1; bool all_versions = 2; }
+message DeleteArtifactResponse { int32 deleted = 1; }
+message BackfillArtifactsRequest {}
+message BackfillArtifactsResponse { int32 indexed = 1; }
+service ArtifactService {
+  rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse) { option (google.api.http) = { get: "/v1/artifact/list" }; }
+  rpc ListArtifactVersions(ListArtifactVersionsRequest) returns (ListArtifactVersionsResponse) { option (google.api.http) = { get: "/v1/artifact/versions" }; }
+  rpc DeleteArtifact(DeleteArtifactRequest) returns (DeleteArtifactResponse) { option (google.api.http) = { post: "/v1/artifact/delete" body: "*" }; }
+  // 二进制下载由 Service 原生 HTTP handler 接入同一认证链，不使用 JSON/base64。
+  rpc DownloadArtifact(DownloadArtifactRequest) returns (DownloadArtifactResponse);
+  rpc BackfillArtifacts(BackfillArtifactsRequest) returns (BackfillArtifactsResponse) { option (google.api.http) = { post: "/v1/artifact/backfill" body: "*" }; }
+}

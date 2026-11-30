@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
+import { computed, type HTMLAttributes } from 'vue';
 import type { ButtonVariants } from '.';
 import { cn } from '@/lib/utils';
 import { Button } from '.';

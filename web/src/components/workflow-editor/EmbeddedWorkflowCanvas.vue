@@ -2,41 +2,37 @@
 import { computed, markRaw, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import type { Connection } from '@vue-flow/core';
 import { toast } from 'vue-sonner';
-import {
-  ChevronDown,
-  LayoutGrid,
-  Map,
-  Maximize2,
-  Minus,
-  Mouse,
-  Plus,
-  Search,
-  StickyNote,
-  Touchpad,
-  X,
-} from 'lucide-vue-next';
+import { ChevronDown, LayoutGrid, Map as MapIcon, Mouse, Plus, Touchpad } from 'lucide-vue-next';
 import { Canvas } from '@/components/ai-elements/canvas';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   CreateWorkflow,
+  getRunnableWorkflowDefinition,
   GetWorkflow,
   SaveWorkflow,
+  ValidateWorkflowDefinition,
 } from '@/api/mindcore/v1/workflow';
-import NodeInspector from '@/components/workflow-editor/components/node-inspector/NodeInspector.vue';
 import WorkflowNode from '@/components/workflow-editor/WorkflowNode.vue';
-import { NODE_REGISTRY } from '@/components/workflow-editor/registry';
+import WorkflowNodeCatalog from '@/components/workflow-editor/WorkflowNodeCatalog.vue';
+import { useWorkflowRuntimeContract } from '@/components/workflow-editor/runtime-contract';
 import { useCanvasControls } from '@/components/workflow-editor/composables/useCanvasControls';
 import { useWorkflowState } from '@/components/workflow-editor/composables/useWorkflowState';
+import { estimatedNodeSize, findOpenNodePosition } from '@/components/workflow-editor/positioning';
+import {
+  bindWorkflowConnection,
+  resolveWorkflowPort,
+  unbindWorkflowConnection,
+  validateWorkflowConnection,
+} from '@/components/workflow-editor/connections';
 import { useWorkflowStore } from '@/components/workflow-editor/stores/workflow';
 import {
   createDefaultWorkflowDefinition,
@@ -47,8 +43,10 @@ import {
 import type {
   RuntimeNodeType,
   WorkflowCanvasEdge,
+  WorkflowCanvasData,
   WorkflowCanvasNode,
   WorkflowDefinition,
+  WorkflowComponentView,
 } from '@/components/workflow-editor/types';
 
 const props = withDefaults(
@@ -62,7 +60,7 @@ const props = withDefaults(
     workflowId: '',
     createName: '多 Agent 编排',
     autoCreate: true,
-  },
+  }
 );
 
 const emit = defineEmits<{
@@ -72,6 +70,7 @@ const emit = defineEmits<{
 const FLOW_ID = 'embedded-workflow-canvas';
 const workflowState = useWorkflowState();
 const workflowStore = useWorkflowStore();
+const workflowRuntimeContract = useWorkflowRuntimeContract();
 const vueFlowInstance = ref<any>(null);
 const { zoom, zoomIn, zoomOut, zoomReset, fitView } = useCanvasControls(vueFlowInstance);
 
@@ -87,7 +86,7 @@ const draggingNodeType = shallowRef<RuntimeNodeType | null>(null);
 
 const PAN_MODE_KEY = 'workflow-pan-mode';
 const panMode = shallowRef<'mouse' | 'pad'>(
-  (localStorage.getItem(PAN_MODE_KEY) as 'mouse' | 'pad') || 'mouse',
+  (localStorage.getItem(PAN_MODE_KEY) as 'mouse' | 'pad') || 'mouse'
 );
 const isPanOnDrag = computed(() => panMode.value === 'mouse');
 const isPanOnScroll = computed(() => panMode.value === 'pad');
@@ -113,46 +112,54 @@ const edges = computed({
   },
 });
 
-const selectedNode = computed(() => workflowStore.selectedNode as WorkflowCanvasNode | null);
 const definition = computed(() => flowToDefinition(nodes.value, edges.value));
 const formattedDefinition = computed(() => JSON.stringify(definition.value, null, 2));
 const validationErrors = computed(() => validateWorkflowDefinition(definition.value));
 const isDirty = computed(() => lastSavedDefinition.value !== formattedDefinition.value);
 
 const nodeCategories = computed(() => {
-  const categoryMap: Record<string, { label: string; items: typeof NODE_REGISTRY }> = {
-    basic: { label: '基础', items: [] },
-    logic: { label: '逻辑', items: [] },
-    data: { label: '数据', items: [] },
-    integration: { label: '集成', items: [] },
-    ai: { label: 'AI 能力', items: [] },
-    database: { label: '数据库', items: [] },
-    messaging: { label: '消息', items: [] },
-    cloud: { label: '云服务', items: [] },
-    developer: { label: '开发者', items: [] },
-    utility: { label: '工具', items: [] },
-    memory: { label: '记忆', items: [] },
+  const categoryMap: Record<
+    string,
+    { label: string; description: string; items: WorkflowComponentView[] }
+  > = {
+    basic: { label: '入口输出', description: '定义运行入参和最终返回', items: [] },
+    ai: { label: '模型与提示词', description: '组织提示词并调用已配置模型', items: [] },
+    knowledge: { label: '知识库', description: '检索、写入或删除知识资产', items: [] },
+    integration: { label: '插件与服务', description: '调用插件、HTTP API 和代码执行', items: [] },
+    database: { label: '数据库', description: '读写结构化业务数据并记录审计', items: [] },
+    data: { label: '数据处理', description: '转换上下文变量和结构化数据', items: [] },
+    logic: { label: '流程控制', description: '编排分支、循环和子工作流', items: [] },
+    developer: { label: '代码执行', description: '运行受控代码片段', items: [] },
+    utility: { label: '辅助工具', description: '补充画布辅助能力', items: [] },
   };
-  NODE_REGISTRY.forEach((item) => {
+  workflowRuntimeContract.components.value
+    .filter(workflowRuntimeContract.isAuthoringNode)
+    .forEach((item) => {
     if (categoryMap[item.category]) categoryMap[item.category].items.push(item);
-  });
+    });
   return Object.values(categoryMap).filter((c) => c.items.length > 0);
 });
 
 const filteredNodeCategories = computed(() => {
   const keyword = nodeSearchKeyword.value.trim().toLowerCase();
-  if (!keyword) return nodeCategories.value;
   return nodeCategories.value
     .map((cat) => ({
       ...cat,
       items: cat.items.filter(
         (item) =>
-          item.title.toLowerCase().includes(keyword) ||
-          item.description.toLowerCase().includes(keyword),
+          (!keyword ||
+            item.title.toLowerCase().includes(keyword) ||
+            item.description.toLowerCase().includes(keyword))
       ),
     }))
     .filter((cat) => cat.items.length > 0);
 });
+
+const disabledCatalogNodeTypes = computed<RuntimeNodeType[]>(() =>
+  (['start', 'end'] as RuntimeNodeType[]).filter((type) =>
+    nodes.value.some((node) => node.data?.runtime_type === type)
+  )
+);
 
 function setDefinition(nextDefinition: WorkflowDefinition) {
   workflowState.loadDefinition(nextDefinition);
@@ -166,7 +173,7 @@ async function createWorkflowIfNeeded() {
     const res = await CreateWorkflow({
       name: props.createName,
       description: '多 Agent 模式编排画布',
-      draft_definition: formattedDefinition.value,
+      definition: formattedDefinition.value,
     });
     if (res?.id) {
       localWorkflowId.value = String(res.id);
@@ -187,7 +194,7 @@ async function loadWorkflow() {
   try {
     const res = await GetWorkflow(localWorkflowId.value);
     if (res) {
-      setDefinition(parseWorkflowDefinition(res.draft_definition));
+      setDefinition(parseWorkflowDefinition(getRunnableWorkflowDefinition(res)));
       lastSavedDefinition.value = formattedDefinition.value;
     }
   } catch {
@@ -198,6 +205,37 @@ async function loadWorkflow() {
   }
 }
 
+async function initializeWorkflow() {
+  try {
+    await workflowRuntimeContract.load();
+    await loadWorkflow();
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : '加载工作流组件失败');
+  }
+}
+
+function formatBackendValidationError(
+  errors: Array<{ node_id?: string; node_type?: string; message?: string; field_path?: string }>
+) {
+  const first = errors[0];
+  if (!first) return '工作流定义未通过运行时校验';
+  const node = first.node_id || first.node_type || '工作流';
+  const field = first.field_path ? `（${first.field_path}）` : '';
+  return `${node}${field}: ${first.message || '定义不完整'}`;
+}
+
+async function validateDefinitionWithRuntime(silent: boolean) {
+  const res = await ValidateWorkflowDefinition({
+    workflow_id: localWorkflowId.value || undefined,
+    definition: formattedDefinition.value,
+  });
+  if (!res?.is_valid) {
+    if (!silent) toast.error(formatBackendValidationError(res?.errors || []));
+    return false;
+  }
+  return true;
+}
+
 async function saveWorkflow(silent = true) {
   if (!localWorkflowId.value || !isDirty.value) return;
   const errors = validationErrors.value;
@@ -205,10 +243,13 @@ async function saveWorkflow(silent = true) {
     if (!silent) toast.error(errors[0]);
     return;
   }
+  if (!(await validateDefinitionWithRuntime(silent))) {
+    return;
+  }
   saving.value = true;
   try {
     await SaveWorkflow(localWorkflowId.value, {
-      draft_definition: formattedDefinition.value,
+      definition: formattedDefinition.value,
     });
     lastSavedDefinition.value = formattedDefinition.value;
     workflowStore.isDirty = false;
@@ -231,34 +272,46 @@ function toggleMinimap() {
 }
 
 function handleConnect(connection: Connection) {
-  if (!connection.source || !connection.target) return;
-  if (connection.source === connection.target) {
-    toast.error('不能连接节点自身');
+  const validation = validateWorkflowConnection(nodes.value, edges.value, connection);
+  if (!validation.valid) {
+    toast.error(validation.message);
     return;
   }
   const source = nodes.value.find((node) => node.id === connection.source);
-  const target = nodes.value.find((node) => node.id === connection.target);
-  if (source?.data?.runtime_type === 'end') {
-    toast.error('end 节点不能继续向外连接');
-    return;
+  const sourcePort = source
+    ? resolveWorkflowPort(source, 'source', connection.sourceHandle)
+    : undefined;
+  const label =
+    sourcePort?.dataType === 'control' ? connection.sourceHandle || undefined : undefined;
+  const bindingUpdate = bindWorkflowConnection(nodes.value, connection);
+  if (bindingUpdate) {
+    workflowState.updateNodeData(bindingUpdate.nodeId, bindingUpdate.data);
   }
-  if (target?.data?.runtime_type === 'start') {
-    toast.error('start 节点不能接收入边');
-    return;
-  }
-  const exists = edges.value.some(
-    (edge) => edge.source === connection.source && edge.target === connection.target,
-  );
-  if (exists) return;
   workflowState.addEdge({
     id: `edge_${connection.source}_${connection.target}_${Date.now()}`,
-    source: connection.source,
-    target: connection.target,
+    source: connection.source!,
+    target: connection.target!,
     sourceHandle: connection.sourceHandle || undefined,
-    type: 'smoothstep',
-    animated: true,
-    ...(connection.sourceHandle ? { label: connection.sourceHandle } : {}),
+    targetHandle: connection.targetHandle || undefined,
+    type: 'default',
+    animated: false,
+    ...(label ? { label } : {}),
   });
+}
+
+function handleEdgesDelete(deletedEdges: WorkflowCanvasEdge[]) {
+  for (const edge of deletedEdges) {
+    const bindingUpdate = unbindWorkflowConnection(nodes.value, edge);
+    if (bindingUpdate) {
+      workflowState.updateNodeData(bindingUpdate.nodeId, bindingUpdate.data);
+    }
+  }
+}
+
+function isValidConnection(connection: Connection) {
+  return validateWorkflowConnection(nodes.value, edges.value, connection, {
+    allowExisting: true,
+  }).valid;
 }
 
 function handleNodeClick({ node }: { event: MouseEvent; node: WorkflowCanvasNode }) {
@@ -282,11 +335,23 @@ function handleDrop(event: DragEvent) {
   if (!event.dataTransfer) return;
   const type = event.dataTransfer.getData('application/node-type') as RuntimeNodeType;
   if (!type) return;
-  const position = vueFlowInstance.value?.screenToFlowCoordinate({
+  if (
+    (type === 'start' || type === 'end') &&
+    nodes.value.some((node) => node.data?.runtime_type === type)
+  ) {
+    toast.error(type === 'start' ? '工作流只能有一个开始节点' : '工作流只能有一个结束节点');
+    return;
+  }
+  const requestedPosition = vueFlowInstance.value?.screenToFlowCoordinate({
     x: event.clientX,
     y: event.clientY,
   }) || { x: event.clientX, y: event.clientY };
-  workflowState.addNodeToCanvas(type, position);
+  const position = findOpenNodePosition(nodes.value, requestedPosition, type);
+  const node = workflowState.addNodeToCanvas(type, position);
+  if (node) {
+    workflowState.selectNode(node.id);
+    focusNewNode(position, type);
+  }
 }
 
 function handleDragOver(event: DragEvent) {
@@ -295,28 +360,40 @@ function handleDragOver(event: DragEvent) {
 
 function getCanvasCenterPosition(offset = { x: 0, y: 0 }) {
   const canvasEl = document.querySelector(`#${FLOW_ID} .vue-flow`) as HTMLElement | null;
-  const cw = canvasEl?.clientWidth || window.innerWidth;
-  const ch = canvasEl?.clientHeight || window.innerHeight;
-  return vueFlowInstance.value?.screenToFlowCoordinate({
-    x: cw / 2 + offset.x,
-    y: ch / 2 + offset.y,
-  }) || { x: 0, y: 0 };
+  const bounds = canvasEl?.getBoundingClientRect();
+  return (
+    vueFlowInstance.value?.screenToFlowCoordinate({
+      x: (bounds?.left || 0) + (bounds?.width || window.innerWidth) / 2 + offset.x,
+      y: (bounds?.top || 0) + (bounds?.height || window.innerHeight) / 2 + offset.y,
+    }) || { x: 0, y: 0 }
+  );
+}
+
+function focusNewNode(position: { x: number; y: number }, type: RuntimeNodeType) {
+  const size = estimatedNodeSize(type);
+  setTimeout(() => {
+    vueFlowInstance.value?.setCenter(position.x + size.width / 2, position.y + size.height / 2, {
+      zoom: zoom.value,
+      duration: 180,
+    });
+  });
 }
 
 function addNodeFromPalette(type: RuntimeNodeType) {
-  const node = workflowState.addNodeToCanvas(type, getCanvasCenterPosition());
+  if (
+    (type === 'start' || type === 'end') &&
+    nodes.value.some((node) => node.data?.runtime_type === type)
+  ) {
+    toast.error(type === 'start' ? '工作流只能有一个开始节点' : '工作流只能有一个结束节点');
+    return;
+  }
+  const position = findOpenNodePosition(nodes.value, getCanvasCenterPosition(), type);
+  const node = workflowState.addNodeToCanvas(type, position);
   showNodePalette.value = false;
-  if (node) workflowState.selectNode(node.id);
-}
-
-function addCommentNode() {
-  const commentCount = nodes.value.filter((node) => node.data?.runtime_type === 'comment').length;
-  const offset = Math.min(commentCount, 5) * 36;
-  const node = workflowState.addNodeToCanvas(
-    'comment',
-    getCanvasCenterPosition({ x: offset, y: offset }),
-  );
-  if (node) workflowState.selectNode(node.id);
+  if (node) {
+    workflowState.selectNode(node.id);
+    focusNewNode(position, type);
+  }
 }
 
 function onNodeDragStart(event: DragEvent, type: RuntimeNodeType) {
@@ -343,25 +420,14 @@ function autoLayout() {
     const row = Math.floor(index / cols);
     nextPositions.set(node.id, { x: 80 + col * spacingX, y: 80 + row * spacingY });
   });
-  nodes.value = nodes.value.map((node) => {
+  nodes.value = nodes.value.map((node): WorkflowCanvasNode => {
     const position = nextPositions.get(node.id);
     if (!position) return node;
-    return { ...node, position, data: { ...node.data, position } };
+    const data = node.data as WorkflowCanvasData;
+    return { ...node, position, data: { ...data, position } };
   });
   workflowStore.isDirty = true;
   setTimeout(() => fitView(), 150);
-}
-
-function updateNode(id: string, patch: Record<string, unknown>) {
-  workflowState.updateNodeData(id, patch);
-}
-
-function deleteNode(id: string) {
-  const node = nodes.value.find((n) => n.id === id);
-  const title = node?.data?.title || '该节点';
-  if (confirm(`确定要删除「${title}」吗？`)) {
-    workflowState.deleteNode(id);
-  }
 }
 
 function onInit(instance: any) {
@@ -380,9 +446,9 @@ watch(
   (id) => {
     if (id !== localWorkflowId.value) {
       localWorkflowId.value = id;
-      void loadWorkflow();
+      void initializeWorkflow();
     }
-  },
+  }
 );
 
 let autoSaveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -396,7 +462,7 @@ watch(formattedDefinition, () => {
 
 onMounted(() => {
   localWorkflowId.value = props.workflowId;
-  void loadWorkflow();
+  void initializeWorkflow();
 });
 
 onUnmounted(() => {
@@ -408,15 +474,13 @@ onUnmounted(() => {
 <template>
   <div class="relative h-full min-h-0 w-full overflow-hidden bg-[#f5f6f8]" @click="closeDropdowns">
     <div v-if="loading" class="flex h-full items-center justify-center">
-      <div class="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
+      <div
+        class="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600"
+      />
     </div>
 
     <template v-else>
-      <main
-        class="relative h-full min-h-0"
-        @drop="handleDrop"
-        @dragover="handleDragOver"
-      >
+      <main class="relative h-full min-h-0" @drop="handleDrop" @dragover="handleDragOver">
         <Canvas
           :id="FLOW_ID"
           v-model:nodes="nodes"
@@ -425,12 +489,14 @@ onUnmounted(() => {
           :node-types="nodeTypes"
           :pan-on-drag="isPanOnDrag"
           :pan-on-scroll="isPanOnScroll"
-          pan-on-scroll-mode="free"
+          :pan-on-scroll-mode="'free' as any"
           :zoom-on-scroll="isZoomOnScroll"
           :zoom-on-pinch="true"
           :select-nodes-on-drag="false"
           :fit-view-on-init="false"
+          :is-valid-connection="isValidConnection"
           @connect="handleConnect"
+          @edges-delete="handleEdgesDelete"
           @node-click="handleNodeClick"
           @pane-click="handlePaneClick"
           @init="onInit"
@@ -444,71 +510,79 @@ onUnmounted(() => {
         </div>
 
         <div
-          v-if="selectedNode"
-          class="absolute inset-y-0 right-0 z-30 w-[360px] border-l border-slate-200 bg-white shadow-xl"
+          class="pointer-events-none absolute bottom-4 left-0 z-20 flex w-full justify-center px-2"
         >
-          <NodeInspector
-            :node="selectedNode"
-            @update-node="updateNode"
-            @delete-node="deleteNode"
-            @close="workflowState.selectNode(null)"
-          />
-        </div>
-
-        <div class="pointer-events-none absolute bottom-4 left-0 z-20 flex w-full justify-center px-2">
           <div class="pointer-events-auto flex items-center gap-2" @click.stop>
-            <div class="flex h-10 items-center gap-0.5 rounded-xl border border-slate-200 bg-white px-1 shadow-lg">
+            <div
+              class="flex h-10 items-center gap-0.5 rounded-xl border border-slate-200 bg-white px-1 shadow-lg"
+            >
               <Popover v-model:open="showPanModePopover">
                 <PopoverTrigger as-child>
-                  <Button variant="ghost" size="sm" class="h-8 gap-1 rounded-lg px-2 text-slate-600">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="h-8 gap-1 rounded-lg px-2 text-slate-600"
+                  >
                     <Mouse v-if="panMode === 'mouse'" class="h-4 w-4" />
                     <Touchpad v-else class="h-4 w-4" />
                     <ChevronDown class="h-3.5 w-3.5 text-slate-500" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent side="top" align="start" class="w-[min(460px,calc(100vw-32px))] p-3">
+                <PopoverContent
+                  side="top"
+                  align="start"
+                  class="w-[min(460px,calc(100vw-32px))] p-3"
+                >
                   <div class="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      class="rounded-lg border px-3 py-3 text-center text-sm"
-                      :class="panMode === 'mouse' ? 'border-indigo-500 bg-indigo-50 text-indigo-600' : 'border-slate-200'"
+                    <Button
+                      variant="outline"
+                      class="h-auto whitespace-normal px-3 py-3 text-center"
+                      :class="
+                        panMode === 'mouse'
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
+                          : 'border-slate-200'
+                      "
                       @click="setPanMode('mouse')"
                     >
                       鼠标友好模式
-                    </button>
-                    <button
-                      type="button"
-                      class="rounded-lg border px-3 py-3 text-center text-sm"
-                      :class="panMode === 'pad' ? 'border-indigo-500 bg-indigo-50 text-indigo-600' : 'border-slate-200'"
+                    </Button>
+                    <Button
+                      variant="outline"
+                      class="h-auto whitespace-normal px-3 py-3 text-center"
+                      :class="
+                        panMode === 'pad'
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-600'
+                          : 'border-slate-200'
+                      "
                       @click="setPanMode('pad')"
                     >
                       触控板友好模式
-                    </button>
+                    </Button>
                   </div>
                 </PopoverContent>
               </Popover>
 
-              <div class="relative">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  class="h-8 w-16 gap-1 px-2 text-xs text-slate-600"
-                  @click="zoomDropdownOpen = !zoomDropdownOpen"
-                >
-                  {{ Math.round(zoom * 100) }}%
-                  <ChevronDown class="h-3 w-3" />
-                </Button>
-                <div
-                  v-if="zoomDropdownOpen"
-                  class="absolute bottom-full left-0 mb-1 w-32 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
-                >
-                  <button class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50" @click="zoomReset(0.5); zoomDropdownOpen = false">50%</button>
-                  <button class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50" @click="zoomReset(1); zoomDropdownOpen = false">100%</button>
-                  <button class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50" @click="fitView(); zoomDropdownOpen = false">适应视图</button>
-                  <button class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50" @click="zoomIn(); zoomDropdownOpen = false">放大</button>
-                  <button class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50" @click="zoomOut(); zoomDropdownOpen = false">缩小</button>
-                </div>
-              </div>
+              <DropdownMenu v-model:open="zoomDropdownOpen">
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="h-8 w-16 gap-1 px-2 text-xs text-slate-600"
+                  >
+                    {{ Math.round(zoom * 100) }}%
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" class="w-32">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem @select="zoomReset(0.5)">50%</DropdownMenuItem>
+                    <DropdownMenuItem @select="zoomReset(1)">100%</DropdownMenuItem>
+                    <DropdownMenuItem @select="fitView">适应视图</DropdownMenuItem>
+                    <DropdownMenuItem @select="zoomIn">放大</DropdownMenuItem>
+                    <DropdownMenuItem @select="zoomOut">缩小</DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <Tooltip>
                 <TooltipTrigger as-child>
@@ -519,7 +593,7 @@ onUnmounted(() => {
                     :class="{ 'bg-slate-100': showMinimap }"
                     @click="toggleMinimap"
                   >
-                    <Map class="h-4 w-4" />
+                    <MapIcon class="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top">小地图</TooltipContent>
@@ -527,20 +601,16 @@ onUnmounted(() => {
 
               <Tooltip>
                 <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon" class="h-8 w-8 text-slate-500" @click="autoLayout">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    class="h-8 w-8 text-slate-500"
+                    @click="autoLayout"
+                  >
                     <LayoutGrid class="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top">优化布局</TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon" class="h-8 w-8 text-slate-500" @click="addCommentNode">
-                    <StickyNote class="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top">添加注释</TooltipContent>
               </Tooltip>
 
               <div class="mx-1 h-4 w-px bg-slate-200" />
@@ -565,45 +635,18 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div
+        <WorkflowNodeCatalog
           v-if="showNodePalette"
-          class="pointer-events-auto absolute bottom-20 left-1/2 z-20 w-[440px] -translate-x-1/2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
-        >
-          <div class="border-b border-slate-200 px-3 py-3">
-            <div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
-              <Search class="h-4 w-4 text-slate-400" />
-              <input
-                v-model="nodeSearchKeyword"
-                type="text"
-                placeholder="搜索节点..."
-                class="flex-1 bg-transparent text-sm outline-none"
-              />
-              <button v-if="nodeSearchKeyword" @click="nodeSearchKeyword = ''">
-                <X class="h-3.5 w-3.5 text-slate-400" />
-              </button>
-            </div>
-          </div>
-          <div class="max-h-120 overflow-y-auto px-3 py-2">
-            <div v-for="cat in filteredNodeCategories" :key="cat.label" class="mb-3">
-              <div class="mb-1.5 pl-1 text-xs font-medium text-slate-500">{{ cat.label }}</div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <div
-                  v-for="item in cat.items"
-                  :key="item.type"
-                  draggable="true"
-                  class="flex cursor-grab items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-50"
-                  :class="{ 'opacity-60': !item.executable }"
-                  @click="item.executable ? addNodeFromPalette(item.type) : toast.info('该节点暂不可执行')"
-                  @dragstart="item.executable ? onNodeDragStart($event, item.type) : undefined"
-                  @dragend="onNodeDragEnd"
-                >
-                  <component :is="item.icon" class="h-5 w-5 shrink-0 text-slate-600" />
-                  <span class="truncate text-sm">{{ item.title }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          :categories="filteredNodeCategories"
+          :search-term="nodeSearchKeyword"
+          :dragging-node-type="draggingNodeType"
+          :disabled-node-types="disabledCatalogNodeTypes"
+          class="pointer-events-auto absolute bottom-20 left-1/2 z-20 w-[480px] -translate-x-1/2"
+          @update:search-term="nodeSearchKeyword = $event"
+          @select="addNodeFromPalette"
+          @drag-start="onNodeDragStart"
+          @drag-end="onNodeDragEnd"
+        />
       </main>
     </template>
   </div>

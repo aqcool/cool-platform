@@ -6,29 +6,31 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
-	pkgauth "github.com/aqcool/cool-platform/pkg/auth"
+	pkgauthn "github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/middleware"
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/transport"
-	khttp "github.com/go-kratos/kratos/v2/transport/http"
+	"github.com/go-kratos/kratos/v3/transport"
+	khttp "github.com/go-kratos/kratos/v3/transport/http"
 )
 
 // storageServiceUploader uploads via the storage microservice (initiate → PUT → confirm).
 type storageServiceUploader struct {
 	baseURL string
 	client  *http.Client
-	log     *log.Helper
+	log     *slog.Logger
 }
 
 // NewStorageServiceUploader creates an uploader that calls /v1/file/* on the storage service.
-func NewStorageServiceUploader(c *conf.Storage, logger log.Logger) biz.S3Uploader {
-	l := log.NewHelper(log.With(logger, "module", "data/storage_service"))
+func NewStorageServiceUploader(c *conf.Storage, logger *slog.Logger) knowledgebiz.S3Uploader {
+	l := logger.With("module", "data/storage_service")
 	base := strings.TrimRight(c.ServiceURL, "/")
 	if base == "" {
 		return &noopS3Uploader{log: l}
@@ -65,7 +67,7 @@ func (u *storageServiceUploader) uploadBytes(ctx context.Context, name, mimeType
 		"name":       name,
 		"size":       size,
 		"mime_type":  mimeType,
-		"biz_type":   3, // document
+		"biz_type":   3,
 		"visibility": 1,
 	}
 	initResp, err := u.postJSON(ctx, u.baseURL+"/v1/file/initiate-upload", initBody)
@@ -112,11 +114,129 @@ type uploadedObject struct {
 }
 
 func (u *storageServiceUploader) GetObject(ctx context.Context, key string) (io.ReadCloser, error) {
-	return nil, fmt.Errorf("storage service download not implemented for key %q: use storage /v1/file/download-url", key)
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return nil, fmt.Errorf("storage object key is required")
+	}
+	query := url.Values{}
+	query.Set("object_key", key)
+	query.Set("expires_in", "600")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.baseURL+"/v1/file/download-url?"+query.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := u.applyAuthHeaders(ctx, req); err != nil {
+		return nil, err
+	}
+	resp, err := u.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("request storage download URL: %w", err)
+	}
+	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	_ = resp.Body.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("read storage download URL response: %w", readErr)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("request storage download URL: status %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+	var out struct {
+		DownloadURL string `json:"downloadUrl"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("decode storage download URL response: %w", err)
+	}
+	if strings.TrimSpace(out.DownloadURL) == "" {
+		return nil, fmt.Errorf("storage download URL response is empty")
+	}
+	downloadReq, err := http.NewRequestWithContext(ctx, http.MethodGet, out.DownloadURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	downloadResp, err := u.client.Do(downloadReq)
+	if err != nil {
+		return nil, fmt.Errorf("download storage object: %w", err)
+	}
+	if downloadResp.StatusCode < 200 || downloadResp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(downloadResp.Body, 512))
+		_ = downloadResp.Body.Close()
+		return nil, fmt.Errorf("download storage object: status %d: %s", downloadResp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return downloadResp.Body, nil
 }
 
 func (u *storageServiceUploader) DeleteObject(ctx context.Context, key string) error {
-	return fmt.Errorf("storage service delete not implemented for key %q", key)
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return fmt.Errorf("storage object key is required")
+	}
+	fileID, err := strconv.ParseInt(key, 10, 64)
+	if err != nil || fileID <= 0 {
+		fileID, err = u.resolveFileIDByObjectKey(ctx, key)
+		if err != nil {
+			return fmt.Errorf("resolve storage file id for key %q: %w", key, err)
+		}
+		if fileID == 0 {
+			u.log.Warn("storage object not found during delete, skipping", "object_key", key)
+			return nil
+		}
+	}
+	if _, err := u.postJSON(ctx, u.baseURL+"/v1/file/delete", map[string]any{"id": fileID}); err != nil {
+		return fmt.Errorf("storage delete file %d (key %q): %w", fileID, key, err)
+	}
+	return nil
+}
+
+func (u *storageServiceUploader) resolveFileIDByObjectKey(ctx context.Context, objectKey string) (int64, error) {
+	const pageSize = 200
+	for page := 1; page <= 50; page++ {
+		query := url.Values{}
+		query.Set("parent_id", "0")
+		query.Set("type", "file")
+		query.Set("page", strconv.Itoa(page))
+		query.Set("page_size", strconv.Itoa(pageSize))
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.baseURL+"/v1/file/list?"+query.Encode(), nil)
+		if err != nil {
+			return 0, err
+		}
+		if err := u.applyAuthHeaders(ctx, req); err != nil {
+			return 0, err
+		}
+		resp, err := u.client.Do(req)
+		if err != nil {
+			return 0, fmt.Errorf("list storage files: %w", err)
+		}
+		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+		_ = resp.Body.Close()
+		if readErr != nil {
+			return 0, fmt.Errorf("read storage list response: %w", readErr)
+		}
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			return 0, fmt.Errorf("list storage files: status %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+		}
+		var out struct {
+			Items []map[string]any `json:"items"`
+			Total int64            `json:"total"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return 0, fmt.Errorf("decode storage list response: %w", err)
+		}
+		for _, item := range out.Items {
+			key := jsonString(item["object_key"])
+			if key == "" {
+				key = jsonString(item["objectKey"])
+			}
+			if key == objectKey {
+				if id := jsonInt64(item["id"]); id > 0 {
+					return id, nil
+				}
+			}
+		}
+		if len(out.Items) < pageSize || int64(page*pageSize) >= out.Total {
+			break
+		}
+	}
+	return 0, nil
 }
 
 func (u *storageServiceUploader) GenerateObjectKey(tenantID int64, knowledgeID int64, documentID int64, filename string) string {
@@ -133,7 +253,9 @@ func (u *storageServiceUploader) postJSON(ctx context.Context, url string, body 
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	u.applyAuthHeaders(ctx, req)
+	if err := u.applyAuthHeaders(ctx, req); err != nil {
+		return nil, err
+	}
 	resp, err := u.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("storage service unavailable at %s: %w", u.baseURL, err)
@@ -150,26 +272,32 @@ func (u *storageServiceUploader) postJSON(ctx context.Context, url string, body 
 	return out, nil
 }
 
-func (u *storageServiceUploader) applyAuthHeaders(ctx context.Context, req *http.Request) {
+func (u *storageServiceUploader) applyAuthHeaders(ctx context.Context, req *http.Request) error {
 	if tr, ok := transport.FromServerContext(ctx); ok {
 		if ht, ok := tr.(khttp.Transporter); ok {
-			for _, key := range []string{"Authorization", "X-Tenant-Slug", "X-User-ID", "X-Tenant-ID", "X-User-Access"} {
-				if v := ht.RequestHeader().Get(key); v != "" {
-					req.Header.Set(key, v)
-				}
+			if slug := ht.RequestHeader().Get("X-Tenant-Slug"); slug != "" {
+				req.Header.Set("X-Tenant-Slug", slug)
 			}
 		}
 	}
-	if auth, ok := pkgauth.FromContext(ctx); ok && auth != nil {
-		req.Header.Set("X-User-ID", fmt.Sprintf("%d", auth.UserID))
-		req.Header.Set("X-Tenant-ID", fmt.Sprintf("%d", auth.TenantID))
-		if auth.Access != "" {
-			req.Header.Set("X-User-Access", string(auth.Access))
+	codec := pkgauthn.DefaultInternalTokenCodec()
+	var (
+		token string
+		err   error
+	)
+	if claims, ok := pkgauthn.FromContext(ctx); ok {
+		if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+			claims.TenantID = tenantID
 		}
+		token, err = codec.Sign(claims)
+	} else {
+		token, err = codec.SignService("mindcore", middleware.GetTenantIDFromContext(ctx))
 	}
-	if tid := middleware.GetTenantIDFromContext(ctx); tid > 0 {
-		req.Header.Set("X-Tenant-ID", fmt.Sprintf("%d", tid))
+	if err != nil {
+		return fmt.Errorf("sign storage internal token: %w", err)
 	}
+	req.Header.Set(pkgauthn.HeaderInternalToken, token)
+	return nil
 }
 
 func jsonInt64(v any) int64 {
@@ -181,6 +309,11 @@ func jsonInt64(v any) int64 {
 		return i
 	case int64:
 		return n
+	case int:
+		return int64(n)
+	case string:
+		i, _ := strconv.ParseInt(n, 10, 64)
+		return i
 	default:
 		return 0
 	}

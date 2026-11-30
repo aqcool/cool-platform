@@ -20,30 +20,29 @@
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbLink as-child>
-                    <button
-                      type="button"
-                      class="cursor-pointer transition-colors hover:text-foreground"
+                    <Button
+                      variant="link"
+                      size="sm"
+                      class="h-auto cursor-pointer p-0 text-muted-foreground"
                       aria-label="首页"
                       @click="goToBreadcrumb(0)"
                     >
                       <Home class="h-4 w-4" />
-                    </button>
+                    </Button>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <template v-for="(item, index) in breadcrumbs" :key="item.id">
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      v-if="index < breadcrumbs.length - 1"
-                      as-child
-                    >
-                      <button
-                        type="button"
-                        class="transition-colors hover:text-foreground"
+                    <BreadcrumbLink v-if="index < breadcrumbs.length - 1" as-child>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        class="h-auto p-0 text-muted-foreground"
                         @click="goToBreadcrumb(item.id)"
                       >
                         {{ item.name }}
-                      </button>
+                      </Button>
                     </BreadcrumbLink>
                     <BreadcrumbPage v-else class="max-w-40 truncate">
                       {{ item.name }}
@@ -78,14 +77,16 @@
                 <SelectItem
                   v-for="opt in fileTypeOptions"
                   :key="String(opt.value)"
-                  :value="opt.value"
+                  :value="opt.value ?? 'all'"
                 >
                   {{ opt.label }}
                 </SelectItem>
               </SelectContent>
             </Select>
             <div class="relative w-44 min-w-0 xl:w-56">
-              <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+              <Search
+                class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60"
+              />
               <Input
                 v-model="searchParams.name"
                 placeholder="搜索文件名..."
@@ -95,24 +96,26 @@
             </div>
 
             <div class="flex items-center rounded-md border bg-background">
-              <button
-                type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-l-md transition-colors hover:bg-muted"
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="rounded-r-none"
                 :class="viewMode === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
                 aria-label="列表视图"
                 @click="viewMode = 'list'"
               >
                 <ListIcon class="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-r-md transition-colors hover:bg-muted"
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="rounded-l-none"
                 :class="viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground'"
                 aria-label="宫格视图"
                 @click="viewMode = 'grid'"
               >
                 <LayoutGrid class="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -169,7 +172,9 @@
             <div class="hidden w-28 shrink-0 text-sm text-gray-500 lg:block">
               {{ getKindLabel(getFileCategory(item)) }}
             </div>
-            <div class="hidden w-44 shrink-0 text-sm text-gray-500 xl:block">{{ formatTime(item.updated_at) }}</div>
+            <div class="hidden w-44 shrink-0 text-sm text-gray-500 xl:block">
+              {{ formatTime(item.updated_at) }}
+            </div>
           </div>
         </div>
 
@@ -209,7 +214,9 @@
                   >
                     {{ item.name }}
                   </div>
-                  <div class="text-xs text-gray-400 flex items-center justify-center gap-2 whitespace-nowrap">
+                  <div
+                    class="text-xs text-gray-400 flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
                     <span>{{ formatFileSize(item) }}</span>
                   </div>
                 </div>
@@ -234,7 +241,9 @@
       <div v-if="!isEmptyDataSource()" class="shrink-0 border-t bg-white">
         <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 p-4">
           <div class="flex min-w-0 items-center gap-3">
-            <span class="whitespace-nowrap text-sm text-muted-foreground">共 {{ params.itemCount }} 条</span>
+            <span class="whitespace-nowrap text-sm text-muted-foreground"
+              >共 {{ params.itemCount }} 条</span
+            >
             <div class="flex items-center gap-2">
               <Select v-model="params.pageSize" @update:model-value="onPageSizeChange">
                 <SelectTrigger class="h-8 w-20">
@@ -282,12 +291,7 @@
           <div class="flex min-w-0 justify-end gap-2">
             <div class="mr-4 hidden items-center gap-2 xl:flex">
               <span class="whitespace-nowrap text-sm text-muted-foreground">跳至</span>
-              <NumberField
-                v-model="jumpPage"
-                :min="1"
-                :max="totalPages"
-                class="h-8 w-16"
-              >
+              <NumberField v-model="jumpPage" :min="1" :max="totalPages" class="h-8 w-16">
                 <NumberFieldInput class="text-center" @keyup.enter="handleJumpPage" />
               </NumberField>
               <span class="whitespace-nowrap text-sm text-muted-foreground">页</span>
@@ -366,16 +370,6 @@ import {
   Check,
   FolderOpen,
   FolderPlus,
-  Folder,
-  FileImage,
-  FileText,
-  Video,
-  Music,
-  FileSpreadsheet,
-  FileType2,
-  Presentation,
-  FileArchive,
-  File,
   ChevronLeft,
   ChevronRight,
   Home,
@@ -383,11 +377,15 @@ import {
 
 import { errorImg } from '@/utils/hotgo';
 import { FileType } from './model';
-import Preview from './Preview.vue';
+
 import { format } from 'date-fns';
-import { listFiles, deleteFile, deleteFolder, getDownloadUrl, type File as StorageFile } from '@/api/storage';
-import { useAccessUrl } from '@/composables/useAccessUrl';
-import { usePreviewPrefix } from '@/composables/useAccessUrl';
+import {
+  listFiles,
+  deleteFile,
+  deleteFolder,
+  getDownloadUrl,
+  type File as StorageFile,
+} from '@/api/storage';
 import UploadModal from '@/views/storage/files/UploadModal.vue';
 import FolderModal from '@/views/storage/files/FolderModal.vue';
 
@@ -414,13 +412,11 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits(['saveChange', 'upload', 'cancel', 'confirm']);
-const { buildAccessUrl, buildStorageUri } = useAccessUrl();
-const { previewPrefix } = usePreviewPrefix();
 const selectList = ref(props.fileList);
 const selectedIds = ref<string[]>([]);
 const selectedFileMap = new Map<string, ChooserFile>();
 const loading = ref(false);
-const previewRef = ref();
+
 const dataSource = ref<ChooserFile[]>([]);
 const currentPid = ref(0);
 const breadcrumbs = ref<{ id: number; name: string }[]>([]);
@@ -455,7 +451,7 @@ const gridStyle = computed(() => ({
 
 const visibleDataSource = computed(() => {
   const keyword = searchParams.name.trim().toLowerCase();
-  const kind = searchParams.kind;
+  const kind = searchParams.kind === 'all' ? undefined : searchParams.kind;
 
   return dataSource.value.filter((item) => {
     const matchesKeyword = !keyword || item.name.toLowerCase().includes(keyword);
@@ -523,11 +519,6 @@ const params = ref({
 
 const totalPages = computed(() => Math.ceil(params.value.itemCount / params.value.pageSize) || 1);
 
-function handleDelete(item: ChooserFile) {
-  pendingDeleteItem.value = item;
-  showDeleteDialog.value = true;
-}
-
 async function confirmDelete() {
   if (!pendingDeleteItem.value) return;
   try {
@@ -540,39 +531,10 @@ async function confirmDelete() {
     toast.success('删除成功');
     reloadTable();
   } catch (error) {
-    console.error(error);
     toast.error('删除失败');
   } finally {
     showDeleteDialog.value = false;
     pendingDeleteItem.value = null;
-  }
-}
-
-async function getRuntimeAccessUrl(item: ChooserFile) {
-  if (props.mode === 'private') {
-    const res = await getDownloadUrl(item.id);
-    return res.download_url;
-  }
-  return getFileAccessUrl(item);
-}
-
-async function handlePreview(item: ChooserFile) {
-  try {
-    const url = await getRuntimeAccessUrl(item);
-    if (url) previewRef.value.openPreview(url);
-  } catch (error) {
-    console.error(error);
-    toast.error('获取文件预览地址失败');
-  }
-}
-
-async function handleDown(item: ChooserFile) {
-  try {
-    const url = await getRuntimeAccessUrl(item);
-    if (url) window.open(url);
-  } catch (error) {
-    console.error(error);
-    toast.error('获取文件下载地址失败');
   }
 }
 
@@ -653,75 +615,28 @@ function isImageFile(item: ChooserFile) {
 function getFileCategory(item: ChooserFile) {
   if (!item) return 'other';
   if (item.type === 'folder') return 'folder';
-  
+
   const mime = (item.mime_type || '').toLowerCase();
   const ext = (item.ext || '').toLowerCase().replace('.', '');
-  
+
   if (mime.startsWith('image/')) return 'image';
   if (mime.startsWith('video/')) return 'video';
   if (mime.startsWith('audio/')) return 'audio';
   if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
   if (['doc', 'docx'].includes(ext) || mime.includes('word')) return 'doc';
-  if (['xls', 'xlsx'].includes(ext) || mime.includes('excel') || mime.includes('spreadsheet')) return 'excel';
-  if (['ppt', 'pptx'].includes(ext) || mime.includes('powerpoint') || mime.includes('presentation')) return 'ppt';
-  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext) || mime.includes('zip') || mime.includes('compressed')) return 'zip';
+  if (['xls', 'xlsx'].includes(ext) || mime.includes('excel') || mime.includes('spreadsheet'))
+    return 'excel';
+  if (['ppt', 'pptx'].includes(ext) || mime.includes('powerpoint') || mime.includes('presentation'))
+    return 'ppt';
+  if (
+    ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext) ||
+    mime.includes('zip') ||
+    mime.includes('compressed')
+  )
+    return 'zip';
   if (['txt', 'md'].includes(ext) || mime === 'text/plain') return 'txt';
-  
+
   return 'other';
-}
-
-function getFileIcon(kind: string) {
-  switch (kind) {
-    case 'folder':
-      return Folder;
-    case 'image':
-      return FileImage;
-    case 'doc':
-      return FileText;
-    case 'video':
-      return Video;
-    case 'audio':
-      return Music;
-    case 'excel':
-      return FileSpreadsheet;
-    case 'pdf':
-      return FileType2;
-    case 'ppt':
-      return Presentation;
-    case 'zip':
-      return FileArchive;
-    case 'txt':
-      return FileText;
-    default:
-      return File;
-  }
-}
-
-function getFileIconColor(kind: string) {
-  switch (kind) {
-    case 'folder':
-      return '#fbc02d';
-    case 'image':
-      return '#18a058';
-    case 'doc':
-      return '#2080f0';
-    case 'video':
-      return '#f0a020';
-    case 'audio':
-      return '#d03050';
-    case 'excel':
-      return '#16a34a';
-    case 'pdf':
-      return '#ef4444';
-    case 'ppt':
-      return '#f97316';
-    case 'zip':
-      return '#f59e0b';
-    case 'txt':
-      return '#6b7280';
-    default:
-      return '#999';
-  }
 }
 
 function getKindLabel(kind: string) {
@@ -771,19 +686,36 @@ function formatTime(timeStr: string | undefined): string {
 }
 
 function getFileAccessUrl(file: ChooserFile): string {
-  const storageUri = buildStorageUri(file);
-  if (!storageUri) return '';
-  return buildAccessUrl(storageUri, {
-    previewPrefix: previewPrefix.value,
-  });
+  return getCachedUrl(file.object_key);
+}
+
+// URL 缓存（响应式，用于模板缩略图）
+const urlCache = reactive(new Map<string, string>());
+
+function getCachedUrl(objectKey: string): string {
+  return urlCache.get(objectKey) || '';
+}
+
+async function resolveUrl(objectKey: string): Promise<string> {
+  if (!objectKey) return '';
+  const cached = urlCache.get(objectKey);
+  if (cached) return cached;
+  try {
+    const res = await getDownloadUrl(objectKey);
+    urlCache.set(objectKey, res.download_url);
+    return res.download_url;
+  } catch {
+    return '';
+  }
+}
+
+async function resolveUrlsForFiles(files: ChooserFile[]) {
+  const imageFiles = files.filter((f) => f.type !== 'folder' && f.mime_type?.startsWith('image/'));
+  await Promise.all(imageFiles.map((f) => resolveUrl(f.object_key)));
 }
 
 function buildConfirmValues(files: ChooserFile[]) {
-  if (props.mode === 'private') {
-    return files.map((file) => file.id);
-  }
-
-  return files.map((file) => buildStorageUri(file)).filter(Boolean);
+  return files.map((file) => file.object_key).filter(Boolean);
 }
 
 function normalizeFile(file: StorageFile): ChooserFile {
@@ -810,9 +742,9 @@ async function loadList() {
 
     dataSource.value = (res.items || []).map(normalizeFile);
     params.value.itemCount = res.total || 0;
+    resolveUrlsForFiles(dataSource.value);
     params.value.pageCount = Math.ceil(params.value.itemCount / params.value.pageSize);
   } catch (error) {
-    console.error(error);
     toast.error('加载数据失败');
   } finally {
     loading.value = false;
@@ -899,7 +831,7 @@ defineExpose({
 </script>
 
 <style lang="less" scoped>
-  .imageActive {
-    border: 2px solid var(--td-brand-color);
-  }
+.imageActive {
+  border: 2px solid var(--td-brand-color);
+}
 </style>

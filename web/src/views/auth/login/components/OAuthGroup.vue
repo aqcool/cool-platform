@@ -6,7 +6,9 @@
         <div class="w-full border-t border-border/60"></div>
       </div>
       <div class="relative flex justify-center">
-        <span class="px-3 bg-card text-xs text-muted-foreground/70 font-medium tracking-wide">或使用第三方登录</span>
+        <span class="px-3 bg-card text-xs text-muted-foreground/70 font-medium tracking-wide"
+          >或使用第三方登录</span
+        >
       </div>
     </div>
 
@@ -34,26 +36,22 @@
 </template>
 
 <script setup lang="ts">
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import dingtalkIcon from '@/assets/social/dingtalk.png'
-import wecomIcon from '@/assets/social/wecom.png'
-import larkIcon from '@/assets/social/lark.png'
-import wechatIcon from '@/assets/social/wechat.png'
-import qqIcon from '@/assets/social/qq.png'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import dingtalkIcon from '@/assets/social/dingtalk.png';
+import wecomIcon from '@/assets/social/wecom.png';
+import larkIcon from '@/assets/social/lark.png';
+import wechatIcon from '@/assets/social/wechat.png';
+import qqIcon from '@/assets/social/qq.png';
 
-const emit = defineEmits<{
-  (e: 'select', providerName: string): void
-}>()
+defineEmits<{
+  (e: 'select', providerName: string): void;
+}>();
 
 const providers = [
   { name: 'dingtalk', label: '钉钉', icon: dingtalkIcon },
   { name: 'wecom', label: '企微', icon: wecomIcon },
   { name: 'feishu', label: '飞书', icon: larkIcon },
   { name: 'wechat_open', label: '微信', icon: wechatIcon },
-  { name: 'qq', label: 'QQ', icon: qqIcon }
-]
+  { name: 'qq', label: 'QQ', icon: qqIcon },
+];
 </script>

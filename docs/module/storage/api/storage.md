@@ -5,11 +5,13 @@
 ## 概述
 
 存储服务提供以下功能：
-- 文件上传（普通上传、分片上传）
-- 文件下载（临时 URL）
+- 文件上传（普通预签名直传、分片上传；服务端自动清洗文件名中的 `/`、`\` 与 `..` 路径段，按 `<tenantID>/<parentID>/<uuid>-<safeName><ext>` 生成租户隔离对象键）
+- 文件下载（按 `object_key` 签发临时预签名 URL，签发前强制执行路径安全校验与租户归属校验；批量下载单次并发上限 `10`）
 - 目录管理（创建、移动、删除）
 - 文件管理（列表、详情、更新、删除）
-- 租户存储配置
+- 租户存储配置（Storage 通过内部服务 JWT 调用 Core gRPC 获取租户配置；预签名 URL 域名支持通过环境变量 `STORAGE_PUBLIC_ENDPOINT` 独立配置）
+
+> **稳定资源引用规则**：公开/租户素材应持久化稳定 URI（`s3://bucket/object_key`），私有文件应持久化 `file_id`；`download_url` 仅作运行时临时访问使用，不得持久化到业务字段或系统配置。
 
 ## 资源类型
 
@@ -25,6 +27,7 @@
 | `1` | 通用 |
 | `2` | 头像 |
 | `3` | 文档 |
+| `4` | 外呼录音（内部业务资产，不在资源中心列表展示） |
 
 ## 可见性
 
@@ -72,9 +75,9 @@ Content-Type: application/json
 | `name` | string | 是 | 文件名 |
 | `size` | int64 | 是 | 文件大小（字节） |
 | `mime_type` | string | 是 | MIME 类型 |
-| `biz_type` | int32 | 否 | 业务类型：`1`通用、`2`头像、`3`文档 |
+| `biz_type` | int32 | 否 | 业务类型：`1`通用、`2`头像、`3`文档、`4`外呼录音 |
 | `visibility` | int32 | 否 | 可见性：`1`私有、`2`租户、`3`公开 |
-| `sha256` | string | 否 | SHA256 哈希（用于去重） |
+| `sha256` | string | 否 | SHA256 哈希（同租户、同业务类型内去重） |
 
 **响应**：UploadInfo 对象
 
@@ -236,17 +239,23 @@ Content-Type: application/json
 
 ### 文件下载
 
+签发预签名下载 URL 前，服务端会执行以下安全校验：
+1. 校验 `object_key` 不为空、不以 `/` 开头，且不含 `\`、`..` 或 NUL 字节，防止路径穿越；
+2. 优先查询 `file` 表记录，非超级管理员必须满足 `file.tenant_id == 当前租户 ID`；
+3. 若数据库无对应记录（如历史或未入库对象），非超级管理员的 `object_key` 必须严格以 `<tenantID>/` 开头，否则拒绝访问；
+4. 预签名 URL 主机地址由 `s3.public_endpoint`（环境变量 `STORAGE_PUBLIC_ENDPOINT`）决定，未配置时回退至 `s3.endpoint`。
+
 #### 获取下载 URL
 
 ```http
-GET /v1/file/download-url?id=456&expires_in=3600
+GET /v1/file/download-url?object_key=1/0/0190...-document.pdf&expires_in=3600
 ```
 
 **请求参数**：
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `id` | int64 | 是 | 文件 ID |
+| `object_key` | string | 是 | 对象存储键（须属于当前租户且不含路径穿越） |
 | `expires_in` | int32 | 否 | URL 过期时间（秒），默认 3600 |
 
 **响应**：DownloadInfo 对象
@@ -260,12 +269,17 @@ GET /v1/file/download-url?id=456&expires_in=3600
 
 #### 批量获取下载 URL
 
+服务端对单次批量请求的预签名签发实施并发限流（最大并发数 `10`），逐项执行与单文件下载一致的租户归属与安全校验；任一项校验失败将返回错误。
+
 ```http
 POST /v1/file/batch-download-urls
 Content-Type: application/json
 
 {
-  "ids": [456, 457, 458],
+  "object_keys": [
+    "1/0/0190...-a.pdf",
+    "1/0/0190...-b.pdf"
+  ],
   "expires_in": 3600
 }
 ```
@@ -274,7 +288,7 @@ Content-Type: application/json
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `ids` | int64[] | 是 | 文件 ID 列表 |
+| `object_keys` | string[] | 是 | 对象存储键列表 |
 | `expires_in` | int32 | 否 | URL 过期时间（秒），默认 3600 |
 
 **响应**：
@@ -282,11 +296,11 @@ Content-Type: application/json
 ```json
 {
   "download_urls": {
-    "456": {
+    "1/0/0190...-a.pdf": {
       "download_url": "https://storage.example.com/download/xxx",
       "expires_at": "2026-06-09T11:00:00Z"
     },
-    "457": {
+    "1/0/0190...-b.pdf": {
       "download_url": "https://storage.example.com/download/yyy",
       "expires_at": "2026-06-09T11:00:00Z"
     }
@@ -551,7 +565,7 @@ GET /v1/tenant-storage-config/detail?tenant_id=1
   "id": 1,
   "tenant_id": 1,
   "endpoint": "https://s3.amazonaws.com",
-  "access_key": "REPLACE_ME",
+  "access_key": "AKIAIOSFODNN7EXAMPLE",
   "secret_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
   "bucket": "tenant-1-bucket",
   "region": "us-east-1",
@@ -574,7 +588,7 @@ Content-Type: application/json
   "config": {
     "tenant_id": 1,
     "endpoint": "https://s3.amazonaws.com",
-    "access_key": "REPLACE_ME",
+    "access_key": "AKIAIOSFODNN7EXAMPLE",
     "secret_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
     "bucket": "tenant-1-bucket",
     "region": "us-east-1",
@@ -660,7 +674,7 @@ curl -X POST http://localhost:8000/v1/file/confirm-upload \
 
 ```bash
 # 1. 获取下载 URL
-curl -X GET "http://localhost:8000/v1/file/download-url?id=456&expires_in=3600" \
+curl -X GET "http://localhost:8000/v1/file/download-url?object_key=1/0/0190...-document.pdf&expires_in=3600" \
   -H "Authorization: Bearer {token}"
 
 # 2. 使用返回的 download_url 下载文件
@@ -693,4 +707,4 @@ curl -X GET "http://localhost:8000/v1/file/list?parent_id=0&page_size=50" \
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

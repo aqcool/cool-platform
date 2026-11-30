@@ -2,27 +2,28 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/immessage"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // imMessageRepo implements biz.ImMessageRepo.
 type imMessageRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewImMessageRepo creates a new ImMessageRepo.
-func NewImMessageRepo(data *Data, logger log.Logger) biz.ImMessageRepo {
+func NewImMessageRepo(data *Data, logger *slog.Logger) imbiz.ImMessageRepo {
 	return &imMessageRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -52,7 +53,7 @@ func (r *imMessageRepo) FindByID(ctx context.Context, id int64) (*ent.ImMessage,
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrMessageNotFound
+			return nil, imbiz.ErrMessageNotFound
 		}
 		return nil, err
 	}
@@ -69,7 +70,7 @@ func (r *imMessageRepo) GetHistory(ctx context.Context, conversationID int64, op
 	query := r.data.db.ImMessage.Query().
 		Where(
 			immessage.ConversationIDEQ(conversationID),
-			immessage.StatusEQ(int(biz.MessageStatusNormal)),
+			immessage.StatusEQ(int(imbiz.MessageStatusNormal)),
 		)
 
 	// Default to descending order (newest first)
@@ -103,7 +104,7 @@ func (r *imMessageRepo) Update(ctx context.Context, msg *ent.ImMessage) (*ent.Im
 		Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrMessageNotFound
+			return nil, imbiz.ErrMessageNotFound
 		}
 		return nil, err
 	}
@@ -115,11 +116,11 @@ func (r *imMessageRepo) Recall(ctx context.Context, id int64) (*ent.ImMessage, e
 	now := time.Now()
 	po, err := r.data.db.ImMessage.UpdateOneID(id).
 		SetRecalledAt(now).
-		SetStatus(int(biz.MessageStatusRecalled)).
+		SetStatus(int(imbiz.MessageStatusRecalled)).
 		Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrMessageNotFound
+			return nil, imbiz.ErrMessageNotFound
 		}
 		return nil, err
 	}

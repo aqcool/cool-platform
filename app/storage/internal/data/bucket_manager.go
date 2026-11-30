@@ -3,30 +3,30 @@ package data
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"path"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/conf"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/google/wire"
 )
 
-var _ biz.BucketManager = (*BucketManagerImpl)(nil)
+var _ filebiz.BucketManager = (*BucketManagerImpl)(nil)
 
 var ProviderBucketManager = wire.NewSet(NewBucketManagerImpl)
 
 type BucketManagerImpl struct {
 	bucketName string
 	s3         *S3Client
-	log        *log.Helper
+	log        *slog.Logger
 }
 
-func NewBucketManagerImpl(c *conf.Storage, s3Client *S3Client, logger log.Logger) biz.BucketManager {
+func NewBucketManagerImpl(c *conf.Storage, s3Client *S3Client, logger *slog.Logger) filebiz.BucketManager {
 	return &BucketManagerImpl{
 		bucketName: c.Bucket.Name,
 		s3:         s3Client,
-		log:        log.NewHelper(log.With(logger, "module", "data/bucket-manager")),
+		log:        logger.With("module", "data/bucket-manager"),
 	}
 }
 
@@ -34,7 +34,7 @@ func (b *BucketManagerImpl) GetDefaultBucket() string {
 	return b.bucketName
 }
 
-func (b *BucketManagerImpl) GenerateObjectKey(tenantID int64, bizType biz.BizType, filename string) string {
+func (b *BucketManagerImpl) GenerateObjectKey(tenantID int64, bizType filebiz.BizType, filename string) string {
 	ext := path.Ext(filename)
 	return fmt.Sprintf("%d/%d/%s", tenantID, bizType, fmt.Sprintf("%d%s", time.Now().UnixNano(), ext))
 }

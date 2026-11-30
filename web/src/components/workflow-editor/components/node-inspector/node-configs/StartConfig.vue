@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { createWorkflowPortIdentity } from '@/components/workflow-editor/port-identity';
 
 interface Props {
   data: Record<string, unknown>;
@@ -15,6 +16,7 @@ interface Emits {
 }
 
 interface StartVariable {
+  id: string;
   name: string;
   type: string;
   source: string;
@@ -26,7 +28,8 @@ const emit = defineEmits<Emits>();
 const variables = computed(() => (props.data.variables as StartVariable[]) || []);
 
 function addVariable() {
-  const newVars = [...variables.value, { name: '', type: 'string', source: '' }];
+  const id = createWorkflowPortIdentity('input', variables.value.map((variable) => variable.id));
+  const newVars = [...variables.value, { id, name: '', type: 'string', source: '' }];
   emit('update', { ...props.data, variables: newVars });
 }
 
@@ -35,12 +38,13 @@ function removeVariable(index: number) {
   emit('update', { ...props.data, variables: newVars });
 }
 
-function updateVariable(index: number, field: keyof StartVariable, value: string) {
+function updateVariable(index: number, field: keyof StartVariable, value: unknown) {
+  const nextValue = String(value ?? '');
   const newVars = [...variables.value];
-  newVars[index] = { ...newVars[index], [field]: value };
+  newVars[index] = { ...newVars[index], [field]: nextValue };
   // Auto-fill source when name changes if source is empty
   if (field === 'name' && !newVars[index].source) {
-    newVars[index].source = value;
+    newVars[index].source = nextValue;
   }
   emit('update', { ...props.data, variables: newVars });
 }
@@ -51,7 +55,7 @@ function updateVariable(index: number, field: keyof StartVariable, value: string
     <div>
       <h4 class="mb-2 text-sm font-medium text-slate-700">输入变量</h4>
       <div class="space-y-3">
-        <div v-for="(variable, index) in variables" :key="index" class="rounded-lg border border-slate-200 p-3">
+        <div v-for="(variable, index) in variables" :key="variable.id" class="rounded-lg border border-slate-200 p-3">
           <div class="mb-2 flex items-center justify-between">
             <span class="text-xs font-medium text-slate-600">#{{ index + 1 }}</span>
             <Button variant="ghost" size="icon" class="h-6 w-6 text-red-500" @click="removeVariable(index)">

@@ -6,57 +6,44 @@ import (
 	"time"
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttodatabase"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/app"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appconversationtemplatedraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appconversationtemplateonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appdynamicconversationdraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appdynamicconversationonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appreleaserecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appstaticconversationdraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appstaticconversationonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowrole"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowroleconfig"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentdatabase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/artifact"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/connectorworkflowversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/conversation"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/database"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/datacopytask"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/folder"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/credential"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasefield"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasequerylog"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databaserecord"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasesource"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasetable"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationcase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationset"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/favorite"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integration"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationcapability"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationusage"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocument"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocumentreview"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/kventries"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/memoryvariable"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/memoryvariablemeta"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/message"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphentity"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphevidence"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphrelation"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgevectorpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/nodeexecution"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/onlinedatabase"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugindraft"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginoauthauth"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/prompt"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/resourcecopytask"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/runrecord"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/prompttemplate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/schema"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/shortcutcommand"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentpublish"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/template"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/skill"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolexecution"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowcheckpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowreference"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowrunevent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowsnapshot"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowversion"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -85,502 +72,260 @@ func init() {
 	// agent.DefaultTenantID holds the default value on creation for the tenant_id field.
 	agent.DefaultTenantID = agentDescTenantID.Default.(int64)
 	// agentDescCreatorID is the schema descriptor for creator_id field.
-	agentDescCreatorID := agentFields[3].Descriptor()
+	agentDescCreatorID := agentFields[1].Descriptor()
 	// agent.DefaultCreatorID holds the default value on creation for the creator_id field.
 	agent.DefaultCreatorID = agentDescCreatorID.Default.(int64)
 	// agentDescDescription is the schema descriptor for description field.
-	agentDescDescription := agentFields[5].Descriptor()
+	agentDescDescription := agentFields[3].Descriptor()
 	// agent.DefaultDescription holds the default value on creation for the description field.
 	agent.DefaultDescription = agentDescDescription.Default.(string)
 	// agentDescSystemPrompt is the schema descriptor for system_prompt field.
-	agentDescSystemPrompt := agentFields[6].Descriptor()
+	agentDescSystemPrompt := agentFields[4].Descriptor()
 	// agent.DefaultSystemPrompt holds the default value on creation for the system_prompt field.
 	agent.DefaultSystemPrompt = agentDescSystemPrompt.Default.(string)
 	// agentDescModel is the schema descriptor for model field.
-	agentDescModel := agentFields[7].Descriptor()
+	agentDescModel := agentFields[5].Descriptor()
 	// agent.DefaultModel holds the default value on creation for the model field.
 	agent.DefaultModel = agentDescModel.Default.(string)
-	// agentDescToolsConfig is the schema descriptor for tools_config field.
-	agentDescToolsConfig := agentFields[8].Descriptor()
-	// agent.DefaultToolsConfig holds the default value on creation for the tools_config field.
-	agent.DefaultToolsConfig = agentDescToolsConfig.Default.(string)
-	// agentDescPluginConfig is the schema descriptor for plugin_config field.
-	agentDescPluginConfig := agentFields[9].Descriptor()
-	// agent.DefaultPluginConfig holds the default value on creation for the plugin_config field.
-	agent.DefaultPluginConfig = agentDescPluginConfig.Default.(string)
-	// agentDescDatabaseConfig is the schema descriptor for database_config field.
-	agentDescDatabaseConfig := agentFields[10].Descriptor()
-	// agent.DefaultDatabaseConfig holds the default value on creation for the database_config field.
-	agent.DefaultDatabaseConfig = agentDescDatabaseConfig.Default.(string)
-	// agentDescKnowledgeConfig is the schema descriptor for knowledge_config field.
-	agentDescKnowledgeConfig := agentFields[11].Descriptor()
-	// agent.DefaultKnowledgeConfig holds the default value on creation for the knowledge_config field.
-	agent.DefaultKnowledgeConfig = agentDescKnowledgeConfig.Default.(string)
+	// agentDescModelConfig is the schema descriptor for model_config field.
+	agentDescModelConfig := agentFields[6].Descriptor()
+	// agent.DefaultModelConfig holds the default value on creation for the model_config field.
+	agent.DefaultModelConfig = agentDescModelConfig.Default.(string)
 	// agentDescAvatarURI is the schema descriptor for avatar_uri field.
-	agentDescAvatarURI := agentFields[13].Descriptor()
+	agentDescAvatarURI := agentFields[7].Descriptor()
 	// agent.DefaultAvatarURI holds the default value on creation for the avatar_uri field.
 	agent.DefaultAvatarURI = agentDescAvatarURI.Default.(string)
 	// agentDescOpeningMessage is the schema descriptor for opening_message field.
-	agentDescOpeningMessage := agentFields[14].Descriptor()
+	agentDescOpeningMessage := agentFields[8].Descriptor()
 	// agent.DefaultOpeningMessage holds the default value on creation for the opening_message field.
 	agent.DefaultOpeningMessage = agentDescOpeningMessage.Default.(string)
 	// agentDescSuggestedQuestionsJSON is the schema descriptor for suggested_questions_json field.
-	agentDescSuggestedQuestionsJSON := agentFields[15].Descriptor()
+	agentDescSuggestedQuestionsJSON := agentFields[9].Descriptor()
 	// agent.DefaultSuggestedQuestionsJSON holds the default value on creation for the suggested_questions_json field.
 	agent.DefaultSuggestedQuestionsJSON = agentDescSuggestedQuestionsJSON.Default.(string)
-	// agentDescCreateFrom is the schema descriptor for create_from field.
-	agentDescCreateFrom := agentFields[16].Descriptor()
-	// agent.DefaultCreateFrom holds the default value on creation for the create_from field.
-	agent.DefaultCreateFrom = agentDescCreateFrom.Default.(string)
+	// agentDescBotExtInfo is the schema descriptor for bot_ext_info field.
+	agentDescBotExtInfo := agentFields[10].Descriptor()
+	// agent.DefaultBotExtInfo holds the default value on creation for the bot_ext_info field.
+	agent.DefaultBotExtInfo = agentDescBotExtInfo.Default.(string)
+	// agentDescKnowledgeConfig is the schema descriptor for knowledge_config field.
+	agentDescKnowledgeConfig := agentFields[11].Descriptor()
+	// agent.DefaultKnowledgeConfig holds the default value on creation for the knowledge_config field.
+	agent.DefaultKnowledgeConfig = agentDescKnowledgeConfig.Default.([]map[string]interface{})
 	// agentDescStatus is the schema descriptor for status field.
-	agentDescStatus := agentFields[17].Descriptor()
+	agentDescStatus := agentFields[12].Descriptor()
 	// agent.DefaultStatus holds the default value on creation for the status field.
 	agent.DefaultStatus = agentDescStatus.Default.(int)
-	// agentDescPublishedVersion is the schema descriptor for published_version field.
-	agentDescPublishedVersion := agentFields[18].Descriptor()
-	// agent.DefaultPublishedVersion holds the default value on creation for the published_version field.
-	agent.DefaultPublishedVersion = agentDescPublishedVersion.Default.(int32)
-	agenttodatabaseMixin := schema.AgentToDatabase{}.Mixin()
-	agenttodatabaseMixinFields0 := agenttodatabaseMixin[0].Fields()
-	_ = agenttodatabaseMixinFields0
-	agenttodatabaseMixinFields1 := agenttodatabaseMixin[1].Fields()
-	_ = agenttodatabaseMixinFields1
-	agenttodatabaseFields := schema.AgentToDatabase{}.Fields()
-	_ = agenttodatabaseFields
-	// agenttodatabaseDescCreatedAt is the schema descriptor for created_at field.
-	agenttodatabaseDescCreatedAt := agenttodatabaseMixinFields0[0].Descriptor()
-	// agenttodatabase.DefaultCreatedAt holds the default value on creation for the created_at field.
-	agenttodatabase.DefaultCreatedAt = agenttodatabaseDescCreatedAt.Default.(func() time.Time)
-	// agenttodatabaseDescUpdatedAt is the schema descriptor for updated_at field.
-	agenttodatabaseDescUpdatedAt := agenttodatabaseMixinFields0[1].Descriptor()
-	// agenttodatabase.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	agenttodatabase.DefaultUpdatedAt = agenttodatabaseDescUpdatedAt.Default.(func() time.Time)
-	// agenttodatabase.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	agenttodatabase.UpdateDefaultUpdatedAt = agenttodatabaseDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// agenttodatabaseDescTenantID is the schema descriptor for tenant_id field.
-	agenttodatabaseDescTenantID := agenttodatabaseMixinFields1[0].Descriptor()
-	// agenttodatabase.DefaultTenantID holds the default value on creation for the tenant_id field.
-	agenttodatabase.DefaultTenantID = agenttodatabaseDescTenantID.Default.(int64)
-	// agenttodatabaseDescIsDraft is the schema descriptor for is_draft field.
-	agenttodatabaseDescIsDraft := agenttodatabaseFields[3].Descriptor()
-	// agenttodatabase.DefaultIsDraft holds the default value on creation for the is_draft field.
-	agenttodatabase.DefaultIsDraft = agenttodatabaseDescIsDraft.Default.(bool)
-	// agenttodatabaseDescAccessMode is the schema descriptor for access_mode field.
-	agenttodatabaseDescAccessMode := agenttodatabaseFields[4].Descriptor()
-	// agenttodatabase.DefaultAccessMode holds the default value on creation for the access_mode field.
-	agenttodatabase.DefaultAccessMode = agenttodatabaseDescAccessMode.Default.(string)
-	// agenttodatabaseDescConfigJSON is the schema descriptor for config_json field.
-	agenttodatabaseDescConfigJSON := agenttodatabaseFields[5].Descriptor()
-	// agenttodatabase.DefaultConfigJSON holds the default value on creation for the config_json field.
-	agenttodatabase.DefaultConfigJSON = agenttodatabaseDescConfigJSON.Default.(string)
-	// agenttodatabaseDescPromptDisable is the schema descriptor for prompt_disable field.
-	agenttodatabaseDescPromptDisable := agenttodatabaseFields[6].Descriptor()
-	// agenttodatabase.DefaultPromptDisable holds the default value on creation for the prompt_disable field.
-	agenttodatabase.DefaultPromptDisable = agenttodatabaseDescPromptDisable.Default.(bool)
-	agenttooldraftMixin := schema.AgentToolDraft{}.Mixin()
-	agenttooldraftMixinFields0 := agenttooldraftMixin[0].Fields()
-	_ = agenttooldraftMixinFields0
-	agenttooldraftMixinFields1 := agenttooldraftMixin[1].Fields()
-	_ = agenttooldraftMixinFields1
-	agenttooldraftFields := schema.AgentToolDraft{}.Fields()
-	_ = agenttooldraftFields
-	// agenttooldraftDescCreatedAt is the schema descriptor for created_at field.
-	agenttooldraftDescCreatedAt := agenttooldraftMixinFields0[0].Descriptor()
-	// agenttooldraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	agenttooldraft.DefaultCreatedAt = agenttooldraftDescCreatedAt.Default.(func() time.Time)
-	// agenttooldraftDescUpdatedAt is the schema descriptor for updated_at field.
-	agenttooldraftDescUpdatedAt := agenttooldraftMixinFields0[1].Descriptor()
-	// agenttooldraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	agenttooldraft.DefaultUpdatedAt = agenttooldraftDescUpdatedAt.Default.(func() time.Time)
-	// agenttooldraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	agenttooldraft.UpdateDefaultUpdatedAt = agenttooldraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// agenttooldraftDescTenantID is the schema descriptor for tenant_id field.
-	agenttooldraftDescTenantID := agenttooldraftMixinFields1[0].Descriptor()
-	// agenttooldraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	agenttooldraft.DefaultTenantID = agenttooldraftDescTenantID.Default.(int64)
-	// agenttooldraftDescSource is the schema descriptor for source field.
-	agenttooldraftDescSource := agenttooldraftFields[9].Descriptor()
-	// agenttooldraft.DefaultSource holds the default value on creation for the source field.
-	agenttooldraft.DefaultSource = agenttooldraftDescSource.Default.(int32)
-	// agenttooldraftDescConfigJSON is the schema descriptor for config_json field.
-	agenttooldraftDescConfigJSON := agenttooldraftFields[10].Descriptor()
-	// agenttooldraft.DefaultConfigJSON holds the default value on creation for the config_json field.
-	agenttooldraft.DefaultConfigJSON = agenttooldraftDescConfigJSON.Default.(string)
-	// agenttooldraftDescSort is the schema descriptor for sort field.
-	agenttooldraftDescSort := agenttooldraftFields[11].Descriptor()
-	// agenttooldraft.DefaultSort holds the default value on creation for the sort field.
-	agenttooldraft.DefaultSort = agenttooldraftDescSort.Default.(int)
-	agenttoolversionMixin := schema.AgentToolVersion{}.Mixin()
-	agenttoolversionMixinFields0 := agenttoolversionMixin[0].Fields()
-	_ = agenttoolversionMixinFields0
-	agenttoolversionMixinFields1 := agenttoolversionMixin[1].Fields()
-	_ = agenttoolversionMixinFields1
-	agenttoolversionFields := schema.AgentToolVersion{}.Fields()
-	_ = agenttoolversionFields
-	// agenttoolversionDescCreatedAt is the schema descriptor for created_at field.
-	agenttoolversionDescCreatedAt := agenttoolversionMixinFields0[0].Descriptor()
-	// agenttoolversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	agenttoolversion.DefaultCreatedAt = agenttoolversionDescCreatedAt.Default.(func() time.Time)
-	// agenttoolversionDescUpdatedAt is the schema descriptor for updated_at field.
-	agenttoolversionDescUpdatedAt := agenttoolversionMixinFields0[1].Descriptor()
-	// agenttoolversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	agenttoolversion.DefaultUpdatedAt = agenttoolversionDescUpdatedAt.Default.(func() time.Time)
-	// agenttoolversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	agenttoolversion.UpdateDefaultUpdatedAt = agenttoolversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// agenttoolversionDescTenantID is the schema descriptor for tenant_id field.
-	agenttoolversionDescTenantID := agenttoolversionMixinFields1[0].Descriptor()
-	// agenttoolversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	agenttoolversion.DefaultTenantID = agenttoolversionDescTenantID.Default.(int64)
-	// agenttoolversionDescSource is the schema descriptor for source field.
-	agenttoolversionDescSource := agenttoolversionFields[10].Descriptor()
-	// agenttoolversion.DefaultSource holds the default value on creation for the source field.
-	agenttoolversion.DefaultSource = agenttoolversionDescSource.Default.(int32)
-	// agenttoolversionDescConfigJSON is the schema descriptor for config_json field.
-	agenttoolversionDescConfigJSON := agenttoolversionFields[11].Descriptor()
-	// agenttoolversion.DefaultConfigJSON holds the default value on creation for the config_json field.
-	agenttoolversion.DefaultConfigJSON = agenttoolversionDescConfigJSON.Default.(string)
-	// agenttoolversionDescSort is the schema descriptor for sort field.
-	agenttoolversionDescSort := agenttoolversionFields[12].Descriptor()
-	// agenttoolversion.DefaultSort holds the default value on creation for the sort field.
-	agenttoolversion.DefaultSort = agenttoolversionDescSort.Default.(int)
-	appMixin := schema.App{}.Mixin()
-	appMixinFields0 := appMixin[0].Fields()
-	_ = appMixinFields0
-	appMixinFields1 := appMixin[1].Fields()
-	_ = appMixinFields1
-	appFields := schema.App{}.Fields()
-	_ = appFields
-	// appDescCreatedAt is the schema descriptor for created_at field.
-	appDescCreatedAt := appMixinFields0[0].Descriptor()
-	// app.DefaultCreatedAt holds the default value on creation for the created_at field.
-	app.DefaultCreatedAt = appDescCreatedAt.Default.(func() time.Time)
-	// appDescUpdatedAt is the schema descriptor for updated_at field.
-	appDescUpdatedAt := appMixinFields0[1].Descriptor()
-	// app.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	app.DefaultUpdatedAt = appDescUpdatedAt.Default.(func() time.Time)
-	// app.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	app.UpdateDefaultUpdatedAt = appDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appDescTenantID is the schema descriptor for tenant_id field.
-	appDescTenantID := appMixinFields1[0].Descriptor()
-	// app.DefaultTenantID holds the default value on creation for the tenant_id field.
-	app.DefaultTenantID = appDescTenantID.Default.(int64)
-	// appDescDescription is the schema descriptor for description field.
-	appDescDescription := appFields[3].Descriptor()
-	// app.DefaultDescription holds the default value on creation for the description field.
-	app.DefaultDescription = appDescDescription.Default.(string)
-	// appDescIconURI is the schema descriptor for icon_uri field.
-	appDescIconURI := appFields[4].Descriptor()
-	// app.DefaultIconURI holds the default value on creation for the icon_uri field.
-	app.DefaultIconURI = appDescIconURI.Default.(string)
-	// appDescOwnerID is the schema descriptor for owner_id field.
-	appDescOwnerID := appFields[5].Descriptor()
-	// app.DefaultOwnerID holds the default value on creation for the owner_id field.
-	app.DefaultOwnerID = appDescOwnerID.Default.(int64)
-	// appDescStatus is the schema descriptor for status field.
-	appDescStatus := appFields[6].Descriptor()
-	// app.DefaultStatus holds the default value on creation for the status field.
-	app.DefaultStatus = appDescStatus.Default.(int)
-	// appDescPublishedVersion is the schema descriptor for published_version field.
-	appDescPublishedVersion := appFields[8].Descriptor()
-	// app.DefaultPublishedVersion holds the default value on creation for the published_version field.
-	app.DefaultPublishedVersion = appDescPublishedVersion.Default.(int)
-	appconversationtemplatedraftMixin := schema.AppConversationTemplateDraft{}.Mixin()
-	appconversationtemplatedraftMixinFields0 := appconversationtemplatedraftMixin[0].Fields()
-	_ = appconversationtemplatedraftMixinFields0
-	appconversationtemplatedraftMixinFields1 := appconversationtemplatedraftMixin[1].Fields()
-	_ = appconversationtemplatedraftMixinFields1
-	appconversationtemplatedraftFields := schema.AppConversationTemplateDraft{}.Fields()
-	_ = appconversationtemplatedraftFields
-	// appconversationtemplatedraftDescCreatedAt is the schema descriptor for created_at field.
-	appconversationtemplatedraftDescCreatedAt := appconversationtemplatedraftMixinFields0[0].Descriptor()
-	// appconversationtemplatedraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appconversationtemplatedraft.DefaultCreatedAt = appconversationtemplatedraftDescCreatedAt.Default.(func() time.Time)
-	// appconversationtemplatedraftDescUpdatedAt is the schema descriptor for updated_at field.
-	appconversationtemplatedraftDescUpdatedAt := appconversationtemplatedraftMixinFields0[1].Descriptor()
-	// appconversationtemplatedraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appconversationtemplatedraft.DefaultUpdatedAt = appconversationtemplatedraftDescUpdatedAt.Default.(func() time.Time)
-	// appconversationtemplatedraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appconversationtemplatedraft.UpdateDefaultUpdatedAt = appconversationtemplatedraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appconversationtemplatedraftDescTenantID is the schema descriptor for tenant_id field.
-	appconversationtemplatedraftDescTenantID := appconversationtemplatedraftMixinFields1[0].Descriptor()
-	// appconversationtemplatedraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appconversationtemplatedraft.DefaultTenantID = appconversationtemplatedraftDescTenantID.Default.(int64)
-	// appconversationtemplatedraftDescTemplateJSON is the schema descriptor for template_json field.
-	appconversationtemplatedraftDescTemplateJSON := appconversationtemplatedraftFields[3].Descriptor()
-	// appconversationtemplatedraft.DefaultTemplateJSON holds the default value on creation for the template_json field.
-	appconversationtemplatedraft.DefaultTemplateJSON = appconversationtemplatedraftDescTemplateJSON.Default.(string)
-	// appconversationtemplatedraftDescStatus is the schema descriptor for status field.
-	appconversationtemplatedraftDescStatus := appconversationtemplatedraftFields[4].Descriptor()
-	// appconversationtemplatedraft.DefaultStatus holds the default value on creation for the status field.
-	appconversationtemplatedraft.DefaultStatus = appconversationtemplatedraftDescStatus.Default.(int)
-	appconversationtemplateonlineMixin := schema.AppConversationTemplateOnline{}.Mixin()
-	appconversationtemplateonlineMixinFields0 := appconversationtemplateonlineMixin[0].Fields()
-	_ = appconversationtemplateonlineMixinFields0
-	appconversationtemplateonlineMixinFields1 := appconversationtemplateonlineMixin[1].Fields()
-	_ = appconversationtemplateonlineMixinFields1
-	appconversationtemplateonlineFields := schema.AppConversationTemplateOnline{}.Fields()
-	_ = appconversationtemplateonlineFields
-	// appconversationtemplateonlineDescCreatedAt is the schema descriptor for created_at field.
-	appconversationtemplateonlineDescCreatedAt := appconversationtemplateonlineMixinFields0[0].Descriptor()
-	// appconversationtemplateonline.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appconversationtemplateonline.DefaultCreatedAt = appconversationtemplateonlineDescCreatedAt.Default.(func() time.Time)
-	// appconversationtemplateonlineDescUpdatedAt is the schema descriptor for updated_at field.
-	appconversationtemplateonlineDescUpdatedAt := appconversationtemplateonlineMixinFields0[1].Descriptor()
-	// appconversationtemplateonline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appconversationtemplateonline.DefaultUpdatedAt = appconversationtemplateonlineDescUpdatedAt.Default.(func() time.Time)
-	// appconversationtemplateonline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appconversationtemplateonline.UpdateDefaultUpdatedAt = appconversationtemplateonlineDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appconversationtemplateonlineDescTenantID is the schema descriptor for tenant_id field.
-	appconversationtemplateonlineDescTenantID := appconversationtemplateonlineMixinFields1[0].Descriptor()
-	// appconversationtemplateonline.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appconversationtemplateonline.DefaultTenantID = appconversationtemplateonlineDescTenantID.Default.(int64)
-	// appconversationtemplateonlineDescTemplateJSON is the schema descriptor for template_json field.
-	appconversationtemplateonlineDescTemplateJSON := appconversationtemplateonlineFields[4].Descriptor()
-	// appconversationtemplateonline.DefaultTemplateJSON holds the default value on creation for the template_json field.
-	appconversationtemplateonline.DefaultTemplateJSON = appconversationtemplateonlineDescTemplateJSON.Default.(string)
-	// appconversationtemplateonlineDescPublishedAt is the schema descriptor for published_at field.
-	appconversationtemplateonlineDescPublishedAt := appconversationtemplateonlineFields[5].Descriptor()
-	// appconversationtemplateonline.DefaultPublishedAt holds the default value on creation for the published_at field.
-	appconversationtemplateonline.DefaultPublishedAt = appconversationtemplateonlineDescPublishedAt.Default.(func() time.Time)
-	appdynamicconversationdraftMixin := schema.AppDynamicConversationDraft{}.Mixin()
-	appdynamicconversationdraftMixinFields0 := appdynamicconversationdraftMixin[0].Fields()
-	_ = appdynamicconversationdraftMixinFields0
-	appdynamicconversationdraftMixinFields1 := appdynamicconversationdraftMixin[1].Fields()
-	_ = appdynamicconversationdraftMixinFields1
-	appdynamicconversationdraftFields := schema.AppDynamicConversationDraft{}.Fields()
-	_ = appdynamicconversationdraftFields
-	// appdynamicconversationdraftDescCreatedAt is the schema descriptor for created_at field.
-	appdynamicconversationdraftDescCreatedAt := appdynamicconversationdraftMixinFields0[0].Descriptor()
-	// appdynamicconversationdraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appdynamicconversationdraft.DefaultCreatedAt = appdynamicconversationdraftDescCreatedAt.Default.(func() time.Time)
-	// appdynamicconversationdraftDescUpdatedAt is the schema descriptor for updated_at field.
-	appdynamicconversationdraftDescUpdatedAt := appdynamicconversationdraftMixinFields0[1].Descriptor()
-	// appdynamicconversationdraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appdynamicconversationdraft.DefaultUpdatedAt = appdynamicconversationdraftDescUpdatedAt.Default.(func() time.Time)
-	// appdynamicconversationdraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appdynamicconversationdraft.UpdateDefaultUpdatedAt = appdynamicconversationdraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appdynamicconversationdraftDescTenantID is the schema descriptor for tenant_id field.
-	appdynamicconversationdraftDescTenantID := appdynamicconversationdraftMixinFields1[0].Descriptor()
-	// appdynamicconversationdraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appdynamicconversationdraft.DefaultTenantID = appdynamicconversationdraftDescTenantID.Default.(int64)
-	// appdynamicconversationdraftDescConversationConfigJSON is the schema descriptor for conversation_config_json field.
-	appdynamicconversationdraftDescConversationConfigJSON := appdynamicconversationdraftFields[3].Descriptor()
-	// appdynamicconversationdraft.DefaultConversationConfigJSON holds the default value on creation for the conversation_config_json field.
-	appdynamicconversationdraft.DefaultConversationConfigJSON = appdynamicconversationdraftDescConversationConfigJSON.Default.(string)
-	// appdynamicconversationdraftDescStatus is the schema descriptor for status field.
-	appdynamicconversationdraftDescStatus := appdynamicconversationdraftFields[4].Descriptor()
-	// appdynamicconversationdraft.DefaultStatus holds the default value on creation for the status field.
-	appdynamicconversationdraft.DefaultStatus = appdynamicconversationdraftDescStatus.Default.(int)
-	appdynamicconversationonlineMixin := schema.AppDynamicConversationOnline{}.Mixin()
-	appdynamicconversationonlineMixinFields0 := appdynamicconversationonlineMixin[0].Fields()
-	_ = appdynamicconversationonlineMixinFields0
-	appdynamicconversationonlineMixinFields1 := appdynamicconversationonlineMixin[1].Fields()
-	_ = appdynamicconversationonlineMixinFields1
-	appdynamicconversationonlineFields := schema.AppDynamicConversationOnline{}.Fields()
-	_ = appdynamicconversationonlineFields
-	// appdynamicconversationonlineDescCreatedAt is the schema descriptor for created_at field.
-	appdynamicconversationonlineDescCreatedAt := appdynamicconversationonlineMixinFields0[0].Descriptor()
-	// appdynamicconversationonline.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appdynamicconversationonline.DefaultCreatedAt = appdynamicconversationonlineDescCreatedAt.Default.(func() time.Time)
-	// appdynamicconversationonlineDescUpdatedAt is the schema descriptor for updated_at field.
-	appdynamicconversationonlineDescUpdatedAt := appdynamicconversationonlineMixinFields0[1].Descriptor()
-	// appdynamicconversationonline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appdynamicconversationonline.DefaultUpdatedAt = appdynamicconversationonlineDescUpdatedAt.Default.(func() time.Time)
-	// appdynamicconversationonline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appdynamicconversationonline.UpdateDefaultUpdatedAt = appdynamicconversationonlineDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appdynamicconversationonlineDescTenantID is the schema descriptor for tenant_id field.
-	appdynamicconversationonlineDescTenantID := appdynamicconversationonlineMixinFields1[0].Descriptor()
-	// appdynamicconversationonline.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appdynamicconversationonline.DefaultTenantID = appdynamicconversationonlineDescTenantID.Default.(int64)
-	// appdynamicconversationonlineDescConversationConfigJSON is the schema descriptor for conversation_config_json field.
-	appdynamicconversationonlineDescConversationConfigJSON := appdynamicconversationonlineFields[4].Descriptor()
-	// appdynamicconversationonline.DefaultConversationConfigJSON holds the default value on creation for the conversation_config_json field.
-	appdynamicconversationonline.DefaultConversationConfigJSON = appdynamicconversationonlineDescConversationConfigJSON.Default.(string)
-	// appdynamicconversationonlineDescPublishedAt is the schema descriptor for published_at field.
-	appdynamicconversationonlineDescPublishedAt := appdynamicconversationonlineFields[5].Descriptor()
-	// appdynamicconversationonline.DefaultPublishedAt holds the default value on creation for the published_at field.
-	appdynamicconversationonline.DefaultPublishedAt = appdynamicconversationonlineDescPublishedAt.Default.(func() time.Time)
-	appreleaserecordMixin := schema.AppReleaseRecord{}.Mixin()
-	appreleaserecordMixinFields0 := appreleaserecordMixin[0].Fields()
-	_ = appreleaserecordMixinFields0
-	appreleaserecordMixinFields1 := appreleaserecordMixin[1].Fields()
-	_ = appreleaserecordMixinFields1
-	appreleaserecordFields := schema.AppReleaseRecord{}.Fields()
-	_ = appreleaserecordFields
-	// appreleaserecordDescCreatedAt is the schema descriptor for created_at field.
-	appreleaserecordDescCreatedAt := appreleaserecordMixinFields0[0].Descriptor()
-	// appreleaserecord.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appreleaserecord.DefaultCreatedAt = appreleaserecordDescCreatedAt.Default.(func() time.Time)
-	// appreleaserecordDescUpdatedAt is the schema descriptor for updated_at field.
-	appreleaserecordDescUpdatedAt := appreleaserecordMixinFields0[1].Descriptor()
-	// appreleaserecord.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appreleaserecord.DefaultUpdatedAt = appreleaserecordDescUpdatedAt.Default.(func() time.Time)
-	// appreleaserecord.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appreleaserecord.UpdateDefaultUpdatedAt = appreleaserecordDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appreleaserecordDescTenantID is the schema descriptor for tenant_id field.
-	appreleaserecordDescTenantID := appreleaserecordMixinFields1[0].Descriptor()
-	// appreleaserecord.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appreleaserecord.DefaultTenantID = appreleaserecordDescTenantID.Default.(int64)
-	// appreleaserecordDescPublishStatus is the schema descriptor for publish_status field.
-	appreleaserecordDescPublishStatus := appreleaserecordFields[10].Descriptor()
-	// appreleaserecord.DefaultPublishStatus holds the default value on creation for the publish_status field.
-	appreleaserecord.DefaultPublishStatus = appreleaserecordDescPublishStatus.Default.(int32)
-	// appreleaserecordDescWorkflowVersion is the schema descriptor for workflow_version field.
-	appreleaserecordDescWorkflowVersion := appreleaserecordFields[13].Descriptor()
-	// appreleaserecord.DefaultWorkflowVersion holds the default value on creation for the workflow_version field.
-	appreleaserecord.DefaultWorkflowVersion = appreleaserecordDescWorkflowVersion.Default.(int)
-	// appreleaserecordDescPublishedBy is the schema descriptor for published_by field.
-	appreleaserecordDescPublishedBy := appreleaserecordFields[14].Descriptor()
-	// appreleaserecord.DefaultPublishedBy holds the default value on creation for the published_by field.
-	appreleaserecord.DefaultPublishedBy = appreleaserecordDescPublishedBy.Default.(int64)
-	// appreleaserecordDescChangeLog is the schema descriptor for change_log field.
-	appreleaserecordDescChangeLog := appreleaserecordFields[15].Descriptor()
-	// appreleaserecord.DefaultChangeLog holds the default value on creation for the change_log field.
-	appreleaserecord.DefaultChangeLog = appreleaserecordDescChangeLog.Default.(string)
-	appstaticconversationdraftMixin := schema.AppStaticConversationDraft{}.Mixin()
-	appstaticconversationdraftMixinFields0 := appstaticconversationdraftMixin[0].Fields()
-	_ = appstaticconversationdraftMixinFields0
-	appstaticconversationdraftMixinFields1 := appstaticconversationdraftMixin[1].Fields()
-	_ = appstaticconversationdraftMixinFields1
-	appstaticconversationdraftFields := schema.AppStaticConversationDraft{}.Fields()
-	_ = appstaticconversationdraftFields
-	// appstaticconversationdraftDescCreatedAt is the schema descriptor for created_at field.
-	appstaticconversationdraftDescCreatedAt := appstaticconversationdraftMixinFields0[0].Descriptor()
-	// appstaticconversationdraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appstaticconversationdraft.DefaultCreatedAt = appstaticconversationdraftDescCreatedAt.Default.(func() time.Time)
-	// appstaticconversationdraftDescUpdatedAt is the schema descriptor for updated_at field.
-	appstaticconversationdraftDescUpdatedAt := appstaticconversationdraftMixinFields0[1].Descriptor()
-	// appstaticconversationdraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appstaticconversationdraft.DefaultUpdatedAt = appstaticconversationdraftDescUpdatedAt.Default.(func() time.Time)
-	// appstaticconversationdraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appstaticconversationdraft.UpdateDefaultUpdatedAt = appstaticconversationdraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appstaticconversationdraftDescTenantID is the schema descriptor for tenant_id field.
-	appstaticconversationdraftDescTenantID := appstaticconversationdraftMixinFields1[0].Descriptor()
-	// appstaticconversationdraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appstaticconversationdraft.DefaultTenantID = appstaticconversationdraftDescTenantID.Default.(int64)
-	// appstaticconversationdraftDescConversationConfigJSON is the schema descriptor for conversation_config_json field.
-	appstaticconversationdraftDescConversationConfigJSON := appstaticconversationdraftFields[2].Descriptor()
-	// appstaticconversationdraft.DefaultConversationConfigJSON holds the default value on creation for the conversation_config_json field.
-	appstaticconversationdraft.DefaultConversationConfigJSON = appstaticconversationdraftDescConversationConfigJSON.Default.(string)
-	// appstaticconversationdraftDescStatus is the schema descriptor for status field.
-	appstaticconversationdraftDescStatus := appstaticconversationdraftFields[3].Descriptor()
-	// appstaticconversationdraft.DefaultStatus holds the default value on creation for the status field.
-	appstaticconversationdraft.DefaultStatus = appstaticconversationdraftDescStatus.Default.(int)
-	appstaticconversationonlineMixin := schema.AppStaticConversationOnline{}.Mixin()
-	appstaticconversationonlineMixinFields0 := appstaticconversationonlineMixin[0].Fields()
-	_ = appstaticconversationonlineMixinFields0
-	appstaticconversationonlineMixinFields1 := appstaticconversationonlineMixin[1].Fields()
-	_ = appstaticconversationonlineMixinFields1
-	appstaticconversationonlineFields := schema.AppStaticConversationOnline{}.Fields()
-	_ = appstaticconversationonlineFields
-	// appstaticconversationonlineDescCreatedAt is the schema descriptor for created_at field.
-	appstaticconversationonlineDescCreatedAt := appstaticconversationonlineMixinFields0[0].Descriptor()
-	// appstaticconversationonline.DefaultCreatedAt holds the default value on creation for the created_at field.
-	appstaticconversationonline.DefaultCreatedAt = appstaticconversationonlineDescCreatedAt.Default.(func() time.Time)
-	// appstaticconversationonlineDescUpdatedAt is the schema descriptor for updated_at field.
-	appstaticconversationonlineDescUpdatedAt := appstaticconversationonlineMixinFields0[1].Descriptor()
-	// appstaticconversationonline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	appstaticconversationonline.DefaultUpdatedAt = appstaticconversationonlineDescUpdatedAt.Default.(func() time.Time)
-	// appstaticconversationonline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	appstaticconversationonline.UpdateDefaultUpdatedAt = appstaticconversationonlineDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// appstaticconversationonlineDescTenantID is the schema descriptor for tenant_id field.
-	appstaticconversationonlineDescTenantID := appstaticconversationonlineMixinFields1[0].Descriptor()
-	// appstaticconversationonline.DefaultTenantID holds the default value on creation for the tenant_id field.
-	appstaticconversationonline.DefaultTenantID = appstaticconversationonlineDescTenantID.Default.(int64)
-	// appstaticconversationonlineDescConversationConfigJSON is the schema descriptor for conversation_config_json field.
-	appstaticconversationonlineDescConversationConfigJSON := appstaticconversationonlineFields[3].Descriptor()
-	// appstaticconversationonline.DefaultConversationConfigJSON holds the default value on creation for the conversation_config_json field.
-	appstaticconversationonline.DefaultConversationConfigJSON = appstaticconversationonlineDescConversationConfigJSON.Default.(string)
-	// appstaticconversationonlineDescPublishedAt is the schema descriptor for published_at field.
-	appstaticconversationonlineDescPublishedAt := appstaticconversationonlineFields[4].Descriptor()
-	// appstaticconversationonline.DefaultPublishedAt holds the default value on creation for the published_at field.
-	appstaticconversationonline.DefaultPublishedAt = appstaticconversationonlineDescPublishedAt.Default.(func() time.Time)
-	chatflowroleconfigMixin := schema.ChatFlowRoleConfig{}.Mixin()
-	chatflowroleconfigMixinFields0 := chatflowroleconfigMixin[0].Fields()
-	_ = chatflowroleconfigMixinFields0
-	chatflowroleconfigMixinFields1 := chatflowroleconfigMixin[1].Fields()
-	_ = chatflowroleconfigMixinFields1
-	chatflowroleconfigFields := schema.ChatFlowRoleConfig{}.Fields()
-	_ = chatflowroleconfigFields
-	// chatflowroleconfigDescCreatedAt is the schema descriptor for created_at field.
-	chatflowroleconfigDescCreatedAt := chatflowroleconfigMixinFields0[0].Descriptor()
-	// chatflowroleconfig.DefaultCreatedAt holds the default value on creation for the created_at field.
-	chatflowroleconfig.DefaultCreatedAt = chatflowroleconfigDescCreatedAt.Default.(func() time.Time)
-	// chatflowroleconfigDescUpdatedAt is the schema descriptor for updated_at field.
-	chatflowroleconfigDescUpdatedAt := chatflowroleconfigMixinFields0[1].Descriptor()
-	// chatflowroleconfig.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	chatflowroleconfig.DefaultUpdatedAt = chatflowroleconfigDescUpdatedAt.Default.(func() time.Time)
-	// chatflowroleconfig.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	chatflowroleconfig.UpdateDefaultUpdatedAt = chatflowroleconfigDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// chatflowroleconfigDescTenantID is the schema descriptor for tenant_id field.
-	chatflowroleconfigDescTenantID := chatflowroleconfigMixinFields1[0].Descriptor()
-	// chatflowroleconfig.DefaultTenantID holds the default value on creation for the tenant_id field.
-	chatflowroleconfig.DefaultTenantID = chatflowroleconfigDescTenantID.Default.(int64)
-	// chatflowroleconfigDescDescription is the schema descriptor for description field.
-	chatflowroleconfigDescDescription := chatflowroleconfigFields[3].Descriptor()
-	// chatflowroleconfig.DefaultDescription holds the default value on creation for the description field.
-	chatflowroleconfig.DefaultDescription = chatflowroleconfigDescDescription.Default.(string)
-	// chatflowroleconfigDescVersion is the schema descriptor for version field.
-	chatflowroleconfigDescVersion := chatflowroleconfigFields[4].Descriptor()
-	// chatflowroleconfig.DefaultVersion holds the default value on creation for the version field.
-	chatflowroleconfig.DefaultVersion = chatflowroleconfigDescVersion.Default.(string)
-	// chatflowroleconfigDescAvatarURI is the schema descriptor for avatar_uri field.
-	chatflowroleconfigDescAvatarURI := chatflowroleconfigFields[5].Descriptor()
-	// chatflowroleconfig.DefaultAvatarURI holds the default value on creation for the avatar_uri field.
-	chatflowroleconfig.DefaultAvatarURI = chatflowroleconfigDescAvatarURI.Default.(string)
-	// chatflowroleconfigDescOpeningMessage is the schema descriptor for opening_message field.
-	chatflowroleconfigDescOpeningMessage := chatflowroleconfigFields[6].Descriptor()
-	// chatflowroleconfig.DefaultOpeningMessage holds the default value on creation for the opening_message field.
-	chatflowroleconfig.DefaultOpeningMessage = chatflowroleconfigDescOpeningMessage.Default.(string)
-	// chatflowroleconfigDescSuggestedQuestionsJSON is the schema descriptor for suggested_questions_json field.
-	chatflowroleconfigDescSuggestedQuestionsJSON := chatflowroleconfigFields[7].Descriptor()
-	// chatflowroleconfig.DefaultSuggestedQuestionsJSON holds the default value on creation for the suggested_questions_json field.
-	chatflowroleconfig.DefaultSuggestedQuestionsJSON = chatflowroleconfigDescSuggestedQuestionsJSON.Default.(string)
-	// chatflowroleconfigDescBackgroundImageURI is the schema descriptor for background_image_uri field.
-	chatflowroleconfigDescBackgroundImageURI := chatflowroleconfigFields[8].Descriptor()
-	// chatflowroleconfig.DefaultBackgroundImageURI holds the default value on creation for the background_image_uri field.
-	chatflowroleconfig.DefaultBackgroundImageURI = chatflowroleconfigDescBackgroundImageURI.Default.(string)
-	// chatflowroleconfigDescAudioConfigJSON is the schema descriptor for audio_config_json field.
-	chatflowroleconfigDescAudioConfigJSON := chatflowroleconfigFields[9].Descriptor()
-	// chatflowroleconfig.DefaultAudioConfigJSON holds the default value on creation for the audio_config_json field.
-	chatflowroleconfig.DefaultAudioConfigJSON = chatflowroleconfigDescAudioConfigJSON.Default.(string)
-	// chatflowroleconfigDescUserInputConfigJSON is the schema descriptor for user_input_config_json field.
-	chatflowroleconfigDescUserInputConfigJSON := chatflowroleconfigFields[10].Descriptor()
-	// chatflowroleconfig.DefaultUserInputConfigJSON holds the default value on creation for the user_input_config_json field.
-	chatflowroleconfig.DefaultUserInputConfigJSON = chatflowroleconfigDescUserInputConfigJSON.Default.(string)
-	// chatflowroleconfigDescCreatorID is the schema descriptor for creator_id field.
-	chatflowroleconfigDescCreatorID := chatflowroleconfigFields[11].Descriptor()
-	// chatflowroleconfig.DefaultCreatorID holds the default value on creation for the creator_id field.
-	chatflowroleconfig.DefaultCreatorID = chatflowroleconfigDescCreatorID.Default.(int64)
-	// chatflowroleconfigDescConnectorID is the schema descriptor for connector_id field.
-	chatflowroleconfigDescConnectorID := chatflowroleconfigFields[12].Descriptor()
-	// chatflowroleconfig.DefaultConnectorID holds the default value on creation for the connector_id field.
-	chatflowroleconfig.DefaultConnectorID = chatflowroleconfigDescConnectorID.Default.(int64)
-	chatflowroleMixin := schema.ChatflowRole{}.Mixin()
-	chatflowroleMixinFields0 := chatflowroleMixin[0].Fields()
-	_ = chatflowroleMixinFields0
-	chatflowroleMixinFields1 := chatflowroleMixin[1].Fields()
-	_ = chatflowroleMixinFields1
-	chatflowroleFields := schema.ChatflowRole{}.Fields()
-	_ = chatflowroleFields
-	// chatflowroleDescCreatedAt is the schema descriptor for created_at field.
-	chatflowroleDescCreatedAt := chatflowroleMixinFields0[0].Descriptor()
-	// chatflowrole.DefaultCreatedAt holds the default value on creation for the created_at field.
-	chatflowrole.DefaultCreatedAt = chatflowroleDescCreatedAt.Default.(func() time.Time)
-	// chatflowroleDescUpdatedAt is the schema descriptor for updated_at field.
-	chatflowroleDescUpdatedAt := chatflowroleMixinFields0[1].Descriptor()
-	// chatflowrole.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	chatflowrole.DefaultUpdatedAt = chatflowroleDescUpdatedAt.Default.(func() time.Time)
-	// chatflowrole.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	chatflowrole.UpdateDefaultUpdatedAt = chatflowroleDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// chatflowroleDescTenantID is the schema descriptor for tenant_id field.
-	chatflowroleDescTenantID := chatflowroleMixinFields1[0].Descriptor()
-	// chatflowrole.DefaultTenantID holds the default value on creation for the tenant_id field.
-	chatflowrole.DefaultTenantID = chatflowroleDescTenantID.Default.(int64)
-	// chatflowroleDescRoleConfigJSON is the schema descriptor for role_config_json field.
-	chatflowroleDescRoleConfigJSON := chatflowroleFields[3].Descriptor()
-	// chatflowrole.DefaultRoleConfigJSON holds the default value on creation for the role_config_json field.
-	chatflowrole.DefaultRoleConfigJSON = chatflowroleDescRoleConfigJSON.Default.(string)
+	// agentDescPublished is the schema descriptor for published field.
+	agentDescPublished := agentFields[13].Descriptor()
+	// agent.DefaultPublished holds the default value on creation for the published field.
+	agent.DefaultPublished = agentDescPublished.Default.(bool)
+	// agentDescIsDefault is the schema descriptor for is_default field.
+	agentDescIsDefault := agentFields[15].Descriptor()
+	// agent.DefaultIsDefault holds the default value on creation for the is_default field.
+	agent.DefaultIsDefault = agentDescIsDefault.Default.(bool)
+	agentdatabaseMixin := schema.AgentDatabase{}.Mixin()
+	agentdatabaseMixinFields0 := agentdatabaseMixin[0].Fields()
+	_ = agentdatabaseMixinFields0
+	agentdatabaseMixinFields1 := agentdatabaseMixin[1].Fields()
+	_ = agentdatabaseMixinFields1
+	agentdatabaseFields := schema.AgentDatabase{}.Fields()
+	_ = agentdatabaseFields
+	// agentdatabaseDescTenantID is the schema descriptor for tenant_id field.
+	agentdatabaseDescTenantID := agentdatabaseMixinFields0[0].Descriptor()
+	// agentdatabase.DefaultTenantID holds the default value on creation for the tenant_id field.
+	agentdatabase.DefaultTenantID = agentdatabaseDescTenantID.Default.(int64)
+	// agentdatabaseDescCreatedAt is the schema descriptor for created_at field.
+	agentdatabaseDescCreatedAt := agentdatabaseMixinFields1[0].Descriptor()
+	// agentdatabase.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentdatabase.DefaultCreatedAt = agentdatabaseDescCreatedAt.Default.(func() time.Time)
+	// agentdatabaseDescUpdatedAt is the schema descriptor for updated_at field.
+	agentdatabaseDescUpdatedAt := agentdatabaseMixinFields1[1].Descriptor()
+	// agentdatabase.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentdatabase.DefaultUpdatedAt = agentdatabaseDescUpdatedAt.Default.(func() time.Time)
+	// agentdatabase.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentdatabase.UpdateDefaultUpdatedAt = agentdatabaseDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentdatabaseDescAccessMode is the schema descriptor for access_mode field.
+	agentdatabaseDescAccessMode := agentdatabaseFields[4].Descriptor()
+	// agentdatabase.DefaultAccessMode holds the default value on creation for the access_mode field.
+	agentdatabase.DefaultAccessMode = agentdatabaseDescAccessMode.Default.(string)
+	// agentdatabaseDescEnabled is the schema descriptor for enabled field.
+	agentdatabaseDescEnabled := agentdatabaseFields[5].Descriptor()
+	// agentdatabase.DefaultEnabled holds the default value on creation for the enabled field.
+	agentdatabase.DefaultEnabled = agentdatabaseDescEnabled.Default.(bool)
+	// agentdatabaseDescConfigJSON is the schema descriptor for config_json field.
+	agentdatabaseDescConfigJSON := agentdatabaseFields[6].Descriptor()
+	// agentdatabase.DefaultConfigJSON holds the default value on creation for the config_json field.
+	agentdatabase.DefaultConfigJSON = agentdatabaseDescConfigJSON.Default.(string)
+	agentrunMixin := schema.AgentRun{}.Mixin()
+	agentrunMixinFields0 := agentrunMixin[0].Fields()
+	_ = agentrunMixinFields0
+	agentrunMixinFields1 := agentrunMixin[1].Fields()
+	_ = agentrunMixinFields1
+	agentrunFields := schema.AgentRun{}.Fields()
+	_ = agentrunFields
+	// agentrunDescTenantID is the schema descriptor for tenant_id field.
+	agentrunDescTenantID := agentrunMixinFields0[0].Descriptor()
+	// agentrun.DefaultTenantID holds the default value on creation for the tenant_id field.
+	agentrun.DefaultTenantID = agentrunDescTenantID.Default.(int64)
+	// agentrunDescCreatedAt is the schema descriptor for created_at field.
+	agentrunDescCreatedAt := agentrunMixinFields1[0].Descriptor()
+	// agentrun.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentrun.DefaultCreatedAt = agentrunDescCreatedAt.Default.(func() time.Time)
+	// agentrunDescUpdatedAt is the schema descriptor for updated_at field.
+	agentrunDescUpdatedAt := agentrunMixinFields1[1].Descriptor()
+	// agentrun.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentrun.DefaultUpdatedAt = agentrunDescUpdatedAt.Default.(func() time.Time)
+	// agentrun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentrun.UpdateDefaultUpdatedAt = agentrunDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentrunDescSessionID is the schema descriptor for session_id field.
+	agentrunDescSessionID := agentrunFields[2].Descriptor()
+	// agentrun.DefaultSessionID holds the default value on creation for the session_id field.
+	agentrun.DefaultSessionID = agentrunDescSessionID.Default.(string)
+	// agentrunDescUserID is the schema descriptor for user_id field.
+	agentrunDescUserID := agentrunFields[4].Descriptor()
+	// agentrun.DefaultUserID holds the default value on creation for the user_id field.
+	agentrun.DefaultUserID = agentrunDescUserID.Default.(string)
+	// agentrunDescRuntimeKind is the schema descriptor for runtime_kind field.
+	agentrunDescRuntimeKind := agentrunFields[5].Descriptor()
+	// agentrun.DefaultRuntimeKind holds the default value on creation for the runtime_kind field.
+	agentrun.DefaultRuntimeKind = agentrunDescRuntimeKind.Default.(string)
+	// agentrun.RuntimeKindValidator is a validator for the "runtime_kind" field. It is called by the builders before save.
+	agentrun.RuntimeKindValidator = agentrunDescRuntimeKind.Validators[0].(func(string) error)
+	// agentrunDescStatus is the schema descriptor for status field.
+	agentrunDescStatus := agentrunFields[6].Descriptor()
+	// agentrun.DefaultStatus holds the default value on creation for the status field.
+	agentrun.DefaultStatus = agentrunDescStatus.Default.(int)
+	// agentrunDescInputJSON is the schema descriptor for input_json field.
+	agentrunDescInputJSON := agentrunFields[7].Descriptor()
+	// agentrun.DefaultInputJSON holds the default value on creation for the input_json field.
+	agentrun.DefaultInputJSON = agentrunDescInputJSON.Default.(string)
+	// agentrunDescOutputJSON is the schema descriptor for output_json field.
+	agentrunDescOutputJSON := agentrunFields[8].Descriptor()
+	// agentrun.DefaultOutputJSON holds the default value on creation for the output_json field.
+	agentrun.DefaultOutputJSON = agentrunDescOutputJSON.Default.(string)
+	// agentrunDescErrorCode is the schema descriptor for error_code field.
+	agentrunDescErrorCode := agentrunFields[9].Descriptor()
+	// agentrun.DefaultErrorCode holds the default value on creation for the error_code field.
+	agentrun.DefaultErrorCode = agentrunDescErrorCode.Default.(string)
+	// agentrunDescErrorMessage is the schema descriptor for error_message field.
+	agentrunDescErrorMessage := agentrunFields[10].Descriptor()
+	// agentrun.DefaultErrorMessage holds the default value on creation for the error_message field.
+	agentrun.DefaultErrorMessage = agentrunDescErrorMessage.Default.(string)
+	// agentrunDescDurationMs is the schema descriptor for duration_ms field.
+	agentrunDescDurationMs := agentrunFields[11].Descriptor()
+	// agentrun.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	agentrun.DefaultDurationMs = agentrunDescDurationMs.Default.(int64)
+	// agentrunDescTokenUsageJSON is the schema descriptor for token_usage_json field.
+	agentrunDescTokenUsageJSON := agentrunFields[12].Descriptor()
+	// agentrun.DefaultTokenUsageJSON holds the default value on creation for the token_usage_json field.
+	agentrun.DefaultTokenUsageJSON = agentrunDescTokenUsageJSON.Default.(string)
+	// agentrunDescTraceID is the schema descriptor for trace_id field.
+	agentrunDescTraceID := agentrunFields[13].Descriptor()
+	// agentrun.DefaultTraceID holds the default value on creation for the trace_id field.
+	agentrun.DefaultTraceID = agentrunDescTraceID.Default.(string)
+	// agentrun.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	agentrun.TraceIDValidator = agentrunDescTraceID.Validators[0].(func(string) error)
+	// agentrunDescSpanID is the schema descriptor for span_id field.
+	agentrunDescSpanID := agentrunFields[14].Descriptor()
+	// agentrun.DefaultSpanID holds the default value on creation for the span_id field.
+	agentrun.DefaultSpanID = agentrunDescSpanID.Default.(string)
+	// agentrun.SpanIDValidator is a validator for the "span_id" field. It is called by the builders before save.
+	agentrun.SpanIDValidator = agentrunDescSpanID.Validators[0].(func(string) error)
+	agenttoolMixin := schema.AgentTool{}.Mixin()
+	agenttoolMixinFields0 := agenttoolMixin[0].Fields()
+	_ = agenttoolMixinFields0
+	agenttoolMixinFields1 := agenttoolMixin[1].Fields()
+	_ = agenttoolMixinFields1
+	agenttoolFields := schema.AgentTool{}.Fields()
+	_ = agenttoolFields
+	// agenttoolDescTenantID is the schema descriptor for tenant_id field.
+	agenttoolDescTenantID := agenttoolMixinFields0[0].Descriptor()
+	// agenttool.DefaultTenantID holds the default value on creation for the tenant_id field.
+	agenttool.DefaultTenantID = agenttoolDescTenantID.Default.(int64)
+	// agenttoolDescCreatedAt is the schema descriptor for created_at field.
+	agenttoolDescCreatedAt := agenttoolMixinFields1[0].Descriptor()
+	// agenttool.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agenttool.DefaultCreatedAt = agenttoolDescCreatedAt.Default.(func() time.Time)
+	// agenttoolDescUpdatedAt is the schema descriptor for updated_at field.
+	agenttoolDescUpdatedAt := agenttoolMixinFields1[1].Descriptor()
+	// agenttool.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agenttool.DefaultUpdatedAt = agenttoolDescUpdatedAt.Default.(func() time.Time)
+	// agenttool.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agenttool.UpdateDefaultUpdatedAt = agenttoolDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agenttoolDescEnabled is the schema descriptor for enabled field.
+	agenttoolDescEnabled := agenttoolFields[3].Descriptor()
+	// agenttool.DefaultEnabled holds the default value on creation for the enabled field.
+	agenttool.DefaultEnabled = agenttoolDescEnabled.Default.(bool)
+	// agenttoolDescConfigJSON is the schema descriptor for config_json field.
+	agenttoolDescConfigJSON := agenttoolFields[4].Descriptor()
+	// agenttool.DefaultConfigJSON holds the default value on creation for the config_json field.
+	agenttool.DefaultConfigJSON = agenttoolDescConfigJSON.Default.(string)
+	agentworkflowMixin := schema.AgentWorkflow{}.Mixin()
+	agentworkflowMixinFields0 := agentworkflowMixin[0].Fields()
+	_ = agentworkflowMixinFields0
+	agentworkflowMixinFields1 := agentworkflowMixin[1].Fields()
+	_ = agentworkflowMixinFields1
+	agentworkflowFields := schema.AgentWorkflow{}.Fields()
+	_ = agentworkflowFields
+	// agentworkflowDescTenantID is the schema descriptor for tenant_id field.
+	agentworkflowDescTenantID := agentworkflowMixinFields0[0].Descriptor()
+	// agentworkflow.DefaultTenantID holds the default value on creation for the tenant_id field.
+	agentworkflow.DefaultTenantID = agentworkflowDescTenantID.Default.(int64)
+	// agentworkflowDescCreatedAt is the schema descriptor for created_at field.
+	agentworkflowDescCreatedAt := agentworkflowMixinFields1[0].Descriptor()
+	// agentworkflow.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentworkflow.DefaultCreatedAt = agentworkflowDescCreatedAt.Default.(func() time.Time)
+	// agentworkflowDescUpdatedAt is the schema descriptor for updated_at field.
+	agentworkflowDescUpdatedAt := agentworkflowMixinFields1[1].Descriptor()
+	// agentworkflow.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentworkflow.DefaultUpdatedAt = agentworkflowDescUpdatedAt.Default.(func() time.Time)
+	// agentworkflow.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentworkflow.UpdateDefaultUpdatedAt = agentworkflowDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentworkflowDescEnabled is the schema descriptor for enabled field.
+	agentworkflowDescEnabled := agentworkflowFields[4].Descriptor()
+	// agentworkflow.DefaultEnabled holds the default value on creation for the enabled field.
+	agentworkflow.DefaultEnabled = agentworkflowDescEnabled.Default.(bool)
+	// agentworkflowDescConfigJSON is the schema descriptor for config_json field.
+	agentworkflowDescConfigJSON := agentworkflowFields[5].Descriptor()
+	// agentworkflow.DefaultConfigJSON holds the default value on creation for the config_json field.
+	agentworkflow.DefaultConfigJSON = agentworkflowDescConfigJSON.Default.(string)
+	artifactMixin := schema.Artifact{}.Mixin()
+	artifactMixinFields0 := artifactMixin[0].Fields()
+	_ = artifactMixinFields0
+	artifactMixinFields1 := artifactMixin[1].Fields()
+	_ = artifactMixinFields1
+	artifactFields := schema.Artifact{}.Fields()
+	_ = artifactFields
+	// artifactDescCreatedAt is the schema descriptor for created_at field.
+	artifactDescCreatedAt := artifactMixinFields0[0].Descriptor()
+	// artifact.DefaultCreatedAt holds the default value on creation for the created_at field.
+	artifact.DefaultCreatedAt = artifactDescCreatedAt.Default.(func() time.Time)
+	// artifactDescUpdatedAt is the schema descriptor for updated_at field.
+	artifactDescUpdatedAt := artifactMixinFields0[1].Descriptor()
+	// artifact.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	artifact.DefaultUpdatedAt = artifactDescUpdatedAt.Default.(func() time.Time)
+	// artifact.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	artifact.UpdateDefaultUpdatedAt = artifactDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// artifactDescTenantID is the schema descriptor for tenant_id field.
+	artifactDescTenantID := artifactMixinFields1[0].Descriptor()
+	// artifact.DefaultTenantID holds the default value on creation for the tenant_id field.
+	artifact.DefaultTenantID = artifactDescTenantID.Default.(int64)
+	// artifactDescName is the schema descriptor for name field.
+	artifactDescName := artifactFields[5].Descriptor()
+	// artifact.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	artifact.NameValidator = artifactDescName.Validators[0].(func(string) error)
+	// artifactDescMimeType is the schema descriptor for mime_type field.
+	artifactDescMimeType := artifactFields[7].Descriptor()
+	// artifact.DefaultMimeType holds the default value on creation for the mime_type field.
+	artifact.DefaultMimeType = artifactDescMimeType.Default.(string)
+	// artifactDescAgentID is the schema descriptor for agent_id field.
+	artifactDescAgentID := artifactFields[9].Descriptor()
+	// artifact.DefaultAgentID holds the default value on creation for the agent_id field.
+	artifact.DefaultAgentID = artifactDescAgentID.Default.(int64)
+	// artifactDescRunID is the schema descriptor for run_id field.
+	artifactDescRunID := artifactFields[10].Descriptor()
+	// artifact.DefaultRunID holds the default value on creation for the run_id field.
+	artifact.DefaultRunID = artifactDescRunID.Default.(int64)
 	chunkMixin := schema.Chunk{}.Mixin()
 	chunkMixinFields0 := chunkMixin[0].Fields()
 	_ = chunkMixinFields0
@@ -603,330 +348,571 @@ func init() {
 	// chunk.DefaultTenantID holds the default value on creation for the tenant_id field.
 	chunk.DefaultTenantID = chunkDescTenantID.Default.(int64)
 	// chunkDescSequence is the schema descriptor for sequence field.
-	chunkDescSequence := chunkFields[3].Descriptor()
+	chunkDescSequence := chunkFields[5].Descriptor()
 	// chunk.DefaultSequence holds the default value on creation for the sequence field.
-	chunk.DefaultSequence = chunkDescSequence.Default.(float64)
-	// chunkDescMetadataJSON is the schema descriptor for metadata_json field.
-	chunkDescMetadataJSON := chunkFields[5].Descriptor()
-	// chunk.DefaultMetadataJSON holds the default value on creation for the metadata_json field.
-	chunk.DefaultMetadataJSON = chunkDescMetadataJSON.Default.(string)
-	// chunkDescEmbeddingStatus is the schema descriptor for embedding_status field.
-	chunkDescEmbeddingStatus := chunkFields[6].Descriptor()
-	// chunk.DefaultEmbeddingStatus holds the default value on creation for the embedding_status field.
-	chunk.DefaultEmbeddingStatus = chunkDescEmbeddingStatus.Default.(int32)
+	chunk.DefaultSequence = chunkDescSequence.Default.(int)
+	// chunkDescEmbeddingContent is the schema descriptor for embedding_content field.
+	chunkDescEmbeddingContent := chunkFields[7].Descriptor()
+	// chunk.DefaultEmbeddingContent holds the default value on creation for the embedding_content field.
+	chunk.DefaultEmbeddingContent = chunkDescEmbeddingContent.Default.(string)
+	// chunkDescTokenCount is the schema descriptor for token_count field.
+	chunkDescTokenCount := chunkFields[8].Descriptor()
+	// chunk.DefaultTokenCount holds the default value on creation for the token_count field.
+	chunk.DefaultTokenCount = chunkDescTokenCount.Default.(int)
+	// chunkDescContentHash is the schema descriptor for content_hash field.
+	chunkDescContentHash := chunkFields[9].Descriptor()
+	// chunk.DefaultContentHash holds the default value on creation for the content_hash field.
+	chunk.DefaultContentHash = chunkDescContentHash.Default.(string)
+	// chunkDescLocator is the schema descriptor for locator field.
+	chunkDescLocator := chunkFields[10].Descriptor()
+	// chunk.DefaultLocator holds the default value on creation for the locator field.
+	chunk.DefaultLocator = chunkDescLocator.Default.(map[string]interface{})
+	// chunkDescMetadata is the schema descriptor for metadata field.
+	chunkDescMetadata := chunkFields[13].Descriptor()
+	// chunk.DefaultMetadata holds the default value on creation for the metadata field.
+	chunk.DefaultMetadata = chunkDescMetadata.Default.(map[string]interface{})
+	// chunkDescArtifacts is the schema descriptor for artifacts field.
+	chunkDescArtifacts := chunkFields[14].Descriptor()
+	// chunk.DefaultArtifacts holds the default value on creation for the artifacts field.
+	chunk.DefaultArtifacts = chunkDescArtifacts.Default.([]map[string]interface{})
+	// chunkDescEnabled is the schema descriptor for enabled field.
+	chunkDescEnabled := chunkFields[15].Descriptor()
+	// chunk.DefaultEnabled holds the default value on creation for the enabled field.
+	chunk.DefaultEnabled = chunkDescEnabled.Default.(bool)
 	// chunkDescCreatorID is the schema descriptor for creator_id field.
-	chunkDescCreatorID := chunkFields[7].Descriptor()
+	chunkDescCreatorID := chunkFields[17].Descriptor()
 	// chunk.DefaultCreatorID holds the default value on creation for the creator_id field.
 	chunk.DefaultCreatorID = chunkDescCreatorID.Default.(int64)
-	// chunkDescStatus is the schema descriptor for status field.
-	chunkDescStatus := chunkFields[8].Descriptor()
-	// chunk.DefaultStatus holds the default value on creation for the status field.
-	chunk.DefaultStatus = chunkDescStatus.Default.(int32)
 	// chunkDescFailReason is the schema descriptor for fail_reason field.
-	chunkDescFailReason := chunkFields[9].Descriptor()
+	chunkDescFailReason := chunkFields[18].Descriptor()
 	// chunk.DefaultFailReason holds the default value on creation for the fail_reason field.
 	chunk.DefaultFailReason = chunkDescFailReason.Default.(string)
-	// chunkDescHit is the schema descriptor for hit field.
-	chunkDescHit := chunkFields[10].Descriptor()
-	// chunk.DefaultHit holds the default value on creation for the hit field.
-	chunk.DefaultHit = chunkDescHit.Default.(int64)
-	connectorworkflowversionMixin := schema.ConnectorWorkflowVersion{}.Mixin()
-	connectorworkflowversionMixinFields0 := connectorworkflowversionMixin[0].Fields()
-	_ = connectorworkflowversionMixinFields0
-	connectorworkflowversionMixinFields1 := connectorworkflowversionMixin[1].Fields()
-	_ = connectorworkflowversionMixinFields1
-	connectorworkflowversionFields := schema.ConnectorWorkflowVersion{}.Fields()
-	_ = connectorworkflowversionFields
-	// connectorworkflowversionDescCreatedAt is the schema descriptor for created_at field.
-	connectorworkflowversionDescCreatedAt := connectorworkflowversionMixinFields0[0].Descriptor()
-	// connectorworkflowversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	connectorworkflowversion.DefaultCreatedAt = connectorworkflowversionDescCreatedAt.Default.(func() time.Time)
-	// connectorworkflowversionDescUpdatedAt is the schema descriptor for updated_at field.
-	connectorworkflowversionDescUpdatedAt := connectorworkflowversionMixinFields0[1].Descriptor()
-	// connectorworkflowversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	connectorworkflowversion.DefaultUpdatedAt = connectorworkflowversionDescUpdatedAt.Default.(func() time.Time)
-	// connectorworkflowversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	connectorworkflowversion.UpdateDefaultUpdatedAt = connectorworkflowversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// connectorworkflowversionDescTenantID is the schema descriptor for tenant_id field.
-	connectorworkflowversionDescTenantID := connectorworkflowversionMixinFields1[0].Descriptor()
-	// connectorworkflowversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	connectorworkflowversion.DefaultTenantID = connectorworkflowversionDescTenantID.Default.(int64)
-	conversationMixin := schema.Conversation{}.Mixin()
-	conversationMixinFields0 := conversationMixin[0].Fields()
-	_ = conversationMixinFields0
-	conversationMixinFields1 := conversationMixin[1].Fields()
-	_ = conversationMixinFields1
-	conversationFields := schema.Conversation{}.Fields()
-	_ = conversationFields
-	// conversationDescCreatedAt is the schema descriptor for created_at field.
-	conversationDescCreatedAt := conversationMixinFields0[0].Descriptor()
-	// conversation.DefaultCreatedAt holds the default value on creation for the created_at field.
-	conversation.DefaultCreatedAt = conversationDescCreatedAt.Default.(func() time.Time)
-	// conversationDescUpdatedAt is the schema descriptor for updated_at field.
-	conversationDescUpdatedAt := conversationMixinFields0[1].Descriptor()
-	// conversation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	conversation.DefaultUpdatedAt = conversationDescUpdatedAt.Default.(func() time.Time)
-	// conversation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	conversation.UpdateDefaultUpdatedAt = conversationDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// conversationDescTenantID is the schema descriptor for tenant_id field.
-	conversationDescTenantID := conversationMixinFields1[0].Descriptor()
-	// conversation.DefaultTenantID holds the default value on creation for the tenant_id field.
-	conversation.DefaultTenantID = conversationDescTenantID.Default.(int64)
-	// conversationDescConnectorID is the schema descriptor for connector_id field.
-	conversationDescConnectorID := conversationFields[1].Descriptor()
-	// conversation.DefaultConnectorID holds the default value on creation for the connector_id field.
-	conversation.DefaultConnectorID = conversationDescConnectorID.Default.(int64)
-	// conversationDescAppID is the schema descriptor for app_id field.
-	conversationDescAppID := conversationFields[2].Descriptor()
-	// conversation.DefaultAppID holds the default value on creation for the app_id field.
-	conversation.DefaultAppID = conversationDescAppID.Default.(int64)
-	// conversationDescAgentID is the schema descriptor for agent_id field.
-	conversationDescAgentID := conversationFields[3].Descriptor()
-	// conversation.DefaultAgentID holds the default value on creation for the agent_id field.
-	conversation.DefaultAgentID = conversationDescAgentID.Default.(int64)
-	// conversationDescWorkflowID is the schema descriptor for workflow_id field.
-	conversationDescWorkflowID := conversationFields[4].Descriptor()
-	// conversation.DefaultWorkflowID holds the default value on creation for the workflow_id field.
-	conversation.DefaultWorkflowID = conversationDescWorkflowID.Default.(int64)
-	// conversationDescScene is the schema descriptor for scene field.
-	conversationDescScene := conversationFields[5].Descriptor()
-	// conversation.DefaultScene holds the default value on creation for the scene field.
-	conversation.DefaultScene = conversationDescScene.Default.(int)
-	// conversationDescSectionID is the schema descriptor for section_id field.
-	conversationDescSectionID := conversationFields[6].Descriptor()
-	// conversation.DefaultSectionID holds the default value on creation for the section_id field.
-	conversation.DefaultSectionID = conversationDescSectionID.Default.(int64)
-	// conversationDescUserID is the schema descriptor for user_id field.
-	conversationDescUserID := conversationFields[7].Descriptor()
-	// conversation.DefaultUserID holds the default value on creation for the user_id field.
-	conversation.DefaultUserID = conversationDescUserID.Default.(string)
-	// conversationDescCreatorID is the schema descriptor for creator_id field.
-	conversationDescCreatorID := conversationFields[8].Descriptor()
-	// conversation.DefaultCreatorID holds the default value on creation for the creator_id field.
-	conversation.DefaultCreatorID = conversationDescCreatorID.Default.(int64)
-	// conversationDescTitle is the schema descriptor for title field.
-	conversationDescTitle := conversationFields[9].Descriptor()
-	// conversation.DefaultTitle holds the default value on creation for the title field.
-	conversation.DefaultTitle = conversationDescTitle.Default.(string)
-	// conversationDescExt is the schema descriptor for ext field.
-	conversationDescExt := conversationFields[10].Descriptor()
-	// conversation.DefaultExt holds the default value on creation for the ext field.
-	conversation.DefaultExt = conversationDescExt.Default.(string)
-	// conversationDescStatus is the schema descriptor for status field.
-	conversationDescStatus := conversationFields[11].Descriptor()
-	// conversation.DefaultStatus holds the default value on creation for the status field.
-	conversation.DefaultStatus = conversationDescStatus.Default.(int)
-	// conversationDescContextJSON is the schema descriptor for context_json field.
-	conversationDescContextJSON := conversationFields[12].Descriptor()
-	// conversation.DefaultContextJSON holds the default value on creation for the context_json field.
-	conversation.DefaultContextJSON = conversationDescContextJSON.Default.(string)
-	datacopytaskMixin := schema.DataCopyTask{}.Mixin()
-	datacopytaskMixinFields0 := datacopytaskMixin[0].Fields()
-	_ = datacopytaskMixinFields0
-	datacopytaskMixinFields1 := datacopytaskMixin[1].Fields()
-	_ = datacopytaskMixinFields1
-	datacopytaskFields := schema.DataCopyTask{}.Fields()
-	_ = datacopytaskFields
-	// datacopytaskDescCreatedAt is the schema descriptor for created_at field.
-	datacopytaskDescCreatedAt := datacopytaskMixinFields0[0].Descriptor()
-	// datacopytask.DefaultCreatedAt holds the default value on creation for the created_at field.
-	datacopytask.DefaultCreatedAt = datacopytaskDescCreatedAt.Default.(func() time.Time)
-	// datacopytaskDescUpdatedAt is the schema descriptor for updated_at field.
-	datacopytaskDescUpdatedAt := datacopytaskMixinFields0[1].Descriptor()
-	// datacopytask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	datacopytask.DefaultUpdatedAt = datacopytaskDescUpdatedAt.Default.(func() time.Time)
-	// datacopytask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	datacopytask.UpdateDefaultUpdatedAt = datacopytaskDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// datacopytaskDescTenantID is the schema descriptor for tenant_id field.
-	datacopytaskDescTenantID := datacopytaskMixinFields1[0].Descriptor()
-	// datacopytask.DefaultTenantID holds the default value on creation for the tenant_id field.
-	datacopytask.DefaultTenantID = datacopytaskDescTenantID.Default.(int64)
-	// datacopytaskDescMasterTaskID is the schema descriptor for master_task_id field.
-	datacopytaskDescMasterTaskID := datacopytaskFields[1].Descriptor()
-	// datacopytask.DefaultMasterTaskID holds the default value on creation for the master_task_id field.
-	datacopytask.DefaultMasterTaskID = datacopytaskDescMasterTaskID.Default.(string)
-	// datacopytaskDescSourceDataID is the schema descriptor for source_data_id field.
-	datacopytaskDescSourceDataID := datacopytaskFields[2].Descriptor()
-	// datacopytask.DefaultSourceDataID holds the default value on creation for the source_data_id field.
-	datacopytask.DefaultSourceDataID = datacopytaskDescSourceDataID.Default.(int64)
-	// datacopytaskDescTargetDataID is the schema descriptor for target_data_id field.
-	datacopytaskDescTargetDataID := datacopytaskFields[3].Descriptor()
-	// datacopytask.DefaultTargetDataID holds the default value on creation for the target_data_id field.
-	datacopytask.DefaultTargetDataID = datacopytaskDescTargetDataID.Default.(int64)
-	// datacopytaskDescSourceSpaceID is the schema descriptor for source_space_id field.
-	datacopytaskDescSourceSpaceID := datacopytaskFields[4].Descriptor()
-	// datacopytask.DefaultSourceSpaceID holds the default value on creation for the source_space_id field.
-	datacopytask.DefaultSourceSpaceID = datacopytaskDescSourceSpaceID.Default.(int64)
-	// datacopytaskDescTargetSpaceID is the schema descriptor for target_space_id field.
-	datacopytaskDescTargetSpaceID := datacopytaskFields[5].Descriptor()
-	// datacopytask.DefaultTargetSpaceID holds the default value on creation for the target_space_id field.
-	datacopytask.DefaultTargetSpaceID = datacopytaskDescTargetSpaceID.Default.(int64)
-	// datacopytaskDescSourceUserID is the schema descriptor for source_user_id field.
-	datacopytaskDescSourceUserID := datacopytaskFields[6].Descriptor()
-	// datacopytask.DefaultSourceUserID holds the default value on creation for the source_user_id field.
-	datacopytask.DefaultSourceUserID = datacopytaskDescSourceUserID.Default.(int64)
-	// datacopytaskDescTargetUserID is the schema descriptor for target_user_id field.
-	datacopytaskDescTargetUserID := datacopytaskFields[7].Descriptor()
-	// datacopytask.DefaultTargetUserID holds the default value on creation for the target_user_id field.
-	datacopytask.DefaultTargetUserID = datacopytaskDescTargetUserID.Default.(int64)
-	// datacopytaskDescSourceAppID is the schema descriptor for source_app_id field.
-	datacopytaskDescSourceAppID := datacopytaskFields[8].Descriptor()
-	// datacopytask.DefaultSourceAppID holds the default value on creation for the source_app_id field.
-	datacopytask.DefaultSourceAppID = datacopytaskDescSourceAppID.Default.(int64)
-	// datacopytaskDescTargetAppID is the schema descriptor for target_app_id field.
-	datacopytaskDescTargetAppID := datacopytaskFields[9].Descriptor()
-	// datacopytask.DefaultTargetAppID holds the default value on creation for the target_app_id field.
-	datacopytask.DefaultTargetAppID = datacopytaskDescTargetAppID.Default.(int64)
-	// datacopytaskDescDataType is the schema descriptor for data_type field.
-	datacopytaskDescDataType := datacopytaskFields[10].Descriptor()
-	// datacopytask.DefaultDataType holds the default value on creation for the data_type field.
-	datacopytask.DefaultDataType = datacopytaskDescDataType.Default.(int)
-	// datacopytaskDescExtInfo is the schema descriptor for ext_info field.
-	datacopytaskDescExtInfo := datacopytaskFields[11].Descriptor()
-	// datacopytask.DefaultExtInfo holds the default value on creation for the ext_info field.
-	datacopytask.DefaultExtInfo = datacopytaskDescExtInfo.Default.(string)
-	// datacopytaskDescStartTime is the schema descriptor for start_time field.
-	datacopytaskDescStartTime := datacopytaskFields[12].Descriptor()
-	// datacopytask.DefaultStartTime holds the default value on creation for the start_time field.
-	datacopytask.DefaultStartTime = datacopytaskDescStartTime.Default.(int64)
-	// datacopytaskDescFinishTime is the schema descriptor for finish_time field.
-	datacopytaskDescFinishTime := datacopytaskFields[13].Descriptor()
-	// datacopytask.DefaultFinishTime holds the default value on creation for the finish_time field.
-	datacopytask.DefaultFinishTime = datacopytaskDescFinishTime.Default.(int64)
-	// datacopytaskDescStatus is the schema descriptor for status field.
-	datacopytaskDescStatus := datacopytaskFields[14].Descriptor()
-	// datacopytask.DefaultStatus holds the default value on creation for the status field.
-	datacopytask.DefaultStatus = datacopytaskDescStatus.Default.(int)
-	// datacopytaskDescErrorMessage is the schema descriptor for error_message field.
-	datacopytaskDescErrorMessage := datacopytaskFields[15].Descriptor()
-	// datacopytask.DefaultErrorMessage holds the default value on creation for the error_message field.
-	datacopytask.DefaultErrorMessage = datacopytaskDescErrorMessage.Default.(string)
-	// datacopytaskDescCreatedBy is the schema descriptor for created_by field.
-	datacopytaskDescCreatedBy := datacopytaskFields[16].Descriptor()
-	// datacopytask.DefaultCreatedBy holds the default value on creation for the created_by field.
-	datacopytask.DefaultCreatedBy = datacopytaskDescCreatedBy.Default.(int64)
-	databaseMixin := schema.Database{}.Mixin()
-	databaseMixinFields0 := databaseMixin[0].Fields()
-	_ = databaseMixinFields0
-	databaseMixinFields1 := databaseMixin[1].Fields()
-	_ = databaseMixinFields1
-	databaseFields := schema.Database{}.Fields()
-	_ = databaseFields
-	// databaseDescTenantID is the schema descriptor for tenant_id field.
-	databaseDescTenantID := databaseMixinFields0[0].Descriptor()
-	// database.DefaultTenantID holds the default value on creation for the tenant_id field.
-	database.DefaultTenantID = databaseDescTenantID.Default.(int64)
-	// databaseDescCreatedAt is the schema descriptor for created_at field.
-	databaseDescCreatedAt := databaseMixinFields1[0].Descriptor()
-	// database.DefaultCreatedAt holds the default value on creation for the created_at field.
-	database.DefaultCreatedAt = databaseDescCreatedAt.Default.(func() time.Time)
-	// databaseDescUpdatedAt is the schema descriptor for updated_at field.
-	databaseDescUpdatedAt := databaseMixinFields1[1].Descriptor()
-	// database.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	database.DefaultUpdatedAt = databaseDescUpdatedAt.Default.(func() time.Time)
-	// database.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	database.UpdateDefaultUpdatedAt = databaseDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// databaseDescName is the schema descriptor for name field.
-	databaseDescName := databaseFields[1].Descriptor()
-	// database.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	database.NameValidator = databaseDescName.Validators[0].(func(string) error)
-	// databaseDescType is the schema descriptor for type field.
-	databaseDescType := databaseFields[2].Descriptor()
-	// database.TypeValidator is a validator for the "type" field. It is called by the builders before save.
-	database.TypeValidator = databaseDescType.Validators[0].(func(string) error)
-	// databaseDescHost is the schema descriptor for host field.
-	databaseDescHost := databaseFields[3].Descriptor()
-	// database.DefaultHost holds the default value on creation for the host field.
-	database.DefaultHost = databaseDescHost.Default.(string)
-	// database.HostValidator is a validator for the "host" field. It is called by the builders before save.
-	database.HostValidator = databaseDescHost.Validators[0].(func(string) error)
-	// databaseDescPort is the schema descriptor for port field.
-	databaseDescPort := databaseFields[4].Descriptor()
-	// database.DefaultPort holds the default value on creation for the port field.
-	database.DefaultPort = databaseDescPort.Default.(int)
-	// databaseDescUsername is the schema descriptor for username field.
-	databaseDescUsername := databaseFields[5].Descriptor()
-	// database.DefaultUsername holds the default value on creation for the username field.
-	database.DefaultUsername = databaseDescUsername.Default.(string)
-	// database.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
-	database.UsernameValidator = databaseDescUsername.Validators[0].(func(string) error)
-	// databaseDescPassword is the schema descriptor for password field.
-	databaseDescPassword := databaseFields[6].Descriptor()
-	// database.DefaultPassword holds the default value on creation for the password field.
-	database.DefaultPassword = databaseDescPassword.Default.(string)
-	// database.PasswordValidator is a validator for the "password" field. It is called by the builders before save.
-	database.PasswordValidator = databaseDescPassword.Validators[0].(func(string) error)
-	// databaseDescDatabase is the schema descriptor for database field.
-	databaseDescDatabase := databaseFields[7].Descriptor()
-	// database.DefaultDatabase holds the default value on creation for the database field.
-	database.DefaultDatabase = databaseDescDatabase.Default.(string)
-	// database.DatabaseValidator is a validator for the "database" field. It is called by the builders before save.
-	database.DatabaseValidator = databaseDescDatabase.Validators[0].(func(string) error)
-	// databaseDescTableDesc is the schema descriptor for table_desc field.
-	databaseDescTableDesc := databaseFields[8].Descriptor()
-	// database.DefaultTableDesc holds the default value on creation for the table_desc field.
-	database.DefaultTableDesc = databaseDescTableDesc.Default.(string)
-	// databaseDescIconURI is the schema descriptor for icon_uri field.
-	databaseDescIconURI := databaseFields[9].Descriptor()
-	// database.DefaultIconURI holds the default value on creation for the icon_uri field.
-	database.DefaultIconURI = databaseDescIconURI.Default.(string)
-	// databaseDescFieldListJSON is the schema descriptor for field_list_json field.
-	databaseDescFieldListJSON := databaseFields[10].Descriptor()
-	// database.DefaultFieldListJSON holds the default value on creation for the field_list_json field.
-	database.DefaultFieldListJSON = databaseDescFieldListJSON.Default.(string)
-	// databaseDescRecordsJSON is the schema descriptor for records_json field.
-	databaseDescRecordsJSON := databaseFields[11].Descriptor()
-	// database.DefaultRecordsJSON holds the default value on creation for the records_json field.
-	database.DefaultRecordsJSON = databaseDescRecordsJSON.Default.(string)
-	// databaseDescRwMode is the schema descriptor for rw_mode field.
-	databaseDescRwMode := databaseFields[12].Descriptor()
-	// database.DefaultRwMode holds the default value on creation for the rw_mode field.
-	database.DefaultRwMode = databaseDescRwMode.Default.(int)
-	// databaseDescPromptDisabled is the schema descriptor for prompt_disabled field.
-	databaseDescPromptDisabled := databaseFields[13].Descriptor()
-	// database.DefaultPromptDisabled holds the default value on creation for the prompt_disabled field.
-	database.DefaultPromptDisabled = databaseDescPromptDisabled.Default.(bool)
-	// databaseDescStatus is the schema descriptor for status field.
-	databaseDescStatus := databaseFields[14].Descriptor()
-	// database.DefaultStatus holds the default value on creation for the status field.
-	database.DefaultStatus = databaseDescStatus.Default.(int)
-	folderMixin := schema.Folder{}.Mixin()
-	folderMixinFields0 := folderMixin[0].Fields()
-	_ = folderMixinFields0
-	folderMixinFields1 := folderMixin[1].Fields()
-	_ = folderMixinFields1
-	folderFields := schema.Folder{}.Fields()
-	_ = folderFields
-	// folderDescCreatedAt is the schema descriptor for created_at field.
-	folderDescCreatedAt := folderMixinFields0[0].Descriptor()
-	// folder.DefaultCreatedAt holds the default value on creation for the created_at field.
-	folder.DefaultCreatedAt = folderDescCreatedAt.Default.(func() time.Time)
-	// folderDescUpdatedAt is the schema descriptor for updated_at field.
-	folderDescUpdatedAt := folderMixinFields0[1].Descriptor()
-	// folder.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	folder.DefaultUpdatedAt = folderDescUpdatedAt.Default.(func() time.Time)
-	// folder.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	folder.UpdateDefaultUpdatedAt = folderDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// folderDescTenantID is the schema descriptor for tenant_id field.
-	folderDescTenantID := folderMixinFields1[0].Descriptor()
-	// folder.DefaultTenantID holds the default value on creation for the tenant_id field.
-	folder.DefaultTenantID = folderDescTenantID.Default.(int64)
-	// folderDescParentID is the schema descriptor for parent_id field.
-	folderDescParentID := folderFields[1].Descriptor()
-	// folder.DefaultParentID holds the default value on creation for the parent_id field.
-	folder.DefaultParentID = folderDescParentID.Default.(int64)
-	// folderDescStatus is the schema descriptor for status field.
-	folderDescStatus := folderFields[3].Descriptor()
-	// folder.DefaultStatus holds the default value on creation for the status field.
-	folder.DefaultStatus = folderDescStatus.Default.(int)
-	// folderDescIconURI is the schema descriptor for icon_uri field.
-	folderDescIconURI := folderFields[4].Descriptor()
-	// folder.DefaultIconURI holds the default value on creation for the icon_uri field.
-	folder.DefaultIconURI = folderDescIconURI.Default.(string)
-	// folderDescDescription is the schema descriptor for description field.
-	folderDescDescription := folderFields[5].Descriptor()
-	// folder.DefaultDescription holds the default value on creation for the description field.
-	folder.DefaultDescription = folderDescDescription.Default.(string)
+	// chunkDescHitCount is the schema descriptor for hit_count field.
+	chunkDescHitCount := chunkFields[19].Descriptor()
+	// chunk.DefaultHitCount holds the default value on creation for the hit_count field.
+	chunk.DefaultHitCount = chunkDescHitCount.Default.(int64)
+	credentialMixin := schema.Credential{}.Mixin()
+	credentialMixinFields0 := credentialMixin[0].Fields()
+	_ = credentialMixinFields0
+	credentialMixinFields1 := credentialMixin[1].Fields()
+	_ = credentialMixinFields1
+	credentialFields := schema.Credential{}.Fields()
+	_ = credentialFields
+	// credentialDescCreatedAt is the schema descriptor for created_at field.
+	credentialDescCreatedAt := credentialMixinFields0[0].Descriptor()
+	// credential.DefaultCreatedAt holds the default value on creation for the created_at field.
+	credential.DefaultCreatedAt = credentialDescCreatedAt.Default.(func() time.Time)
+	// credentialDescUpdatedAt is the schema descriptor for updated_at field.
+	credentialDescUpdatedAt := credentialMixinFields0[1].Descriptor()
+	// credential.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	credential.DefaultUpdatedAt = credentialDescUpdatedAt.Default.(func() time.Time)
+	// credential.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	credential.UpdateDefaultUpdatedAt = credentialDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// credentialDescTenantID is the schema descriptor for tenant_id field.
+	credentialDescTenantID := credentialMixinFields1[0].Descriptor()
+	// credential.DefaultTenantID holds the default value on creation for the tenant_id field.
+	credential.DefaultTenantID = credentialDescTenantID.Default.(int64)
+	// credentialDescCreatorID is the schema descriptor for creator_id field.
+	credentialDescCreatorID := credentialFields[1].Descriptor()
+	// credential.DefaultCreatorID holds the default value on creation for the creator_id field.
+	credential.DefaultCreatorID = credentialDescCreatorID.Default.(int64)
+	// credentialDescName is the schema descriptor for name field.
+	credentialDescName := credentialFields[2].Descriptor()
+	// credential.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	credential.NameValidator = func() func(string) error {
+		validators := credentialDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// credentialDescCredentialType is the schema descriptor for credential_type field.
+	credentialDescCredentialType := credentialFields[3].Descriptor()
+	// credential.CredentialTypeValidator is a validator for the "credential_type" field. It is called by the builders before save.
+	credential.CredentialTypeValidator = func() func(string) error {
+		validators := credentialDescCredentialType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(credential_type string) error {
+			for _, fn := range fns {
+				if err := fn(credential_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// credentialDescSchemaKey is the schema descriptor for schema_key field.
+	credentialDescSchemaKey := credentialFields[4].Descriptor()
+	// credential.SchemaKeyValidator is a validator for the "schema_key" field. It is called by the builders before save.
+	credential.SchemaKeyValidator = func() func(string) error {
+		validators := credentialDescSchemaKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(schema_key string) error {
+			for _, fn := range fns {
+				if err := fn(schema_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// credentialDescSchemaVersion is the schema descriptor for schema_version field.
+	credentialDescSchemaVersion := credentialFields[5].Descriptor()
+	// credential.DefaultSchemaVersion holds the default value on creation for the schema_version field.
+	credential.DefaultSchemaVersion = credentialDescSchemaVersion.Default.(int)
+	// credentialDescDisplayHint is the schema descriptor for display_hint field.
+	credentialDescDisplayHint := credentialFields[7].Descriptor()
+	// credential.DefaultDisplayHint holds the default value on creation for the display_hint field.
+	credential.DefaultDisplayHint = credentialDescDisplayHint.Default.(string)
+	// credentialDescEncryptionKeyVersion is the schema descriptor for encryption_key_version field.
+	credentialDescEncryptionKeyVersion := credentialFields[11].Descriptor()
+	// credential.DefaultEncryptionKeyVersion holds the default value on creation for the encryption_key_version field.
+	credential.DefaultEncryptionKeyVersion = credentialDescEncryptionKeyVersion.Default.(int)
+	databasefieldMixin := schema.DatabaseField{}.Mixin()
+	databasefieldMixinFields0 := databasefieldMixin[0].Fields()
+	_ = databasefieldMixinFields0
+	databasefieldMixinFields1 := databasefieldMixin[1].Fields()
+	_ = databasefieldMixinFields1
+	databasefieldFields := schema.DatabaseField{}.Fields()
+	_ = databasefieldFields
+	// databasefieldDescTenantID is the schema descriptor for tenant_id field.
+	databasefieldDescTenantID := databasefieldMixinFields0[0].Descriptor()
+	// databasefield.DefaultTenantID holds the default value on creation for the tenant_id field.
+	databasefield.DefaultTenantID = databasefieldDescTenantID.Default.(int64)
+	// databasefieldDescCreatedAt is the schema descriptor for created_at field.
+	databasefieldDescCreatedAt := databasefieldMixinFields1[0].Descriptor()
+	// databasefield.DefaultCreatedAt holds the default value on creation for the created_at field.
+	databasefield.DefaultCreatedAt = databasefieldDescCreatedAt.Default.(func() time.Time)
+	// databasefieldDescUpdatedAt is the schema descriptor for updated_at field.
+	databasefieldDescUpdatedAt := databasefieldMixinFields1[1].Descriptor()
+	// databasefield.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	databasefield.DefaultUpdatedAt = databasefieldDescUpdatedAt.Default.(func() time.Time)
+	// databasefield.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	databasefield.UpdateDefaultUpdatedAt = databasefieldDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// databasefieldDescName is the schema descriptor for name field.
+	databasefieldDescName := databasefieldFields[2].Descriptor()
+	// databasefield.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	databasefield.NameValidator = databasefieldDescName.Validators[0].(func(string) error)
+	// databasefieldDescType is the schema descriptor for type field.
+	databasefieldDescType := databasefieldFields[3].Descriptor()
+	// databasefield.TypeValidator is a validator for the "type" field. It is called by the builders before save.
+	databasefield.TypeValidator = databasefieldDescType.Validators[0].(func(string) error)
+	// databasefieldDescDescription is the schema descriptor for description field.
+	databasefieldDescDescription := databasefieldFields[4].Descriptor()
+	// databasefield.DefaultDescription holds the default value on creation for the description field.
+	databasefield.DefaultDescription = databasefieldDescDescription.Default.(string)
+	// databasefieldDescRequired is the schema descriptor for required field.
+	databasefieldDescRequired := databasefieldFields[5].Descriptor()
+	// databasefield.DefaultRequired holds the default value on creation for the required field.
+	databasefield.DefaultRequired = databasefieldDescRequired.Default.(bool)
+	// databasefieldDescWritable is the schema descriptor for writable field.
+	databasefieldDescWritable := databasefieldFields[6].Descriptor()
+	// databasefield.DefaultWritable holds the default value on creation for the writable field.
+	databasefield.DefaultWritable = databasefieldDescWritable.Default.(bool)
+	// databasefieldDescIndexed is the schema descriptor for indexed field.
+	databasefieldDescIndexed := databasefieldFields[7].Descriptor()
+	// databasefield.DefaultIndexed holds the default value on creation for the indexed field.
+	databasefield.DefaultIndexed = databasefieldDescIndexed.Default.(bool)
+	// databasefieldDescDefaultValue is the schema descriptor for default_value field.
+	databasefieldDescDefaultValue := databasefieldFields[8].Descriptor()
+	// databasefield.DefaultDefaultValue holds the default value on creation for the default_value field.
+	databasefield.DefaultDefaultValue = databasefieldDescDefaultValue.Default.(string)
+	// databasefieldDescOptionsJSON is the schema descriptor for options_json field.
+	databasefieldDescOptionsJSON := databasefieldFields[9].Descriptor()
+	// databasefield.DefaultOptionsJSON holds the default value on creation for the options_json field.
+	databasefield.DefaultOptionsJSON = databasefieldDescOptionsJSON.Default.(string)
+	// databasefieldDescSort is the schema descriptor for sort field.
+	databasefieldDescSort := databasefieldFields[10].Descriptor()
+	// databasefield.DefaultSort holds the default value on creation for the sort field.
+	databasefield.DefaultSort = databasefieldDescSort.Default.(int)
+	databasequerylogMixin := schema.DatabaseQueryLog{}.Mixin()
+	databasequerylogMixinFields0 := databasequerylogMixin[0].Fields()
+	_ = databasequerylogMixinFields0
+	databasequerylogMixinFields1 := databasequerylogMixin[1].Fields()
+	_ = databasequerylogMixinFields1
+	databasequerylogFields := schema.DatabaseQueryLog{}.Fields()
+	_ = databasequerylogFields
+	// databasequerylogDescTenantID is the schema descriptor for tenant_id field.
+	databasequerylogDescTenantID := databasequerylogMixinFields0[0].Descriptor()
+	// databasequerylog.DefaultTenantID holds the default value on creation for the tenant_id field.
+	databasequerylog.DefaultTenantID = databasequerylogDescTenantID.Default.(int64)
+	// databasequerylogDescCreatedAt is the schema descriptor for created_at field.
+	databasequerylogDescCreatedAt := databasequerylogMixinFields1[0].Descriptor()
+	// databasequerylog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	databasequerylog.DefaultCreatedAt = databasequerylogDescCreatedAt.Default.(func() time.Time)
+	// databasequerylogDescUpdatedAt is the schema descriptor for updated_at field.
+	databasequerylogDescUpdatedAt := databasequerylogMixinFields1[1].Descriptor()
+	// databasequerylog.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	databasequerylog.DefaultUpdatedAt = databasequerylogDescUpdatedAt.Default.(func() time.Time)
+	// databasequerylog.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	databasequerylog.UpdateDefaultUpdatedAt = databasequerylogDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// databasequerylogDescSourceID is the schema descriptor for source_id field.
+	databasequerylogDescSourceID := databasequerylogFields[1].Descriptor()
+	// databasequerylog.DefaultSourceID holds the default value on creation for the source_id field.
+	databasequerylog.DefaultSourceID = databasequerylogDescSourceID.Default.(int64)
+	// databasequerylogDescTableID is the schema descriptor for table_id field.
+	databasequerylogDescTableID := databasequerylogFields[2].Descriptor()
+	// databasequerylog.DefaultTableID holds the default value on creation for the table_id field.
+	databasequerylog.DefaultTableID = databasequerylogDescTableID.Default.(int64)
+	// databasequerylogDescOperation is the schema descriptor for operation field.
+	databasequerylogDescOperation := databasequerylogFields[6].Descriptor()
+	// databasequerylog.OperationValidator is a validator for the "operation" field. It is called by the builders before save.
+	databasequerylog.OperationValidator = databasequerylogDescOperation.Validators[0].(func(string) error)
+	// databasequerylogDescQuery is the schema descriptor for query field.
+	databasequerylogDescQuery := databasequerylogFields[7].Descriptor()
+	// databasequerylog.DefaultQuery holds the default value on creation for the query field.
+	databasequerylog.DefaultQuery = databasequerylogDescQuery.Default.(string)
+	// databasequerylogDescInputJSON is the schema descriptor for input_json field.
+	databasequerylogDescInputJSON := databasequerylogFields[8].Descriptor()
+	// databasequerylog.DefaultInputJSON holds the default value on creation for the input_json field.
+	databasequerylog.DefaultInputJSON = databasequerylogDescInputJSON.Default.(string)
+	// databasequerylogDescOutputJSON is the schema descriptor for output_json field.
+	databasequerylogDescOutputJSON := databasequerylogFields[9].Descriptor()
+	// databasequerylog.DefaultOutputJSON holds the default value on creation for the output_json field.
+	databasequerylog.DefaultOutputJSON = databasequerylogDescOutputJSON.Default.(string)
+	// databasequerylogDescStatus is the schema descriptor for status field.
+	databasequerylogDescStatus := databasequerylogFields[10].Descriptor()
+	// databasequerylog.DefaultStatus holds the default value on creation for the status field.
+	databasequerylog.DefaultStatus = databasequerylogDescStatus.Default.(int)
+	// databasequerylogDescErrorCode is the schema descriptor for error_code field.
+	databasequerylogDescErrorCode := databasequerylogFields[11].Descriptor()
+	// databasequerylog.DefaultErrorCode holds the default value on creation for the error_code field.
+	databasequerylog.DefaultErrorCode = databasequerylogDescErrorCode.Default.(string)
+	// databasequerylogDescErrorMessage is the schema descriptor for error_message field.
+	databasequerylogDescErrorMessage := databasequerylogFields[12].Descriptor()
+	// databasequerylog.DefaultErrorMessage holds the default value on creation for the error_message field.
+	databasequerylog.DefaultErrorMessage = databasequerylogDescErrorMessage.Default.(string)
+	// databasequerylogDescDurationMs is the schema descriptor for duration_ms field.
+	databasequerylogDescDurationMs := databasequerylogFields[13].Descriptor()
+	// databasequerylog.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	databasequerylog.DefaultDurationMs = databasequerylogDescDurationMs.Default.(int64)
+	databaserecordMixin := schema.DatabaseRecord{}.Mixin()
+	databaserecordMixinFields0 := databaserecordMixin[0].Fields()
+	_ = databaserecordMixinFields0
+	databaserecordMixinFields1 := databaserecordMixin[1].Fields()
+	_ = databaserecordMixinFields1
+	databaserecordFields := schema.DatabaseRecord{}.Fields()
+	_ = databaserecordFields
+	// databaserecordDescTenantID is the schema descriptor for tenant_id field.
+	databaserecordDescTenantID := databaserecordMixinFields0[0].Descriptor()
+	// databaserecord.DefaultTenantID holds the default value on creation for the tenant_id field.
+	databaserecord.DefaultTenantID = databaserecordDescTenantID.Default.(int64)
+	// databaserecordDescCreatedAt is the schema descriptor for created_at field.
+	databaserecordDescCreatedAt := databaserecordMixinFields1[0].Descriptor()
+	// databaserecord.DefaultCreatedAt holds the default value on creation for the created_at field.
+	databaserecord.DefaultCreatedAt = databaserecordDescCreatedAt.Default.(func() time.Time)
+	// databaserecordDescUpdatedAt is the schema descriptor for updated_at field.
+	databaserecordDescUpdatedAt := databaserecordMixinFields1[1].Descriptor()
+	// databaserecord.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	databaserecord.DefaultUpdatedAt = databaserecordDescUpdatedAt.Default.(func() time.Time)
+	// databaserecord.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	databaserecord.UpdateDefaultUpdatedAt = databaserecordDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// databaserecordDescStatus is the schema descriptor for status field.
+	databaserecordDescStatus := databaserecordFields[3].Descriptor()
+	// databaserecord.DefaultStatus holds the default value on creation for the status field.
+	databaserecord.DefaultStatus = databaserecordDescStatus.Default.(int)
+	databasesourceMixin := schema.DatabaseSource{}.Mixin()
+	databasesourceMixinFields0 := databasesourceMixin[0].Fields()
+	_ = databasesourceMixinFields0
+	databasesourceMixinFields1 := databasesourceMixin[1].Fields()
+	_ = databasesourceMixinFields1
+	databasesourceFields := schema.DatabaseSource{}.Fields()
+	_ = databasesourceFields
+	// databasesourceDescTenantID is the schema descriptor for tenant_id field.
+	databasesourceDescTenantID := databasesourceMixinFields0[0].Descriptor()
+	// databasesource.DefaultTenantID holds the default value on creation for the tenant_id field.
+	databasesource.DefaultTenantID = databasesourceDescTenantID.Default.(int64)
+	// databasesourceDescCreatedAt is the schema descriptor for created_at field.
+	databasesourceDescCreatedAt := databasesourceMixinFields1[0].Descriptor()
+	// databasesource.DefaultCreatedAt holds the default value on creation for the created_at field.
+	databasesource.DefaultCreatedAt = databasesourceDescCreatedAt.Default.(func() time.Time)
+	// databasesourceDescUpdatedAt is the schema descriptor for updated_at field.
+	databasesourceDescUpdatedAt := databasesourceMixinFields1[1].Descriptor()
+	// databasesource.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	databasesource.DefaultUpdatedAt = databasesourceDescUpdatedAt.Default.(func() time.Time)
+	// databasesource.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	databasesource.UpdateDefaultUpdatedAt = databasesourceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// databasesourceDescName is the schema descriptor for name field.
+	databasesourceDescName := databasesourceFields[1].Descriptor()
+	// databasesource.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	databasesource.NameValidator = databasesourceDescName.Validators[0].(func(string) error)
+	// databasesourceDescDriver is the schema descriptor for driver field.
+	databasesourceDescDriver := databasesourceFields[3].Descriptor()
+	// databasesource.DefaultDriver holds the default value on creation for the driver field.
+	databasesource.DefaultDriver = databasesourceDescDriver.Default.(string)
+	// databasesource.DriverValidator is a validator for the "driver" field. It is called by the builders before save.
+	databasesource.DriverValidator = databasesourceDescDriver.Validators[0].(func(string) error)
+	// databasesourceDescDatabase is the schema descriptor for database field.
+	databasesourceDescDatabase := databasesourceFields[4].Descriptor()
+	// databasesource.DefaultDatabase holds the default value on creation for the database field.
+	databasesource.DefaultDatabase = databasesourceDescDatabase.Default.(string)
+	// databasesource.DatabaseValidator is a validator for the "database" field. It is called by the builders before save.
+	databasesource.DatabaseValidator = databasesourceDescDatabase.Validators[0].(func(string) error)
+	// databasesourceDescConfigJSON is the schema descriptor for config_json field.
+	databasesourceDescConfigJSON := databasesourceFields[5].Descriptor()
+	// databasesource.DefaultConfigJSON holds the default value on creation for the config_json field.
+	databasesource.DefaultConfigJSON = databasesourceDescConfigJSON.Default.(string)
+	// databasesourceDescSecretJSON is the schema descriptor for secret_json field.
+	databasesourceDescSecretJSON := databasesourceFields[6].Descriptor()
+	// databasesource.DefaultSecretJSON holds the default value on creation for the secret_json field.
+	databasesource.DefaultSecretJSON = databasesourceDescSecretJSON.Default.(string)
+	// databasesourceDescStatus is the schema descriptor for status field.
+	databasesourceDescStatus := databasesourceFields[7].Descriptor()
+	// databasesource.DefaultStatus holds the default value on creation for the status field.
+	databasesource.DefaultStatus = databasesourceDescStatus.Default.(int)
+	// databasesourceDescLastTestStatus is the schema descriptor for last_test_status field.
+	databasesourceDescLastTestStatus := databasesourceFields[8].Descriptor()
+	// databasesource.DefaultLastTestStatus holds the default value on creation for the last_test_status field.
+	databasesource.DefaultLastTestStatus = databasesourceDescLastTestStatus.Default.(int)
+	// databasesourceDescLastTestMessage is the schema descriptor for last_test_message field.
+	databasesourceDescLastTestMessage := databasesourceFields[9].Descriptor()
+	// databasesource.DefaultLastTestMessage holds the default value on creation for the last_test_message field.
+	databasesource.DefaultLastTestMessage = databasesourceDescLastTestMessage.Default.(string)
+	databasetableMixin := schema.DatabaseTable{}.Mixin()
+	databasetableMixinFields0 := databasetableMixin[0].Fields()
+	_ = databasetableMixinFields0
+	databasetableMixinFields1 := databasetableMixin[1].Fields()
+	_ = databasetableMixinFields1
+	databasetableFields := schema.DatabaseTable{}.Fields()
+	_ = databasetableFields
+	// databasetableDescTenantID is the schema descriptor for tenant_id field.
+	databasetableDescTenantID := databasetableMixinFields0[0].Descriptor()
+	// databasetable.DefaultTenantID holds the default value on creation for the tenant_id field.
+	databasetable.DefaultTenantID = databasetableDescTenantID.Default.(int64)
+	// databasetableDescCreatedAt is the schema descriptor for created_at field.
+	databasetableDescCreatedAt := databasetableMixinFields1[0].Descriptor()
+	// databasetable.DefaultCreatedAt holds the default value on creation for the created_at field.
+	databasetable.DefaultCreatedAt = databasetableDescCreatedAt.Default.(func() time.Time)
+	// databasetableDescUpdatedAt is the schema descriptor for updated_at field.
+	databasetableDescUpdatedAt := databasetableMixinFields1[1].Descriptor()
+	// databasetable.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	databasetable.DefaultUpdatedAt = databasetableDescUpdatedAt.Default.(func() time.Time)
+	// databasetable.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	databasetable.UpdateDefaultUpdatedAt = databasetableDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// databasetableDescName is the schema descriptor for name field.
+	databasetableDescName := databasetableFields[2].Descriptor()
+	// databasetable.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	databasetable.NameValidator = databasetableDescName.Validators[0].(func(string) error)
+	// databasetableDescPhysicalName is the schema descriptor for physical_name field.
+	databasetableDescPhysicalName := databasetableFields[3].Descriptor()
+	// databasetable.DefaultPhysicalName holds the default value on creation for the physical_name field.
+	databasetable.DefaultPhysicalName = databasetableDescPhysicalName.Default.(string)
+	// databasetable.PhysicalNameValidator is a validator for the "physical_name" field. It is called by the builders before save.
+	databasetable.PhysicalNameValidator = databasetableDescPhysicalName.Validators[0].(func(string) error)
+	// databasetableDescDescription is the schema descriptor for description field.
+	databasetableDescDescription := databasetableFields[4].Descriptor()
+	// databasetable.DefaultDescription holds the default value on creation for the description field.
+	databasetable.DefaultDescription = databasetableDescDescription.Default.(string)
+	// databasetableDescRwMode is the schema descriptor for rw_mode field.
+	databasetableDescRwMode := databasetableFields[5].Descriptor()
+	// databasetable.DefaultRwMode holds the default value on creation for the rw_mode field.
+	databasetable.DefaultRwMode = databasetableDescRwMode.Default.(int)
+	// databasetableDescRuntimeAccessDisabled is the schema descriptor for runtime_access_disabled field.
+	databasetableDescRuntimeAccessDisabled := databasetableFields[6].Descriptor()
+	// databasetable.DefaultRuntimeAccessDisabled holds the default value on creation for the runtime_access_disabled field.
+	databasetable.DefaultRuntimeAccessDisabled = databasetableDescRuntimeAccessDisabled.Default.(bool)
+	// databasetableDescExtraJSON is the schema descriptor for extra_json field.
+	databasetableDescExtraJSON := databasetableFields[7].Descriptor()
+	// databasetable.DefaultExtraJSON holds the default value on creation for the extra_json field.
+	databasetable.DefaultExtraJSON = databasetableDescExtraJSON.Default.(string)
+	// databasetableDescStatus is the schema descriptor for status field.
+	databasetableDescStatus := databasetableFields[8].Descriptor()
+	// databasetable.DefaultStatus holds the default value on creation for the status field.
+	databasetable.DefaultStatus = databasetableDescStatus.Default.(int)
+	evaluationcaseMixin := schema.EvaluationCase{}.Mixin()
+	evaluationcaseMixinFields0 := evaluationcaseMixin[0].Fields()
+	_ = evaluationcaseMixinFields0
+	evaluationcaseMixinFields1 := evaluationcaseMixin[1].Fields()
+	_ = evaluationcaseMixinFields1
+	evaluationcaseFields := schema.EvaluationCase{}.Fields()
+	_ = evaluationcaseFields
+	// evaluationcaseDescTenantID is the schema descriptor for tenant_id field.
+	evaluationcaseDescTenantID := evaluationcaseMixinFields0[0].Descriptor()
+	// evaluationcase.DefaultTenantID holds the default value on creation for the tenant_id field.
+	evaluationcase.DefaultTenantID = evaluationcaseDescTenantID.Default.(int64)
+	// evaluationcaseDescCreatedAt is the schema descriptor for created_at field.
+	evaluationcaseDescCreatedAt := evaluationcaseMixinFields1[0].Descriptor()
+	// evaluationcase.DefaultCreatedAt holds the default value on creation for the created_at field.
+	evaluationcase.DefaultCreatedAt = evaluationcaseDescCreatedAt.Default.(func() time.Time)
+	// evaluationcaseDescUpdatedAt is the schema descriptor for updated_at field.
+	evaluationcaseDescUpdatedAt := evaluationcaseMixinFields1[1].Descriptor()
+	// evaluationcase.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	evaluationcase.DefaultUpdatedAt = evaluationcaseDescUpdatedAt.Default.(func() time.Time)
+	// evaluationcase.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	evaluationcase.UpdateDefaultUpdatedAt = evaluationcaseDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// evaluationcaseDescName is the schema descriptor for name field.
+	evaluationcaseDescName := evaluationcaseFields[2].Descriptor()
+	// evaluationcase.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	evaluationcase.NameValidator = evaluationcaseDescName.Validators[0].(func(string) error)
+	// evaluationcaseDescInputJSON is the schema descriptor for input_json field.
+	evaluationcaseDescInputJSON := evaluationcaseFields[3].Descriptor()
+	// evaluationcase.DefaultInputJSON holds the default value on creation for the input_json field.
+	evaluationcase.DefaultInputJSON = evaluationcaseDescInputJSON.Default.(string)
+	// evaluationcaseDescExpectedJSON is the schema descriptor for expected_json field.
+	evaluationcaseDescExpectedJSON := evaluationcaseFields[4].Descriptor()
+	// evaluationcase.DefaultExpectedJSON holds the default value on creation for the expected_json field.
+	evaluationcase.DefaultExpectedJSON = evaluationcaseDescExpectedJSON.Default.(string)
+	// evaluationcaseDescRubricsJSON is the schema descriptor for rubrics_json field.
+	evaluationcaseDescRubricsJSON := evaluationcaseFields[5].Descriptor()
+	// evaluationcase.DefaultRubricsJSON holds the default value on creation for the rubrics_json field.
+	evaluationcase.DefaultRubricsJSON = evaluationcaseDescRubricsJSON.Default.(string)
+	// evaluationcaseDescToolFixtureJSON is the schema descriptor for tool_fixture_json field.
+	evaluationcaseDescToolFixtureJSON := evaluationcaseFields[6].Descriptor()
+	// evaluationcase.DefaultToolFixtureJSON holds the default value on creation for the tool_fixture_json field.
+	evaluationcase.DefaultToolFixtureJSON = evaluationcaseDescToolFixtureJSON.Default.(string)
+	// evaluationcaseDescMetadataJSON is the schema descriptor for metadata_json field.
+	evaluationcaseDescMetadataJSON := evaluationcaseFields[7].Descriptor()
+	// evaluationcase.DefaultMetadataJSON holds the default value on creation for the metadata_json field.
+	evaluationcase.DefaultMetadataJSON = evaluationcaseDescMetadataJSON.Default.(string)
+	// evaluationcaseDescStatus is the schema descriptor for status field.
+	evaluationcaseDescStatus := evaluationcaseFields[8].Descriptor()
+	// evaluationcase.DefaultStatus holds the default value on creation for the status field.
+	evaluationcase.DefaultStatus = evaluationcaseDescStatus.Default.(int)
+	evaluationrunMixin := schema.EvaluationRun{}.Mixin()
+	evaluationrunMixinFields0 := evaluationrunMixin[0].Fields()
+	_ = evaluationrunMixinFields0
+	evaluationrunMixinFields1 := evaluationrunMixin[1].Fields()
+	_ = evaluationrunMixinFields1
+	evaluationrunFields := schema.EvaluationRun{}.Fields()
+	_ = evaluationrunFields
+	// evaluationrunDescTenantID is the schema descriptor for tenant_id field.
+	evaluationrunDescTenantID := evaluationrunMixinFields0[0].Descriptor()
+	// evaluationrun.DefaultTenantID holds the default value on creation for the tenant_id field.
+	evaluationrun.DefaultTenantID = evaluationrunDescTenantID.Default.(int64)
+	// evaluationrunDescCreatedAt is the schema descriptor for created_at field.
+	evaluationrunDescCreatedAt := evaluationrunMixinFields1[0].Descriptor()
+	// evaluationrun.DefaultCreatedAt holds the default value on creation for the created_at field.
+	evaluationrun.DefaultCreatedAt = evaluationrunDescCreatedAt.Default.(func() time.Time)
+	// evaluationrunDescUpdatedAt is the schema descriptor for updated_at field.
+	evaluationrunDescUpdatedAt := evaluationrunMixinFields1[1].Descriptor()
+	// evaluationrun.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	evaluationrun.DefaultUpdatedAt = evaluationrunDescUpdatedAt.Default.(func() time.Time)
+	// evaluationrun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	evaluationrun.UpdateDefaultUpdatedAt = evaluationrunDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// evaluationrunDescCaseID is the schema descriptor for case_id field.
+	evaluationrunDescCaseID := evaluationrunFields[2].Descriptor()
+	// evaluationrun.DefaultCaseID holds the default value on creation for the case_id field.
+	evaluationrun.DefaultCaseID = evaluationrunDescCaseID.Default.(int64)
+	// evaluationrunDescTargetType is the schema descriptor for target_type field.
+	evaluationrunDescTargetType := evaluationrunFields[3].Descriptor()
+	// evaluationrun.DefaultTargetType holds the default value on creation for the target_type field.
+	evaluationrun.DefaultTargetType = evaluationrunDescTargetType.Default.(string)
+	// evaluationrunDescTargetID is the schema descriptor for target_id field.
+	evaluationrunDescTargetID := evaluationrunFields[4].Descriptor()
+	// evaluationrun.DefaultTargetID holds the default value on creation for the target_id field.
+	evaluationrun.DefaultTargetID = evaluationrunDescTargetID.Default.(int64)
+	// evaluationrunDescStatus is the schema descriptor for status field.
+	evaluationrunDescStatus := evaluationrunFields[5].Descriptor()
+	// evaluationrun.DefaultStatus holds the default value on creation for the status field.
+	evaluationrun.DefaultStatus = evaluationrunDescStatus.Default.(int)
+	// evaluationrunDescMetricResultsJSON is the schema descriptor for metric_results_json field.
+	evaluationrunDescMetricResultsJSON := evaluationrunFields[6].Descriptor()
+	// evaluationrun.DefaultMetricResultsJSON holds the default value on creation for the metric_results_json field.
+	evaluationrun.DefaultMetricResultsJSON = evaluationrunDescMetricResultsJSON.Default.(string)
+	// evaluationrunDescResultJSON is the schema descriptor for result_json field.
+	evaluationrunDescResultJSON := evaluationrunFields[7].Descriptor()
+	// evaluationrun.DefaultResultJSON holds the default value on creation for the result_json field.
+	evaluationrun.DefaultResultJSON = evaluationrunDescResultJSON.Default.(string)
+	// evaluationrunDescToolTrajectoryJSON is the schema descriptor for tool_trajectory_json field.
+	evaluationrunDescToolTrajectoryJSON := evaluationrunFields[8].Descriptor()
+	// evaluationrun.DefaultToolTrajectoryJSON holds the default value on creation for the tool_trajectory_json field.
+	evaluationrun.DefaultToolTrajectoryJSON = evaluationrunDescToolTrajectoryJSON.Default.(string)
+	// evaluationrunDescTraceID is the schema descriptor for trace_id field.
+	evaluationrunDescTraceID := evaluationrunFields[9].Descriptor()
+	// evaluationrun.DefaultTraceID holds the default value on creation for the trace_id field.
+	evaluationrun.DefaultTraceID = evaluationrunDescTraceID.Default.(string)
+	// evaluationrunDescSpanID is the schema descriptor for span_id field.
+	evaluationrunDescSpanID := evaluationrunFields[10].Descriptor()
+	// evaluationrun.DefaultSpanID holds the default value on creation for the span_id field.
+	evaluationrun.DefaultSpanID = evaluationrunDescSpanID.Default.(string)
+	// evaluationrunDescErrorMessage is the schema descriptor for error_message field.
+	evaluationrunDescErrorMessage := evaluationrunFields[11].Descriptor()
+	// evaluationrun.DefaultErrorMessage holds the default value on creation for the error_message field.
+	evaluationrun.DefaultErrorMessage = evaluationrunDescErrorMessage.Default.(string)
+	// evaluationrunDescDurationMs is the schema descriptor for duration_ms field.
+	evaluationrunDescDurationMs := evaluationrunFields[12].Descriptor()
+	// evaluationrun.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	evaluationrun.DefaultDurationMs = evaluationrunDescDurationMs.Default.(int64)
+	evaluationsetMixin := schema.EvaluationSet{}.Mixin()
+	evaluationsetMixinFields0 := evaluationsetMixin[0].Fields()
+	_ = evaluationsetMixinFields0
+	evaluationsetMixinFields1 := evaluationsetMixin[1].Fields()
+	_ = evaluationsetMixinFields1
+	evaluationsetFields := schema.EvaluationSet{}.Fields()
+	_ = evaluationsetFields
+	// evaluationsetDescTenantID is the schema descriptor for tenant_id field.
+	evaluationsetDescTenantID := evaluationsetMixinFields0[0].Descriptor()
+	// evaluationset.DefaultTenantID holds the default value on creation for the tenant_id field.
+	evaluationset.DefaultTenantID = evaluationsetDescTenantID.Default.(int64)
+	// evaluationsetDescCreatedAt is the schema descriptor for created_at field.
+	evaluationsetDescCreatedAt := evaluationsetMixinFields1[0].Descriptor()
+	// evaluationset.DefaultCreatedAt holds the default value on creation for the created_at field.
+	evaluationset.DefaultCreatedAt = evaluationsetDescCreatedAt.Default.(func() time.Time)
+	// evaluationsetDescUpdatedAt is the schema descriptor for updated_at field.
+	evaluationsetDescUpdatedAt := evaluationsetMixinFields1[1].Descriptor()
+	// evaluationset.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	evaluationset.DefaultUpdatedAt = evaluationsetDescUpdatedAt.Default.(func() time.Time)
+	// evaluationset.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	evaluationset.UpdateDefaultUpdatedAt = evaluationsetDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// evaluationsetDescName is the schema descriptor for name field.
+	evaluationsetDescName := evaluationsetFields[1].Descriptor()
+	// evaluationset.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	evaluationset.NameValidator = evaluationsetDescName.Validators[0].(func(string) error)
+	// evaluationsetDescDescription is the schema descriptor for description field.
+	evaluationsetDescDescription := evaluationsetFields[2].Descriptor()
+	// evaluationset.DefaultDescription holds the default value on creation for the description field.
+	evaluationset.DefaultDescription = evaluationsetDescDescription.Default.(string)
+	// evaluationsetDescTargetType is the schema descriptor for target_type field.
+	evaluationsetDescTargetType := evaluationsetFields[3].Descriptor()
+	// evaluationset.DefaultTargetType holds the default value on creation for the target_type field.
+	evaluationset.DefaultTargetType = evaluationsetDescTargetType.Default.(string)
+	// evaluationsetDescTargetID is the schema descriptor for target_id field.
+	evaluationsetDescTargetID := evaluationsetFields[4].Descriptor()
+	// evaluationset.DefaultTargetID holds the default value on creation for the target_id field.
+	evaluationset.DefaultTargetID = evaluationsetDescTargetID.Default.(int64)
+	// evaluationsetDescConfigJSON is the schema descriptor for config_json field.
+	evaluationsetDescConfigJSON := evaluationsetFields[5].Descriptor()
+	// evaluationset.DefaultConfigJSON holds the default value on creation for the config_json field.
+	evaluationset.DefaultConfigJSON = evaluationsetDescConfigJSON.Default.(string)
+	// evaluationsetDescStatus is the schema descriptor for status field.
+	evaluationsetDescStatus := evaluationsetFields[6].Descriptor()
+	// evaluationset.DefaultStatus holds the default value on creation for the status field.
+	evaluationset.DefaultStatus = evaluationsetDescStatus.Default.(int)
+	favoriteMixin := schema.Favorite{}.Mixin()
+	favoriteMixinFields0 := favoriteMixin[0].Fields()
+	_ = favoriteMixinFields0
+	favoriteMixinFields1 := favoriteMixin[1].Fields()
+	_ = favoriteMixinFields1
+	favoriteFields := schema.Favorite{}.Fields()
+	_ = favoriteFields
+	// favoriteDescCreatedAt is the schema descriptor for created_at field.
+	favoriteDescCreatedAt := favoriteMixinFields0[0].Descriptor()
+	// favorite.DefaultCreatedAt holds the default value on creation for the created_at field.
+	favorite.DefaultCreatedAt = favoriteDescCreatedAt.Default.(func() time.Time)
+	// favoriteDescUpdatedAt is the schema descriptor for updated_at field.
+	favoriteDescUpdatedAt := favoriteMixinFields0[1].Descriptor()
+	// favorite.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	favorite.DefaultUpdatedAt = favoriteDescUpdatedAt.Default.(func() time.Time)
+	// favorite.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	favorite.UpdateDefaultUpdatedAt = favoriteDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// favoriteDescTenantID is the schema descriptor for tenant_id field.
+	favoriteDescTenantID := favoriteMixinFields1[0].Descriptor()
+	// favorite.DefaultTenantID holds the default value on creation for the tenant_id field.
+	favorite.DefaultTenantID = favoriteDescTenantID.Default.(int64)
 	integrationMixin := schema.Integration{}.Mixin()
 	integrationMixinFields0 := integrationMixin[0].Fields()
 	_ = integrationMixinFields0
@@ -948,108 +934,368 @@ func init() {
 	integrationDescTenantID := integrationMixinFields1[0].Descriptor()
 	// integration.DefaultTenantID holds the default value on creation for the tenant_id field.
 	integration.DefaultTenantID = integrationDescTenantID.Default.(int64)
+	// integrationDescCreatorID is the schema descriptor for creator_id field.
+	integrationDescCreatorID := integrationFields[1].Descriptor()
+	// integration.DefaultCreatorID holds the default value on creation for the creator_id field.
+	integration.DefaultCreatorID = integrationDescCreatorID.Default.(int64)
+	// integrationDescTemplateKey is the schema descriptor for template_key field.
+	integrationDescTemplateKey := integrationFields[3].Descriptor()
+	// integration.TemplateKeyValidator is a validator for the "template_key" field. It is called by the builders before save.
+	integration.TemplateKeyValidator = func() func(string) error {
+		validators := integrationDescTemplateKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(template_key string) error {
+			for _, fn := range fns {
+				if err := fn(template_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// integrationDescProviderKey is the schema descriptor for provider_key field.
 	integrationDescProviderKey := integrationFields[4].Descriptor()
-	// integration.DefaultProviderKey holds the default value on creation for the provider_key field.
-	integration.DefaultProviderKey = integrationDescProviderKey.Default.(string)
+	// integration.ProviderKeyValidator is a validator for the "provider_key" field. It is called by the builders before save.
+	integration.ProviderKeyValidator = func() func(string) error {
+		validators := integrationDescProviderKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider_key string) error {
+			for _, fn := range fns {
+				if err := fn(provider_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationDescDefinitionVersion is the schema descriptor for definition_version field.
+	integrationDescDefinitionVersion := integrationFields[5].Descriptor()
+	// integration.DefaultDefinitionVersion holds the default value on creation for the definition_version field.
+	integration.DefaultDefinitionVersion = integrationDescDefinitionVersion.Default.(int)
+	// integrationDescName is the schema descriptor for name field.
+	integrationDescName := integrationFields[6].Descriptor()
+	// integration.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	integration.NameValidator = func() func(string) error {
+		validators := integrationDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// integrationDescDescription is the schema descriptor for description field.
-	integrationDescDescription := integrationFields[6].Descriptor()
+	integrationDescDescription := integrationFields[7].Descriptor()
 	// integration.DefaultDescription holds the default value on creation for the description field.
 	integration.DefaultDescription = integrationDescDescription.Default.(string)
+	// integrationDescEndpoint is the schema descriptor for endpoint field.
+	integrationDescEndpoint := integrationFields[8].Descriptor()
+	// integration.DefaultEndpoint holds the default value on creation for the endpoint field.
+	integration.DefaultEndpoint = integrationDescEndpoint.Default.(string)
+	// integrationDescRegion is the schema descriptor for region field.
+	integrationDescRegion := integrationFields[9].Descriptor()
+	// integration.DefaultRegion holds the default value on creation for the region field.
+	integration.DefaultRegion = integrationDescRegion.Default.(string)
 	// integrationDescConfig is the schema descriptor for config field.
-	integrationDescConfig := integrationFields[7].Descriptor()
+	integrationDescConfig := integrationFields[10].Descriptor()
 	// integration.DefaultConfig holds the default value on creation for the config field.
-	integration.DefaultConfig = integrationDescConfig.Default.(string)
-	// integrationDescSecret is the schema descriptor for secret field.
-	integrationDescSecret := integrationFields[8].Descriptor()
-	// integration.DefaultSecret holds the default value on creation for the secret field.
-	integration.DefaultSecret = integrationDescSecret.Default.(string)
-	// integrationDescStatus is the schema descriptor for status field.
-	integrationDescStatus := integrationFields[9].Descriptor()
-	// integration.DefaultStatus holds the default value on creation for the status field.
-	integration.DefaultStatus = integrationDescStatus.Default.(int)
-	// integrationDescLastTestStatus is the schema descriptor for last_test_status field.
-	integrationDescLastTestStatus := integrationFields[10].Descriptor()
-	// integration.DefaultLastTestStatus holds the default value on creation for the last_test_status field.
-	integration.DefaultLastTestStatus = integrationDescLastTestStatus.Default.(int)
-	// integrationDescLastTestMessage is the schema descriptor for last_test_message field.
-	integrationDescLastTestMessage := integrationFields[11].Descriptor()
-	// integration.DefaultLastTestMessage holds the default value on creation for the last_test_message field.
-	integration.DefaultLastTestMessage = integrationDescLastTestMessage.Default.(string)
+	integration.DefaultConfig = integrationDescConfig.Default.(map[string]interface{})
 	// integrationDescLastErrorCode is the schema descriptor for last_error_code field.
-	integrationDescLastErrorCode := integrationFields[13].Descriptor()
+	integrationDescLastErrorCode := integrationFields[14].Descriptor()
 	// integration.DefaultLastErrorCode holds the default value on creation for the last_error_code field.
 	integration.DefaultLastErrorCode = integrationDescLastErrorCode.Default.(string)
-	// integrationDescMetadata is the schema descriptor for metadata field.
-	integrationDescMetadata := integrationFields[14].Descriptor()
-	// integration.DefaultMetadata holds the default value on creation for the metadata field.
-	integration.DefaultMetadata = integrationDescMetadata.Default.(string)
-	integrationitemMixin := schema.IntegrationItem{}.Mixin()
-	integrationitemMixinFields0 := integrationitemMixin[0].Fields()
-	_ = integrationitemMixinFields0
-	integrationitemMixinFields1 := integrationitemMixin[1].Fields()
-	_ = integrationitemMixinFields1
-	integrationitemFields := schema.IntegrationItem{}.Fields()
-	_ = integrationitemFields
-	// integrationitemDescCreatedAt is the schema descriptor for created_at field.
-	integrationitemDescCreatedAt := integrationitemMixinFields0[0].Descriptor()
-	// integrationitem.DefaultCreatedAt holds the default value on creation for the created_at field.
-	integrationitem.DefaultCreatedAt = integrationitemDescCreatedAt.Default.(func() time.Time)
-	// integrationitemDescUpdatedAt is the schema descriptor for updated_at field.
-	integrationitemDescUpdatedAt := integrationitemMixinFields0[1].Descriptor()
-	// integrationitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	integrationitem.DefaultUpdatedAt = integrationitemDescUpdatedAt.Default.(func() time.Time)
-	// integrationitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	integrationitem.UpdateDefaultUpdatedAt = integrationitemDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// integrationitemDescTenantID is the schema descriptor for tenant_id field.
-	integrationitemDescTenantID := integrationitemMixinFields1[0].Descriptor()
-	// integrationitem.DefaultTenantID holds the default value on creation for the tenant_id field.
-	integrationitem.DefaultTenantID = integrationitemDescTenantID.Default.(int64)
-	// integrationitemDescDescription is the schema descriptor for description field.
-	integrationitemDescDescription := integrationitemFields[4].Descriptor()
-	// integrationitem.DefaultDescription holds the default value on creation for the description field.
-	integrationitem.DefaultDescription = integrationitemDescDescription.Default.(string)
-	// integrationitemDescStatus is the schema descriptor for status field.
-	integrationitemDescStatus := integrationitemFields[5].Descriptor()
-	// integrationitem.DefaultStatus holds the default value on creation for the status field.
-	integrationitem.DefaultStatus = integrationitemDescStatus.Default.(int)
-	// integrationitemDescIsDefault is the schema descriptor for is_default field.
-	integrationitemDescIsDefault := integrationitemFields[6].Descriptor()
-	// integrationitem.DefaultIsDefault holds the default value on creation for the is_default field.
-	integrationitem.DefaultIsDefault = integrationitemDescIsDefault.Default.(bool)
-	// integrationitemDescPriority is the schema descriptor for priority field.
-	integrationitemDescPriority := integrationitemFields[7].Descriptor()
-	// integrationitem.DefaultPriority holds the default value on creation for the priority field.
-	integrationitem.DefaultPriority = integrationitemDescPriority.Default.(int)
-	kventriesMixin := schema.KVEntries{}.Mixin()
-	kventriesMixinFields0 := kventriesMixin[0].Fields()
-	_ = kventriesMixinFields0
-	kventriesMixinFields1 := kventriesMixin[1].Fields()
-	_ = kventriesMixinFields1
-	kventriesFields := schema.KVEntries{}.Fields()
-	_ = kventriesFields
-	// kventriesDescCreatedAt is the schema descriptor for created_at field.
-	kventriesDescCreatedAt := kventriesMixinFields0[0].Descriptor()
-	// kventries.DefaultCreatedAt holds the default value on creation for the created_at field.
-	kventries.DefaultCreatedAt = kventriesDescCreatedAt.Default.(func() time.Time)
-	// kventriesDescUpdatedAt is the schema descriptor for updated_at field.
-	kventriesDescUpdatedAt := kventriesMixinFields0[1].Descriptor()
-	// kventries.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	kventries.DefaultUpdatedAt = kventriesDescUpdatedAt.Default.(func() time.Time)
-	// kventries.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	kventries.UpdateDefaultUpdatedAt = kventriesDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// kventriesDescTenantID is the schema descriptor for tenant_id field.
-	kventriesDescTenantID := kventriesMixinFields1[0].Descriptor()
-	// kventries.DefaultTenantID holds the default value on creation for the tenant_id field.
-	kventries.DefaultTenantID = kventriesDescTenantID.Default.(int64)
-	// kventriesDescNamespace is the schema descriptor for namespace field.
-	kventriesDescNamespace := kventriesFields[1].Descriptor()
-	// kventries.DefaultNamespace holds the default value on creation for the namespace field.
-	kventries.DefaultNamespace = kventriesDescNamespace.Default.(string)
-	// kventriesDescValueData is the schema descriptor for value_data field.
-	kventriesDescValueData := kventriesFields[3].Descriptor()
-	// kventries.DefaultValueData holds the default value on creation for the value_data field.
-	kventries.DefaultValueData = kventriesDescValueData.Default.(string)
+	// integrationDescLastErrorMessage is the schema descriptor for last_error_message field.
+	integrationDescLastErrorMessage := integrationFields[15].Descriptor()
+	// integration.DefaultLastErrorMessage holds the default value on creation for the last_error_message field.
+	integration.DefaultLastErrorMessage = integrationDescLastErrorMessage.Default.(string)
+	integrationcapabilityMixin := schema.IntegrationCapability{}.Mixin()
+	integrationcapabilityMixinFields0 := integrationcapabilityMixin[0].Fields()
+	_ = integrationcapabilityMixinFields0
+	integrationcapabilityMixinFields1 := integrationcapabilityMixin[1].Fields()
+	_ = integrationcapabilityMixinFields1
+	integrationcapabilityFields := schema.IntegrationCapability{}.Fields()
+	_ = integrationcapabilityFields
+	// integrationcapabilityDescCreatedAt is the schema descriptor for created_at field.
+	integrationcapabilityDescCreatedAt := integrationcapabilityMixinFields0[0].Descriptor()
+	// integrationcapability.DefaultCreatedAt holds the default value on creation for the created_at field.
+	integrationcapability.DefaultCreatedAt = integrationcapabilityDescCreatedAt.Default.(func() time.Time)
+	// integrationcapabilityDescUpdatedAt is the schema descriptor for updated_at field.
+	integrationcapabilityDescUpdatedAt := integrationcapabilityMixinFields0[1].Descriptor()
+	// integrationcapability.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	integrationcapability.DefaultUpdatedAt = integrationcapabilityDescUpdatedAt.Default.(func() time.Time)
+	// integrationcapability.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	integrationcapability.UpdateDefaultUpdatedAt = integrationcapabilityDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// integrationcapabilityDescTenantID is the schema descriptor for tenant_id field.
+	integrationcapabilityDescTenantID := integrationcapabilityMixinFields1[0].Descriptor()
+	// integrationcapability.DefaultTenantID holds the default value on creation for the tenant_id field.
+	integrationcapability.DefaultTenantID = integrationcapabilityDescTenantID.Default.(int64)
+	// integrationcapabilityDescCapabilityType is the schema descriptor for capability_type field.
+	integrationcapabilityDescCapabilityType := integrationcapabilityFields[3].Descriptor()
+	// integrationcapability.CapabilityTypeValidator is a validator for the "capability_type" field. It is called by the builders before save.
+	integrationcapability.CapabilityTypeValidator = func() func(string) error {
+		validators := integrationcapabilityDescCapabilityType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(capability_type string) error {
+			for _, fn := range fns {
+				if err := fn(capability_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationcapabilityDescAdapterKey is the schema descriptor for adapter_key field.
+	integrationcapabilityDescAdapterKey := integrationcapabilityFields[4].Descriptor()
+	// integrationcapability.DefaultAdapterKey holds the default value on creation for the adapter_key field.
+	integrationcapability.DefaultAdapterKey = integrationcapabilityDescAdapterKey.Default.(string)
+	// integrationcapability.AdapterKeyValidator is a validator for the "adapter_key" field. It is called by the builders before save.
+	integrationcapability.AdapterKeyValidator = func() func(string) error {
+		validators := integrationcapabilityDescAdapterKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(adapter_key string) error {
+			for _, fn := range fns {
+				if err := fn(adapter_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationcapabilityDescExternalID is the schema descriptor for external_id field.
+	integrationcapabilityDescExternalID := integrationcapabilityFields[5].Descriptor()
+	// integrationcapability.ExternalIDValidator is a validator for the "external_id" field. It is called by the builders before save.
+	integrationcapability.ExternalIDValidator = func() func(string) error {
+		validators := integrationcapabilityDescExternalID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(external_id string) error {
+			for _, fn := range fns {
+				if err := fn(external_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationcapabilityDescName is the schema descriptor for name field.
+	integrationcapabilityDescName := integrationcapabilityFields[6].Descriptor()
+	// integrationcapability.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	integrationcapability.NameValidator = func() func(string) error {
+		validators := integrationcapabilityDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationcapabilityDescDescription is the schema descriptor for description field.
+	integrationcapabilityDescDescription := integrationcapabilityFields[7].Descriptor()
+	// integrationcapability.DefaultDescription holds the default value on creation for the description field.
+	integrationcapability.DefaultDescription = integrationcapabilityDescDescription.Default.(string)
+	// integrationcapabilityDescIsDefault is the schema descriptor for is_default field.
+	integrationcapabilityDescIsDefault := integrationcapabilityFields[10].Descriptor()
+	// integrationcapability.DefaultIsDefault holds the default value on creation for the is_default field.
+	integrationcapability.DefaultIsDefault = integrationcapabilityDescIsDefault.Default.(bool)
+	// integrationcapabilityDescPriority is the schema descriptor for priority field.
+	integrationcapabilityDescPriority := integrationcapabilityFields[11].Descriptor()
+	// integrationcapability.DefaultPriority holds the default value on creation for the priority field.
+	integrationcapability.DefaultPriority = integrationcapabilityDescPriority.Default.(int)
+	// integrationcapabilityDescFeatures is the schema descriptor for features field.
+	integrationcapabilityDescFeatures := integrationcapabilityFields[15].Descriptor()
+	// integrationcapability.DefaultFeatures holds the default value on creation for the features field.
+	integrationcapability.DefaultFeatures = integrationcapabilityDescFeatures.Default.([]string)
+	// integrationcapabilityDescInputModalities is the schema descriptor for input_modalities field.
+	integrationcapabilityDescInputModalities := integrationcapabilityFields[16].Descriptor()
+	// integrationcapability.DefaultInputModalities holds the default value on creation for the input_modalities field.
+	integrationcapability.DefaultInputModalities = integrationcapabilityDescInputModalities.Default.([]string)
+	// integrationcapabilityDescOutputModalities is the schema descriptor for output_modalities field.
+	integrationcapabilityDescOutputModalities := integrationcapabilityFields[17].Descriptor()
+	// integrationcapability.DefaultOutputModalities holds the default value on creation for the output_modalities field.
+	integrationcapability.DefaultOutputModalities = integrationcapabilityDescOutputModalities.Default.([]string)
+	// integrationcapabilityDescSupportedFormats is the schema descriptor for supported_formats field.
+	integrationcapabilityDescSupportedFormats := integrationcapabilityFields[18].Descriptor()
+	// integrationcapability.DefaultSupportedFormats holds the default value on creation for the supported_formats field.
+	integrationcapability.DefaultSupportedFormats = integrationcapabilityDescSupportedFormats.Default.([]string)
+	// integrationcapabilityDescBillingRates is the schema descriptor for billing_rates field.
+	integrationcapabilityDescBillingRates := integrationcapabilityFields[19].Descriptor()
+	// integrationcapability.DefaultBillingRates holds the default value on creation for the billing_rates field.
+	integrationcapability.DefaultBillingRates = integrationcapabilityDescBillingRates.Default.([]map[string]interface{})
+	// integrationcapabilityDescMetadataAvailable is the schema descriptor for metadata_available field.
+	integrationcapabilityDescMetadataAvailable := integrationcapabilityFields[20].Descriptor()
+	// integrationcapability.DefaultMetadataAvailable holds the default value on creation for the metadata_available field.
+	integrationcapability.DefaultMetadataAvailable = integrationcapabilityDescMetadataAvailable.Default.(bool)
+	integrationusageMixin := schema.IntegrationUsage{}.Mixin()
+	integrationusageMixinFields0 := integrationusageMixin[0].Fields()
+	_ = integrationusageMixinFields0
+	integrationusageMixinFields1 := integrationusageMixin[1].Fields()
+	_ = integrationusageMixinFields1
+	integrationusageFields := schema.IntegrationUsage{}.Fields()
+	_ = integrationusageFields
+	// integrationusageDescCreatedAt is the schema descriptor for created_at field.
+	integrationusageDescCreatedAt := integrationusageMixinFields0[0].Descriptor()
+	// integrationusage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	integrationusage.DefaultCreatedAt = integrationusageDescCreatedAt.Default.(func() time.Time)
+	// integrationusageDescUpdatedAt is the schema descriptor for updated_at field.
+	integrationusageDescUpdatedAt := integrationusageMixinFields0[1].Descriptor()
+	// integrationusage.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	integrationusage.DefaultUpdatedAt = integrationusageDescUpdatedAt.Default.(func() time.Time)
+	// integrationusage.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	integrationusage.UpdateDefaultUpdatedAt = integrationusageDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// integrationusageDescTenantID is the schema descriptor for tenant_id field.
+	integrationusageDescTenantID := integrationusageMixinFields1[0].Descriptor()
+	// integrationusage.DefaultTenantID holds the default value on creation for the tenant_id field.
+	integrationusage.DefaultTenantID = integrationusageDescTenantID.Default.(int64)
+	// integrationusageDescSourceType is the schema descriptor for source_type field.
+	integrationusageDescSourceType := integrationusageFields[3].Descriptor()
+	// integrationusage.DefaultSourceType holds the default value on creation for the source_type field.
+	integrationusage.DefaultSourceType = integrationusageDescSourceType.Default.(string)
+	// integrationusage.SourceTypeValidator is a validator for the "source_type" field. It is called by the builders before save.
+	integrationusage.SourceTypeValidator = integrationusageDescSourceType.Validators[0].(func(string) error)
+	// integrationusageDescSourceID is the schema descriptor for source_id field.
+	integrationusageDescSourceID := integrationusageFields[4].Descriptor()
+	// integrationusage.DefaultSourceID holds the default value on creation for the source_id field.
+	integrationusage.DefaultSourceID = integrationusageDescSourceID.Default.(int64)
+	// integrationusageDescUserID is the schema descriptor for user_id field.
+	integrationusageDescUserID := integrationusageFields[5].Descriptor()
+	// integrationusage.DefaultUserID holds the default value on creation for the user_id field.
+	integrationusage.DefaultUserID = integrationusageDescUserID.Default.(int64)
+	// integrationusageDescOperationKey is the schema descriptor for operation_key field.
+	integrationusageDescOperationKey := integrationusageFields[6].Descriptor()
+	// integrationusage.DefaultOperationKey holds the default value on creation for the operation_key field.
+	integrationusage.DefaultOperationKey = integrationusageDescOperationKey.Default.(string)
+	// integrationusage.OperationKeyValidator is a validator for the "operation_key" field. It is called by the builders before save.
+	integrationusage.OperationKeyValidator = integrationusageDescOperationKey.Validators[0].(func(string) error)
+	// integrationusageDescRequestID is the schema descriptor for request_id field.
+	integrationusageDescRequestID := integrationusageFields[7].Descriptor()
+	// integrationusage.RequestIDValidator is a validator for the "request_id" field. It is called by the builders before save.
+	integrationusage.RequestIDValidator = func() func(string) error {
+		validators := integrationusageDescRequestID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(request_id string) error {
+			for _, fn := range fns {
+				if err := fn(request_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// integrationusageDescAttempt is the schema descriptor for attempt field.
+	integrationusageDescAttempt := integrationusageFields[8].Descriptor()
+	// integrationusage.DefaultAttempt holds the default value on creation for the attempt field.
+	integrationusage.DefaultAttempt = integrationusageDescAttempt.Default.(int)
+	// integrationusageDescProviderRequestID is the schema descriptor for provider_request_id field.
+	integrationusageDescProviderRequestID := integrationusageFields[9].Descriptor()
+	// integrationusage.DefaultProviderRequestID holds the default value on creation for the provider_request_id field.
+	integrationusage.DefaultProviderRequestID = integrationusageDescProviderRequestID.Default.(string)
+	// integrationusage.ProviderRequestIDValidator is a validator for the "provider_request_id" field. It is called by the builders before save.
+	integrationusage.ProviderRequestIDValidator = integrationusageDescProviderRequestID.Validators[0].(func(string) error)
+	// integrationusageDescTraceID is the schema descriptor for trace_id field.
+	integrationusageDescTraceID := integrationusageFields[10].Descriptor()
+	// integrationusage.DefaultTraceID holds the default value on creation for the trace_id field.
+	integrationusage.DefaultTraceID = integrationusageDescTraceID.Default.(string)
+	// integrationusage.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	integrationusage.TraceIDValidator = integrationusageDescTraceID.Validators[0].(func(string) error)
+	// integrationusageDescSpanID is the schema descriptor for span_id field.
+	integrationusageDescSpanID := integrationusageFields[11].Descriptor()
+	// integrationusage.DefaultSpanID holds the default value on creation for the span_id field.
+	integrationusage.DefaultSpanID = integrationusageDescSpanID.Default.(string)
+	// integrationusage.SpanIDValidator is a validator for the "span_id" field. It is called by the builders before save.
+	integrationusage.SpanIDValidator = integrationusageDescSpanID.Validators[0].(func(string) error)
+	// integrationusageDescDurationMs is the schema descriptor for duration_ms field.
+	integrationusageDescDurationMs := integrationusageFields[14].Descriptor()
+	// integrationusage.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	integrationusage.DefaultDurationMs = integrationusageDescDurationMs.Default.(int64)
+	// integrationusageDescInputTokens is the schema descriptor for input_tokens field.
+	integrationusageDescInputTokens := integrationusageFields[15].Descriptor()
+	// integrationusage.DefaultInputTokens holds the default value on creation for the input_tokens field.
+	integrationusage.DefaultInputTokens = integrationusageDescInputTokens.Default.(int64)
+	// integrationusageDescOutputTokens is the schema descriptor for output_tokens field.
+	integrationusageDescOutputTokens := integrationusageFields[16].Descriptor()
+	// integrationusage.DefaultOutputTokens holds the default value on creation for the output_tokens field.
+	integrationusage.DefaultOutputTokens = integrationusageDescOutputTokens.Default.(int64)
+	// integrationusageDescCachedInputTokens is the schema descriptor for cached_input_tokens field.
+	integrationusageDescCachedInputTokens := integrationusageFields[17].Descriptor()
+	// integrationusage.DefaultCachedInputTokens holds the default value on creation for the cached_input_tokens field.
+	integrationusage.DefaultCachedInputTokens = integrationusageDescCachedInputTokens.Default.(int64)
+	// integrationusageDescReasoningTokens is the schema descriptor for reasoning_tokens field.
+	integrationusageDescReasoningTokens := integrationusageFields[18].Descriptor()
+	// integrationusage.DefaultReasoningTokens holds the default value on creation for the reasoning_tokens field.
+	integrationusage.DefaultReasoningTokens = integrationusageDescReasoningTokens.Default.(int64)
+	// integrationusageDescTotalTokens is the schema descriptor for total_tokens field.
+	integrationusageDescTotalTokens := integrationusageFields[19].Descriptor()
+	// integrationusage.DefaultTotalTokens holds the default value on creation for the total_tokens field.
+	integrationusage.DefaultTotalTokens = integrationusageDescTotalTokens.Default.(int64)
+	// integrationusageDescImageCount is the schema descriptor for image_count field.
+	integrationusageDescImageCount := integrationusageFields[20].Descriptor()
+	// integrationusage.DefaultImageCount holds the default value on creation for the image_count field.
+	integrationusage.DefaultImageCount = integrationusageDescImageCount.Default.(int64)
+	// integrationusageDescVideoCount is the schema descriptor for video_count field.
+	integrationusageDescVideoCount := integrationusageFields[21].Descriptor()
+	// integrationusage.DefaultVideoCount holds the default value on creation for the video_count field.
+	integrationusage.DefaultVideoCount = integrationusageDescVideoCount.Default.(int64)
+	// integrationusageDescAudioDurationMs is the schema descriptor for audio_duration_ms field.
+	integrationusageDescAudioDurationMs := integrationusageFields[22].Descriptor()
+	// integrationusage.DefaultAudioDurationMs holds the default value on creation for the audio_duration_ms field.
+	integrationusage.DefaultAudioDurationMs = integrationusageDescAudioDurationMs.Default.(int64)
+	// integrationusageDescCharacterCount is the schema descriptor for character_count field.
+	integrationusageDescCharacterCount := integrationusageFields[23].Descriptor()
+	// integrationusage.DefaultCharacterCount holds the default value on creation for the character_count field.
+	integrationusage.DefaultCharacterCount = integrationusageDescCharacterCount.Default.(int64)
+	// integrationusageDescDocumentPageCount is the schema descriptor for document_page_count field.
+	integrationusageDescDocumentPageCount := integrationusageFields[24].Descriptor()
+	// integrationusage.DefaultDocumentPageCount holds the default value on creation for the document_page_count field.
+	integrationusage.DefaultDocumentPageCount = integrationusageDescDocumentPageCount.Default.(int64)
+	// integrationusageDescCostMicros is the schema descriptor for cost_micros field.
+	integrationusageDescCostMicros := integrationusageFields[25].Descriptor()
+	// integrationusage.DefaultCostMicros holds the default value on creation for the cost_micros field.
+	integrationusage.DefaultCostMicros = integrationusageDescCostMicros.Default.(int64)
+	// integrationusageDescCurrency is the schema descriptor for currency field.
+	integrationusageDescCurrency := integrationusageFields[26].Descriptor()
+	// integrationusage.DefaultCurrency holds the default value on creation for the currency field.
+	integrationusage.DefaultCurrency = integrationusageDescCurrency.Default.(string)
+	// integrationusage.CurrencyValidator is a validator for the "currency" field. It is called by the builders before save.
+	integrationusage.CurrencyValidator = integrationusageDescCurrency.Validators[0].(func(string) error)
+	// integrationusageDescErrorCode is the schema descriptor for error_code field.
+	integrationusageDescErrorCode := integrationusageFields[27].Descriptor()
+	// integrationusage.DefaultErrorCode holds the default value on creation for the error_code field.
+	integrationusage.DefaultErrorCode = integrationusageDescErrorCode.Default.(string)
+	// integrationusage.ErrorCodeValidator is a validator for the "error_code" field. It is called by the builders before save.
+	integrationusage.ErrorCodeValidator = integrationusageDescErrorCode.Validators[0].(func(string) error)
+	// integrationusageDescMetadata is the schema descriptor for metadata field.
+	integrationusageDescMetadata := integrationusageFields[28].Descriptor()
+	// integrationusage.DefaultMetadata holds the default value on creation for the metadata field.
+	integrationusage.DefaultMetadata = integrationusageDescMetadata.Default.(map[string]interface{})
 	knowledgeMixin := schema.Knowledge{}.Mixin()
 	knowledgeMixinFields0 := knowledgeMixin[0].Fields()
 	_ = knowledgeMixinFields0
@@ -1071,339 +1317,295 @@ func init() {
 	knowledgeDescTenantID := knowledgeMixinFields1[0].Descriptor()
 	// knowledge.DefaultTenantID holds the default value on creation for the tenant_id field.
 	knowledge.DefaultTenantID = knowledgeDescTenantID.Default.(int64)
-	// knowledgeDescDescription is the schema descriptor for description field.
-	knowledgeDescDescription := knowledgeFields[2].Descriptor()
-	// knowledge.DefaultDescription holds the default value on creation for the description field.
-	knowledge.DefaultDescription = knowledgeDescDescription.Default.(string)
 	// knowledgeDescOwnerID is the schema descriptor for owner_id field.
 	knowledgeDescOwnerID := knowledgeFields[3].Descriptor()
 	// knowledge.DefaultOwnerID holds the default value on creation for the owner_id field.
 	knowledge.DefaultOwnerID = knowledgeDescOwnerID.Default.(int64)
-	// knowledgeDescAppID is the schema descriptor for app_id field.
-	knowledgeDescAppID := knowledgeFields[4].Descriptor()
-	// knowledge.DefaultAppID holds the default value on creation for the app_id field.
-	knowledge.DefaultAppID = knowledgeDescAppID.Default.(int64)
 	// knowledgeDescCreatorID is the schema descriptor for creator_id field.
-	knowledgeDescCreatorID := knowledgeFields[5].Descriptor()
+	knowledgeDescCreatorID := knowledgeFields[4].Descriptor()
 	// knowledge.DefaultCreatorID holds the default value on creation for the creator_id field.
 	knowledge.DefaultCreatorID = knowledgeDescCreatorID.Default.(int64)
-	// knowledgeDescFormatType is the schema descriptor for format_type field.
-	knowledgeDescFormatType := knowledgeFields[6].Descriptor()
-	// knowledge.DefaultFormatType holds the default value on creation for the format_type field.
-	knowledge.DefaultFormatType = knowledgeDescFormatType.Default.(int32)
-	// knowledgeDescStatus is the schema descriptor for status field.
-	knowledgeDescStatus := knowledgeFields[7].Descriptor()
-	// knowledge.DefaultStatus holds the default value on creation for the status field.
-	knowledge.DefaultStatus = knowledgeDescStatus.Default.(int32)
 	// knowledgeDescIconURI is the schema descriptor for icon_uri field.
-	knowledgeDescIconURI := knowledgeFields[8].Descriptor()
+	knowledgeDescIconURI := knowledgeFields[6].Descriptor()
 	// knowledge.DefaultIconURI holds the default value on creation for the icon_uri field.
 	knowledge.DefaultIconURI = knowledgeDescIconURI.Default.(string)
-	// knowledgeDescEmbeddingModel is the schema descriptor for embedding_model field.
-	knowledgeDescEmbeddingModel := knowledgeFields[9].Descriptor()
-	// knowledge.DefaultEmbeddingModel holds the default value on creation for the embedding_model field.
-	knowledge.DefaultEmbeddingModel = knowledgeDescEmbeddingModel.Default.(string)
-	// knowledgeDescSummaryModel is the schema descriptor for summary_model field.
-	knowledgeDescSummaryModel := knowledgeFields[10].Descriptor()
-	// knowledge.DefaultSummaryModel holds the default value on creation for the summary_model field.
-	knowledge.DefaultSummaryModel = knowledgeDescSummaryModel.Default.(string)
-	knowledgedocumentMixin := schema.KnowledgeDocument{}.Mixin()
-	knowledgedocumentMixinFields0 := knowledgedocumentMixin[0].Fields()
-	_ = knowledgedocumentMixinFields0
-	knowledgedocumentMixinFields1 := knowledgedocumentMixin[1].Fields()
-	_ = knowledgedocumentMixinFields1
-	knowledgedocumentFields := schema.KnowledgeDocument{}.Fields()
-	_ = knowledgedocumentFields
-	// knowledgedocumentDescCreatedAt is the schema descriptor for created_at field.
-	knowledgedocumentDescCreatedAt := knowledgedocumentMixinFields0[0].Descriptor()
-	// knowledgedocument.DefaultCreatedAt holds the default value on creation for the created_at field.
-	knowledgedocument.DefaultCreatedAt = knowledgedocumentDescCreatedAt.Default.(func() time.Time)
-	// knowledgedocumentDescUpdatedAt is the schema descriptor for updated_at field.
-	knowledgedocumentDescUpdatedAt := knowledgedocumentMixinFields0[1].Descriptor()
-	// knowledgedocument.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	knowledgedocument.DefaultUpdatedAt = knowledgedocumentDescUpdatedAt.Default.(func() time.Time)
-	// knowledgedocument.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	knowledgedocument.UpdateDefaultUpdatedAt = knowledgedocumentDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// knowledgedocumentDescTenantID is the schema descriptor for tenant_id field.
-	knowledgedocumentDescTenantID := knowledgedocumentMixinFields1[0].Descriptor()
-	// knowledgedocument.DefaultTenantID holds the default value on creation for the tenant_id field.
-	knowledgedocument.DefaultTenantID = knowledgedocumentDescTenantID.Default.(int64)
-	// knowledgedocumentDescFileExtension is the schema descriptor for file_extension field.
-	knowledgedocumentDescFileExtension := knowledgedocumentFields[3].Descriptor()
-	// knowledgedocument.DefaultFileExtension holds the default value on creation for the file_extension field.
-	knowledgedocument.DefaultFileExtension = knowledgedocumentDescFileExtension.Default.(string)
-	// knowledgedocumentDescDocumentType is the schema descriptor for document_type field.
-	knowledgedocumentDescDocumentType := knowledgedocumentFields[4].Descriptor()
-	// knowledgedocument.DefaultDocumentType holds the default value on creation for the document_type field.
-	knowledgedocument.DefaultDocumentType = knowledgedocumentDescDocumentType.Default.(int32)
-	// knowledgedocumentDescURI is the schema descriptor for uri field.
-	knowledgedocumentDescURI := knowledgedocumentFields[5].Descriptor()
-	// knowledgedocument.DefaultURI holds the default value on creation for the uri field.
-	knowledgedocument.DefaultURI = knowledgedocumentDescURI.Default.(string)
-	// knowledgedocumentDescSize is the schema descriptor for size field.
-	knowledgedocumentDescSize := knowledgedocumentFields[6].Descriptor()
-	// knowledgedocument.DefaultSize holds the default value on creation for the size field.
-	knowledgedocument.DefaultSize = knowledgedocumentDescSize.Default.(int64)
-	// knowledgedocumentDescSliceCount is the schema descriptor for slice_count field.
-	knowledgedocumentDescSliceCount := knowledgedocumentFields[7].Descriptor()
-	// knowledgedocument.DefaultSliceCount holds the default value on creation for the slice_count field.
-	knowledgedocument.DefaultSliceCount = knowledgedocumentDescSliceCount.Default.(int64)
-	// knowledgedocumentDescCharCount is the schema descriptor for char_count field.
-	knowledgedocumentDescCharCount := knowledgedocumentFields[8].Descriptor()
-	// knowledgedocument.DefaultCharCount holds the default value on creation for the char_count field.
-	knowledgedocument.DefaultCharCount = knowledgedocumentDescCharCount.Default.(int64)
-	// knowledgedocumentDescCreatorID is the schema descriptor for creator_id field.
-	knowledgedocumentDescCreatorID := knowledgedocumentFields[9].Descriptor()
-	// knowledgedocument.DefaultCreatorID holds the default value on creation for the creator_id field.
-	knowledgedocument.DefaultCreatorID = knowledgedocumentDescCreatorID.Default.(int64)
-	// knowledgedocumentDescSourceURI is the schema descriptor for source_uri field.
-	knowledgedocumentDescSourceURI := knowledgedocumentFields[10].Descriptor()
-	// knowledgedocument.DefaultSourceURI holds the default value on creation for the source_uri field.
-	knowledgedocument.DefaultSourceURI = knowledgedocumentDescSourceURI.Default.(string)
-	// knowledgedocumentDescMimeType is the schema descriptor for mime_type field.
-	knowledgedocumentDescMimeType := knowledgedocumentFields[11].Descriptor()
-	// knowledgedocument.DefaultMimeType holds the default value on creation for the mime_type field.
-	knowledgedocument.DefaultMimeType = knowledgedocumentDescMimeType.Default.(string)
-	// knowledgedocumentDescStatus is the schema descriptor for status field.
-	knowledgedocumentDescStatus := knowledgedocumentFields[12].Descriptor()
-	// knowledgedocument.DefaultStatus holds the default value on creation for the status field.
-	knowledgedocument.DefaultStatus = knowledgedocumentDescStatus.Default.(int32)
-	// knowledgedocumentDescParseStatus is the schema descriptor for parse_status field.
-	knowledgedocumentDescParseStatus := knowledgedocumentFields[13].Descriptor()
-	// knowledgedocument.DefaultParseStatus holds the default value on creation for the parse_status field.
-	knowledgedocument.DefaultParseStatus = knowledgedocumentDescParseStatus.Default.(int32)
-	// knowledgedocumentDescSourceType is the schema descriptor for source_type field.
-	knowledgedocumentDescSourceType := knowledgedocumentFields[14].Descriptor()
-	// knowledgedocument.DefaultSourceType holds the default value on creation for the source_type field.
-	knowledgedocument.DefaultSourceType = knowledgedocumentDescSourceType.Default.(int32)
-	// knowledgedocumentDescFailReason is the schema descriptor for fail_reason field.
-	knowledgedocumentDescFailReason := knowledgedocumentFields[15].Descriptor()
-	// knowledgedocument.DefaultFailReason holds the default value on creation for the fail_reason field.
-	knowledgedocument.DefaultFailReason = knowledgedocumentDescFailReason.Default.(string)
-	// knowledgedocumentDescParseRule is the schema descriptor for parse_rule field.
-	knowledgedocumentDescParseRule := knowledgedocumentFields[16].Descriptor()
-	// knowledgedocument.DefaultParseRule holds the default value on creation for the parse_rule field.
-	knowledgedocument.DefaultParseRule = knowledgedocumentDescParseRule.Default.(string)
-	// knowledgedocumentDescTableInfo is the schema descriptor for table_info field.
-	knowledgedocumentDescTableInfo := knowledgedocumentFields[17].Descriptor()
-	// knowledgedocument.DefaultTableInfo holds the default value on creation for the table_info field.
-	knowledgedocument.DefaultTableInfo = knowledgedocumentDescTableInfo.Default.(string)
-	// knowledgedocumentDescChunkCount is the schema descriptor for chunk_count field.
-	knowledgedocumentDescChunkCount := knowledgedocumentFields[18].Descriptor()
-	// knowledgedocument.DefaultChunkCount holds the default value on creation for the chunk_count field.
-	knowledgedocument.DefaultChunkCount = knowledgedocumentDescChunkCount.Default.(int)
-	knowledgedocumentreviewMixin := schema.KnowledgeDocumentReview{}.Mixin()
-	knowledgedocumentreviewMixinFields0 := knowledgedocumentreviewMixin[0].Fields()
-	_ = knowledgedocumentreviewMixinFields0
-	knowledgedocumentreviewMixinFields1 := knowledgedocumentreviewMixin[1].Fields()
-	_ = knowledgedocumentreviewMixinFields1
-	knowledgedocumentreviewFields := schema.KnowledgeDocumentReview{}.Fields()
-	_ = knowledgedocumentreviewFields
-	// knowledgedocumentreviewDescCreatedAt is the schema descriptor for created_at field.
-	knowledgedocumentreviewDescCreatedAt := knowledgedocumentreviewMixinFields0[0].Descriptor()
-	// knowledgedocumentreview.DefaultCreatedAt holds the default value on creation for the created_at field.
-	knowledgedocumentreview.DefaultCreatedAt = knowledgedocumentreviewDescCreatedAt.Default.(func() time.Time)
-	// knowledgedocumentreviewDescUpdatedAt is the schema descriptor for updated_at field.
-	knowledgedocumentreviewDescUpdatedAt := knowledgedocumentreviewMixinFields0[1].Descriptor()
-	// knowledgedocumentreview.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	knowledgedocumentreview.DefaultUpdatedAt = knowledgedocumentreviewDescUpdatedAt.Default.(func() time.Time)
-	// knowledgedocumentreview.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	knowledgedocumentreview.UpdateDefaultUpdatedAt = knowledgedocumentreviewDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// knowledgedocumentreviewDescTenantID is the schema descriptor for tenant_id field.
-	knowledgedocumentreviewDescTenantID := knowledgedocumentreviewMixinFields1[0].Descriptor()
-	// knowledgedocumentreview.DefaultTenantID holds the default value on creation for the tenant_id field.
-	knowledgedocumentreview.DefaultTenantID = knowledgedocumentreviewDescTenantID.Default.(int64)
-	// knowledgedocumentreviewDescType is the schema descriptor for type field.
-	knowledgedocumentreviewDescType := knowledgedocumentreviewFields[4].Descriptor()
-	// knowledgedocumentreview.DefaultType holds the default value on creation for the type field.
-	knowledgedocumentreview.DefaultType = knowledgedocumentreviewDescType.Default.(string)
-	// knowledgedocumentreviewDescURI is the schema descriptor for uri field.
-	knowledgedocumentreviewDescURI := knowledgedocumentreviewFields[5].Descriptor()
-	// knowledgedocumentreview.DefaultURI holds the default value on creation for the uri field.
-	knowledgedocumentreview.DefaultURI = knowledgedocumentreviewDescURI.Default.(string)
-	// knowledgedocumentreviewDescFormatType is the schema descriptor for format_type field.
-	knowledgedocumentreviewDescFormatType := knowledgedocumentreviewFields[6].Descriptor()
-	// knowledgedocumentreview.DefaultFormatType holds the default value on creation for the format_type field.
-	knowledgedocumentreview.DefaultFormatType = knowledgedocumentreviewDescFormatType.Default.(int32)
-	// knowledgedocumentreviewDescStatus is the schema descriptor for status field.
-	knowledgedocumentreviewDescStatus := knowledgedocumentreviewFields[7].Descriptor()
-	// knowledgedocumentreview.DefaultStatus holds the default value on creation for the status field.
-	knowledgedocumentreview.DefaultStatus = knowledgedocumentreviewDescStatus.Default.(int32)
-	// knowledgedocumentreviewDescChunkRespURI is the schema descriptor for chunk_resp_uri field.
-	knowledgedocumentreviewDescChunkRespURI := knowledgedocumentreviewFields[8].Descriptor()
-	// knowledgedocumentreview.DefaultChunkRespURI holds the default value on creation for the chunk_resp_uri field.
-	knowledgedocumentreview.DefaultChunkRespURI = knowledgedocumentreviewDescChunkRespURI.Default.(string)
-	// knowledgedocumentreviewDescReviewerID is the schema descriptor for reviewer_id field.
-	knowledgedocumentreviewDescReviewerID := knowledgedocumentreviewFields[9].Descriptor()
-	// knowledgedocumentreview.DefaultReviewerID holds the default value on creation for the reviewer_id field.
-	knowledgedocumentreview.DefaultReviewerID = knowledgedocumentreviewDescReviewerID.Default.(int64)
-	// knowledgedocumentreviewDescCreatorID is the schema descriptor for creator_id field.
-	knowledgedocumentreviewDescCreatorID := knowledgedocumentreviewFields[10].Descriptor()
-	// knowledgedocumentreview.DefaultCreatorID holds the default value on creation for the creator_id field.
-	knowledgedocumentreview.DefaultCreatorID = knowledgedocumentreviewDescCreatorID.Default.(int64)
-	// knowledgedocumentreviewDescComments is the schema descriptor for comments field.
-	knowledgedocumentreviewDescComments := knowledgedocumentreviewFields[11].Descriptor()
-	// knowledgedocumentreview.DefaultComments holds the default value on creation for the comments field.
-	knowledgedocumentreview.DefaultComments = knowledgedocumentreviewDescComments.Default.(string)
-	memoryvariableMixin := schema.MemoryVariable{}.Mixin()
-	memoryvariableMixinFields0 := memoryvariableMixin[0].Fields()
-	_ = memoryvariableMixinFields0
-	memoryvariableMixinFields1 := memoryvariableMixin[1].Fields()
-	_ = memoryvariableMixinFields1
-	memoryvariableFields := schema.MemoryVariable{}.Fields()
-	_ = memoryvariableFields
-	// memoryvariableDescCreatedAt is the schema descriptor for created_at field.
-	memoryvariableDescCreatedAt := memoryvariableMixinFields0[0].Descriptor()
-	// memoryvariable.DefaultCreatedAt holds the default value on creation for the created_at field.
-	memoryvariable.DefaultCreatedAt = memoryvariableDescCreatedAt.Default.(func() time.Time)
-	// memoryvariableDescUpdatedAt is the schema descriptor for updated_at field.
-	memoryvariableDescUpdatedAt := memoryvariableMixinFields0[1].Descriptor()
-	// memoryvariable.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	memoryvariable.DefaultUpdatedAt = memoryvariableDescUpdatedAt.Default.(func() time.Time)
-	// memoryvariable.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	memoryvariable.UpdateDefaultUpdatedAt = memoryvariableDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// memoryvariableDescTenantID is the schema descriptor for tenant_id field.
-	memoryvariableDescTenantID := memoryvariableMixinFields1[0].Descriptor()
-	// memoryvariable.DefaultTenantID holds the default value on creation for the tenant_id field.
-	memoryvariable.DefaultTenantID = memoryvariableDescTenantID.Default.(int64)
-	// memoryvariableDescVersion is the schema descriptor for version field.
-	memoryvariableDescVersion := memoryvariableFields[3].Descriptor()
-	// memoryvariable.DefaultVersion holds the default value on creation for the version field.
-	memoryvariable.DefaultVersion = memoryvariableDescVersion.Default.(string)
-	// memoryvariableDescVarType is the schema descriptor for var_type field.
-	memoryvariableDescVarType := memoryvariableFields[5].Descriptor()
-	// memoryvariable.DefaultVarType holds the default value on creation for the var_type field.
-	memoryvariable.DefaultVarType = memoryvariableDescVarType.Default.(int)
-	// memoryvariableDescContent is the schema descriptor for content field.
-	memoryvariableDescContent := memoryvariableFields[6].Descriptor()
-	// memoryvariable.DefaultContent holds the default value on creation for the content field.
-	memoryvariable.DefaultContent = memoryvariableDescContent.Default.(string)
-	// memoryvariableDescChannelID is the schema descriptor for channel_id field.
-	memoryvariableDescChannelID := memoryvariableFields[7].Descriptor()
-	// memoryvariable.DefaultChannelID holds the default value on creation for the channel_id field.
-	memoryvariable.DefaultChannelID = memoryvariableDescChannelID.Default.(int64)
-	// memoryvariableDescChannelUID is the schema descriptor for channel_uid field.
-	memoryvariableDescChannelUID := memoryvariableFields[8].Descriptor()
-	// memoryvariable.DefaultChannelUID holds the default value on creation for the channel_uid field.
-	memoryvariable.DefaultChannelUID = memoryvariableDescChannelUID.Default.(string)
-	memoryvariablemetaMixin := schema.MemoryVariableMeta{}.Mixin()
-	memoryvariablemetaMixinFields0 := memoryvariablemetaMixin[0].Fields()
-	_ = memoryvariablemetaMixinFields0
-	memoryvariablemetaMixinFields1 := memoryvariablemetaMixin[1].Fields()
-	_ = memoryvariablemetaMixinFields1
-	memoryvariablemetaFields := schema.MemoryVariableMeta{}.Fields()
-	_ = memoryvariablemetaFields
-	// memoryvariablemetaDescCreatedAt is the schema descriptor for created_at field.
-	memoryvariablemetaDescCreatedAt := memoryvariablemetaMixinFields0[0].Descriptor()
-	// memoryvariablemeta.DefaultCreatedAt holds the default value on creation for the created_at field.
-	memoryvariablemeta.DefaultCreatedAt = memoryvariablemetaDescCreatedAt.Default.(func() time.Time)
-	// memoryvariablemetaDescUpdatedAt is the schema descriptor for updated_at field.
-	memoryvariablemetaDescUpdatedAt := memoryvariablemetaMixinFields0[1].Descriptor()
-	// memoryvariablemeta.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	memoryvariablemeta.DefaultUpdatedAt = memoryvariablemetaDescUpdatedAt.Default.(func() time.Time)
-	// memoryvariablemeta.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	memoryvariablemeta.UpdateDefaultUpdatedAt = memoryvariablemetaDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// memoryvariablemetaDescTenantID is the schema descriptor for tenant_id field.
-	memoryvariablemetaDescTenantID := memoryvariablemetaMixinFields1[0].Descriptor()
-	// memoryvariablemeta.DefaultTenantID holds the default value on creation for the tenant_id field.
-	memoryvariablemeta.DefaultTenantID = memoryvariablemetaDescTenantID.Default.(int64)
-	// memoryvariablemetaDescVersion is the schema descriptor for version field.
-	memoryvariablemetaDescVersion := memoryvariablemetaFields[3].Descriptor()
-	// memoryvariablemeta.DefaultVersion holds the default value on creation for the version field.
-	memoryvariablemeta.DefaultVersion = memoryvariablemetaDescVersion.Default.(string)
-	// memoryvariablemetaDescCreatorID is the schema descriptor for creator_id field.
-	memoryvariablemetaDescCreatorID := memoryvariablemetaFields[4].Descriptor()
-	// memoryvariablemeta.DefaultCreatorID holds the default value on creation for the creator_id field.
-	memoryvariablemeta.DefaultCreatorID = memoryvariablemetaDescCreatorID.Default.(int64)
-	// memoryvariablemetaDescVariableList is the schema descriptor for variable_list field.
-	memoryvariablemetaDescVariableList := memoryvariablemetaFields[5].Descriptor()
-	// memoryvariablemeta.DefaultVariableList holds the default value on creation for the variable_list field.
-	memoryvariablemeta.DefaultVariableList = memoryvariablemetaDescVariableList.Default.(string)
-	messageMixin := schema.Message{}.Mixin()
-	messageMixinFields0 := messageMixin[0].Fields()
-	_ = messageMixinFields0
-	messageMixinFields1 := messageMixin[1].Fields()
-	_ = messageMixinFields1
-	messageFields := schema.Message{}.Fields()
-	_ = messageFields
-	// messageDescCreatedAt is the schema descriptor for created_at field.
-	messageDescCreatedAt := messageMixinFields0[0].Descriptor()
-	// message.DefaultCreatedAt holds the default value on creation for the created_at field.
-	message.DefaultCreatedAt = messageDescCreatedAt.Default.(func() time.Time)
-	// messageDescUpdatedAt is the schema descriptor for updated_at field.
-	messageDescUpdatedAt := messageMixinFields0[1].Descriptor()
-	// message.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	message.DefaultUpdatedAt = messageDescUpdatedAt.Default.(func() time.Time)
-	// message.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	message.UpdateDefaultUpdatedAt = messageDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// messageDescTenantID is the schema descriptor for tenant_id field.
-	messageDescTenantID := messageMixinFields1[0].Descriptor()
-	// message.DefaultTenantID holds the default value on creation for the tenant_id field.
-	message.DefaultTenantID = messageDescTenantID.Default.(int64)
-	// messageDescRunID is the schema descriptor for run_id field.
-	messageDescRunID := messageFields[1].Descriptor()
-	// message.DefaultRunID holds the default value on creation for the run_id field.
-	message.DefaultRunID = messageDescRunID.Default.(int64)
-	// messageDescUserID is the schema descriptor for user_id field.
-	messageDescUserID := messageFields[3].Descriptor()
-	// message.DefaultUserID holds the default value on creation for the user_id field.
-	message.DefaultUserID = messageDescUserID.Default.(string)
-	// messageDescAgentID is the schema descriptor for agent_id field.
-	messageDescAgentID := messageFields[4].Descriptor()
-	// message.DefaultAgentID holds the default value on creation for the agent_id field.
-	message.DefaultAgentID = messageDescAgentID.Default.(int64)
-	// messageDescContentType is the schema descriptor for content_type field.
-	messageDescContentType := messageFields[6].Descriptor()
-	// message.DefaultContentType holds the default value on creation for the content_type field.
-	message.DefaultContentType = messageDescContentType.Default.(string)
-	// messageDescContent is the schema descriptor for content field.
-	messageDescContent := messageFields[7].Descriptor()
-	// message.DefaultContent holds the default value on creation for the content field.
-	message.DefaultContent = messageDescContent.Default.(string)
-	// messageDescMessageType is the schema descriptor for message_type field.
-	messageDescMessageType := messageFields[8].Descriptor()
-	// message.DefaultMessageType holds the default value on creation for the message_type field.
-	message.DefaultMessageType = messageDescMessageType.Default.(string)
-	// messageDescDisplayContent is the schema descriptor for display_content field.
-	messageDescDisplayContent := messageFields[9].Descriptor()
-	// message.DefaultDisplayContent holds the default value on creation for the display_content field.
-	message.DefaultDisplayContent = messageDescDisplayContent.Default.(string)
-	// messageDescExt is the schema descriptor for ext field.
-	messageDescExt := messageFields[10].Descriptor()
-	// message.DefaultExt holds the default value on creation for the ext field.
-	message.DefaultExt = messageDescExt.Default.(string)
-	// messageDescSectionID is the schema descriptor for section_id field.
-	messageDescSectionID := messageFields[11].Descriptor()
-	// message.DefaultSectionID holds the default value on creation for the section_id field.
-	message.DefaultSectionID = messageDescSectionID.Default.(int64)
-	// messageDescBrokenPosition is the schema descriptor for broken_position field.
-	messageDescBrokenPosition := messageFields[12].Descriptor()
-	// message.DefaultBrokenPosition holds the default value on creation for the broken_position field.
-	message.DefaultBrokenPosition = messageDescBrokenPosition.Default.(int)
-	// messageDescStatus is the schema descriptor for status field.
-	messageDescStatus := messageFields[13].Descriptor()
-	// message.DefaultStatus holds the default value on creation for the status field.
-	message.DefaultStatus = messageDescStatus.Default.(int)
-	// messageDescModelContent is the schema descriptor for model_content field.
-	messageDescModelContent := messageFields[14].Descriptor()
-	// message.DefaultModelContent holds the default value on creation for the model_content field.
-	message.DefaultModelContent = messageDescModelContent.Default.(string)
-	// messageDescMetaInfo is the schema descriptor for meta_info field.
-	messageDescMetaInfo := messageFields[15].Descriptor()
-	// message.DefaultMetaInfo holds the default value on creation for the meta_info field.
-	message.DefaultMetaInfo = messageDescMetaInfo.Default.(string)
-	// messageDescReasoningContent is the schema descriptor for reasoning_content field.
-	messageDescReasoningContent := messageFields[16].Descriptor()
-	// message.DefaultReasoningContent holds the default value on creation for the reasoning_content field.
-	message.DefaultReasoningContent = messageDescReasoningContent.Default.(string)
-	// messageDescToolCallJSON is the schema descriptor for tool_call_json field.
-	messageDescToolCallJSON := messageFields[17].Descriptor()
-	// message.DefaultToolCallJSON holds the default value on creation for the tool_call_json field.
-	message.DefaultToolCallJSON = messageDescToolCallJSON.Default.(string)
-	// messageDescTokenUsageJSON is the schema descriptor for token_usage_json field.
-	messageDescTokenUsageJSON := messageFields[18].Descriptor()
-	// message.DefaultTokenUsageJSON holds the default value on creation for the token_usage_json field.
-	message.DefaultTokenUsageJSON = messageDescTokenUsageJSON.Default.(string)
+	// knowledgeDescProcessingConfig is the schema descriptor for processing_config field.
+	knowledgeDescProcessingConfig := knowledgeFields[7].Descriptor()
+	// knowledge.DefaultProcessingConfig holds the default value on creation for the processing_config field.
+	knowledge.DefaultProcessingConfig = knowledgeDescProcessingConfig.Default.(map[string]interface{})
+	// knowledgeDescModelBindings is the schema descriptor for model_bindings field.
+	knowledgeDescModelBindings := knowledgeFields[8].Descriptor()
+	// knowledge.DefaultModelBindings holds the default value on creation for the model_bindings field.
+	knowledge.DefaultModelBindings = knowledgeDescModelBindings.Default.(map[string]interface{})
+	// knowledgeDescMetadataSchema is the schema descriptor for metadata_schema field.
+	knowledgeDescMetadataSchema := knowledgeFields[9].Descriptor()
+	// knowledge.DefaultMetadataSchema holds the default value on creation for the metadata_schema field.
+	knowledge.DefaultMetadataSchema = knowledgeDescMetadataSchema.Default.([]map[string]interface{})
+	knowledgegraphentityMixin := schema.KnowledgeGraphEntity{}.Mixin()
+	knowledgegraphentityMixinFields0 := knowledgegraphentityMixin[0].Fields()
+	_ = knowledgegraphentityMixinFields0
+	knowledgegraphentityMixinFields1 := knowledgegraphentityMixin[1].Fields()
+	_ = knowledgegraphentityMixinFields1
+	knowledgegraphentityFields := schema.KnowledgeGraphEntity{}.Fields()
+	_ = knowledgegraphentityFields
+	// knowledgegraphentityDescCreatedAt is the schema descriptor for created_at field.
+	knowledgegraphentityDescCreatedAt := knowledgegraphentityMixinFields0[0].Descriptor()
+	// knowledgegraphentity.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgegraphentity.DefaultCreatedAt = knowledgegraphentityDescCreatedAt.Default.(func() time.Time)
+	// knowledgegraphentityDescUpdatedAt is the schema descriptor for updated_at field.
+	knowledgegraphentityDescUpdatedAt := knowledgegraphentityMixinFields0[1].Descriptor()
+	// knowledgegraphentity.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	knowledgegraphentity.DefaultUpdatedAt = knowledgegraphentityDescUpdatedAt.Default.(func() time.Time)
+	// knowledgegraphentity.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	knowledgegraphentity.UpdateDefaultUpdatedAt = knowledgegraphentityDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// knowledgegraphentityDescTenantID is the schema descriptor for tenant_id field.
+	knowledgegraphentityDescTenantID := knowledgegraphentityMixinFields1[0].Descriptor()
+	// knowledgegraphentity.DefaultTenantID holds the default value on creation for the tenant_id field.
+	knowledgegraphentity.DefaultTenantID = knowledgegraphentityDescTenantID.Default.(int64)
+	// knowledgegraphentityDescKey is the schema descriptor for key field.
+	knowledgegraphentityDescKey := knowledgegraphentityFields[1].Descriptor()
+	// knowledgegraphentity.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	knowledgegraphentity.KeyValidator = knowledgegraphentityDescKey.Validators[0].(func(string) error)
+	// knowledgegraphentityDescName is the schema descriptor for name field.
+	knowledgegraphentityDescName := knowledgegraphentityFields[2].Descriptor()
+	// knowledgegraphentity.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	knowledgegraphentity.NameValidator = knowledgegraphentityDescName.Validators[0].(func(string) error)
+	// knowledgegraphentityDescEntityType is the schema descriptor for entity_type field.
+	knowledgegraphentityDescEntityType := knowledgegraphentityFields[3].Descriptor()
+	// knowledgegraphentity.EntityTypeValidator is a validator for the "entity_type" field. It is called by the builders before save.
+	knowledgegraphentity.EntityTypeValidator = knowledgegraphentityDescEntityType.Validators[0].(func(string) error)
+	// knowledgegraphentityDescDescription is the schema descriptor for description field.
+	knowledgegraphentityDescDescription := knowledgegraphentityFields[4].Descriptor()
+	// knowledgegraphentity.DefaultDescription holds the default value on creation for the description field.
+	knowledgegraphentity.DefaultDescription = knowledgegraphentityDescDescription.Default.(string)
+	// knowledgegraphentityDescTokenCount is the schema descriptor for token_count field.
+	knowledgegraphentityDescTokenCount := knowledgegraphentityFields[5].Descriptor()
+	// knowledgegraphentity.DefaultTokenCount holds the default value on creation for the token_count field.
+	knowledgegraphentity.DefaultTokenCount = knowledgegraphentityDescTokenCount.Default.(int)
+	// knowledgegraphentityDescPropertiesJSON is the schema descriptor for properties_json field.
+	knowledgegraphentityDescPropertiesJSON := knowledgegraphentityFields[6].Descriptor()
+	// knowledgegraphentity.DefaultPropertiesJSON holds the default value on creation for the properties_json field.
+	knowledgegraphentity.DefaultPropertiesJSON = knowledgegraphentityDescPropertiesJSON.Default.(map[string]interface{})
+	knowledgegraphevidenceMixin := schema.KnowledgeGraphEvidence{}.Mixin()
+	knowledgegraphevidenceMixinFields0 := knowledgegraphevidenceMixin[0].Fields()
+	_ = knowledgegraphevidenceMixinFields0
+	knowledgegraphevidenceFields := schema.KnowledgeGraphEvidence{}.Fields()
+	_ = knowledgegraphevidenceFields
+	// knowledgegraphevidenceDescTenantID is the schema descriptor for tenant_id field.
+	knowledgegraphevidenceDescTenantID := knowledgegraphevidenceMixinFields0[0].Descriptor()
+	// knowledgegraphevidence.DefaultTenantID holds the default value on creation for the tenant_id field.
+	knowledgegraphevidence.DefaultTenantID = knowledgegraphevidenceDescTenantID.Default.(int64)
+	// knowledgegraphevidenceDescRelationKey is the schema descriptor for relation_key field.
+	knowledgegraphevidenceDescRelationKey := knowledgegraphevidenceFields[3].Descriptor()
+	// knowledgegraphevidence.RelationKeyValidator is a validator for the "relation_key" field. It is called by the builders before save.
+	knowledgegraphevidence.RelationKeyValidator = knowledgegraphevidenceDescRelationKey.Validators[0].(func(string) error)
+	// knowledgegraphevidenceDescContributionID is the schema descriptor for contribution_id field.
+	knowledgegraphevidenceDescContributionID := knowledgegraphevidenceFields[4].Descriptor()
+	// knowledgegraphevidence.ContributionIDValidator is a validator for the "contribution_id" field. It is called by the builders before save.
+	knowledgegraphevidence.ContributionIDValidator = knowledgegraphevidenceDescContributionID.Validators[0].(func(string) error)
+	// knowledgegraphevidenceDescConfidence is the schema descriptor for confidence field.
+	knowledgegraphevidenceDescConfidence := knowledgegraphevidenceFields[5].Descriptor()
+	// knowledgegraphevidence.DefaultConfidence holds the default value on creation for the confidence field.
+	knowledgegraphevidence.DefaultConfidence = knowledgegraphevidenceDescConfidence.Default.(float64)
+	// knowledgegraphevidenceDescStrength is the schema descriptor for strength field.
+	knowledgegraphevidenceDescStrength := knowledgegraphevidenceFields[6].Descriptor()
+	// knowledgegraphevidence.DefaultStrength holds the default value on creation for the strength field.
+	knowledgegraphevidence.DefaultStrength = knowledgegraphevidenceDescStrength.Default.(float64)
+	// knowledgegraphevidenceDescPriorWeight is the schema descriptor for prior_weight field.
+	knowledgegraphevidenceDescPriorWeight := knowledgegraphevidenceFields[7].Descriptor()
+	// knowledgegraphevidence.DefaultPriorWeight holds the default value on creation for the prior_weight field.
+	knowledgegraphevidence.DefaultPriorWeight = knowledgegraphevidenceDescPriorWeight.Default.(float64)
+	// knowledgegraphevidenceDescCreatedAt is the schema descriptor for created_at field.
+	knowledgegraphevidenceDescCreatedAt := knowledgegraphevidenceFields[8].Descriptor()
+	// knowledgegraphevidence.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgegraphevidence.DefaultCreatedAt = knowledgegraphevidenceDescCreatedAt.Default.(func() time.Time)
+	knowledgegraphrelationMixin := schema.KnowledgeGraphRelation{}.Mixin()
+	knowledgegraphrelationMixinFields0 := knowledgegraphrelationMixin[0].Fields()
+	_ = knowledgegraphrelationMixinFields0
+	knowledgegraphrelationMixinFields1 := knowledgegraphrelationMixin[1].Fields()
+	_ = knowledgegraphrelationMixinFields1
+	knowledgegraphrelationFields := schema.KnowledgeGraphRelation{}.Fields()
+	_ = knowledgegraphrelationFields
+	// knowledgegraphrelationDescCreatedAt is the schema descriptor for created_at field.
+	knowledgegraphrelationDescCreatedAt := knowledgegraphrelationMixinFields0[0].Descriptor()
+	// knowledgegraphrelation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgegraphrelation.DefaultCreatedAt = knowledgegraphrelationDescCreatedAt.Default.(func() time.Time)
+	// knowledgegraphrelationDescUpdatedAt is the schema descriptor for updated_at field.
+	knowledgegraphrelationDescUpdatedAt := knowledgegraphrelationMixinFields0[1].Descriptor()
+	// knowledgegraphrelation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	knowledgegraphrelation.DefaultUpdatedAt = knowledgegraphrelationDescUpdatedAt.Default.(func() time.Time)
+	// knowledgegraphrelation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	knowledgegraphrelation.UpdateDefaultUpdatedAt = knowledgegraphrelationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// knowledgegraphrelationDescTenantID is the schema descriptor for tenant_id field.
+	knowledgegraphrelationDescTenantID := knowledgegraphrelationMixinFields1[0].Descriptor()
+	// knowledgegraphrelation.DefaultTenantID holds the default value on creation for the tenant_id field.
+	knowledgegraphrelation.DefaultTenantID = knowledgegraphrelationDescTenantID.Default.(int64)
+	// knowledgegraphrelationDescKey is the schema descriptor for key field.
+	knowledgegraphrelationDescKey := knowledgegraphrelationFields[1].Descriptor()
+	// knowledgegraphrelation.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	knowledgegraphrelation.KeyValidator = knowledgegraphrelationDescKey.Validators[0].(func(string) error)
+	// knowledgegraphrelationDescSourceKey is the schema descriptor for source_key field.
+	knowledgegraphrelationDescSourceKey := knowledgegraphrelationFields[2].Descriptor()
+	// knowledgegraphrelation.SourceKeyValidator is a validator for the "source_key" field. It is called by the builders before save.
+	knowledgegraphrelation.SourceKeyValidator = knowledgegraphrelationDescSourceKey.Validators[0].(func(string) error)
+	// knowledgegraphrelationDescTargetKey is the schema descriptor for target_key field.
+	knowledgegraphrelationDescTargetKey := knowledgegraphrelationFields[3].Descriptor()
+	// knowledgegraphrelation.TargetKeyValidator is a validator for the "target_key" field. It is called by the builders before save.
+	knowledgegraphrelation.TargetKeyValidator = knowledgegraphrelationDescTargetKey.Validators[0].(func(string) error)
+	// knowledgegraphrelationDescRelationType is the schema descriptor for relation_type field.
+	knowledgegraphrelationDescRelationType := knowledgegraphrelationFields[4].Descriptor()
+	// knowledgegraphrelation.RelationTypeValidator is a validator for the "relation_type" field. It is called by the builders before save.
+	knowledgegraphrelation.RelationTypeValidator = knowledgegraphrelationDescRelationType.Validators[0].(func(string) error)
+	// knowledgegraphrelationDescDescription is the schema descriptor for description field.
+	knowledgegraphrelationDescDescription := knowledgegraphrelationFields[5].Descriptor()
+	// knowledgegraphrelation.DefaultDescription holds the default value on creation for the description field.
+	knowledgegraphrelation.DefaultDescription = knowledgegraphrelationDescDescription.Default.(string)
+	// knowledgegraphrelationDescTokenCount is the schema descriptor for token_count field.
+	knowledgegraphrelationDescTokenCount := knowledgegraphrelationFields[6].Descriptor()
+	// knowledgegraphrelation.DefaultTokenCount holds the default value on creation for the token_count field.
+	knowledgegraphrelation.DefaultTokenCount = knowledgegraphrelationDescTokenCount.Default.(int)
+	// knowledgegraphrelationDescConfidence is the schema descriptor for confidence field.
+	knowledgegraphrelationDescConfidence := knowledgegraphrelationFields[7].Descriptor()
+	// knowledgegraphrelation.DefaultConfidence holds the default value on creation for the confidence field.
+	knowledgegraphrelation.DefaultConfidence = knowledgegraphrelationDescConfidence.Default.(float64)
+	// knowledgegraphrelationDescStrength is the schema descriptor for strength field.
+	knowledgegraphrelationDescStrength := knowledgegraphrelationFields[8].Descriptor()
+	// knowledgegraphrelation.DefaultStrength holds the default value on creation for the strength field.
+	knowledgegraphrelation.DefaultStrength = knowledgegraphrelationDescStrength.Default.(float64)
+	// knowledgegraphrelationDescPriorWeight is the schema descriptor for prior_weight field.
+	knowledgegraphrelationDescPriorWeight := knowledgegraphrelationFields[9].Descriptor()
+	// knowledgegraphrelation.DefaultPriorWeight holds the default value on creation for the prior_weight field.
+	knowledgegraphrelation.DefaultPriorWeight = knowledgegraphrelationDescPriorWeight.Default.(float64)
+	// knowledgegraphrelationDescPropertiesJSON is the schema descriptor for properties_json field.
+	knowledgegraphrelationDescPropertiesJSON := knowledgegraphrelationFields[10].Descriptor()
+	// knowledgegraphrelation.DefaultPropertiesJSON holds the default value on creation for the properties_json field.
+	knowledgegraphrelation.DefaultPropertiesJSON = knowledgegraphrelationDescPropertiesJSON.Default.(map[string]interface{})
+	knowledgeitemMixin := schema.KnowledgeItem{}.Mixin()
+	knowledgeitemMixinFields0 := knowledgeitemMixin[0].Fields()
+	_ = knowledgeitemMixinFields0
+	knowledgeitemMixinFields1 := knowledgeitemMixin[1].Fields()
+	_ = knowledgeitemMixinFields1
+	knowledgeitemFields := schema.KnowledgeItem{}.Fields()
+	_ = knowledgeitemFields
+	// knowledgeitemDescCreatedAt is the schema descriptor for created_at field.
+	knowledgeitemDescCreatedAt := knowledgeitemMixinFields0[0].Descriptor()
+	// knowledgeitem.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgeitem.DefaultCreatedAt = knowledgeitemDescCreatedAt.Default.(func() time.Time)
+	// knowledgeitemDescUpdatedAt is the schema descriptor for updated_at field.
+	knowledgeitemDescUpdatedAt := knowledgeitemMixinFields0[1].Descriptor()
+	// knowledgeitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	knowledgeitem.DefaultUpdatedAt = knowledgeitemDescUpdatedAt.Default.(func() time.Time)
+	// knowledgeitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	knowledgeitem.UpdateDefaultUpdatedAt = knowledgeitemDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// knowledgeitemDescTenantID is the schema descriptor for tenant_id field.
+	knowledgeitemDescTenantID := knowledgeitemMixinFields1[0].Descriptor()
+	// knowledgeitem.DefaultTenantID holds the default value on creation for the tenant_id field.
+	knowledgeitem.DefaultTenantID = knowledgeitemDescTenantID.Default.(int64)
+	// knowledgeitemDescContent is the schema descriptor for content field.
+	knowledgeitemDescContent := knowledgeitemFields[5].Descriptor()
+	// knowledgeitem.DefaultContent holds the default value on creation for the content field.
+	knowledgeitem.DefaultContent = knowledgeitemDescContent.Default.(string)
+	// knowledgeitemDescSlug is the schema descriptor for slug field.
+	knowledgeitemDescSlug := knowledgeitemFields[6].Descriptor()
+	// knowledgeitem.DefaultSlug holds the default value on creation for the slug field.
+	knowledgeitem.DefaultSlug = knowledgeitemDescSlug.Default.(string)
+	// knowledgeitemDescSortOrder is the schema descriptor for sort_order field.
+	knowledgeitemDescSortOrder := knowledgeitemFields[7].Descriptor()
+	// knowledgeitem.DefaultSortOrder holds the default value on creation for the sort_order field.
+	knowledgeitem.DefaultSortOrder = knowledgeitemDescSortOrder.Default.(int)
+	// knowledgeitemDescSourceURI is the schema descriptor for source_uri field.
+	knowledgeitemDescSourceURI := knowledgeitemFields[8].Descriptor()
+	// knowledgeitem.DefaultSourceURI holds the default value on creation for the source_uri field.
+	knowledgeitem.DefaultSourceURI = knowledgeitemDescSourceURI.Default.(string)
+	// knowledgeitemDescObjectKey is the schema descriptor for object_key field.
+	knowledgeitemDescObjectKey := knowledgeitemFields[9].Descriptor()
+	// knowledgeitem.DefaultObjectKey holds the default value on creation for the object_key field.
+	knowledgeitem.DefaultObjectKey = knowledgeitemDescObjectKey.Default.(string)
+	// knowledgeitemDescMimeType is the schema descriptor for mime_type field.
+	knowledgeitemDescMimeType := knowledgeitemFields[10].Descriptor()
+	// knowledgeitem.DefaultMimeType holds the default value on creation for the mime_type field.
+	knowledgeitem.DefaultMimeType = knowledgeitemDescMimeType.Default.(string)
+	// knowledgeitemDescSizeBytes is the schema descriptor for size_bytes field.
+	knowledgeitemDescSizeBytes := knowledgeitemFields[11].Descriptor()
+	// knowledgeitem.DefaultSizeBytes holds the default value on creation for the size_bytes field.
+	knowledgeitem.DefaultSizeBytes = knowledgeitemDescSizeBytes.Default.(int64)
+	// knowledgeitemDescContentHash is the schema descriptor for content_hash field.
+	knowledgeitemDescContentHash := knowledgeitemFields[12].Descriptor()
+	// knowledgeitem.DefaultContentHash holds the default value on creation for the content_hash field.
+	knowledgeitem.DefaultContentHash = knowledgeitemDescContentHash.Default.(string)
+	// knowledgeitemDescMediaInfo is the schema descriptor for media_info field.
+	knowledgeitemDescMediaInfo := knowledgeitemFields[13].Descriptor()
+	// knowledgeitem.DefaultMediaInfo holds the default value on creation for the media_info field.
+	knowledgeitem.DefaultMediaInfo = knowledgeitemDescMediaInfo.Default.(map[string]interface{})
+	// knowledgeitemDescArtifacts is the schema descriptor for artifacts field.
+	knowledgeitemDescArtifacts := knowledgeitemFields[14].Descriptor()
+	// knowledgeitem.DefaultArtifacts holds the default value on creation for the artifacts field.
+	knowledgeitem.DefaultArtifacts = knowledgeitemDescArtifacts.Default.([]map[string]interface{})
+	// knowledgeitemDescCustomMetadata is the schema descriptor for custom_metadata field.
+	knowledgeitemDescCustomMetadata := knowledgeitemFields[15].Descriptor()
+	// knowledgeitem.DefaultCustomMetadata holds the default value on creation for the custom_metadata field.
+	knowledgeitem.DefaultCustomMetadata = knowledgeitemDescCustomMetadata.Default.(map[string]interface{})
+	// knowledgeitemDescSourceRefs is the schema descriptor for source_refs field.
+	knowledgeitemDescSourceRefs := knowledgeitemFields[16].Descriptor()
+	// knowledgeitem.DefaultSourceRefs holds the default value on creation for the source_refs field.
+	knowledgeitem.DefaultSourceRefs = knowledgeitemDescSourceRefs.Default.([]map[string]interface{})
+	// knowledgeitemDescHatchetRunID is the schema descriptor for hatchet_run_id field.
+	knowledgeitemDescHatchetRunID := knowledgeitemFields[18].Descriptor()
+	// knowledgeitem.DefaultHatchetRunID holds the default value on creation for the hatchet_run_id field.
+	knowledgeitem.DefaultHatchetRunID = knowledgeitemDescHatchetRunID.Default.(string)
+	// knowledgeitemDescFailReason is the schema descriptor for fail_reason field.
+	knowledgeitemDescFailReason := knowledgeitemFields[19].Descriptor()
+	// knowledgeitem.DefaultFailReason holds the default value on creation for the fail_reason field.
+	knowledgeitem.DefaultFailReason = knowledgeitemDescFailReason.Default.(string)
+	// knowledgeitemDescCreatorID is the schema descriptor for creator_id field.
+	knowledgeitemDescCreatorID := knowledgeitemFields[20].Descriptor()
+	// knowledgeitem.DefaultCreatorID holds the default value on creation for the creator_id field.
+	knowledgeitem.DefaultCreatorID = knowledgeitemDescCreatorID.Default.(int64)
+	knowledgevectorpointMixin := schema.KnowledgeVectorPoint{}.Mixin()
+	knowledgevectorpointMixinFields0 := knowledgevectorpointMixin[0].Fields()
+	_ = knowledgevectorpointMixinFields0
+	knowledgevectorpointMixinFields1 := knowledgevectorpointMixin[1].Fields()
+	_ = knowledgevectorpointMixinFields1
+	knowledgevectorpointFields := schema.KnowledgeVectorPoint{}.Fields()
+	_ = knowledgevectorpointFields
+	// knowledgevectorpointDescCreatedAt is the schema descriptor for created_at field.
+	knowledgevectorpointDescCreatedAt := knowledgevectorpointMixinFields0[0].Descriptor()
+	// knowledgevectorpoint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgevectorpoint.DefaultCreatedAt = knowledgevectorpointDescCreatedAt.Default.(func() time.Time)
+	// knowledgevectorpointDescUpdatedAt is the schema descriptor for updated_at field.
+	knowledgevectorpointDescUpdatedAt := knowledgevectorpointMixinFields0[1].Descriptor()
+	// knowledgevectorpoint.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	knowledgevectorpoint.DefaultUpdatedAt = knowledgevectorpointDescUpdatedAt.Default.(func() time.Time)
+	// knowledgevectorpoint.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	knowledgevectorpoint.UpdateDefaultUpdatedAt = knowledgevectorpointDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// knowledgevectorpointDescTenantID is the schema descriptor for tenant_id field.
+	knowledgevectorpointDescTenantID := knowledgevectorpointMixinFields1[0].Descriptor()
+	// knowledgevectorpoint.DefaultTenantID holds the default value on creation for the tenant_id field.
+	knowledgevectorpoint.DefaultTenantID = knowledgevectorpointDescTenantID.Default.(int64)
+	// knowledgevectorpointDescNamespace is the schema descriptor for namespace field.
+	knowledgevectorpointDescNamespace := knowledgevectorpointFields[2].Descriptor()
+	// knowledgevectorpoint.NamespaceValidator is a validator for the "namespace" field. It is called by the builders before save.
+	knowledgevectorpoint.NamespaceValidator = knowledgevectorpointDescNamespace.Validators[0].(func(string) error)
+	// knowledgevectorpointDescPointKey is the schema descriptor for point_key field.
+	knowledgevectorpointDescPointKey := knowledgevectorpointFields[3].Descriptor()
+	// knowledgevectorpoint.PointKeyValidator is a validator for the "point_key" field. It is called by the builders before save.
+	knowledgevectorpoint.PointKeyValidator = knowledgevectorpointDescPointKey.Validators[0].(func(string) error)
+	// knowledgevectorpointDescChunkID is the schema descriptor for chunk_id field.
+	knowledgevectorpointDescChunkID := knowledgevectorpointFields[4].Descriptor()
+	// knowledgevectorpoint.DefaultChunkID holds the default value on creation for the chunk_id field.
+	knowledgevectorpoint.DefaultChunkID = knowledgevectorpointDescChunkID.Default.(int64)
+	// knowledgevectorpointDescItemID is the schema descriptor for item_id field.
+	knowledgevectorpointDescItemID := knowledgevectorpointFields[5].Descriptor()
+	// knowledgevectorpoint.DefaultItemID holds the default value on creation for the item_id field.
+	knowledgevectorpoint.DefaultItemID = knowledgevectorpointDescItemID.Default.(int64)
+	// knowledgevectorpointDescTokenCount is the schema descriptor for token_count field.
+	knowledgevectorpointDescTokenCount := knowledgevectorpointFields[6].Descriptor()
+	// knowledgevectorpoint.DefaultTokenCount holds the default value on creation for the token_count field.
+	knowledgevectorpoint.DefaultTokenCount = knowledgevectorpointDescTokenCount.Default.(int)
+	// knowledgevectorpointDescMetadataJSON is the schema descriptor for metadata_json field.
+	knowledgevectorpointDescMetadataJSON := knowledgevectorpointFields[7].Descriptor()
+	// knowledgevectorpoint.DefaultMetadataJSON holds the default value on creation for the metadata_json field.
+	knowledgevectorpoint.DefaultMetadataJSON = knowledgevectorpointDescMetadataJSON.Default.(map[string]interface{})
 	nodeexecutionMixin := schema.NodeExecution{}.Mixin()
 	nodeexecutionMixinFields0 := nodeexecutionMixin[0].Fields()
 	_ = nodeexecutionMixinFields0
@@ -1425,79 +1627,54 @@ func init() {
 	nodeexecutionDescTenantID := nodeexecutionMixinFields1[0].Descriptor()
 	// nodeexecution.DefaultTenantID holds the default value on creation for the tenant_id field.
 	nodeexecution.DefaultTenantID = nodeexecutionDescTenantID.Default.(int64)
+	// nodeexecutionDescExecutionKey is the schema descriptor for execution_key field.
+	nodeexecutionDescExecutionKey := nodeexecutionFields[2].Descriptor()
+	// nodeexecution.DefaultExecutionKey holds the default value on creation for the execution_key field.
+	nodeexecution.DefaultExecutionKey = nodeexecutionDescExecutionKey.Default.(string)
+	// nodeexecution.ExecutionKeyValidator is a validator for the "execution_key" field. It is called by the builders before save.
+	nodeexecution.ExecutionKeyValidator = nodeexecutionDescExecutionKey.Validators[0].(func(string) error)
+	// nodeexecutionDescInvocationID is the schema descriptor for invocation_id field.
+	nodeexecutionDescInvocationID := nodeexecutionFields[3].Descriptor()
+	// nodeexecution.DefaultInvocationID holds the default value on creation for the invocation_id field.
+	nodeexecution.DefaultInvocationID = nodeexecutionDescInvocationID.Default.(string)
+	// nodeexecution.InvocationIDValidator is a validator for the "invocation_id" field. It is called by the builders before save.
+	nodeexecution.InvocationIDValidator = nodeexecutionDescInvocationID.Validators[0].(func(string) error)
+	// nodeexecutionDescGraphStep is the schema descriptor for graph_step field.
+	nodeexecutionDescGraphStep := nodeexecutionFields[4].Descriptor()
+	// nodeexecution.DefaultGraphStep holds the default value on creation for the graph_step field.
+	nodeexecution.DefaultGraphStep = nodeexecutionDescGraphStep.Default.(int)
 	// nodeexecutionDescStatus is the schema descriptor for status field.
-	nodeexecutionDescStatus := nodeexecutionFields[5].Descriptor()
+	nodeexecutionDescStatus := nodeexecutionFields[8].Descriptor()
 	// nodeexecution.DefaultStatus holds the default value on creation for the status field.
 	nodeexecution.DefaultStatus = nodeexecutionDescStatus.Default.(int32)
 	// nodeexecutionDescDuration is the schema descriptor for duration field.
-	nodeexecutionDescDuration := nodeexecutionFields[6].Descriptor()
+	nodeexecutionDescDuration := nodeexecutionFields[9].Descriptor()
 	// nodeexecution.DefaultDuration holds the default value on creation for the duration field.
 	nodeexecution.DefaultDuration = nodeexecutionDescDuration.Default.(int64)
 	// nodeexecutionDescErrorLevel is the schema descriptor for error_level field.
-	nodeexecutionDescErrorLevel := nodeexecutionFields[11].Descriptor()
+	nodeexecutionDescErrorLevel := nodeexecutionFields[14].Descriptor()
 	// nodeexecution.DefaultErrorLevel holds the default value on creation for the error_level field.
 	nodeexecution.DefaultErrorLevel = nodeexecutionDescErrorLevel.Default.(string)
 	// nodeexecutionDescInputTokens is the schema descriptor for input_tokens field.
-	nodeexecutionDescInputTokens := nodeexecutionFields[12].Descriptor()
+	nodeexecutionDescInputTokens := nodeexecutionFields[15].Descriptor()
 	// nodeexecution.DefaultInputTokens holds the default value on creation for the input_tokens field.
 	nodeexecution.DefaultInputTokens = nodeexecutionDescInputTokens.Default.(int64)
 	// nodeexecutionDescOutputTokens is the schema descriptor for output_tokens field.
-	nodeexecutionDescOutputTokens := nodeexecutionFields[13].Descriptor()
+	nodeexecutionDescOutputTokens := nodeexecutionFields[16].Descriptor()
 	// nodeexecution.DefaultOutputTokens holds the default value on creation for the output_tokens field.
 	nodeexecution.DefaultOutputTokens = nodeexecutionDescOutputTokens.Default.(int64)
 	// nodeexecutionDescCompositeNodeIndex is the schema descriptor for composite_node_index field.
-	nodeexecutionDescCompositeNodeIndex := nodeexecutionFields[14].Descriptor()
+	nodeexecutionDescCompositeNodeIndex := nodeexecutionFields[17].Descriptor()
 	// nodeexecution.DefaultCompositeNodeIndex holds the default value on creation for the composite_node_index field.
 	nodeexecution.DefaultCompositeNodeIndex = nodeexecutionDescCompositeNodeIndex.Default.(int64)
 	// nodeexecutionDescParentNodeID is the schema descriptor for parent_node_id field.
-	nodeexecutionDescParentNodeID := nodeexecutionFields[16].Descriptor()
+	nodeexecutionDescParentNodeID := nodeexecutionFields[19].Descriptor()
 	// nodeexecution.DefaultParentNodeID holds the default value on creation for the parent_node_id field.
 	nodeexecution.DefaultParentNodeID = nodeexecutionDescParentNodeID.Default.(string)
 	// nodeexecutionDescSubExecuteID is the schema descriptor for sub_execute_id field.
-	nodeexecutionDescSubExecuteID := nodeexecutionFields[17].Descriptor()
+	nodeexecutionDescSubExecuteID := nodeexecutionFields[20].Descriptor()
 	// nodeexecution.DefaultSubExecuteID holds the default value on creation for the sub_execute_id field.
 	nodeexecution.DefaultSubExecuteID = nodeexecutionDescSubExecuteID.Default.(int64)
-	onlinedatabaseMixin := schema.OnlineDatabase{}.Mixin()
-	onlinedatabaseMixinFields0 := onlinedatabaseMixin[0].Fields()
-	_ = onlinedatabaseMixinFields0
-	onlinedatabaseMixinFields1 := onlinedatabaseMixin[1].Fields()
-	_ = onlinedatabaseMixinFields1
-	onlinedatabaseFields := schema.OnlineDatabase{}.Fields()
-	_ = onlinedatabaseFields
-	// onlinedatabaseDescCreatedAt is the schema descriptor for created_at field.
-	onlinedatabaseDescCreatedAt := onlinedatabaseMixinFields0[0].Descriptor()
-	// onlinedatabase.DefaultCreatedAt holds the default value on creation for the created_at field.
-	onlinedatabase.DefaultCreatedAt = onlinedatabaseDescCreatedAt.Default.(func() time.Time)
-	// onlinedatabaseDescUpdatedAt is the schema descriptor for updated_at field.
-	onlinedatabaseDescUpdatedAt := onlinedatabaseMixinFields0[1].Descriptor()
-	// onlinedatabase.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	onlinedatabase.DefaultUpdatedAt = onlinedatabaseDescUpdatedAt.Default.(func() time.Time)
-	// onlinedatabase.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	onlinedatabase.UpdateDefaultUpdatedAt = onlinedatabaseDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// onlinedatabaseDescTenantID is the schema descriptor for tenant_id field.
-	onlinedatabaseDescTenantID := onlinedatabaseMixinFields1[0].Descriptor()
-	// onlinedatabase.DefaultTenantID holds the default value on creation for the tenant_id field.
-	onlinedatabase.DefaultTenantID = onlinedatabaseDescTenantID.Default.(int64)
-	// onlinedatabaseDescConfigJSON is the schema descriptor for config_json field.
-	onlinedatabaseDescConfigJSON := onlinedatabaseFields[2].Descriptor()
-	// onlinedatabase.DefaultConfigJSON holds the default value on creation for the config_json field.
-	onlinedatabase.DefaultConfigJSON = onlinedatabaseDescConfigJSON.Default.(string)
-	// onlinedatabaseDescTableFieldsJSON is the schema descriptor for table_fields_json field.
-	onlinedatabaseDescTableFieldsJSON := onlinedatabaseFields[3].Descriptor()
-	// onlinedatabase.DefaultTableFieldsJSON holds the default value on creation for the table_fields_json field.
-	onlinedatabase.DefaultTableFieldsJSON = onlinedatabaseDescTableFieldsJSON.Default.(string)
-	// onlinedatabaseDescPhysicalTableName is the schema descriptor for physical_table_name field.
-	onlinedatabaseDescPhysicalTableName := onlinedatabaseFields[4].Descriptor()
-	// onlinedatabase.DefaultPhysicalTableName holds the default value on creation for the physical_table_name field.
-	onlinedatabase.DefaultPhysicalTableName = onlinedatabaseDescPhysicalTableName.Default.(string)
-	// onlinedatabaseDescStatus is the schema descriptor for status field.
-	onlinedatabaseDescStatus := onlinedatabaseFields[5].Descriptor()
-	// onlinedatabase.DefaultStatus holds the default value on creation for the status field.
-	onlinedatabase.DefaultStatus = onlinedatabaseDescStatus.Default.(int)
-	// onlinedatabaseDescPublishedAt is the schema descriptor for published_at field.
-	onlinedatabaseDescPublishedAt := onlinedatabaseFields[6].Descriptor()
-	// onlinedatabase.DefaultPublishedAt holds the default value on creation for the published_at field.
-	onlinedatabase.DefaultPublishedAt = onlinedatabaseDescPublishedAt.Default.(func() time.Time)
 	pluginMixin := schema.Plugin{}.Mixin()
 	pluginMixinFields0 := pluginMixin[0].Fields()
 	_ = pluginMixinFields0
@@ -1520,78 +1697,29 @@ func init() {
 	// plugin.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	plugin.UpdateDefaultUpdatedAt = pluginDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// pluginDescName is the schema descriptor for name field.
-	pluginDescName := pluginFields[3].Descriptor()
+	pluginDescName := pluginFields[2].Descriptor()
 	// plugin.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	plugin.NameValidator = pluginDescName.Validators[0].(func(string) error)
 	// pluginDescPluginType is the schema descriptor for plugin_type field.
-	pluginDescPluginType := pluginFields[8].Descriptor()
+	pluginDescPluginType := pluginFields[7].Descriptor()
 	// plugin.DefaultPluginType holds the default value on creation for the plugin_type field.
 	plugin.DefaultPluginType = pluginDescPluginType.Default.(int32)
 	// pluginDescStatus is the schema descriptor for status field.
-	pluginDescStatus := pluginFields[9].Descriptor()
+	pluginDescStatus := pluginFields[8].Descriptor()
 	// plugin.DefaultStatus holds the default value on creation for the status field.
 	plugin.DefaultStatus = pluginDescStatus.Default.(int32)
 	// pluginDescAuthType is the schema descriptor for auth_type field.
-	pluginDescAuthType := pluginFields[14].Descriptor()
+	pluginDescAuthType := pluginFields[9].Descriptor()
 	// plugin.DefaultAuthType holds the default value on creation for the auth_type field.
 	plugin.DefaultAuthType = pluginDescAuthType.Default.(int32)
 	// pluginDescAuthSubType is the schema descriptor for auth_sub_type field.
-	pluginDescAuthSubType := pluginFields[15].Descriptor()
+	pluginDescAuthSubType := pluginFields[10].Descriptor()
 	// plugin.DefaultAuthSubType holds the default value on creation for the auth_sub_type field.
 	plugin.DefaultAuthSubType = pluginDescAuthSubType.Default.(int32)
 	// pluginDescAuthLocation is the schema descriptor for auth_location field.
-	pluginDescAuthLocation := pluginFields[16].Descriptor()
+	pluginDescAuthLocation := pluginFields[11].Descriptor()
 	// plugin.DefaultAuthLocation holds the default value on creation for the auth_location field.
 	plugin.DefaultAuthLocation = pluginDescAuthLocation.Default.(int32)
-	// pluginDescCreationMethod is the schema descriptor for creation_method field.
-	pluginDescCreationMethod := pluginFields[23].Descriptor()
-	// plugin.DefaultCreationMethod holds the default value on creation for the creation_method field.
-	plugin.DefaultCreationMethod = pluginDescCreationMethod.Default.(int32)
-	// pluginDescIsOfficial is the schema descriptor for is_official field.
-	pluginDescIsOfficial := pluginFields[24].Descriptor()
-	// plugin.DefaultIsOfficial holds the default value on creation for the is_official field.
-	plugin.DefaultIsOfficial = pluginDescIsOfficial.Default.(bool)
-	// pluginDescProductStatus is the schema descriptor for product_status field.
-	pluginDescProductStatus := pluginFields[26].Descriptor()
-	// plugin.DefaultProductStatus holds the default value on creation for the product_status field.
-	plugin.DefaultProductStatus = pluginDescProductStatus.Default.(int32)
-	plugindraftMixin := schema.PluginDraft{}.Mixin()
-	plugindraftMixinFields0 := plugindraftMixin[0].Fields()
-	_ = plugindraftMixinFields0
-	plugindraftMixinFields1 := plugindraftMixin[1].Fields()
-	_ = plugindraftMixinFields1
-	plugindraftFields := schema.PluginDraft{}.Fields()
-	_ = plugindraftFields
-	// plugindraftDescCreatedAt is the schema descriptor for created_at field.
-	plugindraftDescCreatedAt := plugindraftMixinFields0[0].Descriptor()
-	// plugindraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	plugindraft.DefaultCreatedAt = plugindraftDescCreatedAt.Default.(func() time.Time)
-	// plugindraftDescUpdatedAt is the schema descriptor for updated_at field.
-	plugindraftDescUpdatedAt := plugindraftMixinFields0[1].Descriptor()
-	// plugindraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	plugindraft.DefaultUpdatedAt = plugindraftDescUpdatedAt.Default.(func() time.Time)
-	// plugindraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	plugindraft.UpdateDefaultUpdatedAt = plugindraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// plugindraftDescTenantID is the schema descriptor for tenant_id field.
-	plugindraftDescTenantID := plugindraftMixinFields1[0].Descriptor()
-	// plugindraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	plugindraft.DefaultTenantID = plugindraftDescTenantID.Default.(int64)
-	// plugindraftDescPluginType is the schema descriptor for plugin_type field.
-	plugindraftDescPluginType := plugindraftFields[6].Descriptor()
-	// plugindraft.DefaultPluginType holds the default value on creation for the plugin_type field.
-	plugindraft.DefaultPluginType = plugindraftDescPluginType.Default.(int32)
-	// plugindraftDescManifestJSON is the schema descriptor for manifest_json field.
-	plugindraftDescManifestJSON := plugindraftFields[7].Descriptor()
-	// plugindraft.DefaultManifestJSON holds the default value on creation for the manifest_json field.
-	plugindraft.DefaultManifestJSON = plugindraftDescManifestJSON.Default.(string)
-	// plugindraftDescOpenapiJSON is the schema descriptor for openapi_json field.
-	plugindraftDescOpenapiJSON := plugindraftFields[8].Descriptor()
-	// plugindraft.DefaultOpenapiJSON holds the default value on creation for the openapi_json field.
-	plugindraft.DefaultOpenapiJSON = plugindraftDescOpenapiJSON.Default.(string)
-	// plugindraftDescStatus is the schema descriptor for status field.
-	plugindraftDescStatus := plugindraftFields[9].Descriptor()
-	// plugindraft.DefaultStatus holds the default value on creation for the status field.
-	plugindraft.DefaultStatus = plugindraftDescStatus.Default.(int)
 	pluginoauthauthMixin := schema.PluginOAuthAuth{}.Mixin()
 	pluginoauthauthMixinFields0 := pluginoauthauthMixin[0].Fields()
 	_ = pluginoauthauthMixinFields0
@@ -1613,434 +1741,76 @@ func init() {
 	pluginoauthauthDescTenantID := pluginoauthauthMixinFields1[0].Descriptor()
 	// pluginoauthauth.DefaultTenantID holds the default value on creation for the tenant_id field.
 	pluginoauthauth.DefaultTenantID = pluginoauthauthDescTenantID.Default.(int64)
-	// pluginoauthauthDescIsDraft is the schema descriptor for is_draft field.
-	pluginoauthauthDescIsDraft := pluginoauthauthFields[3].Descriptor()
-	// pluginoauthauth.DefaultIsDraft holds the default value on creation for the is_draft field.
-	pluginoauthauth.DefaultIsDraft = pluginoauthauthDescIsDraft.Default.(bool)
-	pluginversionMixin := schema.PluginVersion{}.Mixin()
-	pluginversionMixinFields0 := pluginversionMixin[0].Fields()
-	_ = pluginversionMixinFields0
-	pluginversionMixinFields1 := pluginversionMixin[1].Fields()
-	_ = pluginversionMixinFields1
-	pluginversionFields := schema.PluginVersion{}.Fields()
-	_ = pluginversionFields
-	// pluginversionDescCreatedAt is the schema descriptor for created_at field.
-	pluginversionDescCreatedAt := pluginversionMixinFields0[0].Descriptor()
-	// pluginversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	pluginversion.DefaultCreatedAt = pluginversionDescCreatedAt.Default.(func() time.Time)
-	// pluginversionDescUpdatedAt is the schema descriptor for updated_at field.
-	pluginversionDescUpdatedAt := pluginversionMixinFields0[1].Descriptor()
-	// pluginversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	pluginversion.DefaultUpdatedAt = pluginversionDescUpdatedAt.Default.(func() time.Time)
-	// pluginversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	pluginversion.UpdateDefaultUpdatedAt = pluginversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// pluginversionDescTenantID is the schema descriptor for tenant_id field.
-	pluginversionDescTenantID := pluginversionMixinFields1[0].Descriptor()
-	// pluginversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	pluginversion.DefaultTenantID = pluginversionDescTenantID.Default.(int64)
-	// pluginversionDescPluginType is the schema descriptor for plugin_type field.
-	pluginversionDescPluginType := pluginversionFields[6].Descriptor()
-	// pluginversion.DefaultPluginType holds the default value on creation for the plugin_type field.
-	pluginversion.DefaultPluginType = pluginversionDescPluginType.Default.(int32)
-	// pluginversionDescManifestJSON is the schema descriptor for manifest_json field.
-	pluginversionDescManifestJSON := pluginversionFields[9].Descriptor()
-	// pluginversion.DefaultManifestJSON holds the default value on creation for the manifest_json field.
-	pluginversion.DefaultManifestJSON = pluginversionDescManifestJSON.Default.(string)
-	// pluginversionDescOpenapiJSON is the schema descriptor for openapi_json field.
-	pluginversionDescOpenapiJSON := pluginversionFields[10].Descriptor()
-	// pluginversion.DefaultOpenapiJSON holds the default value on creation for the openapi_json field.
-	pluginversion.DefaultOpenapiJSON = pluginversionDescOpenapiJSON.Default.(string)
-	// pluginversionDescChangeLog is the schema descriptor for change_log field.
-	pluginversionDescChangeLog := pluginversionFields[11].Descriptor()
-	// pluginversion.DefaultChangeLog holds the default value on creation for the change_log field.
-	pluginversion.DefaultChangeLog = pluginversionDescChangeLog.Default.(string)
-	// pluginversionDescPublishedBy is the schema descriptor for published_by field.
-	pluginversionDescPublishedBy := pluginversionFields[12].Descriptor()
-	// pluginversion.DefaultPublishedBy holds the default value on creation for the published_by field.
-	pluginversion.DefaultPublishedBy = pluginversionDescPublishedBy.Default.(int64)
-	promptMixin := schema.Prompt{}.Mixin()
-	promptMixinFields0 := promptMixin[0].Fields()
-	_ = promptMixinFields0
-	promptMixinFields1 := promptMixin[1].Fields()
-	_ = promptMixinFields1
-	promptFields := schema.Prompt{}.Fields()
-	_ = promptFields
-	// promptDescTenantID is the schema descriptor for tenant_id field.
-	promptDescTenantID := promptMixinFields0[0].Descriptor()
-	// prompt.DefaultTenantID holds the default value on creation for the tenant_id field.
-	prompt.DefaultTenantID = promptDescTenantID.Default.(int64)
-	// promptDescCreatedAt is the schema descriptor for created_at field.
-	promptDescCreatedAt := promptMixinFields1[0].Descriptor()
-	// prompt.DefaultCreatedAt holds the default value on creation for the created_at field.
-	prompt.DefaultCreatedAt = promptDescCreatedAt.Default.(func() time.Time)
-	// promptDescUpdatedAt is the schema descriptor for updated_at field.
-	promptDescUpdatedAt := promptMixinFields1[1].Descriptor()
-	// prompt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	prompt.DefaultUpdatedAt = promptDescUpdatedAt.Default.(func() time.Time)
-	// prompt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	prompt.UpdateDefaultUpdatedAt = promptDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// promptDescName is the schema descriptor for name field.
-	promptDescName := promptFields[1].Descriptor()
-	// prompt.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	prompt.NameValidator = promptDescName.Validators[0].(func(string) error)
-	// promptDescDescription is the schema descriptor for description field.
-	promptDescDescription := promptFields[2].Descriptor()
-	// prompt.DefaultDescription holds the default value on creation for the description field.
-	prompt.DefaultDescription = promptDescDescription.Default.(string)
-	// promptDescStatus is the schema descriptor for status field.
-	promptDescStatus := promptFields[5].Descriptor()
-	// prompt.DefaultStatus holds the default value on creation for the status field.
-	prompt.DefaultStatus = promptDescStatus.Default.(int)
-	resourcecopytaskMixin := schema.ResourceCopyTask{}.Mixin()
-	resourcecopytaskMixinFields0 := resourcecopytaskMixin[0].Fields()
-	_ = resourcecopytaskMixinFields0
-	resourcecopytaskMixinFields1 := resourcecopytaskMixin[1].Fields()
-	_ = resourcecopytaskMixinFields1
-	resourcecopytaskFields := schema.ResourceCopyTask{}.Fields()
-	_ = resourcecopytaskFields
-	// resourcecopytaskDescCreatedAt is the schema descriptor for created_at field.
-	resourcecopytaskDescCreatedAt := resourcecopytaskMixinFields0[0].Descriptor()
-	// resourcecopytask.DefaultCreatedAt holds the default value on creation for the created_at field.
-	resourcecopytask.DefaultCreatedAt = resourcecopytaskDescCreatedAt.Default.(func() time.Time)
-	// resourcecopytaskDescUpdatedAt is the schema descriptor for updated_at field.
-	resourcecopytaskDescUpdatedAt := resourcecopytaskMixinFields0[1].Descriptor()
-	// resourcecopytask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	resourcecopytask.DefaultUpdatedAt = resourcecopytaskDescUpdatedAt.Default.(func() time.Time)
-	// resourcecopytask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	resourcecopytask.UpdateDefaultUpdatedAt = resourcecopytaskDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// resourcecopytaskDescTenantID is the schema descriptor for tenant_id field.
-	resourcecopytaskDescTenantID := resourcecopytaskMixinFields1[0].Descriptor()
-	// resourcecopytask.DefaultTenantID holds the default value on creation for the tenant_id field.
-	resourcecopytask.DefaultTenantID = resourcecopytaskDescTenantID.Default.(int64)
-	// resourcecopytaskDescStatus is the schema descriptor for status field.
-	resourcecopytaskDescStatus := resourcecopytaskFields[4].Descriptor()
-	// resourcecopytask.DefaultStatus holds the default value on creation for the status field.
-	resourcecopytask.DefaultStatus = resourcecopytaskDescStatus.Default.(int)
-	// resourcecopytaskDescProgress is the schema descriptor for progress field.
-	resourcecopytaskDescProgress := resourcecopytaskFields[5].Descriptor()
-	// resourcecopytask.DefaultProgress holds the default value on creation for the progress field.
-	resourcecopytask.DefaultProgress = resourcecopytaskDescProgress.Default.(int)
-	// resourcecopytaskDescErrorMessage is the schema descriptor for error_message field.
-	resourcecopytaskDescErrorMessage := resourcecopytaskFields[6].Descriptor()
-	// resourcecopytask.DefaultErrorMessage holds the default value on creation for the error_message field.
-	resourcecopytask.DefaultErrorMessage = resourcecopytaskDescErrorMessage.Default.(string)
-	// resourcecopytaskDescCreatedBy is the schema descriptor for created_by field.
-	resourcecopytaskDescCreatedBy := resourcecopytaskFields[7].Descriptor()
-	// resourcecopytask.DefaultCreatedBy holds the default value on creation for the created_by field.
-	resourcecopytask.DefaultCreatedBy = resourcecopytaskDescCreatedBy.Default.(int64)
-	runrecordMixin := schema.RunRecord{}.Mixin()
-	runrecordMixinFields0 := runrecordMixin[0].Fields()
-	_ = runrecordMixinFields0
-	runrecordMixinFields1 := runrecordMixin[1].Fields()
-	_ = runrecordMixinFields1
-	runrecordFields := schema.RunRecord{}.Fields()
-	_ = runrecordFields
-	// runrecordDescCreatedAt is the schema descriptor for created_at field.
-	runrecordDescCreatedAt := runrecordMixinFields0[0].Descriptor()
-	// runrecord.DefaultCreatedAt holds the default value on creation for the created_at field.
-	runrecord.DefaultCreatedAt = runrecordDescCreatedAt.Default.(func() time.Time)
-	// runrecordDescUpdatedAt is the schema descriptor for updated_at field.
-	runrecordDescUpdatedAt := runrecordMixinFields0[1].Descriptor()
-	// runrecord.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	runrecord.DefaultUpdatedAt = runrecordDescUpdatedAt.Default.(func() time.Time)
-	// runrecord.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	runrecord.UpdateDefaultUpdatedAt = runrecordDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// runrecordDescTenantID is the schema descriptor for tenant_id field.
-	runrecordDescTenantID := runrecordMixinFields1[0].Descriptor()
-	// runrecord.DefaultTenantID holds the default value on creation for the tenant_id field.
-	runrecord.DefaultTenantID = runrecordDescTenantID.Default.(int64)
-	// runrecordDescSource is the schema descriptor for source field.
-	runrecordDescSource := runrecordFields[5].Descriptor()
-	// runrecord.DefaultSource holds the default value on creation for the source field.
-	runrecord.DefaultSource = runrecordDescSource.Default.(int32)
-	// runrecordDescStatus is the schema descriptor for status field.
-	runrecordDescStatus := runrecordFields[6].Descriptor()
-	// runrecord.DefaultStatus holds the default value on creation for the status field.
-	runrecord.DefaultStatus = runrecordDescStatus.Default.(string)
-	// runrecordDescFailedAt is the schema descriptor for failed_at field.
-	runrecordDescFailedAt := runrecordFields[8].Descriptor()
-	// runrecord.DefaultFailedAt holds the default value on creation for the failed_at field.
-	runrecord.DefaultFailedAt = runrecordDescFailedAt.Default.(int64)
-	// runrecordDescCompletedAt is the schema descriptor for completed_at field.
-	runrecordDescCompletedAt := runrecordFields[10].Descriptor()
-	// runrecord.DefaultCompletedAt holds the default value on creation for the completed_at field.
-	runrecord.DefaultCompletedAt = runrecordDescCompletedAt.Default.(int64)
-	shortcutcommandMixin := schema.ShortcutCommand{}.Mixin()
-	shortcutcommandMixinFields0 := shortcutcommandMixin[0].Fields()
-	_ = shortcutcommandMixinFields0
-	shortcutcommandMixinFields1 := shortcutcommandMixin[1].Fields()
-	_ = shortcutcommandMixinFields1
-	shortcutcommandFields := schema.ShortcutCommand{}.Fields()
-	_ = shortcutcommandFields
-	// shortcutcommandDescCreatedAt is the schema descriptor for created_at field.
-	shortcutcommandDescCreatedAt := shortcutcommandMixinFields0[0].Descriptor()
-	// shortcutcommand.DefaultCreatedAt holds the default value on creation for the created_at field.
-	shortcutcommand.DefaultCreatedAt = shortcutcommandDescCreatedAt.Default.(func() time.Time)
-	// shortcutcommandDescUpdatedAt is the schema descriptor for updated_at field.
-	shortcutcommandDescUpdatedAt := shortcutcommandMixinFields0[1].Descriptor()
-	// shortcutcommand.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	shortcutcommand.DefaultUpdatedAt = shortcutcommandDescUpdatedAt.Default.(func() time.Time)
-	// shortcutcommand.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	shortcutcommand.UpdateDefaultUpdatedAt = shortcutcommandDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// shortcutcommandDescTenantID is the schema descriptor for tenant_id field.
-	shortcutcommandDescTenantID := shortcutcommandMixinFields1[0].Descriptor()
-	// shortcutcommand.DefaultTenantID holds the default value on creation for the tenant_id field.
-	shortcutcommand.DefaultTenantID = shortcutcommandDescTenantID.Default.(int64)
-	// shortcutcommandDescObjectID is the schema descriptor for object_id field.
-	shortcutcommandDescObjectID := shortcutcommandFields[1].Descriptor()
-	// shortcutcommand.DefaultObjectID holds the default value on creation for the object_id field.
-	shortcutcommand.DefaultObjectID = shortcutcommandDescObjectID.Default.(int64)
-	// shortcutcommandDescCommandID is the schema descriptor for command_id field.
-	shortcutcommandDescCommandID := shortcutcommandFields[2].Descriptor()
-	// shortcutcommand.DefaultCommandID holds the default value on creation for the command_id field.
-	shortcutcommand.DefaultCommandID = shortcutcommandDescCommandID.Default.(int64)
-	// shortcutcommandDescCommandName is the schema descriptor for command_name field.
-	shortcutcommandDescCommandName := shortcutcommandFields[3].Descriptor()
-	// shortcutcommand.DefaultCommandName holds the default value on creation for the command_name field.
-	shortcutcommand.DefaultCommandName = shortcutcommandDescCommandName.Default.(string)
-	// shortcutcommandDescShortcutCommand is the schema descriptor for shortcut_command field.
-	shortcutcommandDescShortcutCommand := shortcutcommandFields[4].Descriptor()
-	// shortcutcommand.DefaultShortcutCommand holds the default value on creation for the shortcut_command field.
-	shortcutcommand.DefaultShortcutCommand = shortcutcommandDescShortcutCommand.Default.(string)
-	// shortcutcommandDescDescription is the schema descriptor for description field.
-	shortcutcommandDescDescription := shortcutcommandFields[5].Descriptor()
-	// shortcutcommand.DefaultDescription holds the default value on creation for the description field.
-	shortcutcommand.DefaultDescription = shortcutcommandDescDescription.Default.(string)
-	// shortcutcommandDescSendType is the schema descriptor for send_type field.
-	shortcutcommandDescSendType := shortcutcommandFields[6].Descriptor()
-	// shortcutcommand.DefaultSendType holds the default value on creation for the send_type field.
-	shortcutcommand.DefaultSendType = shortcutcommandDescSendType.Default.(int)
-	// shortcutcommandDescToolType is the schema descriptor for tool_type field.
-	shortcutcommandDescToolType := shortcutcommandFields[7].Descriptor()
-	// shortcutcommand.DefaultToolType holds the default value on creation for the tool_type field.
-	shortcutcommand.DefaultToolType = shortcutcommandDescToolType.Default.(int)
-	// shortcutcommandDescWorkFlowID is the schema descriptor for work_flow_id field.
-	shortcutcommandDescWorkFlowID := shortcutcommandFields[8].Descriptor()
-	// shortcutcommand.DefaultWorkFlowID holds the default value on creation for the work_flow_id field.
-	shortcutcommand.DefaultWorkFlowID = shortcutcommandDescWorkFlowID.Default.(int64)
-	// shortcutcommandDescPluginID is the schema descriptor for plugin_id field.
-	shortcutcommandDescPluginID := shortcutcommandFields[9].Descriptor()
-	// shortcutcommand.DefaultPluginID holds the default value on creation for the plugin_id field.
-	shortcutcommand.DefaultPluginID = shortcutcommandDescPluginID.Default.(int64)
-	// shortcutcommandDescPluginToolName is the schema descriptor for plugin_tool_name field.
-	shortcutcommandDescPluginToolName := shortcutcommandFields[10].Descriptor()
-	// shortcutcommand.DefaultPluginToolName holds the default value on creation for the plugin_tool_name field.
-	shortcutcommand.DefaultPluginToolName = shortcutcommandDescPluginToolName.Default.(string)
-	// shortcutcommandDescTemplateQuery is the schema descriptor for template_query field.
-	shortcutcommandDescTemplateQuery := shortcutcommandFields[11].Descriptor()
-	// shortcutcommand.DefaultTemplateQuery holds the default value on creation for the template_query field.
-	shortcutcommand.DefaultTemplateQuery = shortcutcommandDescTemplateQuery.Default.(string)
-	// shortcutcommandDescComponents is the schema descriptor for components field.
-	shortcutcommandDescComponents := shortcutcommandFields[12].Descriptor()
-	// shortcutcommand.DefaultComponents holds the default value on creation for the components field.
-	shortcutcommand.DefaultComponents = shortcutcommandDescComponents.Default.(string)
-	// shortcutcommandDescCardSchema is the schema descriptor for card_schema field.
-	shortcutcommandDescCardSchema := shortcutcommandFields[13].Descriptor()
-	// shortcutcommand.DefaultCardSchema holds the default value on creation for the card_schema field.
-	shortcutcommand.DefaultCardSchema = shortcutcommandDescCardSchema.Default.(string)
-	// shortcutcommandDescToolInfo is the schema descriptor for tool_info field.
-	shortcutcommandDescToolInfo := shortcutcommandFields[14].Descriptor()
-	// shortcutcommand.DefaultToolInfo holds the default value on creation for the tool_info field.
-	shortcutcommand.DefaultToolInfo = shortcutcommandDescToolInfo.Default.(string)
-	// shortcutcommandDescStatus is the schema descriptor for status field.
-	shortcutcommandDescStatus := shortcutcommandFields[15].Descriptor()
-	// shortcutcommand.DefaultStatus holds the default value on creation for the status field.
-	shortcutcommand.DefaultStatus = shortcutcommandDescStatus.Default.(int)
-	// shortcutcommandDescCreatorID is the schema descriptor for creator_id field.
-	shortcutcommandDescCreatorID := shortcutcommandFields[16].Descriptor()
-	// shortcutcommand.DefaultCreatorID holds the default value on creation for the creator_id field.
-	shortcutcommand.DefaultCreatorID = shortcutcommandDescCreatorID.Default.(int64)
-	// shortcutcommandDescIsOnline is the schema descriptor for is_online field.
-	shortcutcommandDescIsOnline := shortcutcommandFields[17].Descriptor()
-	// shortcutcommand.DefaultIsOnline holds the default value on creation for the is_online field.
-	shortcutcommand.DefaultIsOnline = shortcutcommandDescIsOnline.Default.(int)
-	// shortcutcommandDescAgentID is the schema descriptor for agent_id field.
-	shortcutcommandDescAgentID := shortcutcommandFields[18].Descriptor()
-	// shortcutcommand.DefaultAgentID holds the default value on creation for the agent_id field.
-	shortcutcommand.DefaultAgentID = shortcutcommandDescAgentID.Default.(int64)
-	// shortcutcommandDescShortcutIcon is the schema descriptor for shortcut_icon field.
-	shortcutcommandDescShortcutIcon := shortcutcommandFields[19].Descriptor()
-	// shortcutcommand.DefaultShortcutIcon holds the default value on creation for the shortcut_icon field.
-	shortcutcommand.DefaultShortcutIcon = shortcutcommandDescShortcutIcon.Default.(string)
-	// shortcutcommandDescPluginToolID is the schema descriptor for plugin_tool_id field.
-	shortcutcommandDescPluginToolID := shortcutcommandFields[20].Descriptor()
-	// shortcutcommand.DefaultPluginToolID holds the default value on creation for the plugin_tool_id field.
-	shortcutcommand.DefaultPluginToolID = shortcutcommandDescPluginToolID.Default.(int64)
-	// shortcutcommandDescSource is the schema descriptor for source field.
-	shortcutcommandDescSource := shortcutcommandFields[21].Descriptor()
-	// shortcutcommand.DefaultSource holds the default value on creation for the source field.
-	shortcutcommand.DefaultSource = shortcutcommandDescSource.Default.(int)
-	// shortcutcommandDescTriggerKeywords is the schema descriptor for trigger_keywords field.
-	shortcutcommandDescTriggerKeywords := shortcutcommandFields[22].Descriptor()
-	// shortcutcommand.DefaultTriggerKeywords holds the default value on creation for the trigger_keywords field.
-	shortcutcommand.DefaultTriggerKeywords = shortcutcommandDescTriggerKeywords.Default.(string)
-	// shortcutcommandDescCommandJSON is the schema descriptor for command_json field.
-	shortcutcommandDescCommandJSON := shortcutcommandFields[23].Descriptor()
-	// shortcutcommand.DefaultCommandJSON holds the default value on creation for the command_json field.
-	shortcutcommand.DefaultCommandJSON = shortcutcommandDescCommandJSON.Default.(string)
-	singleagentpublishMixin := schema.SingleAgentPublish{}.Mixin()
-	singleagentpublishMixinFields0 := singleagentpublishMixin[0].Fields()
-	_ = singleagentpublishMixinFields0
-	singleagentpublishMixinFields1 := singleagentpublishMixin[1].Fields()
-	_ = singleagentpublishMixinFields1
-	singleagentpublishFields := schema.SingleAgentPublish{}.Fields()
-	_ = singleagentpublishFields
-	// singleagentpublishDescCreatedAt is the schema descriptor for created_at field.
-	singleagentpublishDescCreatedAt := singleagentpublishMixinFields0[0].Descriptor()
-	// singleagentpublish.DefaultCreatedAt holds the default value on creation for the created_at field.
-	singleagentpublish.DefaultCreatedAt = singleagentpublishDescCreatedAt.Default.(func() time.Time)
-	// singleagentpublishDescUpdatedAt is the schema descriptor for updated_at field.
-	singleagentpublishDescUpdatedAt := singleagentpublishMixinFields0[1].Descriptor()
-	// singleagentpublish.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	singleagentpublish.DefaultUpdatedAt = singleagentpublishDescUpdatedAt.Default.(func() time.Time)
-	// singleagentpublish.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	singleagentpublish.UpdateDefaultUpdatedAt = singleagentpublishDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// singleagentpublishDescTenantID is the schema descriptor for tenant_id field.
-	singleagentpublishDescTenantID := singleagentpublishMixinFields1[0].Descriptor()
-	// singleagentpublish.DefaultTenantID holds the default value on creation for the tenant_id field.
-	singleagentpublish.DefaultTenantID = singleagentpublishDescTenantID.Default.(int64)
-	// singleagentpublishDescPublishedBy is the schema descriptor for published_by field.
-	singleagentpublishDescPublishedBy := singleagentpublishFields[3].Descriptor()
-	// singleagentpublish.DefaultPublishedBy holds the default value on creation for the published_by field.
-	singleagentpublish.DefaultPublishedBy = singleagentpublishDescPublishedBy.Default.(int64)
-	// singleagentpublishDescPublishedAt is the schema descriptor for published_at field.
-	singleagentpublishDescPublishedAt := singleagentpublishFields[4].Descriptor()
-	// singleagentpublish.DefaultPublishedAt holds the default value on creation for the published_at field.
-	singleagentpublish.DefaultPublishedAt = singleagentpublishDescPublishedAt.Default.(func() time.Time)
-	// singleagentpublishDescStatus is the schema descriptor for status field.
-	singleagentpublishDescStatus := singleagentpublishFields[5].Descriptor()
-	// singleagentpublish.DefaultStatus holds the default value on creation for the status field.
-	singleagentpublish.DefaultStatus = singleagentpublishDescStatus.Default.(int)
-	singleagentversionMixin := schema.SingleAgentVersion{}.Mixin()
-	singleagentversionMixinFields0 := singleagentversionMixin[0].Fields()
-	_ = singleagentversionMixinFields0
-	singleagentversionMixinFields1 := singleagentversionMixin[1].Fields()
-	_ = singleagentversionMixinFields1
-	singleagentversionFields := schema.SingleAgentVersion{}.Fields()
-	_ = singleagentversionFields
-	// singleagentversionDescCreatedAt is the schema descriptor for created_at field.
-	singleagentversionDescCreatedAt := singleagentversionMixinFields0[0].Descriptor()
-	// singleagentversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	singleagentversion.DefaultCreatedAt = singleagentversionDescCreatedAt.Default.(func() time.Time)
-	// singleagentversionDescUpdatedAt is the schema descriptor for updated_at field.
-	singleagentversionDescUpdatedAt := singleagentversionMixinFields0[1].Descriptor()
-	// singleagentversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	singleagentversion.DefaultUpdatedAt = singleagentversionDescUpdatedAt.Default.(func() time.Time)
-	// singleagentversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	singleagentversion.UpdateDefaultUpdatedAt = singleagentversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// singleagentversionDescTenantID is the schema descriptor for tenant_id field.
-	singleagentversionDescTenantID := singleagentversionMixinFields1[0].Descriptor()
-	// singleagentversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	singleagentversion.DefaultTenantID = singleagentversionDescTenantID.Default.(int64)
-	// singleagentversionDescConnectorID is the schema descriptor for connector_id field.
-	singleagentversionDescConnectorID := singleagentversionFields[2].Descriptor()
-	// singleagentversion.DefaultConnectorID holds the default value on creation for the connector_id field.
-	singleagentversion.DefaultConnectorID = singleagentversionDescConnectorID.Default.(int64)
-	// singleagentversionDescVersionName is the schema descriptor for version_name field.
-	singleagentversionDescVersionName := singleagentversionFields[4].Descriptor()
-	// singleagentversion.DefaultVersionName holds the default value on creation for the version_name field.
-	singleagentversion.DefaultVersionName = singleagentversionDescVersionName.Default.(string)
-	// singleagentversionDescConfigJSON is the schema descriptor for config_json field.
-	singleagentversionDescConfigJSON := singleagentversionFields[5].Descriptor()
-	// singleagentversion.DefaultConfigJSON holds the default value on creation for the config_json field.
-	singleagentversion.DefaultConfigJSON = singleagentversionDescConfigJSON.Default.(string)
-	// singleagentversionDescChangeLog is the schema descriptor for change_log field.
-	singleagentversionDescChangeLog := singleagentversionFields[6].Descriptor()
-	// singleagentversion.DefaultChangeLog holds the default value on creation for the change_log field.
-	singleagentversion.DefaultChangeLog = singleagentversionDescChangeLog.Default.(string)
-	// singleagentversionDescPublishedBy is the schema descriptor for published_by field.
-	singleagentversionDescPublishedBy := singleagentversionFields[7].Descriptor()
-	// singleagentversion.DefaultPublishedBy holds the default value on creation for the published_by field.
-	singleagentversion.DefaultPublishedBy = singleagentversionDescPublishedBy.Default.(int64)
-	// singleagentversionDescPublishedAt is the schema descriptor for published_at field.
-	singleagentversionDescPublishedAt := singleagentversionFields[8].Descriptor()
-	// singleagentversion.DefaultPublishedAt holds the default value on creation for the published_at field.
-	singleagentversion.DefaultPublishedAt = singleagentversionDescPublishedAt.Default.(func() time.Time)
-	// singleagentversionDescStatus is the schema descriptor for status field.
-	singleagentversionDescStatus := singleagentversionFields[9].Descriptor()
-	// singleagentversion.DefaultStatus holds the default value on creation for the status field.
-	singleagentversion.DefaultStatus = singleagentversionDescStatus.Default.(int)
-	templateMixin := schema.Template{}.Mixin()
-	templateMixinFields0 := templateMixin[0].Fields()
-	_ = templateMixinFields0
-	templateMixinFields1 := templateMixin[1].Fields()
-	_ = templateMixinFields1
-	templateFields := schema.Template{}.Fields()
-	_ = templateFields
-	// templateDescCreatedAt is the schema descriptor for created_at field.
-	templateDescCreatedAt := templateMixinFields0[0].Descriptor()
-	// template.DefaultCreatedAt holds the default value on creation for the created_at field.
-	template.DefaultCreatedAt = templateDescCreatedAt.Default.(func() time.Time)
-	// templateDescUpdatedAt is the schema descriptor for updated_at field.
-	templateDescUpdatedAt := templateMixinFields0[1].Descriptor()
-	// template.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	template.DefaultUpdatedAt = templateDescUpdatedAt.Default.(func() time.Time)
-	// template.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	template.UpdateDefaultUpdatedAt = templateDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// templateDescTenantID is the schema descriptor for tenant_id field.
-	templateDescTenantID := templateMixinFields1[0].Descriptor()
-	// template.DefaultTenantID holds the default value on creation for the tenant_id field.
-	template.DefaultTenantID = templateDescTenantID.Default.(int64)
-	// templateDescAgentID is the schema descriptor for agent_id field.
-	templateDescAgentID := templateFields[1].Descriptor()
-	// template.DefaultAgentID holds the default value on creation for the agent_id field.
-	template.DefaultAgentID = templateDescAgentID.Default.(int64)
-	// templateDescHeat is the schema descriptor for heat field.
-	templateDescHeat := templateFields[2].Descriptor()
-	// template.DefaultHeat holds the default value on creation for the heat field.
-	template.DefaultHeat = templateDescHeat.Default.(int64)
-	// templateDescProductEntityType is the schema descriptor for product_entity_type field.
-	templateDescProductEntityType := templateFields[3].Descriptor()
-	// template.DefaultProductEntityType holds the default value on creation for the product_entity_type field.
-	template.DefaultProductEntityType = templateDescProductEntityType.Default.(int64)
-	// templateDescMetaInfo is the schema descriptor for meta_info field.
-	templateDescMetaInfo := templateFields[4].Descriptor()
-	// template.DefaultMetaInfo holds the default value on creation for the meta_info field.
-	template.DefaultMetaInfo = templateDescMetaInfo.Default.(string)
-	// templateDescPluginExtra is the schema descriptor for plugin_extra field.
-	templateDescPluginExtra := templateFields[5].Descriptor()
-	// template.DefaultPluginExtra holds the default value on creation for the plugin_extra field.
-	template.DefaultPluginExtra = templateDescPluginExtra.Default.(string)
-	// templateDescAgentExtra is the schema descriptor for agent_extra field.
-	templateDescAgentExtra := templateFields[6].Descriptor()
-	// template.DefaultAgentExtra holds the default value on creation for the agent_extra field.
-	template.DefaultAgentExtra = templateDescAgentExtra.Default.(string)
-	// templateDescWorkflowExtra is the schema descriptor for workflow_extra field.
-	templateDescWorkflowExtra := templateFields[7].Descriptor()
-	// template.DefaultWorkflowExtra holds the default value on creation for the workflow_extra field.
-	template.DefaultWorkflowExtra = templateDescWorkflowExtra.Default.(string)
-	// templateDescProjectExtra is the schema descriptor for project_extra field.
-	templateDescProjectExtra := templateFields[8].Descriptor()
-	// template.DefaultProjectExtra holds the default value on creation for the project_extra field.
-	template.DefaultProjectExtra = templateDescProjectExtra.Default.(string)
-	// templateDescName is the schema descriptor for name field.
-	templateDescName := templateFields[9].Descriptor()
-	// template.DefaultName holds the default value on creation for the name field.
-	template.DefaultName = templateDescName.Default.(string)
-	// templateDescDescription is the schema descriptor for description field.
-	templateDescDescription := templateFields[10].Descriptor()
-	// template.DefaultDescription holds the default value on creation for the description field.
-	template.DefaultDescription = templateDescDescription.Default.(string)
-	// templateDescCategory is the schema descriptor for category field.
-	templateDescCategory := templateFields[11].Descriptor()
-	// template.DefaultCategory holds the default value on creation for the category field.
-	template.DefaultCategory = templateDescCategory.Default.(string)
-	// templateDescTemplateJSON is the schema descriptor for template_json field.
-	templateDescTemplateJSON := templateFields[12].Descriptor()
-	// template.DefaultTemplateJSON holds the default value on creation for the template_json field.
-	template.DefaultTemplateJSON = templateDescTemplateJSON.Default.(string)
-	// templateDescPreviewURI is the schema descriptor for preview_uri field.
-	templateDescPreviewURI := templateFields[13].Descriptor()
-	// template.DefaultPreviewURI holds the default value on creation for the preview_uri field.
-	template.DefaultPreviewURI = templateDescPreviewURI.Default.(string)
-	// templateDescStatus is the schema descriptor for status field.
-	templateDescStatus := templateFields[14].Descriptor()
-	// template.DefaultStatus holds the default value on creation for the status field.
-	template.DefaultStatus = templateDescStatus.Default.(int)
-	// templateDescOwnerID is the schema descriptor for owner_id field.
-	templateDescOwnerID := templateFields[15].Descriptor()
-	// template.DefaultOwnerID holds the default value on creation for the owner_id field.
-	template.DefaultOwnerID = templateDescOwnerID.Default.(int64)
+	// pluginoauthauthDescRefreshToken is the schema descriptor for refresh_token field.
+	pluginoauthauthDescRefreshToken := pluginoauthauthFields[5].Descriptor()
+	// pluginoauthauth.DefaultRefreshToken holds the default value on creation for the refresh_token field.
+	pluginoauthauth.DefaultRefreshToken = pluginoauthauthDescRefreshToken.Default.(string)
+	prompttemplateMixin := schema.PromptTemplate{}.Mixin()
+	prompttemplateMixinFields0 := prompttemplateMixin[0].Fields()
+	_ = prompttemplateMixinFields0
+	prompttemplateMixinFields1 := prompttemplateMixin[1].Fields()
+	_ = prompttemplateMixinFields1
+	prompttemplateFields := schema.PromptTemplate{}.Fields()
+	_ = prompttemplateFields
+	// prompttemplateDescCreatedAt is the schema descriptor for created_at field.
+	prompttemplateDescCreatedAt := prompttemplateMixinFields0[0].Descriptor()
+	// prompttemplate.DefaultCreatedAt holds the default value on creation for the created_at field.
+	prompttemplate.DefaultCreatedAt = prompttemplateDescCreatedAt.Default.(func() time.Time)
+	// prompttemplateDescUpdatedAt is the schema descriptor for updated_at field.
+	prompttemplateDescUpdatedAt := prompttemplateMixinFields0[1].Descriptor()
+	// prompttemplate.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	prompttemplate.DefaultUpdatedAt = prompttemplateDescUpdatedAt.Default.(func() time.Time)
+	// prompttemplate.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	prompttemplate.UpdateDefaultUpdatedAt = prompttemplateDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// prompttemplateDescTenantID is the schema descriptor for tenant_id field.
+	prompttemplateDescTenantID := prompttemplateMixinFields1[0].Descriptor()
+	// prompttemplate.DefaultTenantID holds the default value on creation for the tenant_id field.
+	prompttemplate.DefaultTenantID = prompttemplateDescTenantID.Default.(int64)
+	// prompttemplateDescCreatorID is the schema descriptor for creator_id field.
+	prompttemplateDescCreatorID := prompttemplateFields[1].Descriptor()
+	// prompttemplate.DefaultCreatorID holds the default value on creation for the creator_id field.
+	prompttemplate.DefaultCreatorID = prompttemplateDescCreatorID.Default.(int64)
+	// prompttemplateDescStatus is the schema descriptor for status field.
+	prompttemplateDescStatus := prompttemplateFields[4].Descriptor()
+	// prompttemplate.DefaultStatus holds the default value on creation for the status field.
+	prompttemplate.DefaultStatus = prompttemplateDescStatus.Default.(int32)
+	skillMixin := schema.Skill{}.Mixin()
+	skillMixinFields0 := skillMixin[0].Fields()
+	_ = skillMixinFields0
+	skillMixinFields1 := skillMixin[1].Fields()
+	_ = skillMixinFields1
+	skillFields := schema.Skill{}.Fields()
+	_ = skillFields
+	// skillDescCreatedAt is the schema descriptor for created_at field.
+	skillDescCreatedAt := skillMixinFields0[0].Descriptor()
+	// skill.DefaultCreatedAt holds the default value on creation for the created_at field.
+	skill.DefaultCreatedAt = skillDescCreatedAt.Default.(func() time.Time)
+	// skillDescUpdatedAt is the schema descriptor for updated_at field.
+	skillDescUpdatedAt := skillMixinFields0[1].Descriptor()
+	// skill.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	skill.DefaultUpdatedAt = skillDescUpdatedAt.Default.(func() time.Time)
+	// skill.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	skill.UpdateDefaultUpdatedAt = skillDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// skillDescTenantID is the schema descriptor for tenant_id field.
+	skillDescTenantID := skillMixinFields1[0].Descriptor()
+	// skill.DefaultTenantID holds the default value on creation for the tenant_id field.
+	skill.DefaultTenantID = skillDescTenantID.Default.(int64)
+	// skillDescCreatorID is the schema descriptor for creator_id field.
+	skillDescCreatorID := skillFields[1].Descriptor()
+	// skill.DefaultCreatorID holds the default value on creation for the creator_id field.
+	skill.DefaultCreatorID = skillDescCreatorID.Default.(int64)
+	// skillDescDescription is the schema descriptor for description field.
+	skillDescDescription := skillFields[3].Descriptor()
+	// skill.DefaultDescription holds the default value on creation for the description field.
+	skill.DefaultDescription = skillDescDescription.Default.(string)
+	// skillDescDocsJSON is the schema descriptor for docs_json field.
+	skillDescDocsJSON := skillFields[5].Descriptor()
+	// skill.DefaultDocsJSON holds the default value on creation for the docs_json field.
+	skill.DefaultDocsJSON = skillDescDocsJSON.Default.(string)
+	// skillDescStatus is the schema descriptor for status field.
+	skillDescStatus := skillFields[6].Descriptor()
+	// skill.DefaultStatus holds the default value on creation for the status field.
+	skill.DefaultStatus = skillDescStatus.Default.(int32)
 	toolMixin := schema.Tool{}.Mixin()
 	toolMixinFields0 := toolMixin[0].Fields()
 	_ = toolMixinFields0
@@ -2067,107 +1837,102 @@ func init() {
 	// tool.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	tool.NameValidator = toolDescName.Validators[0].(func(string) error)
 	// toolDescMethod is the schema descriptor for method field.
-	toolDescMethod := toolFields[6].Descriptor()
+	toolDescMethod := toolFields[5].Descriptor()
 	// tool.DefaultMethod holds the default value on creation for the method field.
 	tool.DefaultMethod = toolDescMethod.Default.(int32)
 	// toolDescAPISchemaJSON is the schema descriptor for api_schema_json field.
-	toolDescAPISchemaJSON := toolFields[10].Descriptor()
+	toolDescAPISchemaJSON := toolFields[9].Descriptor()
 	// tool.DefaultAPISchemaJSON holds the default value on creation for the api_schema_json field.
 	tool.DefaultAPISchemaJSON = toolDescAPISchemaJSON.Default.(string)
-	// toolDescOnlineStatus is the schema descriptor for online_status field.
-	toolDescOnlineStatus := toolFields[11].Descriptor()
-	// tool.DefaultOnlineStatus holds the default value on creation for the online_status field.
-	tool.DefaultOnlineStatus = toolDescOnlineStatus.Default.(int32)
 	// toolDescDebugStatus is the schema descriptor for debug_status field.
-	toolDescDebugStatus := toolFields[12].Descriptor()
+	toolDescDebugStatus := toolFields[10].Descriptor()
 	// tool.DefaultDebugStatus holds the default value on creation for the debug_status field.
 	tool.DefaultDebugStatus = toolDescDebugStatus.Default.(int32)
 	// toolDescActivatedStatus is the schema descriptor for activated_status field.
-	toolDescActivatedStatus := toolFields[13].Descriptor()
+	toolDescActivatedStatus := toolFields[11].Descriptor()
 	// tool.DefaultActivatedStatus holds the default value on creation for the activated_status field.
 	tool.DefaultActivatedStatus = toolDescActivatedStatus.Default.(int32)
 	// toolDescStatus is the schema descriptor for status field.
-	toolDescStatus := toolFields[14].Descriptor()
+	toolDescStatus := toolFields[12].Descriptor()
 	// tool.DefaultStatus holds the default value on creation for the status field.
 	tool.DefaultStatus = toolDescStatus.Default.(int32)
 	// toolDescAuthMode is the schema descriptor for auth_mode field.
-	toolDescAuthMode := toolFields[16].Descriptor()
+	toolDescAuthMode := toolFields[14].Descriptor()
 	// tool.DefaultAuthMode holds the default value on creation for the auth_mode field.
 	tool.DefaultAuthMode = toolDescAuthMode.Default.(int32)
 	// toolDescRunMode is the schema descriptor for run_mode field.
-	toolDescRunMode := toolFields[17].Descriptor()
+	toolDescRunMode := toolFields[15].Descriptor()
 	// tool.DefaultRunMode holds the default value on creation for the run_mode field.
 	tool.DefaultRunMode = toolDescRunMode.Default.(int32)
-	tooldraftMixin := schema.ToolDraft{}.Mixin()
-	tooldraftMixinFields0 := tooldraftMixin[0].Fields()
-	_ = tooldraftMixinFields0
-	tooldraftMixinFields1 := tooldraftMixin[1].Fields()
-	_ = tooldraftMixinFields1
-	tooldraftFields := schema.ToolDraft{}.Fields()
-	_ = tooldraftFields
-	// tooldraftDescCreatedAt is the schema descriptor for created_at field.
-	tooldraftDescCreatedAt := tooldraftMixinFields0[0].Descriptor()
-	// tooldraft.DefaultCreatedAt holds the default value on creation for the created_at field.
-	tooldraft.DefaultCreatedAt = tooldraftDescCreatedAt.Default.(func() time.Time)
-	// tooldraftDescUpdatedAt is the schema descriptor for updated_at field.
-	tooldraftDescUpdatedAt := tooldraftMixinFields0[1].Descriptor()
-	// tooldraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	tooldraft.DefaultUpdatedAt = tooldraftDescUpdatedAt.Default.(func() time.Time)
-	// tooldraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	tooldraft.UpdateDefaultUpdatedAt = tooldraftDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// tooldraftDescTenantID is the schema descriptor for tenant_id field.
-	tooldraftDescTenantID := tooldraftMixinFields1[0].Descriptor()
-	// tooldraft.DefaultTenantID holds the default value on creation for the tenant_id field.
-	tooldraft.DefaultTenantID = tooldraftDescTenantID.Default.(int64)
-	// tooldraftDescDebugStatus is the schema descriptor for debug_status field.
-	tooldraftDescDebugStatus := tooldraftFields[6].Descriptor()
-	// tooldraft.DefaultDebugStatus holds the default value on creation for the debug_status field.
-	tooldraft.DefaultDebugStatus = tooldraftDescDebugStatus.Default.(int32)
-	// tooldraftDescActivatedStatus is the schema descriptor for activated_status field.
-	tooldraftDescActivatedStatus := tooldraftFields[7].Descriptor()
-	// tooldraft.DefaultActivatedStatus holds the default value on creation for the activated_status field.
-	tooldraft.DefaultActivatedStatus = tooldraftDescActivatedStatus.Default.(int32)
-	// tooldraftDescConfigJSON is the schema descriptor for config_json field.
-	tooldraftDescConfigJSON := tooldraftFields[8].Descriptor()
-	// tooldraft.DefaultConfigJSON holds the default value on creation for the config_json field.
-	tooldraft.DefaultConfigJSON = tooldraftDescConfigJSON.Default.(string)
-	// tooldraftDescStatus is the schema descriptor for status field.
-	tooldraftDescStatus := tooldraftFields[9].Descriptor()
-	// tooldraft.DefaultStatus holds the default value on creation for the status field.
-	tooldraft.DefaultStatus = tooldraftDescStatus.Default.(int)
-	toolversionMixin := schema.ToolVersion{}.Mixin()
-	toolversionMixinFields0 := toolversionMixin[0].Fields()
-	_ = toolversionMixinFields0
-	toolversionMixinFields1 := toolversionMixin[1].Fields()
-	_ = toolversionMixinFields1
-	toolversionFields := schema.ToolVersion{}.Fields()
-	_ = toolversionFields
-	// toolversionDescCreatedAt is the schema descriptor for created_at field.
-	toolversionDescCreatedAt := toolversionMixinFields0[0].Descriptor()
-	// toolversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	toolversion.DefaultCreatedAt = toolversionDescCreatedAt.Default.(func() time.Time)
-	// toolversionDescUpdatedAt is the schema descriptor for updated_at field.
-	toolversionDescUpdatedAt := toolversionMixinFields0[1].Descriptor()
-	// toolversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	toolversion.DefaultUpdatedAt = toolversionDescUpdatedAt.Default.(func() time.Time)
-	// toolversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	toolversion.UpdateDefaultUpdatedAt = toolversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// toolversionDescTenantID is the schema descriptor for tenant_id field.
-	toolversionDescTenantID := toolversionMixinFields1[0].Descriptor()
-	// toolversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	toolversion.DefaultTenantID = toolversionDescTenantID.Default.(int64)
-	// toolversionDescConfigJSON is the schema descriptor for config_json field.
-	toolversionDescConfigJSON := toolversionFields[7].Descriptor()
-	// toolversion.DefaultConfigJSON holds the default value on creation for the config_json field.
-	toolversion.DefaultConfigJSON = toolversionDescConfigJSON.Default.(string)
-	// toolversionDescChangeLog is the schema descriptor for change_log field.
-	toolversionDescChangeLog := toolversionFields[8].Descriptor()
-	// toolversion.DefaultChangeLog holds the default value on creation for the change_log field.
-	toolversion.DefaultChangeLog = toolversionDescChangeLog.Default.(string)
-	// toolversionDescPublishedBy is the schema descriptor for published_by field.
-	toolversionDescPublishedBy := toolversionFields[9].Descriptor()
-	// toolversion.DefaultPublishedBy holds the default value on creation for the published_by field.
-	toolversion.DefaultPublishedBy = toolversionDescPublishedBy.Default.(int64)
+	toolexecutionMixin := schema.ToolExecution{}.Mixin()
+	toolexecutionMixinFields0 := toolexecutionMixin[0].Fields()
+	_ = toolexecutionMixinFields0
+	toolexecutionMixinFields1 := toolexecutionMixin[1].Fields()
+	_ = toolexecutionMixinFields1
+	toolexecutionFields := schema.ToolExecution{}.Fields()
+	_ = toolexecutionFields
+	// toolexecutionDescTenantID is the schema descriptor for tenant_id field.
+	toolexecutionDescTenantID := toolexecutionMixinFields0[0].Descriptor()
+	// toolexecution.DefaultTenantID holds the default value on creation for the tenant_id field.
+	toolexecution.DefaultTenantID = toolexecutionDescTenantID.Default.(int64)
+	// toolexecutionDescCreatedAt is the schema descriptor for created_at field.
+	toolexecutionDescCreatedAt := toolexecutionMixinFields1[0].Descriptor()
+	// toolexecution.DefaultCreatedAt holds the default value on creation for the created_at field.
+	toolexecution.DefaultCreatedAt = toolexecutionDescCreatedAt.Default.(func() time.Time)
+	// toolexecutionDescUpdatedAt is the schema descriptor for updated_at field.
+	toolexecutionDescUpdatedAt := toolexecutionMixinFields1[1].Descriptor()
+	// toolexecution.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	toolexecution.DefaultUpdatedAt = toolexecutionDescUpdatedAt.Default.(func() time.Time)
+	// toolexecution.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	toolexecution.UpdateDefaultUpdatedAt = toolexecutionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// toolexecutionDescToolID is the schema descriptor for tool_id field.
+	toolexecutionDescToolID := toolexecutionFields[1].Descriptor()
+	// toolexecution.DefaultToolID holds the default value on creation for the tool_id field.
+	toolexecution.DefaultToolID = toolexecutionDescToolID.Default.(int64)
+	// toolexecutionDescPluginID is the schema descriptor for plugin_id field.
+	toolexecutionDescPluginID := toolexecutionFields[2].Descriptor()
+	// toolexecution.DefaultPluginID holds the default value on creation for the plugin_id field.
+	toolexecution.DefaultPluginID = toolexecutionDescPluginID.Default.(int64)
+	// toolexecutionDescExecutionKey is the schema descriptor for execution_key field.
+	toolexecutionDescExecutionKey := toolexecutionFields[6].Descriptor()
+	// toolexecution.DefaultExecutionKey holds the default value on creation for the execution_key field.
+	toolexecution.DefaultExecutionKey = toolexecutionDescExecutionKey.Default.(string)
+	// toolexecution.ExecutionKeyValidator is a validator for the "execution_key" field. It is called by the builders before save.
+	toolexecution.ExecutionKeyValidator = toolexecutionDescExecutionKey.Validators[0].(func(string) error)
+	// toolexecutionDescToolCallID is the schema descriptor for tool_call_id field.
+	toolexecutionDescToolCallID := toolexecutionFields[7].Descriptor()
+	// toolexecution.DefaultToolCallID holds the default value on creation for the tool_call_id field.
+	toolexecution.DefaultToolCallID = toolexecutionDescToolCallID.Default.(string)
+	// toolexecution.ToolCallIDValidator is a validator for the "tool_call_id" field. It is called by the builders before save.
+	toolexecution.ToolCallIDValidator = toolexecutionDescToolCallID.Validators[0].(func(string) error)
+	// toolexecutionDescToolName is the schema descriptor for tool_name field.
+	toolexecutionDescToolName := toolexecutionFields[8].Descriptor()
+	// toolexecution.DefaultToolName holds the default value on creation for the tool_name field.
+	toolexecution.DefaultToolName = toolexecutionDescToolName.Default.(string)
+	// toolexecutionDescRequestJSON is the schema descriptor for request_json field.
+	toolexecutionDescRequestJSON := toolexecutionFields[9].Descriptor()
+	// toolexecution.DefaultRequestJSON holds the default value on creation for the request_json field.
+	toolexecution.DefaultRequestJSON = toolexecutionDescRequestJSON.Default.(string)
+	// toolexecutionDescResponseJSON is the schema descriptor for response_json field.
+	toolexecutionDescResponseJSON := toolexecutionFields[10].Descriptor()
+	// toolexecution.DefaultResponseJSON holds the default value on creation for the response_json field.
+	toolexecution.DefaultResponseJSON = toolexecutionDescResponseJSON.Default.(string)
+	// toolexecutionDescStatus is the schema descriptor for status field.
+	toolexecutionDescStatus := toolexecutionFields[11].Descriptor()
+	// toolexecution.DefaultStatus holds the default value on creation for the status field.
+	toolexecution.DefaultStatus = toolexecutionDescStatus.Default.(int)
+	// toolexecutionDescErrorCode is the schema descriptor for error_code field.
+	toolexecutionDescErrorCode := toolexecutionFields[12].Descriptor()
+	// toolexecution.DefaultErrorCode holds the default value on creation for the error_code field.
+	toolexecution.DefaultErrorCode = toolexecutionDescErrorCode.Default.(string)
+	// toolexecutionDescErrorMessage is the schema descriptor for error_message field.
+	toolexecutionDescErrorMessage := toolexecutionFields[13].Descriptor()
+	// toolexecution.DefaultErrorMessage holds the default value on creation for the error_message field.
+	toolexecution.DefaultErrorMessage = toolexecutionDescErrorMessage.Default.(string)
+	// toolexecutionDescDurationMs is the schema descriptor for duration_ms field.
+	toolexecutionDescDurationMs := toolexecutionFields[14].Descriptor()
+	// toolexecution.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	toolexecution.DefaultDurationMs = toolexecutionDescDurationMs.Default.(int64)
 	workflowMixin := schema.Workflow{}.Mixin()
 	workflowMixinFields0 := workflowMixin[0].Fields()
 	_ = workflowMixinFields0
@@ -2209,94 +1974,79 @@ func init() {
 	workflowDescOutputParams := workflowFields[6].Descriptor()
 	// workflow.DefaultOutputParams holds the default value on creation for the output_params field.
 	workflow.DefaultOutputParams = workflowDescOutputParams.Default.(string)
-	// workflowDescDraftDefinition is the schema descriptor for draft_definition field.
-	workflowDescDraftDefinition := workflowFields[7].Descriptor()
-	// workflow.DefaultDraftDefinition holds the default value on creation for the draft_definition field.
-	workflow.DefaultDraftDefinition = workflowDescDraftDefinition.Default.(string)
-	// workflowDescCurrentVersion is the schema descriptor for current_version field.
-	workflowDescCurrentVersion := workflowFields[8].Descriptor()
-	// workflow.DefaultCurrentVersion holds the default value on creation for the current_version field.
-	workflow.DefaultCurrentVersion = workflowDescCurrentVersion.Default.(int)
 	// workflowDescStatus is the schema descriptor for status field.
-	workflowDescStatus := workflowFields[9].Descriptor()
+	workflowDescStatus := workflowFields[7].Descriptor()
 	// workflow.DefaultStatus holds the default value on creation for the status field.
 	workflow.DefaultStatus = workflowDescStatus.Default.(int32)
-	// workflowDescFlowMode is the schema descriptor for flow_mode field.
-	workflowDescFlowMode := workflowFields[10].Descriptor()
-	// workflow.DefaultFlowMode holds the default value on creation for the flow_mode field.
-	workflow.DefaultFlowMode = workflowDescFlowMode.Default.(string)
 	// workflowDescSchemaType is the schema descriptor for schema_type field.
-	workflowDescSchemaType := workflowFields[11].Descriptor()
+	workflowDescSchemaType := workflowFields[8].Descriptor()
 	// workflow.DefaultSchemaType holds the default value on creation for the schema_type field.
 	workflow.DefaultSchemaType = workflowDescSchemaType.Default.(string)
-	// workflowDescCollaboratorMode is the schema descriptor for collaborator_mode field.
-	workflowDescCollaboratorMode := workflowFields[12].Descriptor()
-	// workflow.DefaultCollaboratorMode holds the default value on creation for the collaborator_mode field.
-	workflow.DefaultCollaboratorMode = workflowDescCollaboratorMode.Default.(string)
 	// workflowDescCreatorID is the schema descriptor for creator_id field.
-	workflowDescCreatorID := workflowFields[13].Descriptor()
+	workflowDescCreatorID := workflowFields[9].Descriptor()
 	// workflow.DefaultCreatorID holds the default value on creation for the creator_id field.
 	workflow.DefaultCreatorID = workflowDescCreatorID.Default.(int64)
-	// workflowDescAuthorID is the schema descriptor for author_id field.
-	workflowDescAuthorID := workflowFields[14].Descriptor()
-	// workflow.DefaultAuthorID holds the default value on creation for the author_id field.
-	workflow.DefaultAuthorID = workflowDescAuthorID.Default.(int64)
-	// workflowDescAppID is the schema descriptor for app_id field.
-	workflowDescAppID := workflowFields[15].Descriptor()
-	// workflow.DefaultAppID holds the default value on creation for the app_id field.
-	workflow.DefaultAppID = workflowDescAppID.Default.(int64)
-	// workflowDescSourceID is the schema descriptor for source_id field.
-	workflowDescSourceID := workflowFields[16].Descriptor()
-	// workflow.DefaultSourceID holds the default value on creation for the source_id field.
-	workflow.DefaultSourceID = workflowDescSourceID.Default.(int64)
-	// workflowDescContentType is the schema descriptor for content_type field.
-	workflowDescContentType := workflowFields[17].Descriptor()
-	// workflow.DefaultContentType holds the default value on creation for the content_type field.
-	workflow.DefaultContentType = workflowDescContentType.Default.(string)
-	// workflowDescTag is the schema descriptor for tag field.
-	workflowDescTag := workflowFields[18].Descriptor()
-	// workflow.DefaultTag holds the default value on creation for the tag field.
-	workflow.DefaultTag = workflowDescTag.Default.(int32)
-	// workflowDescMode is the schema descriptor for mode field.
-	workflowDescMode := workflowFields[19].Descriptor()
-	// workflow.DefaultMode holds the default value on creation for the mode field.
-	workflow.DefaultMode = workflowDescMode.Default.(int32)
 	// workflowDescIconURI is the schema descriptor for icon_uri field.
-	workflowDescIconURI := workflowFields[20].Descriptor()
+	workflowDescIconURI := workflowFields[10].Descriptor()
 	// workflow.DefaultIconURI holds the default value on creation for the icon_uri field.
 	workflow.DefaultIconURI = workflowDescIconURI.Default.(string)
 	// workflowDescUpdaterID is the schema descriptor for updater_id field.
-	workflowDescUpdaterID := workflowFields[21].Descriptor()
+	workflowDescUpdaterID := workflowFields[11].Descriptor()
 	// workflow.DefaultUpdaterID holds the default value on creation for the updater_id field.
 	workflow.DefaultUpdaterID = workflowDescUpdaterID.Default.(int64)
-	// workflowDescLatestVersion is the schema descriptor for latest_version field.
-	workflowDescLatestVersion := workflowFields[22].Descriptor()
-	// workflow.DefaultLatestVersion holds the default value on creation for the latest_version field.
-	workflow.DefaultLatestVersion = workflowDescLatestVersion.Default.(string)
-	// workflowDescLatestVersionTs is the schema descriptor for latest_version_ts field.
-	workflowDescLatestVersionTs := workflowFields[23].Descriptor()
-	// workflow.DefaultLatestVersionTs holds the default value on creation for the latest_version_ts field.
-	workflow.DefaultLatestVersionTs = workflowDescLatestVersionTs.Default.(int64)
-	// workflowDescDraftInputParams is the schema descriptor for draft_input_params field.
-	workflowDescDraftInputParams := workflowFields[24].Descriptor()
-	// workflow.DefaultDraftInputParams holds the default value on creation for the draft_input_params field.
-	workflow.DefaultDraftInputParams = workflowDescDraftInputParams.Default.(string)
-	// workflowDescDraftOutputParams is the schema descriptor for draft_output_params field.
-	workflowDescDraftOutputParams := workflowFields[25].Descriptor()
-	// workflow.DefaultDraftOutputParams holds the default value on creation for the draft_output_params field.
-	workflow.DefaultDraftOutputParams = workflowDescDraftOutputParams.Default.(string)
-	// workflowDescCommitID is the schema descriptor for commit_id field.
-	workflowDescCommitID := workflowFields[26].Descriptor()
-	// workflow.DefaultCommitID holds the default value on creation for the commit_id field.
-	workflow.DefaultCommitID = workflowDescCommitID.Default.(string)
-	// workflowDescDraftModified is the schema descriptor for draft_modified field.
-	workflowDescDraftModified := workflowFields[27].Descriptor()
-	// workflow.DefaultDraftModified holds the default value on creation for the draft_modified field.
-	workflow.DefaultDraftModified = workflowDescDraftModified.Default.(bool)
-	// workflowDescDraftTestRunSuccess is the schema descriptor for draft_test_run_success field.
-	workflowDescDraftTestRunSuccess := workflowFields[28].Descriptor()
-	// workflow.DefaultDraftTestRunSuccess holds the default value on creation for the draft_test_run_success field.
-	workflow.DefaultDraftTestRunSuccess = workflowDescDraftTestRunSuccess.Default.(bool)
+	workflowcheckpointMixin := schema.WorkflowCheckpoint{}.Mixin()
+	workflowcheckpointMixinFields0 := workflowcheckpointMixin[0].Fields()
+	_ = workflowcheckpointMixinFields0
+	workflowcheckpointMixinFields1 := workflowcheckpointMixin[1].Fields()
+	_ = workflowcheckpointMixinFields1
+	workflowcheckpointFields := schema.WorkflowCheckpoint{}.Fields()
+	_ = workflowcheckpointFields
+	// workflowcheckpointDescCreatedAt is the schema descriptor for created_at field.
+	workflowcheckpointDescCreatedAt := workflowcheckpointMixinFields0[0].Descriptor()
+	// workflowcheckpoint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	workflowcheckpoint.DefaultCreatedAt = workflowcheckpointDescCreatedAt.Default.(func() time.Time)
+	// workflowcheckpointDescUpdatedAt is the schema descriptor for updated_at field.
+	workflowcheckpointDescUpdatedAt := workflowcheckpointMixinFields0[1].Descriptor()
+	// workflowcheckpoint.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	workflowcheckpoint.DefaultUpdatedAt = workflowcheckpointDescUpdatedAt.Default.(func() time.Time)
+	// workflowcheckpoint.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	workflowcheckpoint.UpdateDefaultUpdatedAt = workflowcheckpointDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// workflowcheckpointDescTenantID is the schema descriptor for tenant_id field.
+	workflowcheckpointDescTenantID := workflowcheckpointMixinFields1[0].Descriptor()
+	// workflowcheckpoint.DefaultTenantID holds the default value on creation for the tenant_id field.
+	workflowcheckpoint.DefaultTenantID = workflowcheckpointDescTenantID.Default.(int64)
+	// workflowcheckpointDescWorkflowID is the schema descriptor for workflow_id field.
+	workflowcheckpointDescWorkflowID := workflowcheckpointFields[1].Descriptor()
+	// workflowcheckpoint.DefaultWorkflowID holds the default value on creation for the workflow_id field.
+	workflowcheckpoint.DefaultWorkflowID = workflowcheckpointDescWorkflowID.Default.(int64)
+	// workflowcheckpointDescExecutionID is the schema descriptor for execution_id field.
+	workflowcheckpointDescExecutionID := workflowcheckpointFields[2].Descriptor()
+	// workflowcheckpoint.DefaultExecutionID holds the default value on creation for the execution_id field.
+	workflowcheckpoint.DefaultExecutionID = workflowcheckpointDescExecutionID.Default.(int64)
+	// workflowcheckpointDescDefinitionHash is the schema descriptor for definition_hash field.
+	workflowcheckpointDescDefinitionHash := workflowcheckpointFields[3].Descriptor()
+	// workflowcheckpoint.DefaultDefinitionHash holds the default value on creation for the definition_hash field.
+	workflowcheckpoint.DefaultDefinitionHash = workflowcheckpointDescDefinitionHash.Default.(string)
+	// workflowcheckpointDescLineageID is the schema descriptor for lineage_id field.
+	workflowcheckpointDescLineageID := workflowcheckpointFields[4].Descriptor()
+	// workflowcheckpoint.LineageIDValidator is a validator for the "lineage_id" field. It is called by the builders before save.
+	workflowcheckpoint.LineageIDValidator = workflowcheckpointDescLineageID.Validators[0].(func(string) error)
+	// workflowcheckpointDescCheckpointNamespace is the schema descriptor for checkpoint_namespace field.
+	workflowcheckpointDescCheckpointNamespace := workflowcheckpointFields[5].Descriptor()
+	// workflowcheckpoint.DefaultCheckpointNamespace holds the default value on creation for the checkpoint_namespace field.
+	workflowcheckpoint.DefaultCheckpointNamespace = workflowcheckpointDescCheckpointNamespace.Default.(string)
+	// workflowcheckpointDescCheckpointID is the schema descriptor for checkpoint_id field.
+	workflowcheckpointDescCheckpointID := workflowcheckpointFields[6].Descriptor()
+	// workflowcheckpoint.CheckpointIDValidator is a validator for the "checkpoint_id" field. It is called by the builders before save.
+	workflowcheckpoint.CheckpointIDValidator = workflowcheckpointDescCheckpointID.Validators[0].(func(string) error)
+	// workflowcheckpointDescParentCheckpointID is the schema descriptor for parent_checkpoint_id field.
+	workflowcheckpointDescParentCheckpointID := workflowcheckpointFields[7].Descriptor()
+	// workflowcheckpoint.DefaultParentCheckpointID holds the default value on creation for the parent_checkpoint_id field.
+	workflowcheckpoint.DefaultParentCheckpointID = workflowcheckpointDescParentCheckpointID.Default.(string)
+	// workflowcheckpointDescRevision is the schema descriptor for revision field.
+	workflowcheckpointDescRevision := workflowcheckpointFields[12].Descriptor()
+	// workflowcheckpoint.DefaultRevision holds the default value on creation for the revision field.
+	workflowcheckpoint.DefaultRevision = workflowcheckpointDescRevision.Default.(int64)
 	workflowexecutionMixin := schema.WorkflowExecution{}.Mixin()
 	workflowexecutionMixinFields0 := workflowexecutionMixin[0].Fields()
 	_ = workflowexecutionMixinFields0
@@ -2318,58 +2068,78 @@ func init() {
 	workflowexecutionDescTenantID := workflowexecutionMixinFields1[0].Descriptor()
 	// workflowexecution.DefaultTenantID holds the default value on creation for the tenant_id field.
 	workflowexecution.DefaultTenantID = workflowexecutionDescTenantID.Default.(int64)
-	// workflowexecutionDescVersion is the schema descriptor for version field.
-	workflowexecutionDescVersion := workflowexecutionFields[2].Descriptor()
-	// workflowexecution.DefaultVersion holds the default value on creation for the version field.
-	workflowexecution.DefaultVersion = workflowexecutionDescVersion.Default.(string)
 	// workflowexecutionDescMode is the schema descriptor for mode field.
-	workflowexecutionDescMode := workflowexecutionFields[3].Descriptor()
+	workflowexecutionDescMode := workflowexecutionFields[2].Descriptor()
 	// workflowexecution.DefaultMode holds the default value on creation for the mode field.
 	workflowexecution.DefaultMode = workflowexecutionDescMode.Default.(int32)
-	// workflowexecutionDescConnectorUID is the schema descriptor for connector_uid field.
-	workflowexecutionDescConnectorUID := workflowexecutionFields[6].Descriptor()
-	// workflowexecution.DefaultConnectorUID holds the default value on creation for the connector_uid field.
-	workflowexecution.DefaultConnectorUID = workflowexecutionDescConnectorUID.Default.(string)
 	// workflowexecutionDescLogID is the schema descriptor for log_id field.
-	workflowexecutionDescLogID := workflowexecutionFields[7].Descriptor()
+	workflowexecutionDescLogID := workflowexecutionFields[4].Descriptor()
 	// workflowexecution.DefaultLogID holds the default value on creation for the log_id field.
 	workflowexecution.DefaultLogID = workflowexecutionDescLogID.Default.(string)
 	// workflowexecutionDescStatus is the schema descriptor for status field.
-	workflowexecutionDescStatus := workflowexecutionFields[8].Descriptor()
+	workflowexecutionDescStatus := workflowexecutionFields[5].Descriptor()
 	// workflowexecution.DefaultStatus holds the default value on creation for the status field.
 	workflowexecution.DefaultStatus = workflowexecutionDescStatus.Default.(int32)
 	// workflowexecutionDescDuration is the schema descriptor for duration field.
-	workflowexecutionDescDuration := workflowexecutionFields[9].Descriptor()
+	workflowexecutionDescDuration := workflowexecutionFields[6].Descriptor()
 	// workflowexecution.DefaultDuration holds the default value on creation for the duration field.
 	workflowexecution.DefaultDuration = workflowexecutionDescDuration.Default.(int64)
 	// workflowexecutionDescErrorCode is the schema descriptor for error_code field.
-	workflowexecutionDescErrorCode := workflowexecutionFields[12].Descriptor()
+	workflowexecutionDescErrorCode := workflowexecutionFields[9].Descriptor()
 	// workflowexecution.DefaultErrorCode holds the default value on creation for the error_code field.
 	workflowexecution.DefaultErrorCode = workflowexecutionDescErrorCode.Default.(string)
 	// workflowexecutionDescInputTokens is the schema descriptor for input_tokens field.
-	workflowexecutionDescInputTokens := workflowexecutionFields[14].Descriptor()
+	workflowexecutionDescInputTokens := workflowexecutionFields[11].Descriptor()
 	// workflowexecution.DefaultInputTokens holds the default value on creation for the input_tokens field.
 	workflowexecution.DefaultInputTokens = workflowexecutionDescInputTokens.Default.(int64)
 	// workflowexecutionDescOutputTokens is the schema descriptor for output_tokens field.
-	workflowexecutionDescOutputTokens := workflowexecutionFields[15].Descriptor()
+	workflowexecutionDescOutputTokens := workflowexecutionFields[12].Descriptor()
 	// workflowexecution.DefaultOutputTokens holds the default value on creation for the output_tokens field.
 	workflowexecution.DefaultOutputTokens = workflowexecutionDescOutputTokens.Default.(int64)
 	// workflowexecutionDescParentNodeID is the schema descriptor for parent_node_id field.
-	workflowexecutionDescParentNodeID := workflowexecutionFields[17].Descriptor()
+	workflowexecutionDescParentNodeID := workflowexecutionFields[14].Descriptor()
 	// workflowexecution.DefaultParentNodeID holds the default value on creation for the parent_node_id field.
 	workflowexecution.DefaultParentNodeID = workflowexecutionDescParentNodeID.Default.(string)
 	// workflowexecutionDescNodeCount is the schema descriptor for node_count field.
-	workflowexecutionDescNodeCount := workflowexecutionFields[19].Descriptor()
+	workflowexecutionDescNodeCount := workflowexecutionFields[15].Descriptor()
 	// workflowexecution.DefaultNodeCount holds the default value on creation for the node_count field.
 	workflowexecution.DefaultNodeCount = workflowexecutionDescNodeCount.Default.(int32)
 	// workflowexecutionDescSyncPattern is the schema descriptor for sync_pattern field.
-	workflowexecutionDescSyncPattern := workflowexecutionFields[22].Descriptor()
+	workflowexecutionDescSyncPattern := workflowexecutionFields[18].Descriptor()
 	// workflowexecution.DefaultSyncPattern holds the default value on creation for the sync_pattern field.
 	workflowexecution.DefaultSyncPattern = workflowexecutionDescSyncPattern.Default.(int32)
-	// workflowexecutionDescCommitID is the schema descriptor for commit_id field.
-	workflowexecutionDescCommitID := workflowexecutionFields[23].Descriptor()
-	// workflowexecution.DefaultCommitID holds the default value on creation for the commit_id field.
-	workflowexecution.DefaultCommitID = workflowexecutionDescCommitID.Default.(string)
+	// workflowexecutionDescRuntimeEngine is the schema descriptor for runtime_engine field.
+	workflowexecutionDescRuntimeEngine := workflowexecutionFields[19].Descriptor()
+	// workflowexecution.DefaultRuntimeEngine holds the default value on creation for the runtime_engine field.
+	workflowexecution.DefaultRuntimeEngine = workflowexecutionDescRuntimeEngine.Default.(string)
+	// workflowexecutionDescDefinitionHash is the schema descriptor for definition_hash field.
+	workflowexecutionDescDefinitionHash := workflowexecutionFields[20].Descriptor()
+	// workflowexecution.DefaultDefinitionHash holds the default value on creation for the definition_hash field.
+	workflowexecution.DefaultDefinitionHash = workflowexecutionDescDefinitionHash.Default.(string)
+	// workflowexecutionDescCheckpointLineageID is the schema descriptor for checkpoint_lineage_id field.
+	workflowexecutionDescCheckpointLineageID := workflowexecutionFields[23].Descriptor()
+	// workflowexecution.DefaultCheckpointLineageID holds the default value on creation for the checkpoint_lineage_id field.
+	workflowexecution.DefaultCheckpointLineageID = workflowexecutionDescCheckpointLineageID.Default.(string)
+	// workflowexecutionDescCheckpointNamespace is the schema descriptor for checkpoint_namespace field.
+	workflowexecutionDescCheckpointNamespace := workflowexecutionFields[24].Descriptor()
+	// workflowexecution.DefaultCheckpointNamespace holds the default value on creation for the checkpoint_namespace field.
+	workflowexecution.DefaultCheckpointNamespace = workflowexecutionDescCheckpointNamespace.Default.(string)
+	// workflowexecutionDescCurrentCheckpointID is the schema descriptor for current_checkpoint_id field.
+	workflowexecutionDescCurrentCheckpointID := workflowexecutionFields[25].Descriptor()
+	// workflowexecution.DefaultCurrentCheckpointID holds the default value on creation for the current_checkpoint_id field.
+	workflowexecution.DefaultCurrentCheckpointID = workflowexecutionDescCurrentCheckpointID.Default.(string)
+	// workflowexecutionDescControlAction is the schema descriptor for control_action field.
+	workflowexecutionDescControlAction := workflowexecutionFields[26].Descriptor()
+	// workflowexecution.DefaultControlAction holds the default value on creation for the control_action field.
+	workflowexecution.DefaultControlAction = workflowexecutionDescControlAction.Default.(string)
+	// workflowexecutionDescRuntimeOwner is the schema descriptor for runtime_owner field.
+	workflowexecutionDescRuntimeOwner := workflowexecutionFields[28].Descriptor()
+	// workflowexecution.DefaultRuntimeOwner holds the default value on creation for the runtime_owner field.
+	workflowexecution.DefaultRuntimeOwner = workflowexecutionDescRuntimeOwner.Default.(string)
+	// workflowexecutionDescRuntimeLeaseKind is the schema descriptor for runtime_lease_kind field.
+	workflowexecutionDescRuntimeLeaseKind := workflowexecutionFields[29].Descriptor()
+	// workflowexecution.DefaultRuntimeLeaseKind holds the default value on creation for the runtime_lease_kind field.
+	workflowexecution.DefaultRuntimeLeaseKind = workflowexecutionDescRuntimeLeaseKind.Default.(string)
 	workflowreferenceMixin := schema.WorkflowReference{}.Mixin()
 	workflowreferenceMixinFields0 := workflowreferenceMixin[0].Fields()
 	_ = workflowreferenceMixinFields0
@@ -2432,86 +2202,4 @@ func init() {
 	workflowruneventDescInterruptDataJSON := workflowruneventFields[7].Descriptor()
 	// workflowrunevent.DefaultInterruptDataJSON holds the default value on creation for the interrupt_data_json field.
 	workflowrunevent.DefaultInterruptDataJSON = workflowruneventDescInterruptDataJSON.Default.(string)
-	workflowsnapshotMixin := schema.WorkflowSnapshot{}.Mixin()
-	workflowsnapshotMixinFields0 := workflowsnapshotMixin[0].Fields()
-	_ = workflowsnapshotMixinFields0
-	workflowsnapshotMixinFields1 := workflowsnapshotMixin[1].Fields()
-	_ = workflowsnapshotMixinFields1
-	workflowsnapshotFields := schema.WorkflowSnapshot{}.Fields()
-	_ = workflowsnapshotFields
-	// workflowsnapshotDescCreatedAt is the schema descriptor for created_at field.
-	workflowsnapshotDescCreatedAt := workflowsnapshotMixinFields0[0].Descriptor()
-	// workflowsnapshot.DefaultCreatedAt holds the default value on creation for the created_at field.
-	workflowsnapshot.DefaultCreatedAt = workflowsnapshotDescCreatedAt.Default.(func() time.Time)
-	// workflowsnapshotDescUpdatedAt is the schema descriptor for updated_at field.
-	workflowsnapshotDescUpdatedAt := workflowsnapshotMixinFields0[1].Descriptor()
-	// workflowsnapshot.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	workflowsnapshot.DefaultUpdatedAt = workflowsnapshotDescUpdatedAt.Default.(func() time.Time)
-	// workflowsnapshot.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	workflowsnapshot.UpdateDefaultUpdatedAt = workflowsnapshotDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// workflowsnapshotDescTenantID is the schema descriptor for tenant_id field.
-	workflowsnapshotDescTenantID := workflowsnapshotMixinFields1[0].Descriptor()
-	// workflowsnapshot.DefaultTenantID holds the default value on creation for the tenant_id field.
-	workflowsnapshot.DefaultTenantID = workflowsnapshotDescTenantID.Default.(int64)
-	// workflowsnapshotDescCommitID is the schema descriptor for commit_id field.
-	workflowsnapshotDescCommitID := workflowsnapshotFields[3].Descriptor()
-	// workflowsnapshot.DefaultCommitID holds the default value on creation for the commit_id field.
-	workflowsnapshot.DefaultCommitID = workflowsnapshotDescCommitID.Default.(string)
-	// workflowsnapshotDescCanvas is the schema descriptor for canvas field.
-	workflowsnapshotDescCanvas := workflowsnapshotFields[4].Descriptor()
-	// workflowsnapshot.DefaultCanvas holds the default value on creation for the canvas field.
-	workflowsnapshot.DefaultCanvas = workflowsnapshotDescCanvas.Default.(string)
-	// workflowsnapshotDescInputParams is the schema descriptor for input_params field.
-	workflowsnapshotDescInputParams := workflowsnapshotFields[5].Descriptor()
-	// workflowsnapshot.DefaultInputParams holds the default value on creation for the input_params field.
-	workflowsnapshot.DefaultInputParams = workflowsnapshotDescInputParams.Default.(string)
-	// workflowsnapshotDescOutputParams is the schema descriptor for output_params field.
-	workflowsnapshotDescOutputParams := workflowsnapshotFields[6].Descriptor()
-	// workflowsnapshot.DefaultOutputParams holds the default value on creation for the output_params field.
-	workflowsnapshot.DefaultOutputParams = workflowsnapshotDescOutputParams.Default.(string)
-	workflowversionMixin := schema.WorkflowVersion{}.Mixin()
-	workflowversionMixinFields0 := workflowversionMixin[0].Fields()
-	_ = workflowversionMixinFields0
-	workflowversionMixinFields1 := workflowversionMixin[1].Fields()
-	_ = workflowversionMixinFields1
-	workflowversionFields := schema.WorkflowVersion{}.Fields()
-	_ = workflowversionFields
-	// workflowversionDescCreatedAt is the schema descriptor for created_at field.
-	workflowversionDescCreatedAt := workflowversionMixinFields0[0].Descriptor()
-	// workflowversion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	workflowversion.DefaultCreatedAt = workflowversionDescCreatedAt.Default.(func() time.Time)
-	// workflowversionDescUpdatedAt is the schema descriptor for updated_at field.
-	workflowversionDescUpdatedAt := workflowversionMixinFields0[1].Descriptor()
-	// workflowversion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	workflowversion.DefaultUpdatedAt = workflowversionDescUpdatedAt.Default.(func() time.Time)
-	// workflowversion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	workflowversion.UpdateDefaultUpdatedAt = workflowversionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// workflowversionDescTenantID is the schema descriptor for tenant_id field.
-	workflowversionDescTenantID := workflowversionMixinFields1[0].Descriptor()
-	// workflowversion.DefaultTenantID holds the default value on creation for the tenant_id field.
-	workflowversion.DefaultTenantID = workflowversionDescTenantID.Default.(int64)
-	// workflowversionDescVersionDescription is the schema descriptor for version_description field.
-	workflowversionDescVersionDescription := workflowversionFields[3].Descriptor()
-	// workflowversion.DefaultVersionDescription holds the default value on creation for the version_description field.
-	workflowversion.DefaultVersionDescription = workflowversionDescVersionDescription.Default.(string)
-	// workflowversionDescCanvas is the schema descriptor for canvas field.
-	workflowversionDescCanvas := workflowversionFields[4].Descriptor()
-	// workflowversion.DefaultCanvas holds the default value on creation for the canvas field.
-	workflowversion.DefaultCanvas = workflowversionDescCanvas.Default.(string)
-	// workflowversionDescInputParams is the schema descriptor for input_params field.
-	workflowversionDescInputParams := workflowversionFields[5].Descriptor()
-	// workflowversion.DefaultInputParams holds the default value on creation for the input_params field.
-	workflowversion.DefaultInputParams = workflowversionDescInputParams.Default.(string)
-	// workflowversionDescOutputParams is the schema descriptor for output_params field.
-	workflowversionDescOutputParams := workflowversionFields[6].Descriptor()
-	// workflowversion.DefaultOutputParams holds the default value on creation for the output_params field.
-	workflowversion.DefaultOutputParams = workflowversionDescOutputParams.Default.(string)
-	// workflowversionDescCreatorID is the schema descriptor for creator_id field.
-	workflowversionDescCreatorID := workflowversionFields[7].Descriptor()
-	// workflowversion.DefaultCreatorID holds the default value on creation for the creator_id field.
-	workflowversion.DefaultCreatorID = workflowversionDescCreatorID.Default.(int64)
-	// workflowversionDescCommitID is the schema descriptor for commit_id field.
-	workflowversionDescCommitID := workflowversionFields[8].Descriptor()
-	// workflowversion.DefaultCommitID holds the default value on creation for the commit_id field.
-	workflowversion.DefaultCommitID = workflowversionDescCommitID.Default.(string)
 }

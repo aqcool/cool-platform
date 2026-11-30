@@ -19,7 +19,6 @@
             :loading="state.loading"
             @submit="actionCheckIdentity"
             @oauth="actionOAuthLogin"
-            @register="$emit('goRegister')"
           />
           <StepPassword
             v-else-if="state.step === 'password'"
@@ -33,7 +32,6 @@
             :max-password-attempts="state.maxPasswordAttempts"
             :locked-minutes="state.lockedMinutes"
             @submit="actionPasswordLogin"
-            @forgot-password="state.step = 'identity'"
           />
           <StepMFAChoice
             v-else-if="state.step === 'mfa-choice'"
@@ -78,47 +76,43 @@
       </Transition>
     </div>
 
-    <!-- Captcha Modal -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="showCaptchaModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div class="bg-card rounded-2xl border border-border p-6 w-full max-w-md mx-4 shadow-xl">
-            <div class="flex justify-between items-center mb-4">
-              <h3 class="text-lg font-semibold tracking-tight text-foreground">行为安全验证</h3>
-              <button
-                class="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-md hover:bg-muted"
-                @click="showCaptchaModal = false"
-              >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+    <Dialog :open="showCaptchaModal" @update:open="showCaptchaModal = $event">
+      <DialogContent class="gap-5 sm:max-w-[390px]" @open-auto-focus="handleCaptchaOpenAutoFocus">
+        <DialogHeader class="pr-6">
+          <DialogTitle class="flex items-center gap-2">
+            <ShieldCheck class="text-primary" data-icon="inline-start" />
+            请完成安全检查
+          </DialogTitle>
+          <DialogDescription class="sr-only">完成安全验证后继续登录</DialogDescription>
+        </DialogHeader>
 
-            <ActionCaptcha
-              ref="actionCaptchaRef"
-              :type="captchaType"
-              :prefetch="captchaPrefetch"
-              @pass="handleCaptchaSuccess"
-              @close="showCaptchaModal = false"
-            />
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+        <ActionCaptcha
+          ref="actionCaptchaRef"
+          :type="captchaType"
+          :prefetch="captchaPrefetch"
+          @pass="handleCaptchaSuccess"
+        />
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, ArrowLeft } from 'lucide-vue-next'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 import ActionCaptcha from '@/views/auth/components/action-captcha.vue'
 
 // Import Composables & Components
 import { useLoginFlow } from './composables/useLoginFlow'
-import { useLoginActions } from './composables/useLoginActions'
 import StepIdentity from './components/StepIdentity.vue'
 import StepPassword from './components/StepPassword.vue'
 import StepMFAChoice from './components/StepMFAChoice.vue'
@@ -127,6 +121,7 @@ import Step2FA from './components/Step2FA.vue'
 
 const {
   state,
+  mappedError,
   passwordInput,
   verifyCodeInput,
   twoFACodeInput,
@@ -152,29 +147,31 @@ const {
   handleMFASelect,
 } = useLoginFlow()
 
-const { mappedError } = useLoginActions()
-
 const actionCaptchaRef = ref()
 
 // 计算预加载数据，确保 ref 正确解包
 const captchaPrefetch = computed(() => ({
   key: prefetchKey.value,
+  type: captchaType.value,
   data: prefetchData.value,
 }))
 
+function handleCaptchaOpenAutoFocus(event: Event) {
+  event.preventDefault()
+  void nextTick(() => {
+    document
+      .querySelector<HTMLInputElement>('[data-slot="dialog-content"][data-state="open"] [data-slot="captcha-traditional"] input')
+      ?.focus()
+  })
+}
+
 // 监听验证码弹窗显示，调用组件的 openCaptcha 方法
-watch(showCaptchaModal, (newVal) => {
+watch(showCaptchaModal, async (newVal) => {
   if (newVal) {
-    // 使用 nextTick 确保 DOM 更新完成后再调用
-    setTimeout(() => {
-      actionCaptchaRef.value?.openCaptcha()
-    }, 0)
+    await nextTick()
+    actionCaptchaRef.value?.openCaptcha()
   }
 })
-
-defineEmits<{
-  (e: 'goRegister'): void
-}>()
 </script>
 
 <style scoped>

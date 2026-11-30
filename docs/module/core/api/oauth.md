@@ -23,14 +23,11 @@ GET /oauth/authorize?response_type=code&client_id={client_id}&redirect_uri={redi
 | `redirect_uri` | string | 是 | 回调地址（必须在白名单中） |
 | `scope` | string | 否 | 权限范围，空格分隔 |
 | `state` | string | 推荐 | 状态参数（防 CSRF） |
+| `nonce` | string | 否 | 授权码换票签发的 ID Token 原样携带此值 |
 | `code_challenge` | string | 推荐 | PKCE code_challenge |
 | `code_challenge_method` | string | 否 | PKCE 方法，固定为 `S256` |
 
-**响应**：重定向到回调地址，携带授权码
-
-```
-https://app.example.com/callback?code=AUTH_CODE&state=STATE
-```
+接口返回含 `code`、`state` 和 `redirect_url` 的 JSON，调用方完成浏览器跳转。内置公共客户端 `web-console` 使用精确登记的 `/auth/console/callback` 回调与 S256 PKCE，校验状态及 ID Token 后返回登录前页面。授权码换票和续期均使用 `POST /oauth/token` 并提供相同的 `client_id`。
 
 ---
 
@@ -60,9 +57,9 @@ grant_type=authorization_code&code=AUTH_CODE&client_id=client_abc123&client_secr
 
 ```json
 {
-  "access_token": "REPLACE_ME",
+  "access_token": "eyJhbGciOiJSUzI1NiIs...",
   "token_type": "Bearer",
-  "expires_in": 7200,
+  "expires_in": 43200,
   "refresh_token": "def50200...",
   "scope": "openid profile email"
 }
@@ -101,7 +98,7 @@ token=ACCESS_TOKEN&token_type_hint=access_token
   "sub": "123456789",
   "user_id": 1,
   "tenant_id": 1,
-  "access": "user"
+  "is_super": false
 }
 ```
 
@@ -212,9 +209,9 @@ Content-Type: application/json
 {
   "bound": true,
   "created": false,
-  "access_token": "REPLACE_ME",
+  "access_token": "eyJhbGciOiJSUzI1NiIs...",
   "refresh_token": "def50200...",
-  "expires_in": 7200,
+  "expires_in": 43200,
   "session_id": "session_abc123"
 }
 ```
@@ -318,6 +315,39 @@ Authorization: Bearer {token}
 
 ---
 
+## 授权同意与已授权应用管理接口
+
+### 用户端（登录态可访问）
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/v1/oauth/authorize/preview` | POST | 校验 OAuth 授权参数，检查是否已记住授权，并返回一次性 `request_token` 与应用信息 |
+| `/v1/oauth/authorize/decision` | POST | 提交授权同意/拒绝决策，记录 `oauth_consent` 并返回含 `code`/`error` 与 `state` 的 `redirect_url` |
+| `/v1/oauth/authorizations` | GET | 列出当前用户在当前租户下已授权的应用列表 |
+| `/v1/oauth/authorizations/revoke` | POST | 撤销当前用户对指定 `client_id` 的授权并吊销关联令牌 |
+
+### 管理端（需授权与租户上下文）
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/v1/oauth-client/authorizations` | GET | 按 `client_id` 列出该客户端下的授权用户列表 |
+| `/v1/oauth-client/revoke-authorization` | POST | 按 `client_id` 与 `user_id` 撤销指定用户授权并吊销关联令牌 |
+
+---
+
+## 第三方身份源管理接口（需授权与租户上下文）
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/v1/oauth-provider/list` | GET | 列出当前租户的全部第三方身份源配置（含启用与禁用，不返回明文 `client_secret`） |
+| `/v1/oauth-provider/detail` | GET | 按 `id` 获取第三方身份源详情 |
+| `/v1/oauth-provider/create` | POST | 在当前租户下创建第三方身份源配置 |
+| `/v1/oauth-provider/update` | POST | 更新第三方身份源配置（`client_secret` 留空表示保留原密钥） |
+| `/v1/oauth-provider/delete` | POST | 删除第三方身份源配置 |
+| `/v1/oauth-provider/test` | POST | 校验第三方身份源配置并生成授权链接（携带 `code` 时可进一步验证换取用户信息） |
+
+---
+
 ## 数据结构
 
 ### OAuthProvider
@@ -348,18 +378,19 @@ Authorization: Bearer {token}
 | `expires_in` | int64 | 过期时间（秒） |
 | `refresh_token` | string | 刷新令牌 |
 | `scope` | string | 权限范围 |
+| `id_token` | string | 授权码包含 `openid` scope 时返回，客户端使用发现文档中的 JWKS 验签。个人资料、邮箱和手机号分别由 `profile`、`email` 和 `phone` scope 决定 |
 
 ---
 
 ## 支持的 OAuth 提供商
 
-| 提供商 | 名称 | 说明 |
-|--------|------|------|
-| 微信 | `wechat` | 微信 OAuth 登录 |
-| 企业微信 | `wecom` | 企业微信 OAuth 登录 |
-| 钉钉 | `dingtalk` | 钉钉 OAuth 登录 |
-| GitHub | `github` | GitHub OAuth 登录 |
-| Google | `google` | Google OAuth 登录 |
+| 提供商 | 类型 (`provider_type`) | 说明 |
+|--------|------------------------|------|
+| 钉钉 | `dingtalk` | 钉钉 OAuth 2.0 登录 |
+| 企业微信 | `wecom` | 企业微信 OAuth 登录（需在 `extra_config` 配置 `agent_id`） |
+| 飞书 | `feishu` | 飞书 OIDC 登录 |
+| 微信 | `wechat` | 微信开放平台扫码登录 |
+| QQ | `qq` | QQ 互联 OAuth 2.0 登录 |
 
 ---
 

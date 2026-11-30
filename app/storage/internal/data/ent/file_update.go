@@ -28,6 +28,12 @@ func (_u *FileUpdate) Where(ps ...predicate.File) *FileUpdate {
 	return _u
 }
 
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *FileUpdate) SetUpdatedAt(v time.Time) *FileUpdate {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
 // SetTenantID sets the "tenant_id" field.
 func (_u *FileUpdate) SetTenantID(v int64) *FileUpdate {
 	_u.mutation.ResetTenantID()
@@ -344,12 +350,6 @@ func (_u *FileUpdate) ClearUploadedBy() *FileUpdate {
 	return _u
 }
 
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *FileUpdate) SetUpdatedAt(v time.Time) *FileUpdate {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
 // Mutation returns the FileMutation object of the builder.
 func (_u *FileUpdate) Mutation() *FileMutation {
 	return _u.mutation
@@ -443,6 +443,9 @@ func (_u *FileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(file.FieldUpdatedAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.TenantID(); ok {
 		_spec.SetField(file.FieldTenantID, field.TypeInt64, value)
 	}
@@ -533,9 +536,6 @@ func (_u *FileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.UploadedByCleared() {
 		_spec.ClearField(file.FieldUploadedBy, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(file.FieldUpdatedAt, field.TypeTime, value)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{file.Label}
@@ -554,6 +554,12 @@ type FileUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *FileMutation
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *FileUpdateOne) SetUpdatedAt(v time.Time) *FileUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
 }
 
 // SetTenantID sets the "tenant_id" field.
@@ -872,12 +878,6 @@ func (_u *FileUpdateOne) ClearUploadedBy() *FileUpdateOne {
 	return _u
 }
 
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *FileUpdateOne) SetUpdatedAt(v time.Time) *FileUpdateOne {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
 // Mutation returns the FileMutation object of the builder.
 func (_u *FileUpdateOne) Mutation() *FileMutation {
 	return _u.mutation
@@ -1001,6 +1001,9 @@ func (_u *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(file.FieldUpdatedAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.TenantID(); ok {
 		_spec.SetField(file.FieldTenantID, field.TypeInt64, value)
 	}
@@ -1090,9 +1093,6 @@ func (_u *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) {
 	}
 	if _u.mutation.UploadedByCleared() {
 		_spec.ClearField(file.FieldUploadedBy, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(file.FieldUpdatedAt, field.TypeTime, value)
 	}
 	_node = &File{config: _u.config}
 	_spec.Assign = _node.assignValues

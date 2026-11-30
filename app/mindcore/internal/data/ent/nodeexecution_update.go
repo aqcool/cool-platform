@@ -70,6 +70,61 @@ func (_u *NodeExecutionUpdate) SetNillableExecuteID(v *int64) *NodeExecutionUpda
 	return _u
 }
 
+// SetExecutionKey sets the "execution_key" field.
+func (_u *NodeExecutionUpdate) SetExecutionKey(v string) *NodeExecutionUpdate {
+	_u.mutation.SetExecutionKey(v)
+	return _u
+}
+
+// SetNillableExecutionKey sets the "execution_key" field if the given value is not nil.
+func (_u *NodeExecutionUpdate) SetNillableExecutionKey(v *string) *NodeExecutionUpdate {
+	if v != nil {
+		_u.SetExecutionKey(*v)
+	}
+	return _u
+}
+
+// SetInvocationID sets the "invocation_id" field.
+func (_u *NodeExecutionUpdate) SetInvocationID(v string) *NodeExecutionUpdate {
+	_u.mutation.SetInvocationID(v)
+	return _u
+}
+
+// SetNillableInvocationID sets the "invocation_id" field if the given value is not nil.
+func (_u *NodeExecutionUpdate) SetNillableInvocationID(v *string) *NodeExecutionUpdate {
+	if v != nil {
+		_u.SetInvocationID(*v)
+	}
+	return _u
+}
+
+// ClearInvocationID clears the value of the "invocation_id" field.
+func (_u *NodeExecutionUpdate) ClearInvocationID() *NodeExecutionUpdate {
+	_u.mutation.ClearInvocationID()
+	return _u
+}
+
+// SetGraphStep sets the "graph_step" field.
+func (_u *NodeExecutionUpdate) SetGraphStep(v int) *NodeExecutionUpdate {
+	_u.mutation.ResetGraphStep()
+	_u.mutation.SetGraphStep(v)
+	return _u
+}
+
+// SetNillableGraphStep sets the "graph_step" field if the given value is not nil.
+func (_u *NodeExecutionUpdate) SetNillableGraphStep(v *int) *NodeExecutionUpdate {
+	if v != nil {
+		_u.SetGraphStep(*v)
+	}
+	return _u
+}
+
+// AddGraphStep adds value to the "graph_step" field.
+func (_u *NodeExecutionUpdate) AddGraphStep(v int) *NodeExecutionUpdate {
+	_u.mutation.AddGraphStep(v)
+	return _u
+}
+
 // SetNodeID sets the "node_id" field.
 func (_u *NodeExecutionUpdate) SetNodeID(v string) *NodeExecutionUpdate {
 	_u.mutation.SetNodeID(v)
@@ -458,6 +513,16 @@ func (_u *NodeExecutionUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *NodeExecutionUpdate) check() error {
+	if v, ok := _u.mutation.ExecutionKey(); ok {
+		if err := nodeexecution.ExecutionKeyValidator(v); err != nil {
+			return &ValidationError{Name: "execution_key", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.execution_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvocationID(); ok {
+		if err := nodeexecution.InvocationIDValidator(v); err != nil {
+			return &ValidationError{Name: "invocation_id", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.invocation_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ExecutionCleared() && len(_u.mutation.ExecutionIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "NodeExecution.execution"`)
 	}
@@ -484,6 +549,21 @@ func (_u *NodeExecutionUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(nodeexecution.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.ExecutionKey(); ok {
+		_spec.SetField(nodeexecution.FieldExecutionKey, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvocationID(); ok {
+		_spec.SetField(nodeexecution.FieldInvocationID, field.TypeString, value)
+	}
+	if _u.mutation.InvocationIDCleared() {
+		_spec.ClearField(nodeexecution.FieldInvocationID, field.TypeString)
+	}
+	if value, ok := _u.mutation.GraphStep(); ok {
+		_spec.SetField(nodeexecution.FieldGraphStep, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedGraphStep(); ok {
+		_spec.AddField(nodeexecution.FieldGraphStep, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.NodeID(); ok {
 		_spec.SetField(nodeexecution.FieldNodeID, field.TypeString, value)
@@ -665,6 +745,61 @@ func (_u *NodeExecutionUpdateOne) SetNillableExecuteID(v *int64) *NodeExecutionU
 	if v != nil {
 		_u.SetExecuteID(*v)
 	}
+	return _u
+}
+
+// SetExecutionKey sets the "execution_key" field.
+func (_u *NodeExecutionUpdateOne) SetExecutionKey(v string) *NodeExecutionUpdateOne {
+	_u.mutation.SetExecutionKey(v)
+	return _u
+}
+
+// SetNillableExecutionKey sets the "execution_key" field if the given value is not nil.
+func (_u *NodeExecutionUpdateOne) SetNillableExecutionKey(v *string) *NodeExecutionUpdateOne {
+	if v != nil {
+		_u.SetExecutionKey(*v)
+	}
+	return _u
+}
+
+// SetInvocationID sets the "invocation_id" field.
+func (_u *NodeExecutionUpdateOne) SetInvocationID(v string) *NodeExecutionUpdateOne {
+	_u.mutation.SetInvocationID(v)
+	return _u
+}
+
+// SetNillableInvocationID sets the "invocation_id" field if the given value is not nil.
+func (_u *NodeExecutionUpdateOne) SetNillableInvocationID(v *string) *NodeExecutionUpdateOne {
+	if v != nil {
+		_u.SetInvocationID(*v)
+	}
+	return _u
+}
+
+// ClearInvocationID clears the value of the "invocation_id" field.
+func (_u *NodeExecutionUpdateOne) ClearInvocationID() *NodeExecutionUpdateOne {
+	_u.mutation.ClearInvocationID()
+	return _u
+}
+
+// SetGraphStep sets the "graph_step" field.
+func (_u *NodeExecutionUpdateOne) SetGraphStep(v int) *NodeExecutionUpdateOne {
+	_u.mutation.ResetGraphStep()
+	_u.mutation.SetGraphStep(v)
+	return _u
+}
+
+// SetNillableGraphStep sets the "graph_step" field if the given value is not nil.
+func (_u *NodeExecutionUpdateOne) SetNillableGraphStep(v *int) *NodeExecutionUpdateOne {
+	if v != nil {
+		_u.SetGraphStep(*v)
+	}
+	return _u
+}
+
+// AddGraphStep adds value to the "graph_step" field.
+func (_u *NodeExecutionUpdateOne) AddGraphStep(v int) *NodeExecutionUpdateOne {
+	_u.mutation.AddGraphStep(v)
 	return _u
 }
 
@@ -1069,6 +1204,16 @@ func (_u *NodeExecutionUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *NodeExecutionUpdateOne) check() error {
+	if v, ok := _u.mutation.ExecutionKey(); ok {
+		if err := nodeexecution.ExecutionKeyValidator(v); err != nil {
+			return &ValidationError{Name: "execution_key", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.execution_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvocationID(); ok {
+		if err := nodeexecution.InvocationIDValidator(v); err != nil {
+			return &ValidationError{Name: "invocation_id", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.invocation_id": %w`, err)}
+		}
+	}
 	if _u.mutation.ExecutionCleared() && len(_u.mutation.ExecutionIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "NodeExecution.execution"`)
 	}
@@ -1112,6 +1257,21 @@ func (_u *NodeExecutionUpdateOne) sqlSave(ctx context.Context) (_node *NodeExecu
 	}
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(nodeexecution.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.ExecutionKey(); ok {
+		_spec.SetField(nodeexecution.FieldExecutionKey, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvocationID(); ok {
+		_spec.SetField(nodeexecution.FieldInvocationID, field.TypeString, value)
+	}
+	if _u.mutation.InvocationIDCleared() {
+		_spec.ClearField(nodeexecution.FieldInvocationID, field.TypeString)
+	}
+	if value, ok := _u.mutation.GraphStep(); ok {
+		_spec.SetField(nodeexecution.FieldGraphStep, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedGraphStep(); ok {
+		_spec.AddField(nodeexecution.FieldGraphStep, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.NodeID(); ok {
 		_spec.SetField(nodeexecution.FieldNodeID, field.TypeString, value)

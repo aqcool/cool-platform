@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // IMFile holds the schema for the IM file uploads.
@@ -19,6 +19,7 @@ type IMFile struct {
 func (IMFile) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "im_files"},
+		schema.Comment("即时通讯文件表"),
 	}
 }
 

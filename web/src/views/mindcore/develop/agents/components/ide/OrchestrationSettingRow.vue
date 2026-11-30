@@ -1,25 +1,23 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight, Info, Plus } from 'lucide-vue-next';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const open = defineModel<boolean>('open', { default: false });
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title: string;
     hint?: string;
     showAdd?: boolean;
-    showAuto?: boolean;
     showInfo?: boolean;
-    /** 紧凑行（知识库 文本/表格/照片） */
+    /** 紧凑行（知识库等分组项） */
     compact?: boolean;
-    /** 分组内扁平样式（技能/记忆等 Coze collapse-panel） */
+    /** 分组内扁平样式（技能、数据等折叠面板） */
     variant?: 'card' | 'grouped';
-    /** 无已配置内容时仅展示说明文案 */
-    emptyContent?: boolean;
   }>(),
-  { variant: 'card', emptyContent: false },
+  { variant: 'card' }
 );
 
 const emit = defineEmits<{
@@ -33,104 +31,69 @@ const emit = defineEmits<{
     :class="
       cn(
         'content-block',
-        variant === 'card' && 'rounded-lg bg-[rgba(46,46,56,0.04)]',
-        variant === 'grouped' && 'collapse-panel border-b border-[rgba(28,29,35,0.08)] last:border-b-0',
+        variant === 'card' && 'rounded-lg bg-muted/50',
+        variant === 'grouped' && 'collapse-panel border-b last:border-b-0'
       )
     "
   >
     <div
-      :class="
-        cn(
-          'flex items-center gap-0.5',
-          variant === 'card' ? 'min-h-11 pr-2' : 'h-10 px-[7px]',
-        )
-      "
+      :class="cn('flex items-center gap-0.5', variant === 'card' ? 'min-h-10 pr-2' : 'h-10 px-2')"
     >
       <CollapsibleTrigger
         :class="
           cn(
             'flex min-w-0 flex-1 items-center gap-2 text-left transition-colors',
             variant === 'card'
-              ? 'rounded-lg px-3 py-2.5 hover:bg-[rgba(46,46,56,0.03)]'
-              : 'h-full rounded-[3px] hover:bg-[rgba(46,46,56,0.04)] active:bg-[rgba(46,46,56,0.06)]',
+              ? 'rounded-lg px-3 py-2 hover:bg-muted'
+              : 'h-full rounded-md px-0.5 hover:bg-muted/60 active:bg-muted'
           )
         "
       >
         <span class="flex size-4 shrink-0 items-center justify-center">
-          <ChevronDown
-            v-if="open"
-            class="size-3.5 text-[#86909c]"
-          />
-          <ChevronRight
-            v-else
-            class="size-3.5 text-[#86909c]"
-          />
+          <ChevronDown v-if="open" class="size-3.5 text-muted-foreground" />
+          <ChevronRight v-else class="size-3.5 text-muted-foreground" />
         </span>
         <span
-          class="truncate text-sm font-semibold leading-5 text-[#1d2129]"
+          class="truncate text-sm font-medium leading-5 text-foreground"
           :class="compact && 'font-medium'"
         >
           {{ title }}
         </span>
       </CollapsibleTrigger>
 
-      <button
-        v-if="showAuto"
-        type="button"
-        class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[#7c3aed] hover:bg-[#f5f3ff]"
-        title="自动调用"
-        @click.stop
-      >
-        <span class="inline-flex size-4 items-center justify-center rounded-full border border-[#7c3aed] text-[10px] font-semibold leading-none">
-          A
-        </span>
-      </button>
-      <button
+      <Button
         v-if="showInfo"
-        type="button"
-        class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[#86909c] hover:bg-[rgba(46,46,56,0.06)]"
+        variant="ghost"
+        size="icon-sm"
+        class="shrink-0 text-muted-foreground"
         title="说明"
         @click.stop
       >
-        <Info class="size-3.5" stroke-width="1.75" />
-      </button>
-      <button
+        <Info data-icon="inline-start" stroke-width="1.75" />
+      </Button>
+      <Button
         v-if="showAdd"
-        type="button"
-        class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[#86909c] hover:bg-[rgba(46,46,56,0.06)] hover:text-[#1d2129]"
+        variant="ghost"
+        size="icon-sm"
+        class="shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label="添加"
         @click.stop="emit('add')"
       >
-        <Plus class="size-3.5" stroke-width="1.75" />
-      </button>
+        <Plus data-icon="inline-start" stroke-width="1.75" />
+      </Button>
       <slot name="trailing" />
     </div>
 
     <CollapsibleContent>
-      <div
-        :class="
-          cn(
-            variant === 'card' ? 'px-3 pb-3' : 'px-2 pb-4 pt-1',
-          )
-        "
-      >
+      <div class="px-3 pb-2.5">
         <p
-          v-if="hint && (variant === 'card' || emptyContent)"
-          :class="
-            cn(
-              'font-normal text-[rgba(28,29,35,0.6)]',
-              variant === 'grouped'
-                ? 'text-sm leading-[22px]'
-                : 'pb-2 text-xs leading-relaxed',
-            )
-          "
+          v-if="hint && variant === 'card'"
+          :class="cn('font-normal text-muted-foreground', 'pb-1.5 text-xs leading-relaxed')"
         >
           {{ hint }}
         </p>
 
-        <div
-          v-show="variant === 'card' || !emptyContent"
-          :class="variant === 'grouped' && !emptyContent ? 'pt-2' : ''"
-        >
+        <div :class="variant === 'grouped' ? 'pt-0.5' : ''">
           <slot />
         </div>
       </div>

@@ -4,10 +4,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // Knowledge holds the schema definition for the Knowledge entity.
@@ -19,6 +20,7 @@ type Knowledge struct {
 func (Knowledge) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "knowledge"},
+		schema.Comment("知识库表"),
 	}
 }
 
@@ -36,16 +38,14 @@ func (Knowledge) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("知识库ID"),
 		field.String("name").Comment("知识库名称"),
-		field.String("description").Default("").Optional().Comment("知识库描述"),
+		field.Enum("type").Values("corpus", "faq", "wiki").Default("corpus").Comment("知识库类型"),
 		field.Int64("owner_id").Default(0).Comment("所有者ID"),
-		field.Int64("app_id").Default(0).Optional().Comment("应用ID"),
 		field.Int64("creator_id").Default(0).Comment("创建者ID"),
-		field.Int32("format_type").Default(0).Comment("格式类型: 0Text 1Table 2Images"),
-		field.Int32("status").Default(1).Comment("状态: 0初始化 1有效 2无效"),
+		field.Enum("status").Values("active", "disabled").Default("active").Comment("知识库状态"),
 		field.String("icon_uri").Default("").Optional().Comment("图标URI"),
-		field.String("embedding_model").Default("").Optional().Comment("Embedding模型ID"),
-		field.String("summary_model").Default("").Optional().Comment("摘要模型ID"),
-		field.Text("extra_config").Optional().Comment("额外配置(JSON)"),
+		field.JSON("processing_config", map[string]any{}).Default(map[string]any{}).Comment("摄取、解析和父子分块配置"),
+		field.JSON("model_bindings", map[string]any{}).Default(map[string]any{}).Comment("Embedding、OCR、ASR、视觉和图谱抽取模型绑定"),
+		field.JSON("metadata_schema", []map[string]any{}).Default([]map[string]any{}).Comment("自定义元数据字段定义"),
 	}
 }
 
@@ -54,5 +54,12 @@ func (Knowledge) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("tenant_id", "owner_id"),
 		index.Fields("tenant_id", "status"),
+	}
+}
+
+func (Knowledge) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("items", KnowledgeItem.Type),
+		edge.To("chunks", Chunk.Type),
 	}
 }

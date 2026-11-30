@@ -19,6 +19,7 @@ type Tenant struct {
 func (Tenant) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "tenant"},
+		schema.Comment("租户表"),
 	}
 }
 

@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/permissiongroup"
 )
 
-// PermissionGroup is the model entity for the PermissionGroup schema.
+// 权限组表
 type PermissionGroup struct {
 	config `json:"-"`
 	// ID of the ent.

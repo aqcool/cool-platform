@@ -14,21 +14,14 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/accountpost"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/actionexecutionlog"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/auditlog"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/authaction"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/blacklist"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/configuration"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/devicetrust"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dictdata"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dicttype"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/key"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/loginsession"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/menu"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/mfapolicy"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauth"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthconsent"
@@ -38,8 +31,6 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/permissiongroup"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlbinding"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlprovider"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/sessionevent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/tenant"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/twofactorconfig"
@@ -107,21 +98,14 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			account.Table:            account.ValidColumn,
 			accountpost.Table:        accountpost.ValidColumn,
-			actionexecutionlog.Table: actionexecutionlog.ValidColumn,
 			apikey.Table:             apikey.ValidColumn,
 			auditlog.Table:           auditlog.ValidColumn,
-			authaction.Table:         authaction.ValidColumn,
-			blacklist.Table:          blacklist.ValidColumn,
+			certificate.Table:        certificate.ValidColumn,
 			configuration.Table:      configuration.ValidColumn,
 			dept.Table:               dept.ValidColumn,
 			devicetrust.Table:        devicetrust.ValidColumn,
-			dictdata.Table:           dictdata.ValidColumn,
-			dicttype.Table:           dicttype.ValidColumn,
-			key.Table:                key.ValidColumn,
 			lockoutpolicy.Table:      lockoutpolicy.ValidColumn,
 			loginsession.Table:       loginsession.ValidColumn,
-			menu.Table:               menu.ValidColumn,
-			mfapolicy.Table:          mfapolicy.ValidColumn,
 			oauthclient.Table:        oauthclient.ValidColumn,
 			oauthconsent.Table:       oauthconsent.ValidColumn,
 			oauthprovider.Table:      oauthprovider.ValidColumn,
@@ -131,8 +115,6 @@ func checkColumn(t, c string) error {
 			permissiongroup.Table:    permissiongroup.ValidColumn,
 			post.Table:               post.ValidColumn,
 			role.Table:               role.ValidColumn,
-			samlbinding.Table:        samlbinding.ValidColumn,
-			samlprovider.Table:       samlprovider.ValidColumn,
 			sessionevent.Table:       sessionevent.ValidColumn,
 			tenant.Table:             tenant.ValidColumn,
 			twofactorconfig.Table:    twofactorconfig.ValidColumn,

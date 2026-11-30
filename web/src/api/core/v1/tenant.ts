@@ -2,15 +2,15 @@
  * Tenant API - 租户管理
  */
 import { coreAlova } from '@/api/shared/alova';
-import type { ApiIdInput, PageRequest } from '@/api/shared/types';
-import type { Tenant, TenantSet } from '@/api/shared/types/tenant';
+import type { ApiIdInput, PageRequest } from '@/types/api';
+import type { Tenant, ListTenantsResponse } from '@/api/types/core/v1/tenant';
 
 /**
  * 租户列表
  * GET /v1/tenant/list
  */
 export function listTenants(params?: PageRequest) {
-  return coreAlova.Get<TenantSet>('/v1/tenant/list', { params });
+  return coreAlova.Get<ListTenantsResponse>('/core/v1/tenant/list', { params });
 }
 
 /**
@@ -18,7 +18,7 @@ export function listTenants(params?: PageRequest) {
  * GET /v1/tenant/detail
  */
 export function getTenant(id: ApiIdInput) {
-  return coreAlova.Get<Tenant>('/v1/tenant/detail', { params: { id } });
+  return coreAlova.Get<Tenant>('/core/v1/tenant/detail', { params: { id } });
 }
 
 /**
@@ -26,7 +26,7 @@ export function getTenant(id: ApiIdInput) {
  * POST /v1/tenant/create
  */
 export function createTenant(tenant: Partial<Tenant>) {
-  return coreAlova.Post<Tenant>('/v1/tenant/create', tenant);
+  return coreAlova.Post<Tenant>('/core/v1/tenant/create', tenant);
 }
 
 /**
@@ -34,7 +34,7 @@ export function createTenant(tenant: Partial<Tenant>) {
  * POST /v1/tenant/update
  */
 export function updateTenant(id: ApiIdInput, tenant: Partial<Tenant>) {
-  return coreAlova.Post<Tenant>('/v1/tenant/update', { id, ...tenant });
+  return coreAlova.Post<Tenant>('/core/v1/tenant/update', { id, ...tenant });
 }
 
 /**
@@ -42,7 +42,7 @@ export function updateTenant(id: ApiIdInput, tenant: Partial<Tenant>) {
  * POST /v1/tenant/update-status
  */
 export function updateTenantStatus(id: ApiIdInput, status: number) {
-  return coreAlova.Post<Tenant>('/v1/tenant/update-status', { id, status });
+  return coreAlova.Post<Tenant>('/core/v1/tenant/update-status', { id, status });
 }
 
 /**
@@ -50,5 +50,5 @@ export function updateTenantStatus(id: ApiIdInput, status: number) {
  * POST /v1/tenant/delete
  */
 export function deleteTenant(id: ApiIdInput) {
-  return coreAlova.Post<void>('/v1/tenant/delete', { id });
+  return coreAlova.Post<void>('/core/v1/tenant/delete', { id });
 }

@@ -27,3 +27,7 @@ pnpm-debug.log*
 *.sw?
 /components.d.ts
 
+# Generated proto types (auto-generated, do not commit)
+src/api/types
+src/api.bak
+

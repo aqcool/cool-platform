@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+// ============== Audit Log Request/Response ==============
+
+// ListAuditLogsRequest 查询审计日志列表
+message ListAuditLogsRequest {
+  // 日志类型: serve_log(服务日志) / login_log(登录审计) / access_log(HTTP访问日志)
+  string log_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // 页码，从1开始
+  int32 page = 2;
+  // 每页数量
+  int32 page_size = 3;
+  // 关键词搜索（traceId / content / username 等，根据 log_type 自动匹配）
+  string keyword = 4;
+  // 链路ID过滤
+  string trace_id = 5;
+  // 日志级别过滤（serve_log 专用）
+  int32 level = 6;
+  // 用户名过滤（login_log 专用）
+  string username = 7;
+  // IP地址过滤（login_log / access_log）
+  string ip = 8;
+  // HTTP请求方式（access_log 专用）
+  string method = 9;
+  // HTTP路径过滤（access_log 专用）
+  string url = 10;
+  // HTTP状态码（access_log 专用）
+  int32 status_code = 11;
+  // 查询起始时间（Unix 纳秒，0表示默认最近24小时）
+  int64 start_time = 12;
+  // 查询结束时间（Unix 纳秒，0表示当前时间）
+  int64 end_time = 13;
+}
+
+// ListAuditLogsResponse 审计日志列表响应
+message ListAuditLogsResponse {
+  // 日志列表，每条记录为 Struct（字段根据 log_type 不同而不同）
+  repeated google.protobuf.Struct items = 1;
+  // 总数
+  int32 total = 2;
+}
+
+// DeleteAuditLogsRequest 删除审计日志
+message DeleteAuditLogsRequest {
+  // 日志类型: serve_log / login_log / access_log
+  string log_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // 删除起始时间（Unix 纳秒）
+  int64 start_time = 2 [(google.api.field_behavior) = REQUIRED];
+  // 删除结束时间（Unix 纳秒）
+  int64 end_time = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AuditLogEntry 单条审计日志详情
+message AuditLogEntry {
+  // 完整的日志记录（JSON）
+  google.protobuf.Struct detail = 1;
+}
+
+// GetAuditLogRequest 获取单条审计日志详情
+message GetAuditLogRequest {
+  // 日志类型
+  string log_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // 日志的行ID或唯一标识（Loki 的 fingerprint 或时间戳+内容哈希）
+  string log_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AuditService 审计日志服务
+// 统一查询和管理来自 OTel/Loki 的三类日志：
+// - serve_log: 服务运行日志（slog 产出）
+// - login_log: 登录审计日志（auth.go hook 产出）
+// - access_log: HTTP 请求访问日志（中间件产出）
+service AuditService {
+  // ListAuditLogs 查询审计日志列表
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse) {
+    option (google.api.http) = {
+      get: "/v1/audit/logs"
+    };
+  }
+
+  // GetAuditLog 获取单条审计日志详情
+  rpc GetAuditLog(GetAuditLogRequest) returns (AuditLogEntry) {
+    option (google.api.http) = {
+      get: "/v1/audit/logs/detail"
+    };
+  }
+
+  // DeleteAuditLogs 删除指定时间范围和类型的日志
+  rpc DeleteAuditLogs(DeleteAuditLogsRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/audit/logs/delete"
+      body: "*"
+    };
+  }
+}

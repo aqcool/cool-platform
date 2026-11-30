@@ -90,11 +90,6 @@ func Description(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldEQ(FieldDescription, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldEQ(FieldVersion, v))
-}
-
 // SubURL applies equality check predicate on the "sub_url" field. It's identical to SubURLEQ.
 func SubURL(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldEQ(FieldSubURL, v))
@@ -108,11 +103,6 @@ func Method(v int32) predicate.Tool {
 // APISchemaJSON applies equality check predicate on the "api_schema_json" field. It's identical to APISchemaJSONEQ.
 func APISchemaJSON(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldEQ(FieldAPISchemaJSON, v))
-}
-
-// OnlineStatus applies equality check predicate on the "online_status" field. It's identical to OnlineStatusEQ.
-func OnlineStatus(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldEQ(FieldOnlineStatus, v))
 }
 
 // DebugStatus applies equality check predicate on the "debug_status" field. It's identical to DebugStatusEQ.
@@ -335,26 +325,6 @@ func PluginIDNotIn(vs ...int64) predicate.Tool {
 	return predicate.Tool(sql.FieldNotIn(FieldPluginID, vs...))
 }
 
-// PluginIDGT applies the GT predicate on the "plugin_id" field.
-func PluginIDGT(v int64) predicate.Tool {
-	return predicate.Tool(sql.FieldGT(FieldPluginID, v))
-}
-
-// PluginIDGTE applies the GTE predicate on the "plugin_id" field.
-func PluginIDGTE(v int64) predicate.Tool {
-	return predicate.Tool(sql.FieldGTE(FieldPluginID, v))
-}
-
-// PluginIDLT applies the LT predicate on the "plugin_id" field.
-func PluginIDLT(v int64) predicate.Tool {
-	return predicate.Tool(sql.FieldLT(FieldPluginID, v))
-}
-
-// PluginIDLTE applies the LTE predicate on the "plugin_id" field.
-func PluginIDLTE(v int64) predicate.Tool {
-	return predicate.Tool(sql.FieldLTE(FieldPluginID, v))
-}
-
 // NameEQ applies the EQ predicate on the "name" field.
 func NameEQ(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldEQ(FieldName, v))
@@ -493,81 +463,6 @@ func DescriptionEqualFold(v string) predicate.Tool {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldContainsFold(FieldDescription, v))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...string) predicate.Tool {
-	return predicate.Tool(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...string) predicate.Tool {
-	return predicate.Tool(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldLTE(FieldVersion, v))
-}
-
-// VersionContains applies the Contains predicate on the "version" field.
-func VersionContains(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldContains(FieldVersion, v))
-}
-
-// VersionHasPrefix applies the HasPrefix predicate on the "version" field.
-func VersionHasPrefix(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldHasPrefix(FieldVersion, v))
-}
-
-// VersionHasSuffix applies the HasSuffix predicate on the "version" field.
-func VersionHasSuffix(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldHasSuffix(FieldVersion, v))
-}
-
-// VersionIsNil applies the IsNil predicate on the "version" field.
-func VersionIsNil() predicate.Tool {
-	return predicate.Tool(sql.FieldIsNull(FieldVersion))
-}
-
-// VersionNotNil applies the NotNil predicate on the "version" field.
-func VersionNotNil() predicate.Tool {
-	return predicate.Tool(sql.FieldNotNull(FieldVersion))
-}
-
-// VersionEqualFold applies the EqualFold predicate on the "version" field.
-func VersionEqualFold(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldEqualFold(FieldVersion, v))
-}
-
-// VersionContainsFold applies the ContainsFold predicate on the "version" field.
-func VersionContainsFold(v string) predicate.Tool {
-	return predicate.Tool(sql.FieldContainsFold(FieldVersion, v))
 }
 
 // SubURLEQ applies the EQ predicate on the "sub_url" field.
@@ -788,46 +683,6 @@ func APISchemaJSONEqualFold(v string) predicate.Tool {
 // APISchemaJSONContainsFold applies the ContainsFold predicate on the "api_schema_json" field.
 func APISchemaJSONContainsFold(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldContainsFold(FieldAPISchemaJSON, v))
-}
-
-// OnlineStatusEQ applies the EQ predicate on the "online_status" field.
-func OnlineStatusEQ(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldEQ(FieldOnlineStatus, v))
-}
-
-// OnlineStatusNEQ applies the NEQ predicate on the "online_status" field.
-func OnlineStatusNEQ(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldNEQ(FieldOnlineStatus, v))
-}
-
-// OnlineStatusIn applies the In predicate on the "online_status" field.
-func OnlineStatusIn(vs ...int32) predicate.Tool {
-	return predicate.Tool(sql.FieldIn(FieldOnlineStatus, vs...))
-}
-
-// OnlineStatusNotIn applies the NotIn predicate on the "online_status" field.
-func OnlineStatusNotIn(vs ...int32) predicate.Tool {
-	return predicate.Tool(sql.FieldNotIn(FieldOnlineStatus, vs...))
-}
-
-// OnlineStatusGT applies the GT predicate on the "online_status" field.
-func OnlineStatusGT(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldGT(FieldOnlineStatus, v))
-}
-
-// OnlineStatusGTE applies the GTE predicate on the "online_status" field.
-func OnlineStatusGTE(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldGTE(FieldOnlineStatus, v))
-}
-
-// OnlineStatusLT applies the LT predicate on the "online_status" field.
-func OnlineStatusLT(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldLT(FieldOnlineStatus, v))
-}
-
-// OnlineStatusLTE applies the LTE predicate on the "online_status" field.
-func OnlineStatusLTE(v int32) predicate.Tool {
-	return predicate.Tool(sql.FieldLTE(FieldOnlineStatus, v))
 }
 
 // DebugStatusEQ applies the EQ predicate on the "debug_status" field.
@@ -1115,21 +970,21 @@ func FunctionNameContainsFold(v string) predicate.Tool {
 	return predicate.Tool(sql.FieldContainsFold(FieldFunctionName, v))
 }
 
-// HasDrafts applies the HasEdge predicate on the "drafts" edge.
-func HasDrafts() predicate.Tool {
+// HasPlugin applies the HasEdge predicate on the "plugin" edge.
+func HasPlugin() predicate.Tool {
 	return predicate.Tool(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, DraftsTable, DraftsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, PluginTable, PluginColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasDraftsWith applies the HasEdge predicate on the "drafts" edge with a given conditions (other predicates).
-func HasDraftsWith(preds ...predicate.ToolDraft) predicate.Tool {
+// HasPluginWith applies the HasEdge predicate on the "plugin" edge with a given conditions (other predicates).
+func HasPluginWith(preds ...predicate.Plugin) predicate.Tool {
 	return predicate.Tool(func(s *sql.Selector) {
-		step := newDraftsStep()
+		step := newPluginStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1138,67 +993,21 @@ func HasDraftsWith(preds ...predicate.ToolDraft) predicate.Tool {
 	})
 }
 
-// HasVersions applies the HasEdge predicate on the "versions" edge.
-func HasVersions() predicate.Tool {
+// HasAgentBindings applies the HasEdge predicate on the "agent_bindings" edge.
+func HasAgentBindings() predicate.Tool {
 	return predicate.Tool(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, AgentBindingsTable, AgentBindingsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasVersionsWith applies the HasEdge predicate on the "versions" edge with a given conditions (other predicates).
-func HasVersionsWith(preds ...predicate.ToolVersion) predicate.Tool {
+// HasAgentBindingsWith applies the HasEdge predicate on the "agent_bindings" edge with a given conditions (other predicates).
+func HasAgentBindingsWith(preds ...predicate.AgentTool) predicate.Tool {
 	return predicate.Tool(func(s *sql.Selector) {
-		step := newVersionsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasAgentDrafts applies the HasEdge predicate on the "agent_drafts" edge.
-func HasAgentDrafts() predicate.Tool {
-	return predicate.Tool(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentDraftsTable, AgentDraftsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasAgentDraftsWith applies the HasEdge predicate on the "agent_drafts" edge with a given conditions (other predicates).
-func HasAgentDraftsWith(preds ...predicate.AgentToolDraft) predicate.Tool {
-	return predicate.Tool(func(s *sql.Selector) {
-		step := newAgentDraftsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasAgentVersions applies the HasEdge predicate on the "agent_versions" edge.
-func HasAgentVersions() predicate.Tool {
-	return predicate.Tool(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentVersionsTable, AgentVersionsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasAgentVersionsWith applies the HasEdge predicate on the "agent_versions" edge with a given conditions (other predicates).
-func HasAgentVersionsWith(preds ...predicate.AgentToolVersion) predicate.Tool {
-	return predicate.Tool(func(s *sql.Selector) {
-		step := newAgentVersionsStep()
+		step := newAgentBindingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

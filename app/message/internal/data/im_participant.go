@@ -2,26 +2,26 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imparticipant"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // imParticipantRepo implements biz.ImParticipantRepo.
 type imParticipantRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewImParticipantRepo creates a new ImParticipantRepo.
-func NewImParticipantRepo(data *Data, logger log.Logger) biz.ImParticipantRepo {
+func NewImParticipantRepo(data *Data, logger *slog.Logger) imbiz.ImParticipantRepo {
 	return &imParticipantRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -53,7 +53,7 @@ func (r *imParticipantRepo) FindAnyByConversationAndUser(ctx context.Context, co
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrParticipantNotFound
+			return nil, imbiz.ErrParticipantNotFound
 		}
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (r *imParticipantRepo) FindByConversationAndUser(ctx context.Context, conve
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrParticipantNotFound
+			return nil, imbiz.ErrParticipantNotFound
 		}
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func (r *imParticipantRepo) Update(ctx context.Context, p *ent.ImParticipant) (*
 	po, err := update.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrParticipantNotFound
+			return nil, imbiz.ErrParticipantNotFound
 		}
 		return nil, err
 	}

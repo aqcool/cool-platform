@@ -1,0 +1,530 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// 执行模式
+enum ExecuteMode {
+  EXECUTE_MODE_UNKNOWN = 0;
+  EXECUTE_MODE_DEBUG = 1;
+  EXECUTE_MODE_NODE_DEBUG = 3;
+}
+
+// 同步模式
+enum SyncPattern {
+  SYNC_PATTERN_UNKNOWN = 0;
+  SYNC_PATTERN_SYNC = 1;
+  SYNC_PATTERN_ASYNC = 2;
+  SYNC_PATTERN_STREAM = 3;
+}
+
+// 任务类型
+enum TaskType {
+  TASK_TYPE_UNKNOWN = 0;
+  TASK_TYPE_FOREGROUND = 1;
+  TASK_TYPE_BACKGROUND = 2;
+}
+
+// 业务类型
+enum BizType {
+  BIZ_TYPE_UNKNOWN = 0;
+  BIZ_TYPE_AGENT = 1;
+  BIZ_TYPE_WORKFLOW = 2;
+}
+
+// 工作流执行状态
+enum WorkflowExeStatus {
+  WORKFLOW_EXE_STATUS_UNKNOWN = 0;
+  WORKFLOW_EXE_STATUS_RUNNING = 1;
+  WORKFLOW_EXE_STATUS_SUCCESS = 2;
+  WORKFLOW_EXE_STATUS_FAIL = 3;
+  WORKFLOW_EXE_STATUS_CANCEL = 4;
+  WORKFLOW_EXE_STATUS_INTERRUPTED = 5;
+}
+
+// 节点执行状态
+enum NodeExeStatus {
+  NODE_EXE_STATUS_UNKNOWN = 0;
+  NODE_EXE_STATUS_RUNNING = 1;
+  NODE_EXE_STATUS_SUCCESS = 2;
+  NODE_EXE_STATUS_FAIL = 3;
+}
+
+// 插件类型
+enum PluginType {
+  PLUGIN_TYPE_UNKNOWN = 0;
+  PLUGIN_TYPE_PLUGIN = 1;
+  PLUGIN_TYPE_WORKFLOW = 2;
+}
+
+// 事件类型（用于中断事件）
+enum EventType {
+  EVENT_TYPE_UNKNOWN = 0;
+  EVENT_TYPE_QUESTION = 1;
+  EVENT_TYPE_INPUT_NODE = 2;
+}
+
+// 执行配置
+message ExecuteConfig {
+  int64 id = 1;
+  string commit_id = 4;
+  int64 operator = 5;
+  ExecuteMode mode = 6;
+  int64 agent_id = 8;
+  TaskType task_type = 11;
+  SyncPattern sync_pattern = 12;
+  bool input_fail_fast = 13;
+  BizType biz_type = 14;
+  bool cancellable = 15;
+  int64 round_id = 17;
+  int64 init_round_id = 18;
+  map<string, FileInfo> input_file_fields = 21;
+}
+
+// 文件信息
+message FileInfo {
+  string file_url = 1;
+  string file_name = 2;
+  string file_extension = 3;
+}
+
+// Workflow 工作流
+message Workflow {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  int64 owner_id = 5;
+  string definition = 6;
+  // 状态: 1可运行 3已删除
+  int32 status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string icon_uri = 11; // 图标 URI
+}
+
+message ListWorkflowsResponse {
+  repeated Workflow items = 1;
+  int32 total = 2;
+}
+
+message CreateWorkflowRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string description = 2;
+  string definition = 3;
+  string icon_uri = 4; // 图标 URI
+}
+
+message GetWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SaveWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string definition = 2;
+  optional string name = 3;
+  optional string description = 4;
+  optional string icon_uri = 5; // 图标 URI
+}
+
+message UpdateWorkflowMetaRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string icon_uri = 4; // 图标 URI
+}
+
+message ListWorkflowsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message DeleteWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RunWorkflowRequest 运行工作流请求
+// 注意：此 API 为同步执行，会阻塞直到工作流执行完成
+// 对于长时间运行的工作流，可能会超时
+message RunWorkflowRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string input_json = 2;
+  string session_id = 3;
+}
+
+message RunWorkflowResponse {
+  int64 run_id = 1;
+  string output_json = 2;
+  string session_id = 3;
+  WorkflowExeStatus status = 4;
+}
+
+message WorkflowRunEvent {
+  string event = 1;
+  int64 run_id = 2;
+  string session_id = 3;
+  string node_id = 4;
+  string content = 5;
+  google.protobuf.Struct data = 6;
+}
+
+message CancelWorkflowRunRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PauseWorkflowRunRequest requests a safe trpc graph checkpoint at the next
+// BSP step boundary. It is intentionally different from cancellation.
+message PauseWorkflowRunRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ResumeWorkflowRunRequest continues the same business run and checkpoint
+// lineage. resume_json is the default resume value; resume_values_json maps
+// interrupt/task keys to values for multi-interrupt graphs.
+message ResumeWorkflowRunRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string resume_json = 2;
+  string resume_values_json = 3;
+}
+
+message ResumeWorkflowRunResponse {
+  int64 run_id = 1;
+  string output_json = 2;
+  WorkflowExeStatus status = 3;
+}
+
+// GetRunTraceRequest queries node-level execution trace for a workflow run.
+message GetRunTraceRequest {
+  int64 run_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetRunTraceResponse {
+  int64 run_id = 1;
+  int64 workflow_id = 2;
+  int32 status = 3;
+  string input_json = 4;
+  string output_json = 5;
+  int64 duration_ms = 6;
+  string fail_reason = 7;
+  repeated NodeExecutionResult node_results = 8;
+  repeated ToolExecutionResult tool_results = 9;
+  repeated DatabaseQueryResult database_results = 10;
+}
+
+// Workflow 验证相关
+message ValidateWorkflowDefinitionRequest {
+  // 可以传入 workflow_id 或直接传入 definition JSON
+  int64 workflow_id = 1;
+  string definition = 2;
+}
+
+message ValidateWorkflowDefinitionResponse {
+  bool is_valid = 1;
+  repeated ValidationError errors = 2;
+}
+
+message ValidationError {
+  string node_id = 1;          // 出错的节点 ID
+  string node_type = 2;        // 节点类型
+  string error_type = 3;       // 错误类型: invalid_node_type, missing_field, circular_dependency, etc.
+  string message = 4;          // 错误描述
+  string field_path = 5;       // 出错的字段路径
+  string rule = 6;             // validator 规则，例如 required、oneof
+}
+
+// Workflow 测试运行相关
+message TestRunWorkflowRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string input_json = 2;       // 输入参数 JSON
+  string definition = 3;       // 可选，用于测试未保存的 definition
+}
+
+message TestRunWorkflowResponse {
+  int64 run_id = 1;
+  repeated NodeExecutionResult node_results = 2;
+  string output_json = 3;
+  string error_message = 4;
+}
+
+message NodeExecutionResult {
+  string node_id = 1;
+  string node_type = 2;
+  string node_name = 3;
+  // 状态: 1等待 2运行中 3成功 4失败
+  int32 status = 4;
+  string input_json = 5;
+  string output_json = 6;
+  string error_info = 7;
+  int64 duration_ms = 8;       // 执行耗时（毫秒）
+  google.protobuf.Timestamp started_at = 9;
+  google.protobuf.Timestamp ended_at = 10;
+}
+
+message ToolExecutionResult {
+  int64 id = 1;
+  int64 tool_id = 2;
+  int64 plugin_id = 3;
+  int64 agent_id = 4;
+  int64 workflow_id = 5;
+  int64 execution_id = 6;
+  string tool_name = 7;
+  string request_json = 8;
+  string response_json = 9;
+  int32 status = 10;
+  string error_code = 11;
+  string error_message = 12;
+  int64 duration_ms = 13;
+  google.protobuf.Timestamp started_at = 14;
+  google.protobuf.Timestamp ended_at = 15;
+}
+
+message DatabaseQueryResult {
+  int64 id = 1;
+  int64 source_id = 2;
+  int64 table_id = 3;
+  int64 agent_id = 4;
+  int64 workflow_id = 5;
+  int64 execution_id = 6;
+  string operation = 7;
+  string query = 8;
+  string input_json = 9;
+  string output_json = 10;
+  int32 status = 11;
+  string error_code = 12;
+  string error_message = 13;
+  int64 duration_ms = 14;
+  google.protobuf.Timestamp started_at = 15;
+  google.protobuf.Timestamp ended_at = 16;
+}
+
+service WorkflowService {
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/create"
+      body: "*"
+    };
+  }
+  rpc GetWorkflow(GetWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      get: "/v1/workflow/detail"
+    };
+  }
+  rpc SaveWorkflow(SaveWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/save"
+      body: "*"
+    };
+  }
+  rpc UpdateWorkflowMeta(UpdateWorkflowMetaRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/update-meta"
+      body: "*"
+    };
+  }
+  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/list"
+    };
+  }
+  rpc DeleteWorkflow(DeleteWorkflowRequest) returns (Workflow) {
+    option (google.api.http) = {
+      post: "/v1/workflow/delete"
+      body: "*"
+    };
+  }
+  rpc RunWorkflow(RunWorkflowRequest) returns (RunWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/run"
+      body: "*"
+    };
+  }
+  rpc RunWorkflowStream(RunWorkflowRequest) returns (stream WorkflowRunEvent) {
+    option (google.api.http) = {
+      post: "/v1/workflow/run-stream"
+      body: "*"
+    };
+  }
+  rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/workflow/cancel-run"
+      body: "*"
+    };
+  }
+
+  rpc PauseWorkflowRun(PauseWorkflowRunRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/workflow/pause-run"
+      body: "*"
+    };
+  }
+
+  rpc ResumeWorkflowRun(ResumeWorkflowRunRequest) returns (ResumeWorkflowRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/resume-run"
+      body: "*"
+    };
+  }
+
+  // Query workflow run trace (node executions for debugging UI).
+  rpc GetRunTrace(GetRunTraceRequest) returns (GetRunTraceResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/run-trace"
+    };
+  }
+
+  // 验证 workflow definition
+  rpc ValidateWorkflowDefinition(ValidateWorkflowDefinitionRequest) returns (ValidateWorkflowDefinitionResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/validate"
+      body: "*"
+    };
+  }
+
+  // 测试运行 workflow
+  rpc TestRunWorkflow(TestRunWorkflowRequest) returns (TestRunWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/test-run"
+      body: "*"
+    };
+  }
+
+  // 批量查询 Workflow 详情
+  rpc GetWorkflowDetailInfo(GetWorkflowDetailInfoRequest) returns (GetWorkflowDetailInfoResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/batch"
+      body: "*"
+    };
+  }
+
+  // Workflow 引用关系查询
+  rpc GetWorkflowReferences(GetWorkflowReferencesRequest) returns (GetWorkflowReferencesResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/references"
+    };
+  }
+
+  // Workflow 节点类型查询
+  rpc QueryWorkflowNodeTypes(QueryWorkflowNodeTypesRequest) returns (QueryWorkflowNodeTypesResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/node-types"
+    };
+  }
+
+  // 查询 GraphAgent Component 目录。Component 定义同时驱动前端编辑器、后端校验和运行时编译。
+  rpc ListWorkflowComponents(ListWorkflowComponentsRequest) returns (ListWorkflowComponentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/components"
+    };
+  }
+
+  // 节点面板搜索
+  rpc NodePanelSearch(NodePanelSearchRequest) returns (NodePanelSearchResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/node-panel/search"
+    };
+  }
+}
+
+// Workflow 批量详情查询
+message GetWorkflowDetailInfoRequest {
+  repeated int64 workflow_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetWorkflowDetailInfoResponse {
+  repeated Workflow workflows = 1;
+}
+
+// Workflow 引用关系
+message WorkflowReference {
+  string ref_type = 1;       // agent, sub_workflow
+  int64 ref_id = 2;
+  string ref_name = 3;
+}
+
+message GetWorkflowReferencesRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetWorkflowReferencesResponse {
+  repeated WorkflowReference references = 1;
+}
+
+// Workflow 节点类型查询
+message QueryWorkflowNodeTypesRequest {
+  int64 workflow_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message QueryWorkflowNodeTypesResponse {
+  repeated string node_types = 1;
+}
+
+message ListWorkflowComponentsRequest {
+  optional string type = 1;
+}
+
+message WorkflowComponentInput {
+  string name = 1;
+  string display_name = 2;
+  string data_type = 3;
+  string control = 4;
+  string default_json = 5;
+  repeated string options = 6;
+  bool required = 7;
+  bool advanced = 8;
+  bool allow_connection = 9;
+  bool multiple = 10;
+  string info = 11;
+  string validation_tag = 12;
+}
+
+message WorkflowComponentOutput {
+  string name = 1;
+  string display_name = 2;
+  string data_type = 3;
+  bool group_outputs = 4;
+}
+
+message WorkflowComponent {
+  string type = 1;
+  string display_name = 2;
+  string description = 3;
+  string category = 4;
+  string icon = 5;
+  bool executable = 6;
+  repeated WorkflowComponentInput inputs = 7;
+  repeated WorkflowComponentOutput outputs = 8;
+}
+
+message ListWorkflowComponentsResponse {
+  repeated WorkflowComponent components = 1;
+}
+
+// 节点面板搜索
+message NodePanelSearchRequest {
+  string keyword = 1;                      // 搜索关键字
+  optional string resource_type = 2;       // workflow, plugin（可选）
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message NodePanelSearchResult {
+  string id = 1;
+  string resource_type = 2;                // workflow, plugin
+  string name = 3;
+  string description = 4;
+  string icon_uri = 5;
+}
+
+message NodePanelSearchResponse {
+  repeated NodePanelSearchResult items = 1;
+  int32 total = 2;
+}

@@ -1,36 +1,44 @@
 package server
 
 import (
-	"encoding/json"
+	"context"
+	"fmt"
+	"strings"
+	"time"
 
-	v1 "github.com/aqcool/cool-platform/api/core/v1"
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
+	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/conf"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 	"github.com/aqcool/cool-platform/app/core/internal/service"
-	pkgapikey "github.com/aqcool/cool-platform/app/core/internal/infra/apikey"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/authz"
-	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/utils"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
 	"github.com/aqcool/cool-platform/pkg/config"
-	kratosjson "github.com/go-kratos/kratos/v2/encoding/json"
+	pkgEncoding "github.com/aqcool/cool-platform/pkg/encoding"
+	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/http"
+	"log/slog"
+
+	"github.com/go-kratos/kratos/v3/errors"
+	kratosMiddleware "github.com/go-kratos/kratos/v3/middleware"
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/transport"
+	"github.com/go-kratos/kratos/v3/transport/http"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // NewHTTPServer new an HTTP server.
 func NewHTTPServer(
 	c *config.Server,
 	tenantConf *conf.Tenant,
-	authzClient *authz.Client,
+	authzService pkgAuthz.Service,
+	authzPolicy pkgAuthz.PolicyResolver,
 	tenantResolver pkgMiddleware.TenantResolver,
-	apikeyValidator *pkgapikey.Validator,
-	apikeyLoader pkgapikey.APIKeyLoader,
-	logger log.Logger,
+	logger *slog.Logger,
 	account *service.AccountService,
 	auth *service.AuthService,
 	role *service.RoleService,
-	menu *service.MenuService,
 	dept *service.DeptService,
 	post *service.PostService,
 	configuration *service.ConfigurationService,
@@ -38,31 +46,32 @@ func NewHTTPServer(
 	oauthService *service.OAuthService,
 	oidcService *service.OIDCService,
 	apikey *service.APIKeyService,
-	samlHandler *service.SAMLHandler,
-	samlSvc *service.SAMLService,
-	dict *service.DictService,
+
 	captcha *service.CaptchaService,
 	tenant *service.TenantService,
-	blacklist *service.BlacklistService,
 	permission *service.PermissionService,
-	observability *service.ObservabilityService,
-	mfaPolicy *service.MfaPolicyService,
-	authAction *service.AuthActionService,
+	audit *service.AuditService,
+	auditRecorder biz.AuditLogRecorder,
 ) (*http.Server, error) {
-	kratosjson.MarshalOptions.UseProtoNames = true
+	pkgEncoding.RegisterProtoJSONCodec()
 
 	// 创建 IP 验证器（用于从受信任代理获取真实客户端 IP）
 	ipValidator := pkgMiddleware.NewDefaultIPValidator()
 
 	var opts = []http.ServerOption{
 		http.Filter(
-			authz.Middleware(authzClient),
+			// OTel 链路追踪（自动生成 Span）
+			pkgMiddleware.TracingFilter("core"),
 			ipValidator.Middleware,
+			// HTTP 访问日志（记录 method/url/ip/status/耗时，标记 log_type=access_log）
+			pkgMiddleware.AccessLogFilter(pkgMiddleware.AccessLogConfig{Logger: logger}),
 		),
 		http.Middleware(
 			recovery.Recovery(),
+			pkgMiddleware.TrustedIdentityMiddleware(), // 还原可信网关写入的身份
+			auditLogMiddleware(auditRecorder),
+			authzMiddleware.Server(authzService, authzPolicy),
 			pkgMiddleware.TenantMiddleware(tenantResolver, tenantConf.DefaultTenantSlug),
-			pkgMiddleware.HeaderAuthMiddleware(), // 从 Header 读取用户信息（由 Gateway 注入）
 			utils.Middleware(),
 		),
 	}
@@ -81,86 +90,126 @@ func NewHTTPServer(
 	v1.RegisterAccountServiceHTTPServer(srv, account)
 	v1.RegisterAuthServiceHTTPServer(srv, auth)
 	v1.RegisterRoleServiceHTTPServer(srv, role)
-	v1.RegisterMenuServiceHTTPServer(srv, menu)
 	v1.RegisterDeptServiceHTTPServer(srv, dept)
 	v1.RegisterPostServiceHTTPServer(srv, post)
 	v1.RegisterConfigurationServiceHTTPServer(srv, configuration)
 	v1.RegisterOAuthClientServiceHTTPServer(srv, oauthClient)
 	v1.RegisterOAuthServiceHTTPServer(srv, oauthService)
 	v1.RegisterAPIKeyServiceHTTPServer(srv, apikey)
-	v1.RegisterDictServiceHTTPServer(srv, dict)
 	v1.RegisterCaptchaServiceHTTPServer(srv, captcha)
 	v1.RegisterTenantServiceHTTPServer(srv, tenant)
-	v1.RegisterBlacklistServiceHTTPServer(srv, blacklist)
 	v1.RegisterPermissionServiceHTTPServer(srv, permission)
-	v1.RegisterMfaPolicyServiceHTTPServer(srv, mfaPolicy)
-	v1.RegisterAuthActionServiceHTTPServer(srv, authAction)
-	srv.Route("/v1/public/configuration").GET("/login", configuration.PublicLoginConfigHandler)
-
-	// 注册可观测性路由
-	audit := srv.Route("/v1/audit-log")
-	audit.GET("/list", observability.LogListHandler("audit"))
-	audit.GET("/detail", observability.LogDetailHandler("audit"))
-	audit.GET("/export", observability.LogExportHandler("audit"))
-
-	login := srv.Route("/v1/login-log")
-	login.GET("/list", observability.LogListHandler("login"))
-	login.GET("/export", observability.LogExportHandler("login"))
-
-	serve := srv.Route("/v1/serve-log")
-	serve.GET("/list", observability.LogListHandler("serve"))
-	serve.GET("/detail", observability.LogDetailHandler("serve"))
-	serve.GET("/export", observability.LogExportHandler("serve"))
-
-	srv.Route("/v1/console").GET("/stat", observability.ConsoleStatHandler())
-
-	// OAuth Client 别名路由（兼容前端）
-	srv.Route("/v1/oauth-client").POST("/create", func(ctx http.Context) error {
-		var req v1.CreateOAuthClientRequest
-		if err := json.NewDecoder(ctx.Request().Body).Decode(&req); err != nil {
-			writeJSON(ctx.Response(), 400, map[string]string{"message": err.Error()})
-			return nil
-		}
-		resp, err := oauthClient.CreateOAuthClient(ctx.Request().Context(), &req)
-		if err != nil {
-			writeJSON(ctx.Response(), 500, map[string]string{"message": err.Error()})
-			return nil
-		}
-		writeJSON(ctx.Response(), 200, resp)
-		return nil
-	})
-
-	// 注册 OIDC 端点（使用数据库密钥）
-	srv.Route("/.well-known").GET("/openid-configuration", oidcService.DiscoveryHandler)
-	srv.Route("/.well-known").GET("/jwks.json", oidcService.JWKSHandler)
-	srv.Route("/oauth").GET("/jwks", oidcService.JWKSHandler)
-	srv.Route("/oauth").GET("/userinfo", oidcService.UserInfoHandler)
-	srv.Route("/oauth").GET("/logout", oidcService.EndSessionHandler) // RP-Initiated Logout
-	srv.Route("/oauth").POST("/device_authorization", oidcService.DeviceAuthorizationHandler) // RFC 8628
-
-	// 注册 SAML HTTP 端点
-	if samlHandler != nil {
-		srv.Route("/saml").GET("/metadata", samlHandler.MetadataHandler)
-		srv.Route("/saml").GET("/sso", samlHandler.SSOHandler)
-		srv.Route("/saml").POST("/acs", samlHandler.ACSHandler)
-		srv.Route("/saml").GET("/slo", samlHandler.SLOHandler)
-		srv.Route("/saml").POST("/sls", samlHandler.SLSHandler)
-	}
-
-	// 注册 SAML RPC 服务
-	if samlSvc != nil {
-		v1.RegisterSAMLServiceHTTPServer(srv, samlSvc)
-	}
-
-	_ = apikeyValidator // API Key 验证器
-	_ = apikeyLoader    // API Key 加载器
+	v1.RegisterOIDCServiceHTTPServer(srv, oidcService)
+	v1.RegisterAuditServiceHTTPServer(srv, audit)
 
 	return srv, nil
 }
 
-// writeJSON 辅助函数
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
+// auditLogMiddleware 在 TrustedIdentityMiddleware 之后记录 HTTP 访问日志与异常服务日志。
+// 放置于身份还原之后，才能直接从 authn.FromContext(ctx) 读取真实 UserID/TenantID。
+func auditLogMiddleware(recorder biz.AuditLogRecorder) kratosMiddleware.Middleware {
+	return func(handler kratosMiddleware.Handler) kratosMiddleware.Handler {
+		return func(ctx context.Context, req any) (any, error) {
+			if recorder == nil {
+				return handler(ctx, req)
+			}
+			start := time.Now()
+			reply, err := handler(ctx, req)
+
+			httpReq, ok := http.RequestFromServerContext(ctx)
+			if !ok || httpReq == nil {
+				return reply, err
+			}
+			urlPath := httpReq.URL.Path
+			// 跳过审计日志自身的只读查询与健康/JWKS 探针，避免自产生噪音循环。
+			if strings.HasPrefix(urlPath, "/v1/audit/") || strings.HasPrefix(urlPath, "/.well-known/") {
+				return reply, err
+			}
+
+			statusCode := 200
+			errMsg := ""
+			if err != nil {
+				se := errors.FromError(err)
+				statusCode = int(se.Code)
+				if statusCode <= 0 {
+					statusCode = 500
+				}
+				errMsg = se.Message
+			}
+
+			var tenantID, userID int64
+			var username string
+			if claims, ok := authn.FromContext(ctx); ok {
+				tenantID = claims.TenantID
+				userID = claims.UserID
+				username = claims.SubjectID
+			}
+
+			ip := strings.TrimSpace(httpReq.Header.Get("X-Client-IP"))
+			if ip == "" {
+				ip = strings.TrimSpace(httpReq.Header.Get("X-Real-IP"))
+			}
+			if ip == "" {
+				ip = httpReq.RemoteAddr
+			}
+
+			traceID := ""
+			if sc := trace.SpanContextFromContext(ctx); sc.IsValid() {
+				traceID = sc.TraceID().String()
+			}
+
+			durationMs := time.Since(start).Milliseconds()
+			now := time.Now()
+			operation := ""
+			if tr, ok := transport.FromServerContext(ctx); ok {
+				operation = tr.Operation()
+			}
+
+			recorder.RecordAsync(&biz.AuditLogRecord{
+				TenantID:   tenantID,
+				UserID:     userID,
+				Username:   username,
+				LogType:    biz.LogTypeAccessLog,
+				Level:      "INFO",
+				Service:    "core",
+				Method:     httpReq.Method,
+				URL:        urlPath,
+				IP:         ip,
+				StatusCode: statusCode,
+				TakeUpTime: durationMs,
+				UserAgent:  httpReq.UserAgent(),
+				TraceID:    traceID,
+				Message:    fmt.Sprintf("%s %s (%d)", httpReq.Method, urlPath, statusCode),
+				Metadata:   map[string]any{"operation": operation},
+				CreatedAt:  now,
+			})
+
+			if statusCode >= 400 {
+				level := "WARN"
+				if statusCode >= 500 {
+					level = "ERROR"
+				}
+				recorder.RecordAsync(&biz.AuditLogRecord{
+					TenantID:   tenantID,
+					UserID:     userID,
+					Username:   username,
+					LogType:    biz.LogTypeServeLog,
+					Level:      level,
+					Service:    "core",
+					Method:     httpReq.Method,
+					URL:        urlPath,
+					IP:         ip,
+					StatusCode: statusCode,
+					TakeUpTime: durationMs,
+					UserAgent:  httpReq.UserAgent(),
+					TraceID:    traceID,
+					Message:    fmt.Sprintf("%s %s -> HTTP %d: %s", httpReq.Method, urlPath, statusCode, errMsg),
+					Metadata:   map[string]any{"operation": operation, "error": errMsg},
+					CreatedAt:  now,
+				})
+			}
+
+			return reply, err
+		}
+	}
 }

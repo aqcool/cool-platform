@@ -1,0 +1,108 @@
+name: gateway
+
+# 认证授权基础设施配置
+auth:
+  redis:
+    addr: redis:6379
+    password: "${REDIS_PASSWORD}"
+  jwt:
+    jwks_url: http://core:8300/.well-known/jwks.json
+    issuer: kratos
+    audience: kratos-api
+    cache_ttl: 55m
+    max_stale: 24h
+    clock_skew: 30s
+  internal_jwt:
+    secret: "${INTERNAL_JWT_SECRET}"
+
+cors:
+  allow_origins: ["http://localhost:5173", "http://localhost:8000"]
+  allow_methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+  allow_headers: ["Origin", "Content-Length", "Content-Type", "Authorization", "X-Tenant-Slug", "X-API-Key", "X-API-Secret"]
+  allow_credentials: true
+  max_age: 10m
+
+# 端点配置
+endpoints:
+  # === OAuth/Well-Known 协议端点（公开性由 Core Authz 决定）===
+  - path: /.well-known/*
+    backend:
+      - target: core:8300
+    middlewares: []
+
+  - path: /oauth/*
+    backend:
+      - target: core:8300
+    middlewares: []
+
+  # === Core 服务 ===
+  # 前端使用 /core/v1/* 路径，Gateway 去掉 /core 前缀后转发
+  - path: /core/v1/*
+    backend:
+      - target: core:8300
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/core"
+
+  # === MindCore 服务 ===
+  - path: /mindcore/v1/agent/chat
+    method: POST
+    stream: true
+    timeout: 180s
+    backend:
+      - target: mindcore:8400
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/mindcore"
+
+  - path: /mindcore/v1/workflow/run-stream
+    method: POST
+    stream: true
+    timeout: 180s
+    backend:
+      - target: mindcore:8400
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/mindcore"
+
+  - path: /mindcore/v1/*
+    backend:
+      - target: mindcore:8400
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/mindcore"
+
+  - path: /message/v1/*
+    backend:
+      - target: message:8500
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/message"
+
+  - path: /socket.io/*
+    backend:
+      - target: message:8600
+    middlewares: []
+
+  - path: /storage/v1/*
+    backend:
+      - target: storage:8103
+    middlewares:
+      - name: rewrite
+        options:
+          strip_prefix: "/storage"
+
+  # Storage 返回同源对象路径；这里保留签名查询参数并转发给 RustFS。
+  - path: /cool-platform-storage/*
+    backend:
+      - target: rustfs:9000
+    middlewares: []
+
+# 全局中间件
+middlewares:
+  - name: logging

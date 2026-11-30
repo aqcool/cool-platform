@@ -22,16 +22,10 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldWorkflowID holds the string denoting the workflow_id field in the database.
 	FieldWorkflowID = "workflow_id"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldMode holds the string denoting the mode field in the database.
 	FieldMode = "mode"
 	// FieldOperatorID holds the string denoting the operator_id field in the database.
 	FieldOperatorID = "operator_id"
-	// FieldConnectorID holds the string denoting the connector_id field in the database.
-	FieldConnectorID = "connector_id"
-	// FieldConnectorUID holds the string denoting the connector_uid field in the database.
-	FieldConnectorUID = "connector_uid"
 	// FieldLogID holds the string denoting the log_id field in the database.
 	FieldLogID = "log_id"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -54,8 +48,6 @@ const (
 	FieldRootExecutionID = "root_execution_id"
 	// FieldParentNodeID holds the string denoting the parent_node_id field in the database.
 	FieldParentNodeID = "parent_node_id"
-	// FieldAppID holds the string denoting the app_id field in the database.
-	FieldAppID = "app_id"
 	// FieldNodeCount holds the string denoting the node_count field in the database.
 	FieldNodeCount = "node_count"
 	// FieldResumeEventID holds the string denoting the resume_event_id field in the database.
@@ -64,8 +56,30 @@ const (
 	FieldAgentID = "agent_id"
 	// FieldSyncPattern holds the string denoting the sync_pattern field in the database.
 	FieldSyncPattern = "sync_pattern"
-	// FieldCommitID holds the string denoting the commit_id field in the database.
-	FieldCommitID = "commit_id"
+	// FieldRuntimeEngine holds the string denoting the runtime_engine field in the database.
+	FieldRuntimeEngine = "runtime_engine"
+	// FieldDefinitionHash holds the string denoting the definition_hash field in the database.
+	FieldDefinitionHash = "definition_hash"
+	// FieldDefinitionSnapshot holds the string denoting the definition_snapshot field in the database.
+	FieldDefinitionSnapshot = "definition_snapshot"
+	// FieldRuntimeContext holds the string denoting the runtime_context field in the database.
+	FieldRuntimeContext = "runtime_context"
+	// FieldCheckpointLineageID holds the string denoting the checkpoint_lineage_id field in the database.
+	FieldCheckpointLineageID = "checkpoint_lineage_id"
+	// FieldCheckpointNamespace holds the string denoting the checkpoint_namespace field in the database.
+	FieldCheckpointNamespace = "checkpoint_namespace"
+	// FieldCurrentCheckpointID holds the string denoting the current_checkpoint_id field in the database.
+	FieldCurrentCheckpointID = "current_checkpoint_id"
+	// FieldControlAction holds the string denoting the control_action field in the database.
+	FieldControlAction = "control_action"
+	// FieldControlRequestedAt holds the string denoting the control_requested_at field in the database.
+	FieldControlRequestedAt = "control_requested_at"
+	// FieldRuntimeOwner holds the string denoting the runtime_owner field in the database.
+	FieldRuntimeOwner = "runtime_owner"
+	// FieldRuntimeLeaseKind holds the string denoting the runtime_lease_kind field in the database.
+	FieldRuntimeLeaseKind = "runtime_lease_kind"
+	// FieldRuntimeLeaseExpiresAt holds the string denoting the runtime_lease_expires_at field in the database.
+	FieldRuntimeLeaseExpiresAt = "runtime_lease_expires_at"
 	// EdgeWorkflow holds the string denoting the workflow edge name in mutations.
 	EdgeWorkflow = "workflow"
 	// EdgeNodeExecutions holds the string denoting the node_executions edge name in mutations.
@@ -104,11 +118,8 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTenantID,
 	FieldWorkflowID,
-	FieldVersion,
 	FieldMode,
 	FieldOperatorID,
-	FieldConnectorID,
-	FieldConnectorUID,
 	FieldLogID,
 	FieldStatus,
 	FieldDuration,
@@ -120,12 +131,22 @@ var Columns = []string{
 	FieldOutputTokens,
 	FieldRootExecutionID,
 	FieldParentNodeID,
-	FieldAppID,
 	FieldNodeCount,
 	FieldResumeEventID,
 	FieldAgentID,
 	FieldSyncPattern,
-	FieldCommitID,
+	FieldRuntimeEngine,
+	FieldDefinitionHash,
+	FieldDefinitionSnapshot,
+	FieldRuntimeContext,
+	FieldCheckpointLineageID,
+	FieldCheckpointNamespace,
+	FieldCurrentCheckpointID,
+	FieldControlAction,
+	FieldControlRequestedAt,
+	FieldRuntimeOwner,
+	FieldRuntimeLeaseKind,
+	FieldRuntimeLeaseExpiresAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -147,12 +168,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultVersion holds the default value on creation for the "version" field.
-	DefaultVersion string
 	// DefaultMode holds the default value on creation for the "mode" field.
 	DefaultMode int32
-	// DefaultConnectorUID holds the default value on creation for the "connector_uid" field.
-	DefaultConnectorUID string
 	// DefaultLogID holds the default value on creation for the "log_id" field.
 	DefaultLogID string
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -171,8 +188,22 @@ var (
 	DefaultNodeCount int32
 	// DefaultSyncPattern holds the default value on creation for the "sync_pattern" field.
 	DefaultSyncPattern int32
-	// DefaultCommitID holds the default value on creation for the "commit_id" field.
-	DefaultCommitID string
+	// DefaultRuntimeEngine holds the default value on creation for the "runtime_engine" field.
+	DefaultRuntimeEngine string
+	// DefaultDefinitionHash holds the default value on creation for the "definition_hash" field.
+	DefaultDefinitionHash string
+	// DefaultCheckpointLineageID holds the default value on creation for the "checkpoint_lineage_id" field.
+	DefaultCheckpointLineageID string
+	// DefaultCheckpointNamespace holds the default value on creation for the "checkpoint_namespace" field.
+	DefaultCheckpointNamespace string
+	// DefaultCurrentCheckpointID holds the default value on creation for the "current_checkpoint_id" field.
+	DefaultCurrentCheckpointID string
+	// DefaultControlAction holds the default value on creation for the "control_action" field.
+	DefaultControlAction string
+	// DefaultRuntimeOwner holds the default value on creation for the "runtime_owner" field.
+	DefaultRuntimeOwner string
+	// DefaultRuntimeLeaseKind holds the default value on creation for the "runtime_lease_kind" field.
+	DefaultRuntimeLeaseKind string
 )
 
 // OrderOption defines the ordering options for the WorkflowExecution queries.
@@ -203,11 +234,6 @@ func ByWorkflowID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWorkflowID, opts...).ToFunc()
 }
 
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
 // ByMode orders the results by the mode field.
 func ByMode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMode, opts...).ToFunc()
@@ -216,16 +242,6 @@ func ByMode(opts ...sql.OrderTermOption) OrderOption {
 // ByOperatorID orders the results by the operator_id field.
 func ByOperatorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOperatorID, opts...).ToFunc()
-}
-
-// ByConnectorID orders the results by the connector_id field.
-func ByConnectorID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldConnectorID, opts...).ToFunc()
-}
-
-// ByConnectorUID orders the results by the connector_uid field.
-func ByConnectorUID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldConnectorUID, opts...).ToFunc()
 }
 
 // ByLogID orders the results by the log_id field.
@@ -283,11 +299,6 @@ func ByParentNodeID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldParentNodeID, opts...).ToFunc()
 }
 
-// ByAppID orders the results by the app_id field.
-func ByAppID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAppID, opts...).ToFunc()
-}
-
 // ByNodeCount orders the results by the node_count field.
 func ByNodeCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNodeCount, opts...).ToFunc()
@@ -308,9 +319,64 @@ func BySyncPattern(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSyncPattern, opts...).ToFunc()
 }
 
-// ByCommitID orders the results by the commit_id field.
-func ByCommitID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCommitID, opts...).ToFunc()
+// ByRuntimeEngine orders the results by the runtime_engine field.
+func ByRuntimeEngine(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeEngine, opts...).ToFunc()
+}
+
+// ByDefinitionHash orders the results by the definition_hash field.
+func ByDefinitionHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefinitionHash, opts...).ToFunc()
+}
+
+// ByDefinitionSnapshot orders the results by the definition_snapshot field.
+func ByDefinitionSnapshot(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefinitionSnapshot, opts...).ToFunc()
+}
+
+// ByRuntimeContext orders the results by the runtime_context field.
+func ByRuntimeContext(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeContext, opts...).ToFunc()
+}
+
+// ByCheckpointLineageID orders the results by the checkpoint_lineage_id field.
+func ByCheckpointLineageID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckpointLineageID, opts...).ToFunc()
+}
+
+// ByCheckpointNamespace orders the results by the checkpoint_namespace field.
+func ByCheckpointNamespace(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckpointNamespace, opts...).ToFunc()
+}
+
+// ByCurrentCheckpointID orders the results by the current_checkpoint_id field.
+func ByCurrentCheckpointID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCurrentCheckpointID, opts...).ToFunc()
+}
+
+// ByControlAction orders the results by the control_action field.
+func ByControlAction(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldControlAction, opts...).ToFunc()
+}
+
+// ByControlRequestedAt orders the results by the control_requested_at field.
+func ByControlRequestedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldControlRequestedAt, opts...).ToFunc()
+}
+
+// ByRuntimeOwner orders the results by the runtime_owner field.
+func ByRuntimeOwner(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeOwner, opts...).ToFunc()
+}
+
+// ByRuntimeLeaseKind orders the results by the runtime_lease_kind field.
+func ByRuntimeLeaseKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeLeaseKind, opts...).ToFunc()
+}
+
+// ByRuntimeLeaseExpiresAt orders the results by the runtime_lease_expires_at field.
+func ByRuntimeLeaseExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeLeaseExpiresAt, opts...).ToFunc()
 }
 
 // ByWorkflowField orders the results by workflow field.

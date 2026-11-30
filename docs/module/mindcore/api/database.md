@@ -34,7 +34,7 @@ Content-Type: application/json
     }
   ],
   "rw_mode": 1,
-  "prompt_disabled": false
+  "runtime_access_disabled": false
 }
 ```
 
@@ -53,7 +53,7 @@ Content-Type: application/json
 | `icon_uri` | string | 否 | 图标 URI |
 | `field_list` | DatabaseField[] | 否 | 字段列表 |
 | `rw_mode` | int32 | 否 | 读写模式 |
-| `prompt_disabled` | bool | 否 | 是否禁用提示 |
+| `runtime_access_disabled` | bool | 否 | `true` 表示关闭 Agent/Workflow 运行时访问 |
 
 **响应**: Database 对象
 
@@ -90,7 +90,7 @@ Content-Type: application/json
   "icon_uri": "new_icon.png",
   "field_list": [],
   "rw_mode": 1,
-  "prompt_disabled": false
+  "runtime_access_disabled": false
 }
 ```
 
@@ -111,7 +111,7 @@ Content-Type: application/json
 | `icon_uri` | string | 否 | 图标 URI(可选) |
 | `field_list` | DatabaseField[] | 否 | 字段列表(可选) |
 | `rw_mode` | int32 | 否 | 读写模式(可选) |
-| `prompt_disabled` | bool | 否 | 是否禁用提示(可选) |
+| `runtime_access_disabled` | bool | 否 | `true` 表示关闭 Agent/Workflow 运行时访问(可选) |
 
 **响应**: Database 对象
 
@@ -224,7 +224,7 @@ Content-Type: application/json
 ### 查询数据记录
 
 ```http
-GET /v1/database/records?database_id=1&page=1&page_size=20&table_type=0
+GET /v1/database/records?database_id=1&page=1&page_size=20
 ```
 
 **请求参数**:
@@ -234,7 +234,6 @@ GET /v1/database/records?database_id=1&page=1&page_size=20&table_type=0
 | `database_id` | int64 | 是 | 数据库ID |
 | `page` | int32 | 否 | 页码,默认 1 |
 | `page_size` | int32 | 否 | 每页数量,默认 20 |
-| `table_type` | DatabaseTableType | 否 | 表类型:0草稿 1在线 |
 
 **响应**:
 
@@ -283,8 +282,7 @@ Content-Type: application/json
     {
       "id": "2"
     }
-  ],
-  "table_type": 0
+  ]
 }
 ```
 
@@ -296,7 +294,6 @@ Content-Type: application/json
 | `record_data_add` | DatabaseRecord[] | 否 | 新增记录列表 |
 | `record_data_alter` | DatabaseRecord[] | 否 | 修改记录列表 |
 | `record_data_delete` | DatabaseRecord[] | 否 | 删除记录列表 |
-| `table_type` | DatabaseTableType | 否 | 表类型 |
 
 **响应**: ListDatabaseRecordsResponse
 
@@ -307,8 +304,7 @@ POST /v1/database/reset
 Content-Type: application/json
 
 {
-  "database_id": 1,
-  "table_type": 0
+  "database_id": 1
 }
 ```
 
@@ -317,7 +313,6 @@ Content-Type: application/json
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `database_id` | int64 | 是 | 数据库ID |
-| `table_type` | DatabaseTableType | 否 | 表类型 |
 
 **响应**: ListDatabaseRecordsResponse
 
@@ -363,7 +358,7 @@ GET /v1/database/list-by-agent?agent_id=1
 | `icon_uri` | string | 图标 URI |
 | `field_list` | DatabaseField[] | 字段列表 |
 | `rw_mode` | int32 | 读写模式 |
-| `prompt_disabled` | bool | 是否禁用提示 |
+| `runtime_access_disabled` | bool | `true` 表示关闭 Agent/Workflow 运行时访问 |
 | `record_count` | int32 | 记录数量 |
 
 ### DatabaseField
@@ -394,13 +389,6 @@ GET /v1/database/list-by-agent?agent_id=1
 |------|------|------|
 | `id` | string | 记录ID |
 | `values` | map<string,string> | 字段值映射 |
-
-### DatabaseTableType 枚举
-
-| 值 | 说明 |
-|----|------|
-| `0` | 草稿(DRAFT) |
-| `1` | 在线(ONLINE) |
 
 ## 错误码
 

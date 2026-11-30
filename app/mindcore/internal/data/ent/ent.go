@@ -13,56 +13,43 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttodatabase"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/app"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appconversationtemplatedraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appconversationtemplateonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appdynamicconversationdraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appdynamicconversationonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appreleaserecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appstaticconversationdraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appstaticconversationonline"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowrole"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowroleconfig"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentdatabase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/artifact"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/connectorworkflowversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/conversation"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/database"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/datacopytask"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/folder"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/credential"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasefield"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasequerylog"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databaserecord"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasesource"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasetable"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationcase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/evaluationset"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/favorite"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integration"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationcapability"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationusage"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocument"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocumentreview"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/kventries"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/memoryvariable"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/memoryvariablemeta"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/message"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphentity"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphevidence"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgegraphrelation"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgevectorpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/nodeexecution"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/onlinedatabase"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugindraft"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginoauthauth"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/prompt"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/resourcecopytask"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/runrecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/shortcutcommand"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentpublish"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/template"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/prompttemplate"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/skill"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolexecution"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowcheckpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowreference"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowrunevent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowsnapshot"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowversion"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -123,57 +110,44 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			agent.Table:                         agent.ValidColumn,
-			agenttodatabase.Table:               agenttodatabase.ValidColumn,
-			agenttooldraft.Table:                agenttooldraft.ValidColumn,
-			agenttoolversion.Table:              agenttoolversion.ValidColumn,
-			app.Table:                           app.ValidColumn,
-			appconversationtemplatedraft.Table:  appconversationtemplatedraft.ValidColumn,
-			appconversationtemplateonline.Table: appconversationtemplateonline.ValidColumn,
-			appdynamicconversationdraft.Table:   appdynamicconversationdraft.ValidColumn,
-			appdynamicconversationonline.Table:  appdynamicconversationonline.ValidColumn,
-			appreleaserecord.Table:              appreleaserecord.ValidColumn,
-			appstaticconversationdraft.Table:    appstaticconversationdraft.ValidColumn,
-			appstaticconversationonline.Table:   appstaticconversationonline.ValidColumn,
-			chatflowroleconfig.Table:            chatflowroleconfig.ValidColumn,
-			chatflowrole.Table:                  chatflowrole.ValidColumn,
-			chunk.Table:                         chunk.ValidColumn,
-			connectorworkflowversion.Table:      connectorworkflowversion.ValidColumn,
-			conversation.Table:                  conversation.ValidColumn,
-			datacopytask.Table:                  datacopytask.ValidColumn,
-			database.Table:                      database.ValidColumn,
-			folder.Table:                        folder.ValidColumn,
-			integration.Table:                   integration.ValidColumn,
-			integrationitem.Table:               integrationitem.ValidColumn,
-			kventries.Table:                     kventries.ValidColumn,
-			knowledge.Table:                     knowledge.ValidColumn,
-			knowledgedocument.Table:             knowledgedocument.ValidColumn,
-			knowledgedocumentreview.Table:       knowledgedocumentreview.ValidColumn,
-			memoryvariable.Table:                memoryvariable.ValidColumn,
-			memoryvariablemeta.Table:            memoryvariablemeta.ValidColumn,
-			message.Table:                       message.ValidColumn,
-			nodeexecution.Table:                 nodeexecution.ValidColumn,
-			onlinedatabase.Table:                onlinedatabase.ValidColumn,
-			plugin.Table:                        plugin.ValidColumn,
-			plugindraft.Table:                   plugindraft.ValidColumn,
-			pluginoauthauth.Table:               pluginoauthauth.ValidColumn,
-			pluginversion.Table:                 pluginversion.ValidColumn,
-			prompt.Table:                        prompt.ValidColumn,
-			resourcecopytask.Table:              resourcecopytask.ValidColumn,
-			runrecord.Table:                     runrecord.ValidColumn,
-			shortcutcommand.Table:               shortcutcommand.ValidColumn,
-			singleagentpublish.Table:            singleagentpublish.ValidColumn,
-			singleagentversion.Table:            singleagentversion.ValidColumn,
-			template.Table:                      template.ValidColumn,
-			tool.Table:                          tool.ValidColumn,
-			tooldraft.Table:                     tooldraft.ValidColumn,
-			toolversion.Table:                   toolversion.ValidColumn,
-			workflow.Table:                      workflow.ValidColumn,
-			workflowexecution.Table:             workflowexecution.ValidColumn,
-			workflowreference.Table:             workflowreference.ValidColumn,
-			workflowrunevent.Table:              workflowrunevent.ValidColumn,
-			workflowsnapshot.Table:              workflowsnapshot.ValidColumn,
-			workflowversion.Table:               workflowversion.ValidColumn,
+			agent.Table:                  agent.ValidColumn,
+			agentdatabase.Table:          agentdatabase.ValidColumn,
+			agentrun.Table:               agentrun.ValidColumn,
+			agenttool.Table:              agenttool.ValidColumn,
+			agentworkflow.Table:          agentworkflow.ValidColumn,
+			artifact.Table:               artifact.ValidColumn,
+			chunk.Table:                  chunk.ValidColumn,
+			credential.Table:             credential.ValidColumn,
+			databasefield.Table:          databasefield.ValidColumn,
+			databasequerylog.Table:       databasequerylog.ValidColumn,
+			databaserecord.Table:         databaserecord.ValidColumn,
+			databasesource.Table:         databasesource.ValidColumn,
+			databasetable.Table:          databasetable.ValidColumn,
+			evaluationcase.Table:         evaluationcase.ValidColumn,
+			evaluationrun.Table:          evaluationrun.ValidColumn,
+			evaluationset.Table:          evaluationset.ValidColumn,
+			favorite.Table:               favorite.ValidColumn,
+			integration.Table:            integration.ValidColumn,
+			integrationcapability.Table:  integrationcapability.ValidColumn,
+			integrationusage.Table:       integrationusage.ValidColumn,
+			knowledge.Table:              knowledge.ValidColumn,
+			knowledgegraphentity.Table:   knowledgegraphentity.ValidColumn,
+			knowledgegraphevidence.Table: knowledgegraphevidence.ValidColumn,
+			knowledgegraphrelation.Table: knowledgegraphrelation.ValidColumn,
+			knowledgeitem.Table:          knowledgeitem.ValidColumn,
+			knowledgevectorpoint.Table:   knowledgevectorpoint.ValidColumn,
+			nodeexecution.Table:          nodeexecution.ValidColumn,
+			plugin.Table:                 plugin.ValidColumn,
+			pluginoauthauth.Table:        pluginoauthauth.ValidColumn,
+			prompttemplate.Table:         prompttemplate.ValidColumn,
+			skill.Table:                  skill.ValidColumn,
+			tool.Table:                   tool.ValidColumn,
+			toolexecution.Table:          toolexecution.ValidColumn,
+			workflow.Table:               workflow.ValidColumn,
+			workflowcheckpoint.Table:     workflowcheckpoint.ValidColumn,
+			workflowexecution.Table:      workflowexecution.ValidColumn,
+			workflowreference.Table:      workflowreference.ValidColumn,
+			workflowrunevent.Table:       workflowrunevent.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

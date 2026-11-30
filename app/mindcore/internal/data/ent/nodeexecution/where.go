@@ -75,6 +75,21 @@ func ExecuteID(v int64) predicate.NodeExecution {
 	return predicate.NodeExecution(sql.FieldEQ(FieldExecuteID, v))
 }
 
+// ExecutionKey applies equality check predicate on the "execution_key" field. It's identical to ExecutionKeyEQ.
+func ExecutionKey(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldExecutionKey, v))
+}
+
+// InvocationID applies equality check predicate on the "invocation_id" field. It's identical to InvocationIDEQ.
+func InvocationID(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldInvocationID, v))
+}
+
+// GraphStep applies equality check predicate on the "graph_step" field. It's identical to GraphStepEQ.
+func GraphStep(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldGraphStep, v))
+}
+
 // NodeID applies equality check predicate on the "node_id" field. It's identical to NodeIDEQ.
 func NodeID(v string) predicate.NodeExecution {
 	return predicate.NodeExecution(sql.FieldEQ(FieldNodeID, v))
@@ -298,6 +313,186 @@ func ExecuteIDIn(vs ...int64) predicate.NodeExecution {
 // ExecuteIDNotIn applies the NotIn predicate on the "execute_id" field.
 func ExecuteIDNotIn(vs ...int64) predicate.NodeExecution {
 	return predicate.NodeExecution(sql.FieldNotIn(FieldExecuteID, vs...))
+}
+
+// ExecutionKeyEQ applies the EQ predicate on the "execution_key" field.
+func ExecutionKeyEQ(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldExecutionKey, v))
+}
+
+// ExecutionKeyNEQ applies the NEQ predicate on the "execution_key" field.
+func ExecutionKeyNEQ(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNEQ(FieldExecutionKey, v))
+}
+
+// ExecutionKeyIn applies the In predicate on the "execution_key" field.
+func ExecutionKeyIn(vs ...string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldIn(FieldExecutionKey, vs...))
+}
+
+// ExecutionKeyNotIn applies the NotIn predicate on the "execution_key" field.
+func ExecutionKeyNotIn(vs ...string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNotIn(FieldExecutionKey, vs...))
+}
+
+// ExecutionKeyGT applies the GT predicate on the "execution_key" field.
+func ExecutionKeyGT(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGT(FieldExecutionKey, v))
+}
+
+// ExecutionKeyGTE applies the GTE predicate on the "execution_key" field.
+func ExecutionKeyGTE(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGTE(FieldExecutionKey, v))
+}
+
+// ExecutionKeyLT applies the LT predicate on the "execution_key" field.
+func ExecutionKeyLT(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLT(FieldExecutionKey, v))
+}
+
+// ExecutionKeyLTE applies the LTE predicate on the "execution_key" field.
+func ExecutionKeyLTE(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLTE(FieldExecutionKey, v))
+}
+
+// ExecutionKeyContains applies the Contains predicate on the "execution_key" field.
+func ExecutionKeyContains(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldContains(FieldExecutionKey, v))
+}
+
+// ExecutionKeyHasPrefix applies the HasPrefix predicate on the "execution_key" field.
+func ExecutionKeyHasPrefix(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldHasPrefix(FieldExecutionKey, v))
+}
+
+// ExecutionKeyHasSuffix applies the HasSuffix predicate on the "execution_key" field.
+func ExecutionKeyHasSuffix(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldHasSuffix(FieldExecutionKey, v))
+}
+
+// ExecutionKeyEqualFold applies the EqualFold predicate on the "execution_key" field.
+func ExecutionKeyEqualFold(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEqualFold(FieldExecutionKey, v))
+}
+
+// ExecutionKeyContainsFold applies the ContainsFold predicate on the "execution_key" field.
+func ExecutionKeyContainsFold(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldContainsFold(FieldExecutionKey, v))
+}
+
+// InvocationIDEQ applies the EQ predicate on the "invocation_id" field.
+func InvocationIDEQ(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldInvocationID, v))
+}
+
+// InvocationIDNEQ applies the NEQ predicate on the "invocation_id" field.
+func InvocationIDNEQ(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNEQ(FieldInvocationID, v))
+}
+
+// InvocationIDIn applies the In predicate on the "invocation_id" field.
+func InvocationIDIn(vs ...string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldIn(FieldInvocationID, vs...))
+}
+
+// InvocationIDNotIn applies the NotIn predicate on the "invocation_id" field.
+func InvocationIDNotIn(vs ...string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNotIn(FieldInvocationID, vs...))
+}
+
+// InvocationIDGT applies the GT predicate on the "invocation_id" field.
+func InvocationIDGT(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGT(FieldInvocationID, v))
+}
+
+// InvocationIDGTE applies the GTE predicate on the "invocation_id" field.
+func InvocationIDGTE(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGTE(FieldInvocationID, v))
+}
+
+// InvocationIDLT applies the LT predicate on the "invocation_id" field.
+func InvocationIDLT(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLT(FieldInvocationID, v))
+}
+
+// InvocationIDLTE applies the LTE predicate on the "invocation_id" field.
+func InvocationIDLTE(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLTE(FieldInvocationID, v))
+}
+
+// InvocationIDContains applies the Contains predicate on the "invocation_id" field.
+func InvocationIDContains(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldContains(FieldInvocationID, v))
+}
+
+// InvocationIDHasPrefix applies the HasPrefix predicate on the "invocation_id" field.
+func InvocationIDHasPrefix(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldHasPrefix(FieldInvocationID, v))
+}
+
+// InvocationIDHasSuffix applies the HasSuffix predicate on the "invocation_id" field.
+func InvocationIDHasSuffix(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldHasSuffix(FieldInvocationID, v))
+}
+
+// InvocationIDIsNil applies the IsNil predicate on the "invocation_id" field.
+func InvocationIDIsNil() predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldIsNull(FieldInvocationID))
+}
+
+// InvocationIDNotNil applies the NotNil predicate on the "invocation_id" field.
+func InvocationIDNotNil() predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNotNull(FieldInvocationID))
+}
+
+// InvocationIDEqualFold applies the EqualFold predicate on the "invocation_id" field.
+func InvocationIDEqualFold(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEqualFold(FieldInvocationID, v))
+}
+
+// InvocationIDContainsFold applies the ContainsFold predicate on the "invocation_id" field.
+func InvocationIDContainsFold(v string) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldContainsFold(FieldInvocationID, v))
+}
+
+// GraphStepEQ applies the EQ predicate on the "graph_step" field.
+func GraphStepEQ(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldEQ(FieldGraphStep, v))
+}
+
+// GraphStepNEQ applies the NEQ predicate on the "graph_step" field.
+func GraphStepNEQ(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNEQ(FieldGraphStep, v))
+}
+
+// GraphStepIn applies the In predicate on the "graph_step" field.
+func GraphStepIn(vs ...int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldIn(FieldGraphStep, vs...))
+}
+
+// GraphStepNotIn applies the NotIn predicate on the "graph_step" field.
+func GraphStepNotIn(vs ...int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldNotIn(FieldGraphStep, vs...))
+}
+
+// GraphStepGT applies the GT predicate on the "graph_step" field.
+func GraphStepGT(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGT(FieldGraphStep, v))
+}
+
+// GraphStepGTE applies the GTE predicate on the "graph_step" field.
+func GraphStepGTE(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldGTE(FieldGraphStep, v))
+}
+
+// GraphStepLT applies the LT predicate on the "graph_step" field.
+func GraphStepLT(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLT(FieldGraphStep, v))
+}
+
+// GraphStepLTE applies the LTE predicate on the "graph_step" field.
+func GraphStepLTE(v int) predicate.NodeExecution {
+	return predicate.NodeExecution(sql.FieldLTE(FieldGraphStep, v))
 }
 
 // NodeIDEQ applies the EQ predicate on the "node_id" field.

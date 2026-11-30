@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // Notification holds the schema definition for the Notification entity.
@@ -19,6 +19,7 @@ type Notification struct {
 func (Notification) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "notification"},
+		schema.Comment("通知表"),
 	}
 }
 

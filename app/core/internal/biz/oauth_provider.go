@@ -3,9 +3,17 @@ package biz
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"strings"
 
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/go-kratos/kratos/v3/errors"
+	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // OAuthProviderRepo OAuth Provider 仓库接口
@@ -16,19 +24,22 @@ type OAuthProviderRepo interface {
 	FindByID(ctx context.Context, id int64) (*ent.OAuthProvider, error)
 	FindByName(ctx context.Context, name string) (*ent.OAuthProvider, error)
 	ListAll(ctx context.Context, tenantID int64) ([]*ent.OAuthProvider, error)
+	ListByTenant(ctx context.Context, tenantID int64) ([]*ent.OAuthProvider, error)
 }
 
 // OAuthProviderUsecase OAuth Provider 业务逻辑
 type OAuthProviderUsecase struct {
-	repo OAuthProviderRepo
-	log  *log.Helper
+	repo    OAuthProviderRepo
+	factory ExternalOAuthClientFactory
+	log     *slog.Logger
 }
 
 // NewOAuthProviderUsecase 创建 OAuth Provider 业务逻辑
-func NewOAuthProviderUsecase(repo OAuthProviderRepo, logger log.Logger) *OAuthProviderUsecase {
+func NewOAuthProviderUsecase(repo OAuthProviderRepo, factory ExternalOAuthClientFactory, logger *slog.Logger) *OAuthProviderUsecase {
 	return &OAuthProviderUsecase{
-		repo: repo,
-		log:  log.NewHelper(logger),
+		repo:    repo,
+		factory: factory,
+		log:     logger,
 	}
 }
 
@@ -80,4 +91,271 @@ func ParseExtraConfig(extraConfig string) (map[string]string, error) {
 	}
 
 	return config, nil
+}
+
+func isSupportedOAuthProviderType(providerType string) bool {
+	switch providerType {
+	case "dingtalk", "wecom", "feishu", "wechat", "qq":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateOAuthProviderExtraConfig(extraConfig string) error {
+	trimmed := strings.TrimSpace(extraConfig)
+	if trimmed == "" {
+		return nil
+	}
+	if _, err := ParseExtraConfig(trimmed); err != nil {
+		return errors.BadRequest("INVALID_EXTRA_CONFIG", "扩展配置必须是合法的键值 JSON 对象")
+	}
+	return nil
+}
+
+func convertOAuthProviderConfig(po *ent.OAuthProvider) *v1.OAuthProviderConfig {
+	if po == nil {
+		return nil
+	}
+	cfg := &v1.OAuthProviderConfig{
+		Id:           po.ID,
+		TenantId:     po.TenantID,
+		Name:         po.Name,
+		DisplayName:  po.DisplayName,
+		ProviderType: po.ProviderType,
+		ClientId:     po.ClientID,
+		HasSecret:    po.ClientSecret != "",
+		ExtraConfig:  po.ExtraConfig,
+		Status:       int32(po.Status),
+	}
+	if !po.CreatedAt.IsZero() {
+		cfg.CreatedAt = timestamppb.New(po.CreatedAt)
+	}
+	if !po.UpdatedAt.IsZero() {
+		cfg.UpdatedAt = timestamppb.New(po.UpdatedAt)
+	}
+	return cfg
+}
+
+// ensureProviderAccess 校验当前身份对 OAuth 提供商配置的租户归属（非超管严禁跨租户操作）。
+func (uc *OAuthProviderUsecase) ensureProviderAccess(ctx context.Context, id int64) (*ent.OAuthProvider, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	provider, err := uc.repo.FindByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !claims.IsSuper && provider.TenantID != claims.TenantID {
+		return nil, errors.NotFound("OAUTH_PROVIDER_NOT_FOUND", "OAuth 提供方不存在")
+	}
+	return provider, nil
+}
+
+// ListProviderConfigsFromProto 列出当前租户的全部 OAuth 提供商配置
+func (uc *OAuthProviderUsecase) ListProviderConfigsFromProto(ctx context.Context, _ *emptypb.Empty) (*v1.ListOAuthProviderConfigsResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	providers, err := uc.repo.ListByTenant(ctx, claims.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*v1.OAuthProviderConfig, 0, len(providers))
+	for _, p := range providers {
+		items = append(items, convertOAuthProviderConfig(p))
+	}
+	return &v1.ListOAuthProviderConfigsResponse{
+		Items: items,
+		Total: int32(len(items)),
+	}, nil
+}
+
+// GetProviderConfigFromProto 获取单个 OAuth 提供商配置详情
+func (uc *OAuthProviderUsecase) GetProviderConfigFromProto(ctx context.Context, req *v1.GetOAuthProviderConfigRequest) (*v1.OAuthProviderConfig, error) {
+	provider, err := uc.ensureProviderAccess(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	return convertOAuthProviderConfig(provider), nil
+}
+
+// CreateProviderConfigFromProto 创建 OAuth 提供商配置
+func (uc *OAuthProviderUsecase) CreateProviderConfigFromProto(ctx context.Context, req *v1.CreateOAuthProviderConfigRequest) (*v1.OAuthProviderConfig, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	name := strings.TrimSpace(req.GetName())
+	displayName := strings.TrimSpace(req.GetDisplayName())
+	providerType := strings.TrimSpace(req.GetProviderType())
+	clientID := strings.TrimSpace(req.GetClientId())
+	clientSecret := strings.TrimSpace(req.GetClientSecret())
+	extraConfig := strings.TrimSpace(req.GetExtraConfig())
+
+	if name == "" || displayName == "" || clientID == "" || clientSecret == "" {
+		return nil, errors.BadRequest("INVALID_OAUTH_PROVIDER", "请完整填写标识、显示名称、Client ID 和 Client Secret")
+	}
+	if !isSupportedOAuthProviderType(providerType) {
+		return nil, errors.BadRequest("UNSUPPORTED_PROVIDER_TYPE", "不支持的第三方身份源类型")
+	}
+	if err := validateOAuthProviderExtraConfig(extraConfig); err != nil {
+		return nil, err
+	}
+
+	status := int(req.GetStatus())
+	if status != 1 && status != 2 {
+		status = 1
+	}
+
+	created, err := uc.Create(ctx, &ent.OAuthProvider{
+		TenantID:     claims.TenantID,
+		Name:         name,
+		DisplayName:  displayName,
+		ProviderType: providerType,
+		ClientID:     clientID,
+		ClientSecret: clientSecret,
+		ExtraConfig:  extraConfig,
+		Status:       status,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return convertOAuthProviderConfig(created), nil
+}
+
+// UpdateProviderConfigFromProto 更新 OAuth 提供商配置（留空 client_secret 时保留原密钥）
+func (uc *OAuthProviderUsecase) UpdateProviderConfigFromProto(ctx context.Context, req *v1.UpdateOAuthProviderConfigRequest) (*v1.OAuthProviderConfig, error) {
+	existing, err := uc.ensureProviderAccess(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+
+	name := strings.TrimSpace(req.GetName())
+	if name == "" {
+		name = existing.Name
+	}
+	displayName := strings.TrimSpace(req.GetDisplayName())
+	if displayName == "" {
+		displayName = existing.DisplayName
+	}
+	providerType := strings.TrimSpace(req.GetProviderType())
+	if providerType == "" {
+		providerType = existing.ProviderType
+	}
+	if !isSupportedOAuthProviderType(providerType) {
+		return nil, errors.BadRequest("UNSUPPORTED_PROVIDER_TYPE", "不支持的第三方身份源类型")
+	}
+	clientID := strings.TrimSpace(req.GetClientId())
+	if clientID == "" {
+		clientID = existing.ClientID
+	}
+	extraConfig := strings.TrimSpace(req.GetExtraConfig())
+	if err := validateOAuthProviderExtraConfig(extraConfig); err != nil {
+		return nil, err
+	}
+
+	status := int(req.GetStatus())
+	if status != 1 && status != 2 {
+		status = existing.Status
+	}
+
+	updated, err := uc.Update(ctx, &ent.OAuthProvider{
+		ID:           existing.ID,
+		TenantID:     existing.TenantID,
+		Name:         name,
+		DisplayName:  displayName,
+		ProviderType: providerType,
+		ClientID:     clientID,
+		ClientSecret: strings.TrimSpace(req.GetClientSecret()),
+		ExtraConfig:  extraConfig,
+		Status:       status,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return convertOAuthProviderConfig(updated), nil
+}
+
+// DeleteProviderConfigFromProto 删除 OAuth 提供商配置
+func (uc *OAuthProviderUsecase) DeleteProviderConfigFromProto(ctx context.Context, req *v1.DeleteOAuthProviderConfigRequest) (*emptypb.Empty, error) {
+	if _, err := uc.ensureProviderAccess(ctx, req.GetId()); err != nil {
+		return nil, err
+	}
+	if err := uc.Delete(ctx, req.GetId()); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
+// TestProviderConfigFromProto 校验第三方身份源配置并生成授权链接；如携带 code 则尝试完整换取用户信息。
+func (uc *OAuthProviderUsecase) TestProviderConfigFromProto(ctx context.Context, req *v1.TestOAuthProviderRequest) (*v1.TestOAuthProviderResponse, error) {
+	provider, err := uc.ensureProviderAccess(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(provider.ClientID) == "" || strings.TrimSpace(provider.ClientSecret) == "" {
+		return nil, errors.BadRequest("INVALID_OAUTH_PROVIDER", "该身份源缺少 Client ID 或 Client Secret")
+	}
+
+	extra, err := ParseExtraConfig(provider.ExtraConfig)
+	if err != nil {
+		return nil, errors.BadRequest("INVALID_EXTRA_CONFIG", "扩展配置 JSON 解析失败")
+	}
+
+	redirectURI := strings.TrimSpace(req.GetRedirectUri())
+	if redirectURI == "" {
+		redirectURI = "https://localhost/auth/callback"
+	}
+	redirectWithProvider, err := appendProviderToRedirectURI(redirectURI, provider.Name)
+	if err != nil {
+		return nil, errors.BadRequest("INVALID_REDIRECT_URI", "回调地址格式无效")
+	}
+
+	client, err := uc.factory.New(provider.ProviderType, provider.ClientID, provider.ClientSecret, redirectWithProvider, extra)
+	if err != nil {
+		return nil, errors.BadRequest("OAUTH_PROVIDER_CONFIG_ERROR", fmt.Sprintf("身份源驱动初始化失败：%v", err))
+	}
+
+	if code := strings.TrimSpace(req.GetCode()); code != "" {
+		tokenResp, err := client.ExchangeToken(ctx, code)
+		if err != nil {
+			return nil, errors.BadRequest("OAUTH_PROVIDER_TEST_FAILED", fmt.Sprintf("授权码换取令牌失败：%v", err))
+		}
+		subject := tokenResp.OpenID
+		name := ""
+		if userInfo, err := client.GetUserInfo(ctx, tokenResp.AccessToken); err == nil && userInfo != nil {
+			if subject == "" {
+				subject = userInfo.OpenID
+			}
+			name = userInfo.Nickname
+		}
+		return &v1.TestOAuthProviderResponse{
+			Subject: subject,
+			Name:    name,
+			Message: "授权码校验与用户信息获取成功",
+		}, nil
+	}
+
+	state := strings.TrimSpace(req.GetState())
+	if state == "" {
+		state, err = generateOAuthState()
+		if err != nil {
+			state = "test_state"
+		}
+	}
+	authURL := strings.TrimSpace(client.GetAuthURL(state))
+	if authURL == "" {
+		return nil, errors.BadRequest("OAUTH_PROVIDER_TEST_FAILED", "未能生成有效的第三方授权地址")
+	}
+	if _, err := url.ParseRequestURI(authURL); err != nil {
+		return nil, errors.BadRequest("OAUTH_PROVIDER_TEST_FAILED", "生成的第三方授权地址格式无效")
+	}
+
+	return &v1.TestOAuthProviderResponse{
+		AuthUrl: authURL,
+		Message: "配置校验通过，已成功生成第三方授权链接",
+	}, nil
 }

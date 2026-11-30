@@ -8,7 +8,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // WorkflowRunEvent holds the schema definition for the WorkflowRunEvent entity.
@@ -20,6 +20,7 @@ type WorkflowRunEvent struct {
 func (WorkflowRunEvent) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "workflow_run_event"},
+		schema.Comment("工作流运行事件表"),
 	}
 }
 

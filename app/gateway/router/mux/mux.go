@@ -2,7 +2,9 @@ package mux
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path"
@@ -10,8 +12,9 @@ import (
 	"strings"
 	"sync"
 
+	"log/slog"
+
 	"github.com/aqcool/cool-platform/app/gateway/router"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -39,12 +42,23 @@ type muxRouter struct {
 
 func ProtectedHandler(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Forwarded-For") != "" {
+		// Gateway 会主动清除公网请求的 X-Forwarded-For，因此该 Header 不能再
+		// 用来判断请求是否来自本机。管理端点只接受实际 TCP 对端为 loopback。
+		if !isLoopbackRemote(r.RemoteAddr) {
 			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 			return
 		}
 		h.ServeHTTP(w, r)
 	})
+}
+
+func isLoopbackRemote(remoteAddr string) bool {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		host = strings.Trim(remoteAddr, "[]")
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // NewRouter new a mux router.
@@ -109,11 +123,11 @@ func (r *muxRouter) Handle(pattern, method, host string, handler http.Handler, c
 
 func (r *muxRouter) SyncClose(ctx context.Context) error {
 	if timeout := waitTimeout(ctx, r.wg); timeout {
-		log.Warnf("Time out to wait all requests complete, processing force close")
+		slog.Warn(fmt.Sprintf("Time out to wait all requests complete, processing force close"))
 	}
 	for _, closer := range r.allCloser {
 		if err := closer.Close(); err != nil {
-			log.Errorf("Failed to execute close function: %+v", err)
+			slog.Error(fmt.Sprintf("Failed to execute close function: %+v", err))
 			continue
 		}
 	}

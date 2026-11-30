@@ -4,16 +4,18 @@ import (
 	"context"
 	"time"
 
+	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/sessionevent"
-	"github.com/aqcool/cool-platform/pkg/event"
-	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/event"
+	"github.com/aqcool/cool-platform/pkg/middleware"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 var (
 	// ErrEventNotFound 事件不存在
-	ErrEventNotFound = errors.NotFound("EVENT_NOT_FOUND", "event not found")
+	ErrEventNotFound = errors.NotFound("EVENT_NOT_FOUND", "事件不存在")
 )
 
 // sessionEventRepo 会话事件仓库实现
@@ -24,6 +26,14 @@ type sessionEventRepo struct {
 // NewSessionEventRepo 创建会话事件仓库
 func NewSessionEventRepo(data *Data) event.EventStore {
 	return &sessionEventRepo{data: data}
+}
+
+// NewLoginAuditRepo 将会话事件投影为登录审计查询仓库，同时暴露 PostgreSQL 审计日志存储。
+func NewLoginAuditRepo(data *Data) biz.LoginAuditRepo {
+	return &combinedAuditRepo{
+		sessionEventRepo: &sessionEventRepo{data: data},
+		auditLogStore:    data.auditLog,
+	}
 }
 
 // Create 创建事件记录
@@ -40,6 +50,7 @@ func (r *sessionEventRepo) Create(ctx context.Context, e *event.SessionEvent) (*
 		SetEventType(string(e.EventType)).
 		SetUserID(e.UserID).
 		SetTenantID(e.TenantID).
+		SetIdentity(e.Identity).
 		SetIPAddress(e.IPAddress).
 		SetUserAgent(e.UserAgent).
 		SetDeviceFingerprint(e.DeviceFingerprint).
@@ -50,6 +61,7 @@ func (r *sessionEventRepo) Create(ctx context.Context, e *event.SessionEvent) (*
 		SetAuthMethod(string(e.AuthMethod)).
 		SetRiskScore(e.RiskScore).
 		SetRiskLevel(string(e.RiskLevel)).
+		SetTraceID(e.TraceID).
 		SetCreatedAt(time.Now())
 
 	// 设置元数据
@@ -85,6 +97,7 @@ func (r *sessionEventRepo) CreateBatch(ctx context.Context, events []*event.Sess
 			SetEventType(string(e.EventType)).
 			SetUserID(e.UserID).
 			SetTenantID(e.TenantID).
+			SetIdentity(e.Identity).
 			SetIPAddress(e.IPAddress).
 			SetUserAgent(e.UserAgent).
 			SetDeviceFingerprint(e.DeviceFingerprint).
@@ -95,6 +108,7 @@ func (r *sessionEventRepo) CreateBatch(ctx context.Context, events []*event.Sess
 			SetAuthMethod(string(e.AuthMethod)).
 			SetRiskScore(e.RiskScore).
 			SetRiskLevel(string(e.RiskLevel)).
+			SetTraceID(e.TraceID).
 			SetCreatedAt(time.Now())
 		if e.Metadata != nil && len(e.Metadata) > 0 {
 			bulk[i].SetMetadata(e.Metadata)
@@ -102,6 +116,99 @@ func (r *sessionEventRepo) CreateBatch(ctx context.Context, events []*event.Sess
 	}
 
 	_, err := r.data.db.SessionEvent.CreateBulk(bulk...).Save(ctx)
+	return err
+}
+
+// ListLoginAudits 查询登录成功和登录失败事件，并应用租户隔离。
+func (r *sessionEventRepo) ListLoginAudits(ctx context.Context, filter biz.LoginAuditFilter) ([]*biz.LoginAuditEntry, int, error) {
+	page := filter.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	query := r.data.db.SessionEvent.Query().Where(
+		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+	)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(sessionevent.TenantIDEQ(tenantID))
+	}
+	if !filter.StartTime.IsZero() {
+		query.Where(sessionevent.CreatedAtGTE(filter.StartTime))
+	}
+	if !filter.EndTime.IsZero() {
+		query.Where(sessionevent.CreatedAtLTE(filter.EndTime))
+	}
+	if filter.Identity != "" {
+		query.Where(sessionevent.IdentityContainsFold(filter.Identity))
+	}
+	if filter.IPAddress != "" {
+		query.Where(sessionevent.IPAddressContains(filter.IPAddress))
+	}
+	if filter.TraceID != "" {
+		query.Where(sessionevent.TraceIDEQ(filter.TraceID))
+	}
+	if filter.Keyword != "" {
+		query.Where(sessionevent.Or(
+			sessionevent.IdentityContainsFold(filter.Keyword),
+			sessionevent.IPAddressContains(filter.Keyword),
+			sessionevent.TraceIDContainsFold(filter.Keyword),
+		))
+	}
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := query.
+		Order(ent.Desc(sessionevent.FieldCreatedAt)).
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	entries := make([]*biz.LoginAuditEntry, len(rows))
+	for i, row := range rows {
+		entries[i] = convertEntToLoginAudit(row)
+	}
+	return entries, total, nil
+}
+
+func (r *sessionEventRepo) GetLoginAudit(ctx context.Context, id int64) (*biz.LoginAuditEntry, error) {
+	query := r.data.db.SessionEvent.Query().Where(
+		sessionevent.IDEQ(id),
+		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+	)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(sessionevent.TenantIDEQ(tenantID))
+	}
+	row, err := query.Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, ErrEventNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return convertEntToLoginAudit(row), nil
+}
+
+func (r *sessionEventRepo) DeleteLoginAudits(ctx context.Context, start, end time.Time) error {
+	deleteQuery := r.data.db.SessionEvent.Delete().Where(
+		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+		sessionevent.CreatedAtGTE(start),
+		sessionevent.CreatedAtLTE(end),
+	)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		deleteQuery.Where(sessionevent.TenantIDEQ(tenantID))
+	}
+	_, err := deleteQuery.Exec(ctx)
 	return err
 }
 
@@ -176,22 +283,24 @@ func (r *sessionEventRepo) ListByTenant(ctx context.Context, tenantID int64, lim
 // convertEntToSessionEvent 转换 ent.SessionEvent 到 event.SessionEvent
 func convertEntToSessionEvent(po *ent.SessionEvent) *event.SessionEvent {
 	e := &event.SessionEvent{
-		ID:               po.ID,
-		SessionID:        po.SessionID,
-		EventType:        event.EventType(po.EventType),
-		UserID:           po.UserID,
-		TenantID:         po.TenantID,
-		IPAddress:        po.IPAddress,
-		UserAgent:        po.UserAgent,
+		ID:                po.ID,
+		SessionID:         po.SessionID,
+		EventType:         event.EventType(po.EventType),
+		UserID:            po.UserID,
+		TenantID:          po.TenantID,
+		Identity:          po.Identity,
+		IPAddress:         po.IPAddress,
+		UserAgent:         po.UserAgent,
 		DeviceFingerprint: po.DeviceFingerprint,
-		GeoCity:          po.GeoCity,
-		GeoCountry:       po.GeoCountry,
-		GeoLatitude:      po.GeoLatitude,
-		GeoLongitude:     po.GeoLongitude,
-		AuthMethod:       event.AuthMethod(po.AuthMethod),
-		RiskScore:        po.RiskScore,
-		RiskLevel:        event.RiskLevel(po.RiskLevel),
-		CreatedAt:        po.CreatedAt,
+		GeoCity:           po.GeoCity,
+		GeoCountry:        po.GeoCountry,
+		GeoLatitude:       po.GeoLatitude,
+		GeoLongitude:      po.GeoLongitude,
+		AuthMethod:        event.AuthMethod(po.AuthMethod),
+		RiskScore:         po.RiskScore,
+		RiskLevel:         event.RiskLevel(po.RiskLevel),
+		TraceID:           po.TraceID,
+		CreatedAt:         po.CreatedAt,
 	}
 
 	// 处理元数据
@@ -200,4 +309,27 @@ func convertEntToSessionEvent(po *ent.SessionEvent) *event.SessionEvent {
 	}
 
 	return e
+}
+
+func convertEntToLoginAudit(po *ent.SessionEvent) *biz.LoginAuditEntry {
+	reason := ""
+	if po.Metadata != nil {
+		reason, _ = po.Metadata["reason"].(string)
+	}
+	return &biz.LoginAuditEntry{
+		ID:         po.ID,
+		SessionID:  po.SessionID,
+		EventType:  po.EventType,
+		UserID:     po.UserID,
+		TenantID:   po.TenantID,
+		Identity:   po.Identity,
+		IPAddress:  po.IPAddress,
+		UserAgent:  po.UserAgent,
+		GeoCity:    po.GeoCity,
+		GeoCountry: po.GeoCountry,
+		AuthMethod: po.AuthMethod,
+		TraceID:    po.TraceID,
+		Reason:     reason,
+		CreatedAt:  po.CreatedAt,
+	}
 }

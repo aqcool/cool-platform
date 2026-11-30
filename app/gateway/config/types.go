@@ -15,6 +15,8 @@ type Gateway struct {
 	Endpoints   []*Endpoint     `json:"endpoints" yaml:"endpoints"`
 	Middlewares []*Middleware   `json:"middlewares,omitempty" yaml:"middlewares,omitempty"`
 	TLSStore    map[string]*TLS `json:"tls_store,omitempty" yaml:"tls_store,omitempty"`
+	Auth        *AuthConfig     `json:"auth,omitempty" yaml:"auth,omitempty"`
+	CORS        *CorsConfig     `json:"cors,omitempty" yaml:"cors,omitempty"`
 }
 
 // Endpoint 路由端点
@@ -42,8 +44,8 @@ func (e *Endpoint) UnmarshalYAML(node *yaml.Node) error {
 		Protocol    string            `yaml:"protocol"`
 		Timeout     Duration          `yaml:"timeout"`
 		Middlewares []*Middleware     `yaml:"middlewares"`
-		Backend     []*Backend        `yaml:"backend"`      // singular form
-		Backends    []*Backend        `yaml:"backends"`    // plural form
+		Backend     []*Backend        `yaml:"backend"`  // singular form
+		Backends    []*Backend        `yaml:"backends"` // plural form
 		Retry       *Retry            `yaml:"retry"`
 		Metadata    map[string]string `yaml:"metadata"`
 		Host        string            `yaml:"host"`
@@ -76,12 +78,12 @@ func (e *Endpoint) UnmarshalYAML(node *yaml.Node) error {
 
 // Backend 后端服务
 type Backend struct {
-	Target       string            `json:"target" yaml:"target"`
-	Weight       *int64            `json:"weight,omitempty" yaml:"weight,omitempty"`
-	HealthCheck  *HealthCheck      `json:"health_check,omitempty" yaml:"health_check,omitempty"`
-	TLS          bool              `json:"tls,omitempty" yaml:"tls,omitempty"`
-	TLSConfigName string           `json:"tls_config_name,omitempty" yaml:"tls_config_name,omitempty"`
-	Metadata     map[string]string `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+	Target        string            `json:"target" yaml:"target"`
+	Weight        *int64            `json:"weight,omitempty" yaml:"weight,omitempty"`
+	HealthCheck   *HealthCheck      `json:"health_check,omitempty" yaml:"health_check,omitempty"`
+	TLS           bool              `json:"tls,omitempty" yaml:"tls,omitempty"`
+	TLSConfigName string            `json:"tls_config_name,omitempty" yaml:"tls_config_name,omitempty"`
+	Metadata      map[string]string `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
 
 // HealthCheck 健康检查
@@ -140,15 +142,15 @@ func (m *Middleware) UnmarshalYAML(node *yaml.Node) error {
 
 // Retry 重试策略
 type Retry struct {
-	Attempts     uint32      `json:"attempts" yaml:"attempts"`
-	PerTryTimeout Duration   `json:"per_try_timeout,omitempty" yaml:"per_try_timeout,omitempty"`
-	Conditions   []Condition `json:"conditions,omitempty" yaml:"conditions,omitempty"`
-	Priorities   []string    `json:"priorities,omitempty" yaml:"priorities,omitempty"`
+	Attempts      uint32      `json:"attempts" yaml:"attempts"`
+	PerTryTimeout Duration    `json:"per_try_timeout,omitempty" yaml:"per_try_timeout,omitempty"`
+	Conditions    []Condition `json:"conditions,omitempty" yaml:"conditions,omitempty"`
+	Priorities    []string    `json:"priorities,omitempty" yaml:"priorities,omitempty"`
 }
 
 // Condition 重试条件
 type Condition struct {
-	ByStatusCode string          `json:"by_status_code,omitempty" yaml:"by_status_code,omitempty"`
+	ByStatusCode string           `json:"by_status_code,omitempty" yaml:"by_status_code,omitempty"`
 	ByHeader     *HeaderCondition `json:"by_header,omitempty" yaml:"by_header,omitempty"`
 }
 

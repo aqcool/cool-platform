@@ -1,10 +1,10 @@
 export const basicProps = {
   defaultValue: {
     type: [Array],
-    default: null,
+    default: undefined,
   },
   value: {
     type: [Array],
-    default: null,
+    default: undefined,
   },
 };

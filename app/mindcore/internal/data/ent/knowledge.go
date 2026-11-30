@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
 )
 
-// Knowledge is the model entity for the Knowledge schema.
+// 知识库表
 type Knowledge struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -28,27 +29,55 @@ type Knowledge struct {
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// 知识库名称
 	Name string `json:"name,omitempty"`
-	// 知识库描述
-	Description string `json:"description,omitempty"`
+	// 知识库类型
+	Type knowledge.Type `json:"type,omitempty"`
 	// 所有者ID
 	OwnerID int64 `json:"owner_id,omitempty"`
-	// 应用ID
-	AppID int64 `json:"app_id,omitempty"`
 	// 创建者ID
 	CreatorID int64 `json:"creator_id,omitempty"`
-	// 格式类型: 0Text 1Table 2Images
-	FormatType int32 `json:"format_type,omitempty"`
-	// 状态: 0初始化 1有效 2无效
-	Status int32 `json:"status,omitempty"`
+	// 知识库状态
+	Status knowledge.Status `json:"status,omitempty"`
 	// 图标URI
 	IconURI string `json:"icon_uri,omitempty"`
-	// Embedding模型ID
-	EmbeddingModel string `json:"embedding_model,omitempty"`
-	// 摘要模型ID
-	SummaryModel string `json:"summary_model,omitempty"`
-	// 额外配置(JSON)
-	ExtraConfig  string `json:"extra_config,omitempty"`
+	// 摄取、解析和父子分块配置
+	ProcessingConfig map[string]interface{} `json:"processing_config,omitempty"`
+	// Embedding、OCR、ASR、视觉和图谱抽取模型绑定
+	ModelBindings map[string]interface{} `json:"model_bindings,omitempty"`
+	// 自定义元数据字段定义
+	MetadataSchema []map[string]interface{} `json:"metadata_schema,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the KnowledgeQuery when eager-loading is set.
+	Edges        KnowledgeEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// KnowledgeEdges holds the relations/edges for other nodes in the graph.
+type KnowledgeEdges struct {
+	// Items holds the value of the items edge.
+	Items []*KnowledgeItem `json:"items,omitempty"`
+	// Chunks holds the value of the chunks edge.
+	Chunks []*Chunk `json:"chunks,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// ItemsOrErr returns the Items value or an error if the edge
+// was not loaded in eager-loading.
+func (e KnowledgeEdges) ItemsOrErr() ([]*KnowledgeItem, error) {
+	if e.loadedTypes[0] {
+		return e.Items, nil
+	}
+	return nil, &NotLoadedError{edge: "items"}
+}
+
+// ChunksOrErr returns the Chunks value or an error if the edge
+// was not loaded in eager-loading.
+func (e KnowledgeEdges) ChunksOrErr() ([]*Chunk, error) {
+	if e.loadedTypes[1] {
+		return e.Chunks, nil
+	}
+	return nil, &NotLoadedError{edge: "chunks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -56,9 +85,11 @@ func (*Knowledge) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case knowledge.FieldID, knowledge.FieldTenantID, knowledge.FieldOwnerID, knowledge.FieldAppID, knowledge.FieldCreatorID, knowledge.FieldFormatType, knowledge.FieldStatus:
+		case knowledge.FieldProcessingConfig, knowledge.FieldModelBindings, knowledge.FieldMetadataSchema:
+			values[i] = new([]byte)
+		case knowledge.FieldID, knowledge.FieldTenantID, knowledge.FieldOwnerID, knowledge.FieldCreatorID:
 			values[i] = new(sql.NullInt64)
-		case knowledge.FieldName, knowledge.FieldDescription, knowledge.FieldIconURI, knowledge.FieldEmbeddingModel, knowledge.FieldSummaryModel, knowledge.FieldExtraConfig:
+		case knowledge.FieldName, knowledge.FieldType, knowledge.FieldStatus, knowledge.FieldIconURI:
 			values[i] = new(sql.NullString)
 		case knowledge.FieldCreatedAt, knowledge.FieldUpdatedAt, knowledge.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -114,11 +145,11 @@ func (_m *Knowledge) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case knowledge.FieldDescription:
+		case knowledge.FieldType:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field description", values[i])
+				return fmt.Errorf("unexpected type %T for field type", values[i])
 			} else if value.Valid {
-				_m.Description = value.String
+				_m.Type = knowledge.Type(value.String)
 			}
 		case knowledge.FieldOwnerID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -126,29 +157,17 @@ func (_m *Knowledge) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.OwnerID = value.Int64
 			}
-		case knowledge.FieldAppID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field app_id", values[i])
-			} else if value.Valid {
-				_m.AppID = value.Int64
-			}
 		case knowledge.FieldCreatorID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field creator_id", values[i])
 			} else if value.Valid {
 				_m.CreatorID = value.Int64
 			}
-		case knowledge.FieldFormatType:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field format_type", values[i])
-			} else if value.Valid {
-				_m.FormatType = int32(value.Int64)
-			}
 		case knowledge.FieldStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = int32(value.Int64)
+				_m.Status = knowledge.Status(value.String)
 			}
 		case knowledge.FieldIconURI:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -156,23 +175,29 @@ func (_m *Knowledge) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.IconURI = value.String
 			}
-		case knowledge.FieldEmbeddingModel:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field embedding_model", values[i])
-			} else if value.Valid {
-				_m.EmbeddingModel = value.String
+		case knowledge.FieldProcessingConfig:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field processing_config", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ProcessingConfig); err != nil {
+					return fmt.Errorf("unmarshal field processing_config: %w", err)
+				}
 			}
-		case knowledge.FieldSummaryModel:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field summary_model", values[i])
-			} else if value.Valid {
-				_m.SummaryModel = value.String
+		case knowledge.FieldModelBindings:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field model_bindings", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ModelBindings); err != nil {
+					return fmt.Errorf("unmarshal field model_bindings: %w", err)
+				}
 			}
-		case knowledge.FieldExtraConfig:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field extra_config", values[i])
-			} else if value.Valid {
-				_m.ExtraConfig = value.String
+		case knowledge.FieldMetadataSchema:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_schema", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.MetadataSchema); err != nil {
+					return fmt.Errorf("unmarshal field metadata_schema: %w", err)
+				}
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -185,6 +210,16 @@ func (_m *Knowledge) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Knowledge) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryItems queries the "items" edge of the Knowledge entity.
+func (_m *Knowledge) QueryItems() *KnowledgeItemQuery {
+	return NewKnowledgeClient(_m.config).QueryItems(_m)
+}
+
+// QueryChunks queries the "chunks" edge of the Knowledge entity.
+func (_m *Knowledge) QueryChunks() *ChunkQuery {
+	return NewKnowledgeClient(_m.config).QueryChunks(_m)
 }
 
 // Update returns a builder for updating this Knowledge.
@@ -227,20 +262,14 @@ func (_m *Knowledge) String() string {
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
-	builder.WriteString("description=")
-	builder.WriteString(_m.Description)
+	builder.WriteString("type=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Type))
 	builder.WriteString(", ")
 	builder.WriteString("owner_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OwnerID))
 	builder.WriteString(", ")
-	builder.WriteString("app_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AppID))
-	builder.WriteString(", ")
 	builder.WriteString("creator_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
-	builder.WriteString(", ")
-	builder.WriteString("format_type=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FormatType))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
@@ -248,14 +277,14 @@ func (_m *Knowledge) String() string {
 	builder.WriteString("icon_uri=")
 	builder.WriteString(_m.IconURI)
 	builder.WriteString(", ")
-	builder.WriteString("embedding_model=")
-	builder.WriteString(_m.EmbeddingModel)
+	builder.WriteString("processing_config=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProcessingConfig))
 	builder.WriteString(", ")
-	builder.WriteString("summary_model=")
-	builder.WriteString(_m.SummaryModel)
+	builder.WriteString("model_bindings=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ModelBindings))
 	builder.WriteString(", ")
-	builder.WriteString("extra_config=")
-	builder.WriteString(_m.ExtraConfig)
+	builder.WriteString("metadata_schema=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MetadataSchema))
 	builder.WriteByte(')')
 	return builder.String()
 }

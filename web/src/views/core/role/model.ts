@@ -1,5 +1,6 @@
 import { cloneDeep } from 'lodash-es';
-import type { ApiIdInput } from '@/api/shared/types';
+import type { ApiIdInput } from '@/types/api'
+import type { AccessPolicy } from '@/api/types/core/v1/role'
 
 export class State {
   id: ApiIdInput = 0;
@@ -7,6 +8,7 @@ export class State {
   key = '';
   data_scope = 1;
   custom_dept: { dept_ids: ApiIdInput[] } | null = null;
+  accessPolicy: AccessPolicy | null = null;
   pid: ApiIdInput = 0;
   level = 1;
   tree = '';

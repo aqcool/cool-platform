@@ -1,0 +1,103 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Core Service",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "debugAdapter": "dlv-dap",
+      "program": "${workspaceFolder}/app/core/cmd/core",
+      "cwd": "${workspaceFolder}/app/core",
+      "args": ["-conf", "${workspaceFolder}/.devcontainer/.runtime/configs/core"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Message Service",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "debugAdapter": "dlv-dap",
+      "program": "${workspaceFolder}/app/message/cmd/message",
+      "cwd": "${workspaceFolder}/app/message",
+      "args": ["-conf", "${workspaceFolder}/.devcontainer/.runtime/configs/message"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Storage Service",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "debugAdapter": "dlv-dap",
+      "program": "${workspaceFolder}/app/storage/cmd/storage",
+      "cwd": "${workspaceFolder}/app/storage",
+      "args": ["-conf", "${workspaceFolder}/.devcontainer/.runtime/configs/storage"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "MindCore Service",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "debugAdapter": "dlv-dap",
+      "program": "${workspaceFolder}/app/mindcore/cmd/mindcore",
+      "cwd": "${workspaceFolder}/app/mindcore",
+      "args": ["-conf", "${workspaceFolder}/.devcontainer/.runtime/configs/mindcore"],
+      "preLaunchTask": "prepare-mindcore-debug",
+      "env": {
+        "CGO_ENABLED": "1",
+        "CGO_LDFLAGS": "-L${workspaceFolder}/.devcontainer/.runtime/mindcore-native-lib"
+      },
+      "console": "internalConsole"
+    },
+    {
+      "name": "Gateway Service",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "debugAdapter": "dlv-dap",
+      "program": "${workspaceFolder}/app/gateway/cmd/gateway",
+      "cwd": "${workspaceFolder}/app/gateway",
+      "args": [
+        "-conf",
+        "${workspaceFolder}/.devcontainer/.runtime/configs/gateway/config.yaml",
+        "-addr",
+        "0.0.0.0:8080"
+      ],
+      "preLaunchTask": "wait-for-core",
+      "console": "internalConsole"
+    },
+    {
+      "name": "Web Frontend",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/web",
+      "command": "pnpm dev --host 0.0.0.0"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "一键调试后端服务",
+      "configurations": [
+        "Core Service",
+        "Message Service",
+        "Storage Service",
+        "MindCore Service",
+        "Gateway Service"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "一键启动全部",
+      "configurations": [
+        "Core Service",
+        "Message Service",
+        "Storage Service",
+        "MindCore Service",
+        "Gateway Service",
+        "Web Frontend"
+      ],
+      "stopAll": true
+    }
+  ]
+}

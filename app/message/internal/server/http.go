@@ -1,15 +1,18 @@
 package server
 
 import (
-	v1 "github.com/aqcool/cool-platform/api/message/v1"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	v1 "github.com/aqcool/cool-platform/api/gen/message/v1"
 	"github.com/aqcool/cool-platform/app/message/internal/service"
-	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
 	"github.com/aqcool/cool-platform/pkg/config"
+	pkgEncoding "github.com/aqcool/cool-platform/pkg/encoding"
+	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/http"
+	"log/slog"
+
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
 // NewHTTPServer new an HTTP server.
@@ -20,13 +23,23 @@ func NewHTTPServer(
 	email *service.EmailService,
 	sms *service.SMSService,
 	im *service.ImService,
-	proxyUC *biz.ProxyUsecase,
-	logger log.Logger,
+	authzService pkgAuthz.Service,
+	authzPolicy pkgAuthz.PolicyResolver,
+	logger *slog.Logger,
 ) *http.Server {
+	pkgEncoding.RegisterProtoJSONCodec()
+
 	var opts = []http.ServerOption{
+		http.Filter(
+			// OTel 链路追踪（自动生成 Span）
+			pkgMiddleware.TracingFilter("message"),
+			// HTTP 访问日志（记录 method/url/ip/status/耗时，标记 log_type=access_log）
+			pkgMiddleware.AccessLogFilter(pkgMiddleware.AccessLogConfig{Logger: logger}),
+		),
 		http.Middleware(
 			recovery.Recovery(),
-			pkgMiddleware.HeaderAuthMiddleware(), // 从 Header 读取用户信息（由 Gateway 注入）
+			pkgMiddleware.TrustedIdentityMiddleware(), // 还原可信网关写入的身份
+			authzMiddleware.Server(authzService, authzPolicy),
 		),
 	}
 	if c.Http.Network != "" {
@@ -46,9 +59,6 @@ func NewHTTPServer(
 	v1.RegisterEmailServiceHTTPServer(srv, email)
 	v1.RegisterSMSServiceHTTPServer(srv, sms)
 	v1.RegisterImServiceHTTPServer(srv, im)
-
-	// Register Centrifugo proxy routes (bypass JWT auth via noAuthPaths)
-	registerProxyRoutes(srv, proxyUC, logger)
 
 	return srv
 }

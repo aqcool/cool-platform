@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/twofactorconfig"
 )
 
-// TwoFactorConfig is the model entity for the TwoFactorConfig schema.
+// 双因素认证配置表
 type TwoFactorConfig struct {
 	config `json:"-"`
 	// ID of the ent.

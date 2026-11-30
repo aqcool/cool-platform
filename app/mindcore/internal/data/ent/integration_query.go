@@ -12,19 +12,23 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/credential"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integration"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationcapability"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationusage"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 )
 
 // IntegrationQuery is the builder for querying Integration entities.
 type IntegrationQuery struct {
 	config
-	ctx        *QueryContext
-	order      []integration.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Integration
-	withItems  *IntegrationItemQuery
+	ctx              *QueryContext
+	order            []integration.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.Integration
+	withCredential   *CredentialQuery
+	withCapabilities *IntegrationCapabilityQuery
+	withUsage        *IntegrationUsageQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -61,9 +65,9 @@ func (_q *IntegrationQuery) Order(o ...integration.OrderOption) *IntegrationQuer
 	return _q
 }
 
-// QueryItems chains the current query on the "items" edge.
-func (_q *IntegrationQuery) QueryItems() *IntegrationItemQuery {
-	query := (&IntegrationItemClient{config: _q.config}).Query()
+// QueryCredential chains the current query on the "credential" edge.
+func (_q *IntegrationQuery) QueryCredential() *CredentialQuery {
+	query := (&CredentialClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -74,8 +78,52 @@ func (_q *IntegrationQuery) QueryItems() *IntegrationItemQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(integration.Table, integration.FieldID, selector),
-			sqlgraph.To(integrationitem.Table, integrationitem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, integration.ItemsTable, integration.ItemsColumn),
+			sqlgraph.To(credential.Table, credential.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, integration.CredentialTable, integration.CredentialColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCapabilities chains the current query on the "capabilities" edge.
+func (_q *IntegrationQuery) QueryCapabilities() *IntegrationCapabilityQuery {
+	query := (&IntegrationCapabilityClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(integration.Table, integration.FieldID, selector),
+			sqlgraph.To(integrationcapability.Table, integrationcapability.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, integration.CapabilitiesTable, integration.CapabilitiesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryUsage chains the current query on the "usage" edge.
+func (_q *IntegrationQuery) QueryUsage() *IntegrationUsageQuery {
+	query := (&IntegrationUsageClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(integration.Table, integration.FieldID, selector),
+			sqlgraph.To(integrationusage.Table, integrationusage.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, integration.UsageTable, integration.UsageColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -270,26 +318,50 @@ func (_q *IntegrationQuery) Clone() *IntegrationQuery {
 		return nil
 	}
 	return &IntegrationQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]integration.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Integration{}, _q.predicates...),
-		withItems:  _q.withItems.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]integration.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.Integration{}, _q.predicates...),
+		withCredential:   _q.withCredential.Clone(),
+		withCapabilities: _q.withCapabilities.Clone(),
+		withUsage:        _q.withUsage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithItems tells the query-builder to eager-load the nodes that are connected to
-// the "items" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *IntegrationQuery) WithItems(opts ...func(*IntegrationItemQuery)) *IntegrationQuery {
-	query := (&IntegrationItemClient{config: _q.config}).Query()
+// WithCredential tells the query-builder to eager-load the nodes that are connected to
+// the "credential" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *IntegrationQuery) WithCredential(opts ...func(*CredentialQuery)) *IntegrationQuery {
+	query := (&CredentialClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withItems = query
+	_q.withCredential = query
+	return _q
+}
+
+// WithCapabilities tells the query-builder to eager-load the nodes that are connected to
+// the "capabilities" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *IntegrationQuery) WithCapabilities(opts ...func(*IntegrationCapabilityQuery)) *IntegrationQuery {
+	query := (&IntegrationCapabilityClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCapabilities = query
+	return _q
+}
+
+// WithUsage tells the query-builder to eager-load the nodes that are connected to
+// the "usage" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *IntegrationQuery) WithUsage(opts ...func(*IntegrationUsageQuery)) *IntegrationQuery {
+	query := (&IntegrationUsageClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withUsage = query
 	return _q
 }
 
@@ -371,8 +443,10 @@ func (_q *IntegrationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	var (
 		nodes       = []*Integration{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
-			_q.withItems != nil,
+		loadedTypes = [3]bool{
+			_q.withCredential != nil,
+			_q.withCapabilities != nil,
+			_q.withUsage != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -393,17 +467,62 @@ func (_q *IntegrationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withItems; query != nil {
-		if err := _q.loadItems(ctx, query, nodes,
-			func(n *Integration) { n.Edges.Items = []*IntegrationItem{} },
-			func(n *Integration, e *IntegrationItem) { n.Edges.Items = append(n.Edges.Items, e) }); err != nil {
+	if query := _q.withCredential; query != nil {
+		if err := _q.loadCredential(ctx, query, nodes, nil,
+			func(n *Integration, e *Credential) { n.Edges.Credential = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCapabilities; query != nil {
+		if err := _q.loadCapabilities(ctx, query, nodes,
+			func(n *Integration) { n.Edges.Capabilities = []*IntegrationCapability{} },
+			func(n *Integration, e *IntegrationCapability) { n.Edges.Capabilities = append(n.Edges.Capabilities, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withUsage; query != nil {
+		if err := _q.loadUsage(ctx, query, nodes,
+			func(n *Integration) { n.Edges.Usage = []*IntegrationUsage{} },
+			func(n *Integration, e *IntegrationUsage) { n.Edges.Usage = append(n.Edges.Usage, e) }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *IntegrationQuery) loadItems(ctx context.Context, query *IntegrationItemQuery, nodes []*Integration, init func(*Integration), assign func(*Integration, *IntegrationItem)) error {
+func (_q *IntegrationQuery) loadCredential(ctx context.Context, query *CredentialQuery, nodes []*Integration, init func(*Integration), assign func(*Integration, *Credential)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Integration)
+	for i := range nodes {
+		if nodes[i].CredentialID == nil {
+			continue
+		}
+		fk := *nodes[i].CredentialID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(credential.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "credential_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *IntegrationQuery) loadCapabilities(ctx context.Context, query *IntegrationCapabilityQuery, nodes []*Integration, init func(*Integration), assign func(*Integration, *IntegrationCapability)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Integration)
 	for i := range nodes {
@@ -414,10 +533,40 @@ func (_q *IntegrationQuery) loadItems(ctx context.Context, query *IntegrationIte
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(integrationitem.FieldIntegrationID)
+		query.ctx.AppendFieldOnce(integrationcapability.FieldIntegrationID)
 	}
-	query.Where(predicate.IntegrationItem(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(integration.ItemsColumn), fks...))
+	query.Where(predicate.IntegrationCapability(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(integration.CapabilitiesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.IntegrationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "integration_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *IntegrationQuery) loadUsage(ctx context.Context, query *IntegrationUsageQuery, nodes []*Integration, init func(*Integration), assign func(*Integration, *IntegrationUsage)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Integration)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(integrationusage.FieldIntegrationID)
+	}
+	query.Where(predicate.IntegrationUsage(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(integration.UsageColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -458,6 +607,9 @@ func (_q *IntegrationQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != integration.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCredential != nil {
+			_spec.Node.AddColumnOnce(integration.FieldCredentialID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

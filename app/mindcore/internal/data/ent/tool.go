@@ -10,10 +10,11 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
 )
 
-// Tool is the model entity for the Tool schema.
+// 工具表
 type Tool struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -33,8 +34,6 @@ type Tool struct {
 	Name string `json:"name,omitempty"`
 	// 工具描述
 	Description string `json:"description,omitempty"`
-	// 工具版本, e.g. v1.0.0
-	Version string `json:"version,omitempty"`
 	// HTTP子URL路径
 	SubURL string `json:"sub_url,omitempty"`
 	// HTTP方法: 1-GET, 2-POST, 3-PUT, 4-DELETE, 5-PATCH
@@ -47,8 +46,6 @@ type Tool struct {
 	Operation map[string]interface{} `json:"operation,omitempty"`
 	// OpenAPI Schema 定义
 	APISchemaJSON string `json:"api_schema_json,omitempty"`
-	// 上线状态: 0-Offline, 1-Online
-	OnlineStatus int32 `json:"online_status,omitempty"`
 	// 调试状态: 0-DebugWaiting, 1-DebugPassed
 	DebugStatus int32 `json:"debug_status,omitempty"`
 	// 激活状态: 0-已激活, 1-已停用
@@ -71,53 +68,33 @@ type Tool struct {
 
 // ToolEdges holds the relations/edges for other nodes in the graph.
 type ToolEdges struct {
-	// Drafts holds the value of the drafts edge.
-	Drafts []*ToolDraft `json:"drafts,omitempty"`
-	// Versions holds the value of the versions edge.
-	Versions []*ToolVersion `json:"versions,omitempty"`
-	// AgentDrafts holds the value of the agent_drafts edge.
-	AgentDrafts []*AgentToolDraft `json:"agent_drafts,omitempty"`
-	// AgentVersions holds the value of the agent_versions edge.
-	AgentVersions []*AgentToolVersion `json:"agent_versions,omitempty"`
+	// Plugin holds the value of the plugin edge.
+	Plugin *Plugin `json:"plugin,omitempty"`
+	// AgentBindings holds the value of the agent_bindings edge.
+	AgentBindings []*AgentTool `json:"agent_bindings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [2]bool
 }
 
-// DraftsOrErr returns the Drafts value or an error if the edge
-// was not loaded in eager-loading.
-func (e ToolEdges) DraftsOrErr() ([]*ToolDraft, error) {
-	if e.loadedTypes[0] {
-		return e.Drafts, nil
+// PluginOrErr returns the Plugin value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ToolEdges) PluginOrErr() (*Plugin, error) {
+	if e.Plugin != nil {
+		return e.Plugin, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: plugin.Label}
 	}
-	return nil, &NotLoadedError{edge: "drafts"}
+	return nil, &NotLoadedError{edge: "plugin"}
 }
 
-// VersionsOrErr returns the Versions value or an error if the edge
+// AgentBindingsOrErr returns the AgentBindings value or an error if the edge
 // was not loaded in eager-loading.
-func (e ToolEdges) VersionsOrErr() ([]*ToolVersion, error) {
+func (e ToolEdges) AgentBindingsOrErr() ([]*AgentTool, error) {
 	if e.loadedTypes[1] {
-		return e.Versions, nil
+		return e.AgentBindings, nil
 	}
-	return nil, &NotLoadedError{edge: "versions"}
-}
-
-// AgentDraftsOrErr returns the AgentDrafts value or an error if the edge
-// was not loaded in eager-loading.
-func (e ToolEdges) AgentDraftsOrErr() ([]*AgentToolDraft, error) {
-	if e.loadedTypes[2] {
-		return e.AgentDrafts, nil
-	}
-	return nil, &NotLoadedError{edge: "agent_drafts"}
-}
-
-// AgentVersionsOrErr returns the AgentVersions value or an error if the edge
-// was not loaded in eager-loading.
-func (e ToolEdges) AgentVersionsOrErr() ([]*AgentToolVersion, error) {
-	if e.loadedTypes[3] {
-		return e.AgentVersions, nil
-	}
-	return nil, &NotLoadedError{edge: "agent_versions"}
+	return nil, &NotLoadedError{edge: "agent_bindings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -127,9 +104,9 @@ func (*Tool) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case tool.FieldRequestParams, tool.FieldResponseParams, tool.FieldOperation, tool.FieldDebugExample:
 			values[i] = new([]byte)
-		case tool.FieldID, tool.FieldTenantID, tool.FieldPluginID, tool.FieldMethod, tool.FieldOnlineStatus, tool.FieldDebugStatus, tool.FieldActivatedStatus, tool.FieldStatus, tool.FieldAuthMode, tool.FieldRunMode:
+		case tool.FieldID, tool.FieldTenantID, tool.FieldPluginID, tool.FieldMethod, tool.FieldDebugStatus, tool.FieldActivatedStatus, tool.FieldStatus, tool.FieldAuthMode, tool.FieldRunMode:
 			values[i] = new(sql.NullInt64)
-		case tool.FieldName, tool.FieldDescription, tool.FieldVersion, tool.FieldSubURL, tool.FieldAPISchemaJSON, tool.FieldFunctionName:
+		case tool.FieldName, tool.FieldDescription, tool.FieldSubURL, tool.FieldAPISchemaJSON, tool.FieldFunctionName:
 			values[i] = new(sql.NullString)
 		case tool.FieldCreatedAt, tool.FieldUpdatedAt, tool.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -197,12 +174,6 @@ func (_m *Tool) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case tool.FieldVersion:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.String
-			}
 		case tool.FieldSubURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field sub_url", values[i])
@@ -244,12 +215,6 @@ func (_m *Tool) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field api_schema_json", values[i])
 			} else if value.Valid {
 				_m.APISchemaJSON = value.String
-			}
-		case tool.FieldOnlineStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field online_status", values[i])
-			} else if value.Valid {
-				_m.OnlineStatus = int32(value.Int64)
 			}
 		case tool.FieldDebugStatus:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -308,24 +273,14 @@ func (_m *Tool) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryDrafts queries the "drafts" edge of the Tool entity.
-func (_m *Tool) QueryDrafts() *ToolDraftQuery {
-	return NewToolClient(_m.config).QueryDrafts(_m)
+// QueryPlugin queries the "plugin" edge of the Tool entity.
+func (_m *Tool) QueryPlugin() *PluginQuery {
+	return NewToolClient(_m.config).QueryPlugin(_m)
 }
 
-// QueryVersions queries the "versions" edge of the Tool entity.
-func (_m *Tool) QueryVersions() *ToolVersionQuery {
-	return NewToolClient(_m.config).QueryVersions(_m)
-}
-
-// QueryAgentDrafts queries the "agent_drafts" edge of the Tool entity.
-func (_m *Tool) QueryAgentDrafts() *AgentToolDraftQuery {
-	return NewToolClient(_m.config).QueryAgentDrafts(_m)
-}
-
-// QueryAgentVersions queries the "agent_versions" edge of the Tool entity.
-func (_m *Tool) QueryAgentVersions() *AgentToolVersionQuery {
-	return NewToolClient(_m.config).QueryAgentVersions(_m)
+// QueryAgentBindings queries the "agent_bindings" edge of the Tool entity.
+func (_m *Tool) QueryAgentBindings() *AgentToolQuery {
+	return NewToolClient(_m.config).QueryAgentBindings(_m)
 }
 
 // Update returns a builder for updating this Tool.
@@ -374,9 +329,6 @@ func (_m *Tool) String() string {
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(_m.Version)
-	builder.WriteString(", ")
 	builder.WriteString("sub_url=")
 	builder.WriteString(_m.SubURL)
 	builder.WriteString(", ")
@@ -394,9 +346,6 @@ func (_m *Tool) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("api_schema_json=")
 	builder.WriteString(_m.APISchemaJSON)
-	builder.WriteString(", ")
-	builder.WriteString("online_status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.OnlineStatus))
 	builder.WriteString(", ")
 	builder.WriteString("debug_status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DebugStatus))

@@ -23,45 +23,65 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
-	// FieldCategory holds the string denoting the category field in the database.
-	FieldCategory = "category"
-	// FieldIntegrationType holds the string denoting the integration_type field in the database.
-	FieldIntegrationType = "integration_type"
-	// FieldProviderType holds the string denoting the provider_type field in the database.
-	FieldProviderType = "provider_type"
+	// FieldCreatorID holds the string denoting the creator_id field in the database.
+	FieldCreatorID = "creator_id"
+	// FieldCredentialID holds the string denoting the credential_id field in the database.
+	FieldCredentialID = "credential_id"
+	// FieldTemplateKey holds the string denoting the template_key field in the database.
+	FieldTemplateKey = "template_key"
 	// FieldProviderKey holds the string denoting the provider_key field in the database.
 	FieldProviderKey = "provider_key"
+	// FieldDefinitionVersion holds the string denoting the definition_version field in the database.
+	FieldDefinitionVersion = "definition_version"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldEndpoint holds the string denoting the endpoint field in the database.
+	FieldEndpoint = "endpoint"
+	// FieldRegion holds the string denoting the region field in the database.
+	FieldRegion = "region"
 	// FieldConfig holds the string denoting the config field in the database.
 	FieldConfig = "config"
-	// FieldSecret holds the string denoting the secret field in the database.
-	FieldSecret = "secret"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldLastTestStatus holds the string denoting the last_test_status field in the database.
-	FieldLastTestStatus = "last_test_status"
-	// FieldLastTestMessage holds the string denoting the last_test_message field in the database.
-	FieldLastTestMessage = "last_test_message"
+	// FieldHealthStatus holds the string denoting the health_status field in the database.
+	FieldHealthStatus = "health_status"
 	// FieldLastTestAt holds the string denoting the last_test_at field in the database.
 	FieldLastTestAt = "last_test_at"
 	// FieldLastErrorCode holds the string denoting the last_error_code field in the database.
 	FieldLastErrorCode = "last_error_code"
-	// FieldMetadata holds the string denoting the metadata field in the database.
-	FieldMetadata = "metadata"
-	// EdgeItems holds the string denoting the items edge name in mutations.
-	EdgeItems = "items"
+	// FieldLastErrorMessage holds the string denoting the last_error_message field in the database.
+	FieldLastErrorMessage = "last_error_message"
+	// EdgeCredential holds the string denoting the credential edge name in mutations.
+	EdgeCredential = "credential"
+	// EdgeCapabilities holds the string denoting the capabilities edge name in mutations.
+	EdgeCapabilities = "capabilities"
+	// EdgeUsage holds the string denoting the usage edge name in mutations.
+	EdgeUsage = "usage"
 	// Table holds the table name of the integration in the database.
 	Table = "integration"
-	// ItemsTable is the table that holds the items relation/edge.
-	ItemsTable = "integration_item"
-	// ItemsInverseTable is the table name for the IntegrationItem entity.
-	// It exists in this package in order to avoid circular dependency with the "integrationitem" package.
-	ItemsInverseTable = "integration_item"
-	// ItemsColumn is the table column denoting the items relation/edge.
-	ItemsColumn = "integration_id"
+	// CredentialTable is the table that holds the credential relation/edge.
+	CredentialTable = "integration"
+	// CredentialInverseTable is the table name for the Credential entity.
+	// It exists in this package in order to avoid circular dependency with the "credential" package.
+	CredentialInverseTable = "credential"
+	// CredentialColumn is the table column denoting the credential relation/edge.
+	CredentialColumn = "credential_id"
+	// CapabilitiesTable is the table that holds the capabilities relation/edge.
+	CapabilitiesTable = "integration_capability"
+	// CapabilitiesInverseTable is the table name for the IntegrationCapability entity.
+	// It exists in this package in order to avoid circular dependency with the "integrationcapability" package.
+	CapabilitiesInverseTable = "integration_capability"
+	// CapabilitiesColumn is the table column denoting the capabilities relation/edge.
+	CapabilitiesColumn = "integration_id"
+	// UsageTable is the table that holds the usage relation/edge.
+	UsageTable = "integration_usage"
+	// UsageInverseTable is the table name for the IntegrationUsage entity.
+	// It exists in this package in order to avoid circular dependency with the "integrationusage" package.
+	UsageInverseTable = "integration_usage"
+	// UsageColumn is the table column denoting the usage relation/edge.
+	UsageColumn = "integration_id"
 )
 
 // Columns holds all SQL columns for integration fields.
@@ -71,20 +91,21 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTenantID,
 	FieldDeletedAt,
-	FieldCategory,
-	FieldIntegrationType,
-	FieldProviderType,
+	FieldCreatorID,
+	FieldCredentialID,
+	FieldTemplateKey,
 	FieldProviderKey,
+	FieldDefinitionVersion,
 	FieldName,
 	FieldDescription,
+	FieldEndpoint,
+	FieldRegion,
 	FieldConfig,
-	FieldSecret,
 	FieldStatus,
-	FieldLastTestStatus,
-	FieldLastTestMessage,
+	FieldHealthStatus,
 	FieldLastTestAt,
 	FieldLastErrorCode,
-	FieldMetadata,
+	FieldLastErrorMessage,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -106,129 +127,82 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultProviderKey holds the default value on creation for the "provider_key" field.
-	DefaultProviderKey string
+	// DefaultCreatorID holds the default value on creation for the "creator_id" field.
+	DefaultCreatorID int64
+	// TemplateKeyValidator is a validator for the "template_key" field. It is called by the builders before save.
+	TemplateKeyValidator func(string) error
+	// ProviderKeyValidator is a validator for the "provider_key" field. It is called by the builders before save.
+	ProviderKeyValidator func(string) error
+	// DefaultDefinitionVersion holds the default value on creation for the "definition_version" field.
+	DefaultDefinitionVersion int
+	// NameValidator is a validator for the "name" field. It is called by the builders before save.
+	NameValidator func(string) error
 	// DefaultDescription holds the default value on creation for the "description" field.
 	DefaultDescription string
+	// DefaultEndpoint holds the default value on creation for the "endpoint" field.
+	DefaultEndpoint string
+	// DefaultRegion holds the default value on creation for the "region" field.
+	DefaultRegion string
 	// DefaultConfig holds the default value on creation for the "config" field.
-	DefaultConfig string
-	// DefaultSecret holds the default value on creation for the "secret" field.
-	DefaultSecret string
-	// DefaultStatus holds the default value on creation for the "status" field.
-	DefaultStatus int
-	// DefaultLastTestStatus holds the default value on creation for the "last_test_status" field.
-	DefaultLastTestStatus int
-	// DefaultLastTestMessage holds the default value on creation for the "last_test_message" field.
-	DefaultLastTestMessage string
+	DefaultConfig map[string]interface{}
 	// DefaultLastErrorCode holds the default value on creation for the "last_error_code" field.
 	DefaultLastErrorCode string
-	// DefaultMetadata holds the default value on creation for the "metadata" field.
-	DefaultMetadata string
+	// DefaultLastErrorMessage holds the default value on creation for the "last_error_message" field.
+	DefaultLastErrorMessage string
 )
 
-// Category defines the type for the "category" enum field.
-type Category string
+// Status defines the type for the "status" enum field.
+type Status string
 
-// Category values.
+// StatusDraft is the default value of the Status enum.
+const DefaultStatus = StatusDraft
+
+// Status values.
 const (
-	CategoryInternal Category = "internal"
-	CategoryExternal Category = "external"
-	CategoryGit      Category = "git"
+	StatusDraft    Status = "draft"
+	StatusActive   Status = "active"
+	StatusDisabled Status = "disabled"
+	StatusError    Status = "error"
 )
 
-func (c Category) String() string {
-	return string(c)
+func (s Status) String() string {
+	return string(s)
 }
 
-// CategoryValidator is a validator for the "category" field enum values. It is called by the builders before save.
-func CategoryValidator(c Category) error {
-	switch c {
-	case CategoryInternal, CategoryExternal, CategoryGit:
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusDraft, StatusActive, StatusDisabled, StatusError:
 		return nil
 	default:
-		return fmt.Errorf("integration: invalid enum value for category field: %q", c)
+		return fmt.Errorf("integration: invalid enum value for status field: %q", s)
 	}
 }
 
-// IntegrationType defines the type for the "integration_type" enum field.
-type IntegrationType string
+// HealthStatus defines the type for the "health_status" enum field.
+type HealthStatus string
 
-// IntegrationType values.
+// HealthStatusUnknown is the default value of the HealthStatus enum.
+const DefaultHealthStatus = HealthStatusUnknown
+
+// HealthStatus values.
 const (
-	IntegrationTypeModel             IntegrationType = "model"
-	IntegrationTypeImageGen          IntegrationType = "image_gen"
-	IntegrationTypeSpeech            IntegrationType = "speech"
-	IntegrationTypeWebSearch         IntegrationType = "web_search"
-	IntegrationTypeContentProcessing IntegrationType = "content_processing"
-	IntegrationTypeFeishu            IntegrationType = "feishu"
-	IntegrationTypeWechat            IntegrationType = "wechat"
-	IntegrationTypeWecom             IntegrationType = "wecom"
-	IntegrationTypeEmail             IntegrationType = "email"
-	IntegrationTypeFigma             IntegrationType = "figma"
-	IntegrationTypeGithub            IntegrationType = "github"
-	IntegrationTypeGitlab            IntegrationType = "gitlab"
+	HealthStatusUnknown   HealthStatus = "unknown"
+	HealthStatusHealthy   HealthStatus = "healthy"
+	HealthStatusUnhealthy HealthStatus = "unhealthy"
 )
 
-func (it IntegrationType) String() string {
-	return string(it)
+func (hs HealthStatus) String() string {
+	return string(hs)
 }
 
-// IntegrationTypeValidator is a validator for the "integration_type" field enum values. It is called by the builders before save.
-func IntegrationTypeValidator(it IntegrationType) error {
-	switch it {
-	case IntegrationTypeModel, IntegrationTypeImageGen, IntegrationTypeSpeech, IntegrationTypeWebSearch, IntegrationTypeContentProcessing, IntegrationTypeFeishu, IntegrationTypeWechat, IntegrationTypeWecom, IntegrationTypeEmail, IntegrationTypeFigma, IntegrationTypeGithub, IntegrationTypeGitlab:
+// HealthStatusValidator is a validator for the "health_status" field enum values. It is called by the builders before save.
+func HealthStatusValidator(hs HealthStatus) error {
+	switch hs {
+	case HealthStatusUnknown, HealthStatusHealthy, HealthStatusUnhealthy:
 		return nil
 	default:
-		return fmt.Errorf("integration: invalid enum value for integration_type field: %q", it)
-	}
-}
-
-// ProviderType defines the type for the "provider_type" enum field.
-type ProviderType string
-
-// ProviderType values.
-const (
-	ProviderTypeOpenai           ProviderType = "openai"
-	ProviderTypeAnthropic        ProviderType = "anthropic"
-	ProviderTypeGoogle           ProviderType = "google"
-	ProviderTypeAzureOpenai      ProviderType = "azure_openai"
-	ProviderTypeDeepseek         ProviderType = "deepseek"
-	ProviderTypeZhipu            ProviderType = "zhipu"
-	ProviderTypeMoonshot         ProviderType = "moonshot"
-	ProviderTypeMinimax          ProviderType = "minimax"
-	ProviderTypeBaiduQianfan     ProviderType = "baidu_qianfan"
-	ProviderTypeAliyunDashscope  ProviderType = "aliyun_dashscope"
-	ProviderTypeOllama           ProviderType = "ollama"
-	ProviderTypeOpenaiCompatible ProviderType = "openai_compatible"
-	ProviderTypeStability        ProviderType = "stability"
-	ProviderTypeMidjourney       ProviderType = "midjourney"
-	ProviderTypeElevenlabs       ProviderType = "elevenlabs"
-	ProviderTypeTavily           ProviderType = "tavily"
-	ProviderTypeBingSearch       ProviderType = "bing_search"
-	ProviderTypeGoogleSearch     ProviderType = "google_search"
-	ProviderTypeExa              ProviderType = "exa"
-	ProviderTypeSearxng          ProviderType = "searxng"
-	ProviderTypeFeishu           ProviderType = "feishu"
-	ProviderTypeWechat           ProviderType = "wechat"
-	ProviderTypeWecom            ProviderType = "wecom"
-	ProviderTypeEmailSMTP        ProviderType = "email_smtp"
-	ProviderTypeFigma            ProviderType = "figma"
-	ProviderTypeGithub           ProviderType = "github"
-	ProviderTypeGitlab           ProviderType = "gitlab"
-	ProviderTypeCustom           ProviderType = "custom"
-)
-
-func (pt ProviderType) String() string {
-	return string(pt)
-}
-
-// ProviderTypeValidator is a validator for the "provider_type" field enum values. It is called by the builders before save.
-func ProviderTypeValidator(pt ProviderType) error {
-	switch pt {
-	case ProviderTypeOpenai, ProviderTypeAnthropic, ProviderTypeGoogle, ProviderTypeAzureOpenai, ProviderTypeDeepseek, ProviderTypeZhipu, ProviderTypeMoonshot, ProviderTypeMinimax, ProviderTypeBaiduQianfan, ProviderTypeAliyunDashscope, ProviderTypeOllama, ProviderTypeOpenaiCompatible, ProviderTypeStability, ProviderTypeMidjourney, ProviderTypeElevenlabs, ProviderTypeTavily, ProviderTypeBingSearch, ProviderTypeGoogleSearch, ProviderTypeExa, ProviderTypeSearxng, ProviderTypeFeishu, ProviderTypeWechat, ProviderTypeWecom, ProviderTypeEmailSMTP, ProviderTypeFigma, ProviderTypeGithub, ProviderTypeGitlab, ProviderTypeCustom:
-		return nil
-	default:
-		return fmt.Errorf("integration: invalid enum value for provider_type field: %q", pt)
+		return fmt.Errorf("integration: invalid enum value for health_status field: %q", hs)
 	}
 }
 
@@ -260,24 +234,29 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
 }
 
-// ByCategory orders the results by the category field.
-func ByCategory(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCategory, opts...).ToFunc()
+// ByCreatorID orders the results by the creator_id field.
+func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
 }
 
-// ByIntegrationType orders the results by the integration_type field.
-func ByIntegrationType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIntegrationType, opts...).ToFunc()
+// ByCredentialID orders the results by the credential_id field.
+func ByCredentialID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCredentialID, opts...).ToFunc()
 }
 
-// ByProviderType orders the results by the provider_type field.
-func ByProviderType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProviderType, opts...).ToFunc()
+// ByTemplateKey orders the results by the template_key field.
+func ByTemplateKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTemplateKey, opts...).ToFunc()
 }
 
 // ByProviderKey orders the results by the provider_key field.
 func ByProviderKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProviderKey, opts...).ToFunc()
+}
+
+// ByDefinitionVersion orders the results by the definition_version field.
+func ByDefinitionVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefinitionVersion, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.
@@ -290,14 +269,14 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
 }
 
-// ByConfig orders the results by the config field.
-func ByConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldConfig, opts...).ToFunc()
+// ByEndpoint orders the results by the endpoint field.
+func ByEndpoint(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndpoint, opts...).ToFunc()
 }
 
-// BySecret orders the results by the secret field.
-func BySecret(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSecret, opts...).ToFunc()
+// ByRegion orders the results by the region field.
+func ByRegion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegion, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.
@@ -305,14 +284,9 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByLastTestStatus orders the results by the last_test_status field.
-func ByLastTestStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastTestStatus, opts...).ToFunc()
-}
-
-// ByLastTestMessage orders the results by the last_test_message field.
-func ByLastTestMessage(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastTestMessage, opts...).ToFunc()
+// ByHealthStatus orders the results by the health_status field.
+func ByHealthStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHealthStatus, opts...).ToFunc()
 }
 
 // ByLastTestAt orders the results by the last_test_at field.
@@ -325,28 +299,63 @@ func ByLastErrorCode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastErrorCode, opts...).ToFunc()
 }
 
-// ByMetadata orders the results by the metadata field.
-func ByMetadata(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMetadata, opts...).ToFunc()
+// ByLastErrorMessage orders the results by the last_error_message field.
+func ByLastErrorMessage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastErrorMessage, opts...).ToFunc()
 }
 
-// ByItemsCount orders the results by items count.
-func ByItemsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByCredentialField orders the results by credential field.
+func ByCredentialField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newItemsStep(), opts...)
+		sqlgraph.OrderByNeighborTerms(s, newCredentialStep(), sql.OrderByField(field, opts...))
 	}
 }
 
-// ByItems orders the results by items terms.
-func ByItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByCapabilitiesCount orders the results by capabilities count.
+func ByCapabilitiesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborsCount(s, newCapabilitiesStep(), opts...)
 	}
 }
-func newItemsStep() *sqlgraph.Step {
+
+// ByCapabilities orders the results by capabilities terms.
+func ByCapabilities(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCapabilitiesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByUsageCount orders the results by usage count.
+func ByUsageCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newUsageStep(), opts...)
+	}
+}
+
+// ByUsage orders the results by usage terms.
+func ByUsage(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newUsageStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newCredentialStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ItemsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+		sqlgraph.To(CredentialInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CredentialTable, CredentialColumn),
+	)
+}
+func newCapabilitiesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CapabilitiesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CapabilitiesTable, CapabilitiesColumn),
+	)
+}
+func newUsageStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(UsageInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, UsageTable, UsageColumn),
 	)
 }

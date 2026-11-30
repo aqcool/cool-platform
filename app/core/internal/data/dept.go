@@ -8,6 +8,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
+	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/aip-go/ents"
 	"github.com/yitter/idgenerator-go/idgen"
 )
@@ -22,7 +23,11 @@ func NewDeptRepo(data *Data) biz.DeptRepo {
 }
 
 func (r *deptRepo) FindByID(ctx context.Context, id int64) (*ent.Dept, error) {
-	po, err := r.data.db.Dept.Get(ctx, id)
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
+	po, err := r.data.db.Dept.Query().Where(dept.IDEQ(id), dept.TenantIDEQ(tenantID)).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, biz.ErrDeptNotFound
@@ -33,7 +38,11 @@ func (r *deptRepo) FindByID(ctx context.Context, id int64) (*ent.Dept, error) {
 }
 
 func (r *deptRepo) FindByCode(ctx context.Context, code string) (*ent.Dept, error) {
-	po, err := r.data.db.Dept.Query().Where(dept.CodeEQ(code)).Only(ctx)
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
+	po, err := r.data.db.Dept.Query().Where(dept.CodeEQ(code), dept.TenantIDEQ(tenantID)).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, biz.ErrDeptNotFound
@@ -43,35 +52,46 @@ func (r *deptRepo) FindByCode(ctx context.Context, code string) (*ent.Dept, erro
 	return po, nil
 }
 
-func (r *deptRepo) ListDepts(ctx context.Context, opts ...biz.ListOption) ([]*ent.Dept, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
+func (r *deptRepo) ListDepts(ctx context.Context, opts ...biz.ListOption) ([]*ent.Dept, int, error) {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, 0, middleware.ErrTenantNotFound
 	}
-	return r.data.db.Dept.Query().
-		Where(ents.ApplyFilter(o.Filter)).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-}
-
-func (r *deptRepo) CountDepts(ctx context.Context, opts ...biz.ListOption) (int, error) {
 	o := biz.ListOptions{}
 	for _, opt := range opts {
 		opt(&o)
 	}
-	query := r.data.db.Dept.Query().Where(ents.ApplyFilter(o.Filter))
-	return query.Count(ctx)
+
+	query := r.data.db.Dept.Query().Where(dept.TenantIDEQ(tenantID), ents.ApplyFilter(o.Filter))
+
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	depts, err := query.
+		Order(ents.ApplyOrderBy(o.OrderBy)).
+		Offset(o.Offset).
+		Limit(o.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return depts, total, nil
 }
 
 func (r *deptRepo) CreateDept(ctx context.Context, d *ent.Dept) (*ent.Dept, error) {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
 	newID := idgen.NextId()
 
 	var level int
 	var tree string
 	if d.Pid > 0 {
-		parent, err := r.data.db.Dept.Get(ctx, d.Pid)
+		parent, err := r.FindByID(ctx, d.Pid)
 		if err != nil {
 			return nil, err
 		}
@@ -84,6 +104,7 @@ func (r *deptRepo) CreateDept(ctx context.Context, d *ent.Dept) (*ent.Dept, erro
 
 	po, err := r.data.db.Dept.Create().
 		SetID(newID).
+		SetTenantID(tenantID).
 		SetPid(d.Pid).
 		SetName(d.Name).
 		SetCode(d.Code).
@@ -104,7 +125,12 @@ func (r *deptRepo) CreateDept(ctx context.Context, d *ent.Dept) (*ent.Dept, erro
 }
 
 func (r *deptRepo) UpdateDept(ctx context.Context, d *ent.Dept) (*ent.Dept, error) {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
 	po, err := r.data.db.Dept.UpdateOneID(d.ID).
+		Where(dept.TenantIDEQ(tenantID)).
 		SetName(d.Name).
 		SetCode(d.Code).
 		SetType(d.Type).
@@ -115,93 +141,120 @@ func (r *deptRepo) UpdateDept(ctx context.Context, d *ent.Dept) (*ent.Dept, erro
 		SetStatus(d.Status).
 		Save(ctx)
 	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrDeptNotFound
+		}
 		return nil, err
 	}
 	return po, nil
 }
 
 func (r *deptRepo) DeleteDept(ctx context.Context, id int64) error {
-	return r.data.db.Dept.DeleteOneID(id).Exec(ctx)
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return middleware.ErrTenantNotFound
+	}
+	err := r.data.db.Dept.DeleteOneID(id).Where(dept.TenantIDEQ(tenantID)).Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrDeptNotFound
+	}
+	return err
 }
 
 func (r *deptRepo) ListByPID(ctx context.Context, pid int64) ([]*ent.Dept, error) {
-	return r.data.db.Dept.Query().Where(dept.PidEQ(pid)).All(ctx)
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
+	return r.data.db.Dept.Query().Where(dept.PidEQ(pid), dept.TenantIDEQ(tenantID)).All(ctx)
 }
 
 func (r *deptRepo) ListByTreePrefix(ctx context.Context, treePrefix string) ([]*ent.Dept, error) {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return nil, middleware.ErrTenantNotFound
+	}
 	return r.data.db.Dept.Query().
-		Where(dept.TreeHasPrefix(treePrefix)).
+		Where(dept.TenantIDEQ(tenantID), dept.TreeHasPrefix(treePrefix)).
 		All(ctx)
 }
 
 func (r *deptRepo) UpdateTreePath(ctx context.Context, id int64, level int, tree string) error {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return middleware.ErrTenantNotFound
+	}
 	_, err := r.data.db.Dept.UpdateOneID(id).
+		Where(dept.TenantIDEQ(tenantID)).
 		SetLevel(level).
 		SetTree(tree).
 		Save(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrDeptNotFound
+	}
 	return err
 }
 
 func (r *deptRepo) DeleteWithDescendants(ctx context.Context, id int64) error {
 	// Get the department to delete
-	deptEntity, err := r.data.db.Dept.Get(ctx, id)
+	deptEntity, err := r.FindByID(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	// Delete all descendants
 	_, err = r.data.db.Dept.Delete().
-		Where(dept.TreeHasPrefix(deptEntity.Tree)).
+		Where(dept.TenantIDEQ(deptEntity.TenantID),
+			dept.Or(dept.IDEQ(id), dept.TreeHasPrefix(deptEntity.Tree+","))).
 		Exec(ctx)
 	return err
 }
 
 // MoveDeptTree 在事务中移动部门及其所有后代到新的树路径
-func (r *deptRepo) MoveDeptTree(ctx context.Context, deptID int64, newLevel int, newTree string, oldTree string) error {
+func (r *deptRepo) MoveDeptTree(ctx context.Context, deptID, newParentID int64, newLevel int, newTree string, oldTree string) error {
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return middleware.ErrTenantNotFound
+	}
 	tx, err := r.data.db.Tx(ctx)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if v := recover(); v != nil {
-			_ = tx.Rollback()
-			panic(v)
-		}
-	}()
+	defer func() { _ = tx.Rollback() }()
 
-	// 1. 更新当前节点的树路径
+	// 父节点与树路径必须一起提交，否则按 pid 构建的部门树与路径查询会不一致。
 	_, err = tx.Dept.UpdateOneID(deptID).
+		Where(dept.TenantIDEQ(tenantID)).
+		SetPid(newParentID).
 		SetLevel(newLevel).
 		SetTree(newTree).
 		Save(ctx)
 	if err != nil {
-		_ = tx.Rollback()
+		if ent.IsNotFound(err) {
+			return biz.ErrDeptNotFound
+		}
 		return err
 	}
 
-	// 2. 查询所有后代节点
+	// 路径包含当前节点 ID；逗号限定后代边界，避免把 12 与 123 当成同一子树。
 	descendants, err := tx.Dept.Query().
-		Where(dept.TreeHasPrefix(oldTree)).
+		Where(dept.TenantIDEQ(tenantID), dept.TreeHasPrefix(oldTree+",")).
 		All(ctx)
 	if err != nil {
-		_ = tx.Rollback()
 		return err
 	}
 
 	// 3. 批量更新后代节点的树路径
 	for _, desc := range descendants {
-		if desc.ID == deptID {
-			continue // 跳过自己，已经更新
-		}
 		newDescTree := strings.Replace(desc.Tree, oldTree, newTree, 1)
 		newDescLevel := len(strings.Split(newDescTree, ",")) - 1
 
 		_, err = tx.Dept.UpdateOneID(desc.ID).
+			Where(dept.TenantIDEQ(tenantID)).
 			SetLevel(newDescLevel).
 			SetTree(newDescTree).
 			Save(ctx)
 		if err != nil {
-			_ = tx.Rollback()
 			return err
 		}
 	}

@@ -8,12 +8,9 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/menu"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlbinding"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/samlprovider"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 )
 
@@ -52,10 +49,6 @@ func (i *TenantInterceptor) Intercept(next ent.Mutator) ent.Mutator {
 				if _, exists := m.Field(role.FieldTenantID); !exists {
 					m.SetField(role.FieldTenantID, tenantID)
 				}
-			case menu.Table:
-				if _, exists := m.Field(menu.FieldTenantID); !exists {
-					m.SetField(menu.FieldTenantID, tenantID)
-				}
 			case dept.Table:
 				if _, exists := m.Field(dept.FieldTenantID); !exists {
 					m.SetField(dept.FieldTenantID, tenantID)
@@ -72,14 +65,7 @@ func (i *TenantInterceptor) Intercept(next ent.Mutator) ent.Mutator {
 				if _, exists := m.Field(oauthclient.FieldTenantID); !exists {
 					m.SetField(oauthclient.FieldTenantID, tenantID)
 				}
-			case samlprovider.Table:
-				if _, exists := m.Field(samlprovider.FieldTenantID); !exists {
-					m.SetField(samlprovider.FieldTenantID, tenantID)
-				}
-			case samlbinding.Table:
-				if _, exists := m.Field(samlbinding.FieldTenantID); !exists {
-					m.SetField(samlbinding.FieldTenantID, tenantID)
-				}
+
 			}
 		}
 
@@ -88,8 +74,8 @@ func (i *TenantInterceptor) Intercept(next ent.Mutator) ent.Mutator {
 }
 
 // injectTenantCondition 注入租户条件（辅助方法，用于 Repository 层）
-func injectTenantCondition(p *sql.Predicate, tenantID int64, fieldName string) {
-	sql.EQ(fieldName, tenantID)
+func injectTenantCondition(p *sql.Predicate, tenantID int64, fieldName string) *sql.Predicate {
+	return sql.And(p, sql.EQ(fieldName, tenantID))
 }
 
 // WrapClient 包装 ENT Client，添加租户拦截器

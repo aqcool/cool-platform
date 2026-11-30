@@ -3,9 +3,11 @@
 package chunk
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 )
 
 const (
@@ -21,26 +23,74 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldKnowledgeID holds the string denoting the knowledge_id field in the database.
 	FieldKnowledgeID = "knowledge_id"
-	// FieldDocumentID holds the string denoting the document_id field in the database.
-	FieldDocumentID = "document_id"
+	// FieldItemID holds the string denoting the item_id field in the database.
+	FieldItemID = "item_id"
+	// FieldParentID holds the string denoting the parent_id field in the database.
+	FieldParentID = "parent_id"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
 	// FieldSequence holds the string denoting the sequence field in the database.
 	FieldSequence = "sequence"
 	// FieldContent holds the string denoting the content field in the database.
 	FieldContent = "content"
-	// FieldMetadataJSON holds the string denoting the metadata_json field in the database.
-	FieldMetadataJSON = "metadata_json"
-	// FieldEmbeddingStatus holds the string denoting the embedding_status field in the database.
-	FieldEmbeddingStatus = "embedding_status"
-	// FieldCreatorID holds the string denoting the creator_id field in the database.
-	FieldCreatorID = "creator_id"
+	// FieldEmbeddingContent holds the string denoting the embedding_content field in the database.
+	FieldEmbeddingContent = "embedding_content"
+	// FieldTokenCount holds the string denoting the token_count field in the database.
+	FieldTokenCount = "token_count"
+	// FieldContentHash holds the string denoting the content_hash field in the database.
+	FieldContentHash = "content_hash"
+	// FieldLocator holds the string denoting the locator field in the database.
+	FieldLocator = "locator"
+	// FieldTimelineStartMs holds the string denoting the timeline_start_ms field in the database.
+	FieldTimelineStartMs = "timeline_start_ms"
+	// FieldTimelineEndMs holds the string denoting the timeline_end_ms field in the database.
+	FieldTimelineEndMs = "timeline_end_ms"
+	// FieldMetadata holds the string denoting the metadata field in the database.
+	FieldMetadata = "metadata"
+	// FieldArtifacts holds the string denoting the artifacts field in the database.
+	FieldArtifacts = "artifacts"
+	// FieldEnabled holds the string denoting the enabled field in the database.
+	FieldEnabled = "enabled"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldCreatorID holds the string denoting the creator_id field in the database.
+	FieldCreatorID = "creator_id"
 	// FieldFailReason holds the string denoting the fail_reason field in the database.
 	FieldFailReason = "fail_reason"
-	// FieldHit holds the string denoting the hit field in the database.
-	FieldHit = "hit"
+	// FieldHitCount holds the string denoting the hit_count field in the database.
+	FieldHitCount = "hit_count"
+	// EdgeKnowledge holds the string denoting the knowledge edge name in mutations.
+	EdgeKnowledge = "knowledge"
+	// EdgeItem holds the string denoting the item edge name in mutations.
+	EdgeItem = "item"
+	// EdgeParent holds the string denoting the parent edge name in mutations.
+	EdgeParent = "parent"
+	// EdgeChildren holds the string denoting the children edge name in mutations.
+	EdgeChildren = "children"
 	// Table holds the table name of the chunk in the database.
 	Table = "chunk"
+	// KnowledgeTable is the table that holds the knowledge relation/edge.
+	KnowledgeTable = "chunk"
+	// KnowledgeInverseTable is the table name for the Knowledge entity.
+	// It exists in this package in order to avoid circular dependency with the "knowledge" package.
+	KnowledgeInverseTable = "knowledge"
+	// KnowledgeColumn is the table column denoting the knowledge relation/edge.
+	KnowledgeColumn = "knowledge_id"
+	// ItemTable is the table that holds the item relation/edge.
+	ItemTable = "chunk"
+	// ItemInverseTable is the table name for the KnowledgeItem entity.
+	// It exists in this package in order to avoid circular dependency with the "knowledgeitem" package.
+	ItemInverseTable = "knowledge_item"
+	// ItemColumn is the table column denoting the item relation/edge.
+	ItemColumn = "item_id"
+	// ParentTable is the table that holds the parent relation/edge.
+	ParentTable = "chunk"
+	// ParentColumn is the table column denoting the parent relation/edge.
+	ParentColumn = "parent_id"
+	// ChildrenTable is the table that holds the children relation/edge.
+	ChildrenTable = "chunk"
+	// ChildrenColumn is the table column denoting the children relation/edge.
+	ChildrenColumn = "parent_id"
 )
 
 // Columns holds all SQL columns for chunk fields.
@@ -50,15 +100,24 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTenantID,
 	FieldKnowledgeID,
-	FieldDocumentID,
+	FieldItemID,
+	FieldParentID,
+	FieldKind,
 	FieldSequence,
 	FieldContent,
-	FieldMetadataJSON,
-	FieldEmbeddingStatus,
-	FieldCreatorID,
+	FieldEmbeddingContent,
+	FieldTokenCount,
+	FieldContentHash,
+	FieldLocator,
+	FieldTimelineStartMs,
+	FieldTimelineEndMs,
+	FieldMetadata,
+	FieldArtifacts,
+	FieldEnabled,
 	FieldStatus,
+	FieldCreatorID,
 	FieldFailReason,
-	FieldHit,
+	FieldHitCount,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -81,20 +140,91 @@ var (
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
 	// DefaultSequence holds the default value on creation for the "sequence" field.
-	DefaultSequence float64
-	// DefaultMetadataJSON holds the default value on creation for the "metadata_json" field.
-	DefaultMetadataJSON string
-	// DefaultEmbeddingStatus holds the default value on creation for the "embedding_status" field.
-	DefaultEmbeddingStatus int32
+	DefaultSequence int
+	// DefaultEmbeddingContent holds the default value on creation for the "embedding_content" field.
+	DefaultEmbeddingContent string
+	// DefaultTokenCount holds the default value on creation for the "token_count" field.
+	DefaultTokenCount int
+	// DefaultContentHash holds the default value on creation for the "content_hash" field.
+	DefaultContentHash string
+	// DefaultLocator holds the default value on creation for the "locator" field.
+	DefaultLocator map[string]interface{}
+	// DefaultMetadata holds the default value on creation for the "metadata" field.
+	DefaultMetadata map[string]interface{}
+	// DefaultArtifacts holds the default value on creation for the "artifacts" field.
+	DefaultArtifacts []map[string]interface{}
+	// DefaultEnabled holds the default value on creation for the "enabled" field.
+	DefaultEnabled bool
 	// DefaultCreatorID holds the default value on creation for the "creator_id" field.
 	DefaultCreatorID int64
-	// DefaultStatus holds the default value on creation for the "status" field.
-	DefaultStatus int32
 	// DefaultFailReason holds the default value on creation for the "fail_reason" field.
 	DefaultFailReason string
-	// DefaultHit holds the default value on creation for the "hit" field.
-	DefaultHit int64
+	// DefaultHitCount holds the default value on creation for the "hit_count" field.
+	DefaultHitCount int64
 )
+
+// Kind defines the type for the "kind" enum field.
+type Kind string
+
+// KindText is the default value of the Kind enum.
+const DefaultKind = KindText
+
+// Kind values.
+const (
+	KindText         Kind = "text"
+	KindParent       Kind = "parent"
+	KindTable        Kind = "table"
+	KindImage        Kind = "image"
+	KindImageRegion  Kind = "image_region"
+	KindAudioSegment Kind = "audio_segment"
+	KindVideoScene   Kind = "video_scene"
+	KindKeyframe     Kind = "keyframe"
+	KindFaqCanonical Kind = "faq_canonical"
+	KindFaqSimilar   Kind = "faq_similar"
+	KindFaqNegative  Kind = "faq_negative"
+	KindWiki         Kind = "wiki"
+)
+
+func (k Kind) String() string {
+	return string(k)
+}
+
+// KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
+func KindValidator(k Kind) error {
+	switch k {
+	case KindText, KindParent, KindTable, KindImage, KindImageRegion, KindAudioSegment, KindVideoScene, KindKeyframe, KindFaqCanonical, KindFaqSimilar, KindFaqNegative, KindWiki:
+		return nil
+	default:
+		return fmt.Errorf("chunk: invalid enum value for kind field: %q", k)
+	}
+}
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// StatusPending is the default value of the Status enum.
+const DefaultStatus = StatusPending
+
+// Status values.
+const (
+	StatusPending Status = "pending"
+	StatusReady   Status = "ready"
+	StatusFailed  Status = "failed"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusPending, StatusReady, StatusFailed:
+		return nil
+	default:
+		return fmt.Errorf("chunk: invalid enum value for status field: %q", s)
+	}
+}
 
 // OrderOption defines the ordering options for the Chunk queries.
 type OrderOption func(*sql.Selector)
@@ -124,9 +254,19 @@ func ByKnowledgeID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKnowledgeID, opts...).ToFunc()
 }
 
-// ByDocumentID orders the results by the document_id field.
-func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
+// ByItemID orders the results by the item_id field.
+func ByItemID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldItemID, opts...).ToFunc()
+}
+
+// ByParentID orders the results by the parent_id field.
+func ByParentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldParentID, opts...).ToFunc()
+}
+
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
 }
 
 // BySequence orders the results by the sequence field.
@@ -139,19 +279,34 @@ func ByContent(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContent, opts...).ToFunc()
 }
 
-// ByMetadataJSON orders the results by the metadata_json field.
-func ByMetadataJSON(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMetadataJSON, opts...).ToFunc()
+// ByEmbeddingContent orders the results by the embedding_content field.
+func ByEmbeddingContent(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmbeddingContent, opts...).ToFunc()
 }
 
-// ByEmbeddingStatus orders the results by the embedding_status field.
-func ByEmbeddingStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldEmbeddingStatus, opts...).ToFunc()
+// ByTokenCount orders the results by the token_count field.
+func ByTokenCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTokenCount, opts...).ToFunc()
 }
 
-// ByCreatorID orders the results by the creator_id field.
-func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
+// ByContentHash orders the results by the content_hash field.
+func ByContentHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContentHash, opts...).ToFunc()
+}
+
+// ByTimelineStartMs orders the results by the timeline_start_ms field.
+func ByTimelineStartMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineStartMs, opts...).ToFunc()
+}
+
+// ByTimelineEndMs orders the results by the timeline_end_ms field.
+func ByTimelineEndMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimelineEndMs, opts...).ToFunc()
+}
+
+// ByEnabled orders the results by the enabled field.
+func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEnabled, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.
@@ -159,12 +314,80 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
+// ByCreatorID orders the results by the creator_id field.
+func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
+}
+
 // ByFailReason orders the results by the fail_reason field.
 func ByFailReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFailReason, opts...).ToFunc()
 }
 
-// ByHit orders the results by the hit field.
-func ByHit(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldHit, opts...).ToFunc()
+// ByHitCount orders the results by the hit_count field.
+func ByHitCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHitCount, opts...).ToFunc()
+}
+
+// ByKnowledgeField orders the results by knowledge field.
+func ByKnowledgeField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKnowledgeStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByItemField orders the results by item field.
+func ByItemField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newItemStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByParentField orders the results by parent field.
+func ByParentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newParentStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByChildrenCount orders the results by children count.
+func ByChildrenCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newChildrenStep(), opts...)
+	}
+}
+
+// ByChildren orders the results by children terms.
+func ByChildren(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChildrenStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newKnowledgeStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KnowledgeInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, KnowledgeTable, KnowledgeColumn),
+	)
+}
+func newItemStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ItemInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
+	)
+}
+func newParentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ParentTable, ParentColumn),
+	)
+}
+func newChildrenStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(Table, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ChildrenTable, ChildrenColumn),
+	)
 }

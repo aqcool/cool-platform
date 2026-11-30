@@ -1,13 +1,8 @@
-import {
-  CircleEllipsis,
-} from 'lucide-vue-next';
 import { h } from 'vue';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 import { PageEnum } from '@/enums/pageEnum';
-import { isArray, isJsonString, isNullObject } from './is/index';
 import { cloneDeep } from 'lodash-es';
-import { DictType, useDictStore } from '@/store/modules/dict';
-import { getFileExt } from '@/utils/urlUtils';
+
 import { getIconRender } from '@/utils/icons';
 
 /**
@@ -17,29 +12,13 @@ export function renderIcon(icon: any, props: any = null) {
   return () => h(icon, props);
 }
 
-// renderOptionTag 选项标签
-export const renderOptionTag = (type: DictType, value: any) => {
-  if (isNullObject(value)) {
-    return ``;
-  }
-  const dict = useDictStore();
-  const variantMap: Record<string, string> = {
-    success: 'bg-green-100 text-green-800',
-    warning: 'bg-yellow-100 text-yellow-800',
-    error: 'bg-red-100 text-red-800',
-    info: 'bg-blue-100 text-blue-800',
-    primary: 'bg-primary-100 text-primary-800',
-    default: 'bg-gray-100 text-gray-800',
-  };
-  const typeClass = variantMap[dict.getType(type, value)] || variantMap.default;
-  return h(
-    'span',
-    {
-      class: `inline-flex items-center rounded px-2 py-0.5 text-xs font-medium mr-1.5 ${typeClass}`,
-    },
-    dict.getLabel(type, value)
-  );
-};
+export function renderOptionTag(options: { value: number; label: string; color: string }[], value: number) {
+  const option = options.find((item) => item.value === value);
+  if (!option) return '';
+  return h('span', {
+    class: ['inline-flex items-center rounded px-2 py-0.5 text-xs font-medium mr-1.5', option.color],
+  }, option.label);
+}
 
 /**
  * 递归组装菜单格式
@@ -105,10 +84,8 @@ function inferIconFromName(name: string): string {
     menu: 'menu',
     dept: 'building-2',
     post: 'briefcase',
-    dict: 'book-open',
     config: 'settings',
     connect: 'link',
-    blacklist: 'ban',
 
     // 知识中心
     knowledgebases: 'book-open',

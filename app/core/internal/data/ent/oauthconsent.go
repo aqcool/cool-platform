@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthconsent"
 )
 
-// OAuthConsent is the model entity for the OAuthConsent schema.
+// OAuth授权表
 type OAuthConsent struct {
 	config `json:"-"`
 	// ID of the ent.

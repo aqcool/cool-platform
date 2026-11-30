@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
 )
 
-// Dept is the model entity for the Dept schema.
+// 部门表
 type Dept struct {
 	config `json:"-"`
 	// ID of the ent.

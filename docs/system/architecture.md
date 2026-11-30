@@ -11,7 +11,6 @@ Cool-Platform 采用微服务架构设计，各服务独立部署、独立扩展
 | **Message** | 消息服务（IM、邮件、短信、通知） | ✅ 已实现 |
 | **MindCore** | AI 智能服务（Agent、Workflow、Knowledge、Conversation） | 🔨 开发中 |
 | **Gateway** | API 网关（路由、认证、限流、代理） | ✅ 已实现 |
-| **Atlas** | 小程序后端服务 | 📋 规划中 |
 
 ## 架构图
 
@@ -31,13 +30,13 @@ Cool-Platform 采用微服务架构设计，各服务独立部署、独立扩展
           ▼                   ▼                   ▼
 ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
 │   Core Service  │  │ Storage Service │  │ Message Service │
-│   (HTTP/gRPC)   │  │  (HTTP/gRPC)    │  │   (HTTP/gRPC)   │
+│   (HTTP/gRPC)   │  │  (HTTP/gRPC)    │  │ (HTTP/Socket.IO)│
 ├─────────────────┤  ├─────────────────┤  ├─────────────────┤
 │ • 账号管理       │  │ • 文件上传下载   │  │ • IM 即时通讯   │
 │ • 角色权限       │  │ • 目录管理       │  │ • 邮件发送      │
 │ • 组织架构       │  │ • S3 对象存储   │  │ • 短信发送      │
 │ • 租户管理       │  │                 │  │ • 系统通知      │
-│ • 认证授权       │  │                 │  │                 │
+│ • 认证授权       │  │                 │  │ • Socket.IO(8600)│
 └────────┬────────┘  └────────┬────────┘  └────────┬────────┘
          │                    │                    │
          └────────────────────┼────────────────────┘
@@ -46,27 +45,33 @@ Cool-Platform 采用微服务架构设计，各服务独立部署、独立扩展
           ▼                   ▼                   ▼
 ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
 │  MindCore Svc   │  │   PostgreSQL    │  │     Redis       │
-│   (HTTP/gRPC)   │  │   (主数据库)     │  │   (缓存)        │
+│   (HTTP/gRPC)   │  │   (主数据库)     │  │   (缓存/会话)    │
 ├─────────────────┤  └─────────────────┘  └─────────────────┘
 │ • Agent        │
 │ • Workflow     │  ┌─────────────────┐  ┌─────────────────┐
-│ • Knowledge    │  │    OpenFGA      │  │   Centrifugo    │
-│ • Conversation │  │  (权限引擎)      │  │  (WebSocket)    │
+│ • Knowledge    │  │    Casbin       │  │ Qdrant / Neo4j  │
+│ • Session      │  │  (权限引擎)      │  │ (向量/知识图谱)  │
 └─────────────────┘  └─────────────────┘  └─────────────────┘
 ```
 
 ## 通信方式
 
-### 对外通信（HTTP/RESTful）
+### 对外通信（HTTP/RESTful 与 Socket.IO）
 
-- 统一通过 Gateway 代理 HTTP 服务
+- 统一通过 Gateway 代理 HTTP 服务与同源 `/socket.io/*` 实时连接
 - 遵循 Google AIP 设计规范：`/v1/{entity}/{action}`
 - 仅使用 GET/POST 方法
+- 实时 IM 由 Message 服务内嵌的 Socket.IO（端口 `8600`，polling → WebSocket）提供
 
 ### 内部通信（gRPC）
 
-- 服务间内部调用直接使用 gRPC
-- 默认走内网，通过 etcd 服务发现
+- Core、Storage、MindCore 提供 gRPC 端口用于服务间内部调用，默认走内网并通过 etcd 服务发现
+- Message 当前无仓库内 gRPC 消费者，仅暴露 HTTP（`8500`）与 Socket.IO（`8600`），不启动 gRPC Server
+
+### 数据存储边界
+
+- 业务微服务当前默认共用同一个 PostgreSQL 数据库 `cool-platform`（各服务通过自身 ENT Schema 管理表结构），未来可按服务拆分为独立数据库
+- MindCore 知识库额外依赖 `Qdrant`（文本与多模态向量检索）和 `Neo4j`（知识图谱与跨文档/跨视频实体关系）
 
 ## 服务分层架构
 
@@ -101,4 +106,4 @@ app/gateway/
 
 ---
 
-**更新时间**: 2026-05-17 03:18:00
+**更新时间**: 2026-11-27

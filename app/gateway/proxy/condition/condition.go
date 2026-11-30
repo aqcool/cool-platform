@@ -49,8 +49,8 @@ func (c *byStatusCode) Judge(resp *http.Response) bool {
 }
 
 type byHeader struct {
-	name  string
-	value string
+	name   string
+	value  string
 	parsed struct {
 		name   string
 		values map[string]struct{}

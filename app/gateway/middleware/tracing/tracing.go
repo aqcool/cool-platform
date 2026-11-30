@@ -4,14 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/gateway/config"
 	"github.com/aqcool/cool-platform/app/gateway/middleware"
-	"github.com/go-kratos/kratos/v2"
+	"github.com/go-kratos/kratos/v3"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace"
@@ -75,8 +76,10 @@ func Middleware(c *config.Middleware) (middleware.Middleware, error) {
 
 			defer func() {
 				if err != nil {
-					span.RecordError(err)
-					span.SetStatus(codes.Error, err.Error())
+					errType, errMessage := middleware.SafeErrorForLog(err)
+					safeErr := fmt.Errorf("%s: %s", errType, errMessage)
+					span.RecordError(safeErr)
+					span.SetStatus(codes.Error, errMessage)
 				} else {
 					span.SetStatus(codes.Ok, "OK")
 				}
@@ -130,7 +133,8 @@ func newTracerProvider(ctx context.Context, options *config.TracingConfig) trace
 
 	exporter, err := otlptrace.New(ctx, client)
 	if err != nil {
-		log.Fatalf("creating OTLP trace exporter: %v", err)
+		slog.Error("creating OTLP trace exporter", "error", err)
+		os.Exit(1)
 	}
 
 	// attributes for all requests

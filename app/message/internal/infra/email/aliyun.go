@@ -2,12 +2,12 @@ package email
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
-	"net/url"
-	"strings"
 )
+
+// ErrAliyunProviderNotImplemented 表示阿里云 DirectMail 尚未实现请求签名。
+var ErrAliyunProviderNotImplemented = errors.New("aliyun email provider is not implemented: missing request signing")
 
 // AliyunEmailConfig is the Aliyun email configuration.
 type AliyunEmailConfig struct {
@@ -42,49 +42,8 @@ func (p *AliyunProvider) Send(ctx context.Context, email *Email) error {
 	if len(email.To) == 0 {
 		return ErrNoRecipients
 	}
-
-	// Build the request
-	endpoint := fmt.Sprintf("https://dm.%s.aliyuncs.com", p.config.Region)
-
-	params := url.Values{}
-	params.Set("Action", "SingleSendMail")
-	params.Set("AccountName", p.config.FromAddress)
-	params.Set("ReplyToAddress", "false")
-	params.Set("AddressType", "1")
-	params.Set("ToAddress", strings.Join(email.To, ","))
-	params.Set("FromAlias", p.config.FromName)
-	params.Set("Subject", email.Subject)
-
-	if email.IsHTML {
-		params.Set("HtmlBody", email.Content)
-	} else {
-		params.Set("TextBody", email.Content)
-	}
-
-	// Sign the request
-	// Note: Full implementation requires Aliyun SDK for proper signature
-	// This is a simplified version
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, strings.NewReader(params.Encode()))
-	if err != nil {
-		return fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	resp, err := p.client.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		var errResp map[string]interface{}
-		json.NewDecoder(resp.Body).Decode(&errResp)
-		return fmt.Errorf("aliyun API error: %v", errResp)
-	}
-
-	return nil
+	// 避免发出未签名的阿里云 DirectMail 请求产生误导，待接入官方 SDK 或完成签名后启用。
+	return ErrAliyunProviderNotImplemented
 }
 
 // SendBatch sends multiple emails.

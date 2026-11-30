@@ -74,6 +74,11 @@ func TenantID(v int64) predicate.SessionEvent {
 	return predicate.SessionEvent(sql.FieldEQ(FieldTenantID, v))
 }
 
+// Identity applies equality check predicate on the "identity" field. It's identical to IdentityEQ.
+func Identity(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEQ(FieldIdentity, v))
+}
+
 // IPAddress applies equality check predicate on the "ip_address" field. It's identical to IPAddressEQ.
 func IPAddress(v string) predicate.SessionEvent {
 	return predicate.SessionEvent(sql.FieldEQ(FieldIPAddress, v))
@@ -122,6 +127,11 @@ func RiskScore(v int) predicate.SessionEvent {
 // RiskLevel applies equality check predicate on the "risk_level" field. It's identical to RiskLevelEQ.
 func RiskLevel(v string) predicate.SessionEvent {
 	return predicate.SessionEvent(sql.FieldEQ(FieldRiskLevel, v))
+}
+
+// TraceID applies equality check predicate on the "trace_id" field. It's identical to TraceIDEQ.
+func TraceID(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEQ(FieldTraceID, v))
 }
 
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
@@ -312,6 +322,71 @@ func TenantIDLT(v int64) predicate.SessionEvent {
 // TenantIDLTE applies the LTE predicate on the "tenant_id" field.
 func TenantIDLTE(v int64) predicate.SessionEvent {
 	return predicate.SessionEvent(sql.FieldLTE(FieldTenantID, v))
+}
+
+// IdentityEQ applies the EQ predicate on the "identity" field.
+func IdentityEQ(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEQ(FieldIdentity, v))
+}
+
+// IdentityNEQ applies the NEQ predicate on the "identity" field.
+func IdentityNEQ(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldNEQ(FieldIdentity, v))
+}
+
+// IdentityIn applies the In predicate on the "identity" field.
+func IdentityIn(vs ...string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldIn(FieldIdentity, vs...))
+}
+
+// IdentityNotIn applies the NotIn predicate on the "identity" field.
+func IdentityNotIn(vs ...string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldNotIn(FieldIdentity, vs...))
+}
+
+// IdentityGT applies the GT predicate on the "identity" field.
+func IdentityGT(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldGT(FieldIdentity, v))
+}
+
+// IdentityGTE applies the GTE predicate on the "identity" field.
+func IdentityGTE(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldGTE(FieldIdentity, v))
+}
+
+// IdentityLT applies the LT predicate on the "identity" field.
+func IdentityLT(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldLT(FieldIdentity, v))
+}
+
+// IdentityLTE applies the LTE predicate on the "identity" field.
+func IdentityLTE(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldLTE(FieldIdentity, v))
+}
+
+// IdentityContains applies the Contains predicate on the "identity" field.
+func IdentityContains(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldContains(FieldIdentity, v))
+}
+
+// IdentityHasPrefix applies the HasPrefix predicate on the "identity" field.
+func IdentityHasPrefix(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldHasPrefix(FieldIdentity, v))
+}
+
+// IdentityHasSuffix applies the HasSuffix predicate on the "identity" field.
+func IdentityHasSuffix(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldHasSuffix(FieldIdentity, v))
+}
+
+// IdentityEqualFold applies the EqualFold predicate on the "identity" field.
+func IdentityEqualFold(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEqualFold(FieldIdentity, v))
+}
+
+// IdentityContainsFold applies the ContainsFold predicate on the "identity" field.
+func IdentityContainsFold(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldContainsFold(FieldIdentity, v))
 }
 
 // IPAddressEQ applies the EQ predicate on the "ip_address" field.
@@ -887,6 +962,71 @@ func RiskLevelEqualFold(v string) predicate.SessionEvent {
 // RiskLevelContainsFold applies the ContainsFold predicate on the "risk_level" field.
 func RiskLevelContainsFold(v string) predicate.SessionEvent {
 	return predicate.SessionEvent(sql.FieldContainsFold(FieldRiskLevel, v))
+}
+
+// TraceIDEQ applies the EQ predicate on the "trace_id" field.
+func TraceIDEQ(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEQ(FieldTraceID, v))
+}
+
+// TraceIDNEQ applies the NEQ predicate on the "trace_id" field.
+func TraceIDNEQ(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldNEQ(FieldTraceID, v))
+}
+
+// TraceIDIn applies the In predicate on the "trace_id" field.
+func TraceIDIn(vs ...string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldIn(FieldTraceID, vs...))
+}
+
+// TraceIDNotIn applies the NotIn predicate on the "trace_id" field.
+func TraceIDNotIn(vs ...string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldNotIn(FieldTraceID, vs...))
+}
+
+// TraceIDGT applies the GT predicate on the "trace_id" field.
+func TraceIDGT(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldGT(FieldTraceID, v))
+}
+
+// TraceIDGTE applies the GTE predicate on the "trace_id" field.
+func TraceIDGTE(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldGTE(FieldTraceID, v))
+}
+
+// TraceIDLT applies the LT predicate on the "trace_id" field.
+func TraceIDLT(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldLT(FieldTraceID, v))
+}
+
+// TraceIDLTE applies the LTE predicate on the "trace_id" field.
+func TraceIDLTE(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldLTE(FieldTraceID, v))
+}
+
+// TraceIDContains applies the Contains predicate on the "trace_id" field.
+func TraceIDContains(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldContains(FieldTraceID, v))
+}
+
+// TraceIDHasPrefix applies the HasPrefix predicate on the "trace_id" field.
+func TraceIDHasPrefix(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldHasPrefix(FieldTraceID, v))
+}
+
+// TraceIDHasSuffix applies the HasSuffix predicate on the "trace_id" field.
+func TraceIDHasSuffix(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldHasSuffix(FieldTraceID, v))
+}
+
+// TraceIDEqualFold applies the EqualFold predicate on the "trace_id" field.
+func TraceIDEqualFold(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldEqualFold(FieldTraceID, v))
+}
+
+// TraceIDContainsFold applies the ContainsFold predicate on the "trace_id" field.
+func TraceIDContainsFold(v string) predicate.SessionEvent {
+	return predicate.SessionEvent(sql.FieldContainsFold(FieldTraceID, v))
 }
 
 // MetadataIsNil applies the IsNil predicate on the "metadata" field.

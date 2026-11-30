@@ -1,11 +1,11 @@
-import { ref, watch, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onBeforeUnmount, computed } from 'vue'
 import { useUserStore } from '@/store/modules/user'
 import { checkIdentity, getOAuthAuthUrl } from '@/api/core/v1/auth'
-import { VerificationStep, VerificationCodeType } from '@/api/shared/types'
+import { VerificationStep, VerificationCodeType } from '@/api/types/core/v1/auth'
 import { useFingerprint } from '@/composables/useFingerprint'
 import { useLoginActions } from './useLoginActions'
-import { useCaptcha } from './useCaptcha'
+import { useCaptcha, type CaptchaPayload } from './useCaptcha'
+import { toast } from 'vue-sonner'
 
 export type StepType = 'identity' | 'password' | 'mfa-choice' | 'verify' | '2fa' | 'success'
 export type IdentityType = 'email' | 'username' | 'mobile'
@@ -30,11 +30,17 @@ export interface LoginFlowState {
   lockedMinutes?: number
 }
 
+function identifyTypeLocal(identity: string): IdentityType {
+  if (identity.includes('@')) return 'email'
+  if (/^1\d{10}$/.test(identity)) return 'mobile'
+  return 'username'
+}
+
 export function useLoginFlow() {
-  const router = useRouter()
   const userStore = useUserStore()
+  const configCaptchaType = computed(() => userStore.loginConfig?.captcha_type)
   const { getFingerprint } = useFingerprint()
-  const { loading: actionLoading, error: actionError, submitLogin, sendVerificationCode } = useLoginActions()
+  const { loading: actionLoading, mappedError, submitLogin, sendVerificationCode } = useLoginActions()
   const {
     captchaType,
     captchaKey,
@@ -42,11 +48,10 @@ export function useLoginFlow() {
     showCaptchaModal,
     prefetchKey,
     prefetchData,
-    captchaVerified,
     preloadCaptcha,
-    handleCaptchaSuccess,
+    handleCaptchaSuccess: storeCaptchaResult,
     resetCaptcha,
-  } = useCaptcha()
+  } = useCaptcha(configCaptchaType)
 
   const state = ref<LoginFlowState>({
     step: 'identity',
@@ -66,13 +71,6 @@ export function useLoginFlow() {
   const canResendCode = ref(true)
   const countdown = ref(0)
   let countdownTimer: number | null = null
-
-  // 监听验证码完成状态，自动进入密码输入步骤
-  watch(captchaVerified, (verified) => {
-    if (verified && state.value.step === 'identity') {
-      state.value.step = 'password'
-    }
-  })
 
   onBeforeUnmount(() => {
     clearTimer()
@@ -124,30 +122,24 @@ export function useLoginFlow() {
     return state.value.maskedTarget || state.value.identity
   }
 
-  // identifyTypeLocal 根据输入内容判断标识类型（服务端不再返回 identity_type）
-  function identifyTypeLocal(identity: string): IdentityType {
-    if (identity.includes('@')) return 'email'
-    if (/^1\d{10}$/.test(identity)) return 'mobile'
-    return 'username'
-  }
-
   async function actionCheckIdentity() {
+    if (state.value.loading || actionLoading.value) return
+
     state.value.loading = true
     state.value.error = null
     try {
       const fingerprint = await getFingerprint()
       const response = await checkIdentity({
         identity: state.value.identity,
+        captcha_key: '',
+        captcha_value: '',
         device_fingerprint: fingerprint,
       })
 
-      // 服务端仅返回 session_token 和 next_step（始终为 password）
       // 身份关联信息（脱敏邮箱/手机号、2FA状态等）在密码验证成功后才返回
       state.value.sessionToken = response.session_token
       state.value.identityType = identifyTypeLocal(state.value.identity)
-
-      // 直接进入密码步骤（CheckIdentity 不再返回验证码/风控步骤）
-      state.value.step = 'password'
+      handleNextStep(response.next_step)
     } catch (error: any) {
       state.value.error = error.message || error.error_description || '检查失败'
     } finally {
@@ -156,7 +148,7 @@ export function useLoginFlow() {
   }
 
   async function triggerSendVerificationCode() {
-    if (!canResendCode.value || !state.value.sessionToken) return
+    if (!canResendCode.value || !state.value.sessionToken || state.value.loading || actionLoading.value) return
     
     state.value.loading = true
     state.value.error = null
@@ -178,12 +170,16 @@ export function useLoginFlow() {
   }
 
   async function actionPasswordLogin() {
+    if (state.value.loading || actionLoading.value) return
+
     if (!state.value.sessionToken) {
       state.value.error = '会话已过期，请重新输入账号'
       state.value.step = 'identity'
       return
     }
 
+    state.value.loading = true
+    state.value.error = null
     try {
       const result = await submitLogin({
         identity: state.value.identity,
@@ -199,11 +195,33 @@ export function useLoginFlow() {
         handleNextStep(result.nextStep, undefined, result)
       }
     } catch (error: any) {
-      state.value.error = error.message || '登录失败'
+      const captchaErrorCodes = new Set([
+        'AUTH_CAPTCHA_INVALID',
+        'AUTH_CAPTCHA_EXPIRED',
+        'AUTH_CAPTCHA_REQUIRED',
+        'MISSING_CAPTCHA',
+      ])
+      if (captchaErrorCodes.has(mappedError.value?.code || '') || /captcha/i.test(error?.message || '')) {
+        state.value.error = null
+        toast.error('验证码不正确或已失效')
+        resetCaptcha()
+        await openCaptchaModal()
+      } else {
+        state.value.error = mappedError.value?.message || error.message || '登录失败'
+      }
+    } finally {
+      state.value.loading = false
     }
   }
 
+  async function handleCaptchaSuccess(payload: CaptchaPayload) {
+    storeCaptchaResult(payload)
+    await actionPasswordLogin()
+  }
+
   async function actionVerifyCodeLogin() {
+    if (state.value.loading || actionLoading.value) return
+
     if (!state.value.sessionToken) {
       state.value.error = '会话已过期，请重新开始'
       state.value.step = 'identity'
@@ -214,6 +232,8 @@ export function useLoginFlow() {
       ? VerificationCodeType.VERIFICATION_CODE_TYPE_EMAIL
       : VerificationCodeType.VERIFICATION_CODE_TYPE_SMS
 
+    state.value.loading = true
+    state.value.error = null
     try {
       const result = await submitLogin({
         identity: state.value.identity,
@@ -228,10 +248,14 @@ export function useLoginFlow() {
       }
     } catch (error: any) {
       state.value.error = error.message || '验证失败'
+    } finally {
+      state.value.loading = false
     }
   }
 
   async function action2FALogin(useBackup: boolean = false) {
+    if (state.value.loading || actionLoading.value) return
+
     if (!state.value.sessionToken) {
       state.value.error = '会话已过期'
       state.value.step = 'identity'
@@ -242,6 +266,8 @@ export function useLoginFlow() {
       ? VerificationCodeType.VERIFICATION_CODE_TYPE_BACKUP_CODE
       : VerificationCodeType.VERIFICATION_CODE_TYPE_TOTP
 
+    state.value.loading = true
+    state.value.error = null
     try {
       const result = await submitLogin({
         identity: state.value.identity,
@@ -256,6 +282,8 @@ export function useLoginFlow() {
       }
     } catch (error: any) {
       state.value.error = error.message || '验证失败'
+    } finally {
+      state.value.loading = false
     }
   }
 
@@ -277,14 +305,22 @@ export function useLoginFlow() {
     } else if (stepStr === 'step_email_code' || stepStr === 'email_code' || stepStr === 'step_sms_code' || stepStr === 'sms_code') {
       state.value.step = 'verify'
     } else if (stepStr === 'step_captcha' || stepStr === 'captcha') {
-      showCaptchaModal.value = true
-      preloadCaptcha()
+      void openCaptchaModal()
     } else if (stepStr === 'step_mfa_choice' || stepStr === 'mfa_choice') {
       state.value.mfaMethods = mfaMethods || []
       state.value.step = 'mfa-choice'
     } else {
       state.value.step = 'password'
     }
+  }
+
+  async function openCaptchaModal() {
+    const loaded = await preloadCaptcha()
+    if (!loaded) {
+      state.value.error = '验证码加载失败，请稍后重试'
+      return
+    }
+    showCaptchaModal.value = true
   }
 
   // 选择 MFA 方法后的处理
@@ -306,6 +342,8 @@ export function useLoginFlow() {
   }
 
   async function actionOAuthLogin(provider: string) {
+    if (state.value.loading || actionLoading.value) return
+
     state.value.loading = true
     state.value.error = null
     try {
@@ -325,6 +363,7 @@ export function useLoginFlow() {
 
   return {
     state,
+    mappedError,
     passwordInput,
     verifyCodeInput,
     twoFACodeInput,

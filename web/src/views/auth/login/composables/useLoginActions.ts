@@ -1,9 +1,7 @@
-import { ref, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
-import { useUserStore } from '@/store/modules/user'
+import { ref } from 'vue'
+import { authorizeConsole } from '@/router/console-login'
 import { login, sendSmsCode, sendEmailCode } from '@/api/core/v1/auth'
-import { GetActionCaptcha } from '@/api/core/v1/site'
-import { VerificationStep, VerificationCodeType } from '@/api/shared/types'
+import { VerificationStep, VerificationCodeType, type AuthLoginRequest } from '@/api/types/core/v1/auth'
 import { useFingerprint } from '@/composables/useFingerprint'
 import { mapError, MappedError } from '@/api/shared/error-mapping'
 
@@ -21,12 +19,10 @@ export interface LoginCredentials {
 
 export type LoginResult =
   | { status: 'continue'; nextStep: VerificationStep; message?: string; failedAttempts?: number; remainingAttempts?: number }
-  | { status: 'success'; accessToken: string }
+  | { status: 'success' }
   | { status: 'error'; message: string; mappedError?: MappedError }
 
 export function useLoginActions() {
-  const router = useRouter()
-  const userStore = useUserStore()
   const { getFingerprint } = useFingerprint()
 
   const loading = ref(false)
@@ -42,9 +38,16 @@ export function useLoginActions() {
     try {
       const fingerprint = await getFingerprint()
       
-      const params: Record<string, any> = {
+      const params: AuthLoginRequest = {
         identity: credentials.identity,
+        password: '',
         session_token: credentials.sessionToken,
+        device_info: '',
+        captcha_type: '',
+        captcha_key: '',
+        captcha_value: '',
+        verification_code_type: VerificationCodeType.VERIFICATION_CODE_TYPE_UNSPECIFIED,
+        verification_code: '',
         remember_device: credentials.rememberDevice ?? true,
         device_fingerprint: fingerprint,
       }
@@ -55,17 +58,18 @@ export function useLoginActions() {
 
       if (credentials.verificationCode) {
         params.verification_code = credentials.verificationCode
-        params.verification_code_type = credentials.verificationCodeType
+        params.verification_code_type =
+          credentials.verificationCodeType ?? VerificationCodeType.VERIFICATION_CODE_TYPE_UNSPECIFIED
       }
 
       if (credentials.captchaKey) {
-        params.captcha_type = credentials.captchaType
+        params.captcha_type = credentials.captchaType ?? ''
         params.captcha_key = credentials.captchaKey
-        params.captcha_value = credentials.captchaValue
+        params.captcha_value = credentials.captchaValue ?? ''
       }
 
       const response = await login(params)
-      return handleLoginResponse(response)
+      return await handleLoginResponse(response)
     } catch (err: any) {
       const mapped = mapError(err)
       mappedError.value = mapped
@@ -76,7 +80,7 @@ export function useLoginActions() {
     }
   }
 
-  function handleLoginResponse(response: any): LoginResult {
+  async function handleLoginResponse(response: any): Promise<LoginResult> {
     if (response.status === 'continue') {
       return {
         status: 'continue' as const,
@@ -86,14 +90,9 @@ export function useLoginActions() {
     }
 
     if (response.status === 'success' && response.access_token) {
-      userStore.setToken(response.access_token)
-      if (response.refresh_token) {
-        userStore.setRefreshToken(response.refresh_token)
-      }
-      router.push('/')
+      await authorizeConsole(response.access_token)
       return {
         status: 'success' as const,
-        accessToken: response.access_token,
       }
     }
 

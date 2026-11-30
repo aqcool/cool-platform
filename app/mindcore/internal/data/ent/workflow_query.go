@@ -12,9 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appreleaserecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowrole"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowroleconfig"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
@@ -23,14 +21,12 @@ import (
 // WorkflowQuery is the builder for querying Workflow entities.
 type WorkflowQuery struct {
 	config
-	ctx                    *QueryContext
-	order                  []workflow.OrderOption
-	inters                 []Interceptor
-	predicates             []predicate.Workflow
-	withReleaseRecords     *AppReleaseRecordQuery
-	withChatflowRoleConfig *ChatFlowRoleConfigQuery
-	withChatflowRoles      *ChatflowRoleQuery
-	withExecutions         *WorkflowExecutionQuery
+	ctx               *QueryContext
+	order             []workflow.OrderOption
+	inters            []Interceptor
+	predicates        []predicate.Workflow
+	withExecutions    *WorkflowExecutionQuery
+	withAgentBindings *AgentWorkflowQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -67,72 +63,6 @@ func (_q *WorkflowQuery) Order(o ...workflow.OrderOption) *WorkflowQuery {
 	return _q
 }
 
-// QueryReleaseRecords chains the current query on the "release_records" edge.
-func (_q *WorkflowQuery) QueryReleaseRecords() *AppReleaseRecordQuery {
-	query := (&AppReleaseRecordClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(workflow.Table, workflow.FieldID, selector),
-			sqlgraph.To(appreleaserecord.Table, appreleaserecord.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, workflow.ReleaseRecordsTable, workflow.ReleaseRecordsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryChatflowRoleConfig chains the current query on the "chatflow_role_config" edge.
-func (_q *WorkflowQuery) QueryChatflowRoleConfig() *ChatFlowRoleConfigQuery {
-	query := (&ChatFlowRoleConfigClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(workflow.Table, workflow.FieldID, selector),
-			sqlgraph.To(chatflowroleconfig.Table, chatflowroleconfig.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, workflow.ChatflowRoleConfigTable, workflow.ChatflowRoleConfigColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryChatflowRoles chains the current query on the "chatflow_roles" edge.
-func (_q *WorkflowQuery) QueryChatflowRoles() *ChatflowRoleQuery {
-	query := (&ChatflowRoleClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(workflow.Table, workflow.FieldID, selector),
-			sqlgraph.To(chatflowrole.Table, chatflowrole.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, workflow.ChatflowRolesTable, workflow.ChatflowRolesColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // QueryExecutions chains the current query on the "executions" edge.
 func (_q *WorkflowQuery) QueryExecutions() *WorkflowExecutionQuery {
 	query := (&WorkflowExecutionClient{config: _q.config}).Query()
@@ -148,6 +78,28 @@ func (_q *WorkflowQuery) QueryExecutions() *WorkflowExecutionQuery {
 			sqlgraph.From(workflow.Table, workflow.FieldID, selector),
 			sqlgraph.To(workflowexecution.Table, workflowexecution.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, workflow.ExecutionsTable, workflow.ExecutionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAgentBindings chains the current query on the "agent_bindings" edge.
+func (_q *WorkflowQuery) QueryAgentBindings() *AgentWorkflowQuery {
+	query := (&AgentWorkflowClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workflow.Table, workflow.FieldID, selector),
+			sqlgraph.To(agentworkflow.Table, agentworkflow.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, workflow.AgentBindingsTable, workflow.AgentBindingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -342,52 +294,17 @@ func (_q *WorkflowQuery) Clone() *WorkflowQuery {
 		return nil
 	}
 	return &WorkflowQuery{
-		config:                 _q.config,
-		ctx:                    _q.ctx.Clone(),
-		order:                  append([]workflow.OrderOption{}, _q.order...),
-		inters:                 append([]Interceptor{}, _q.inters...),
-		predicates:             append([]predicate.Workflow{}, _q.predicates...),
-		withReleaseRecords:     _q.withReleaseRecords.Clone(),
-		withChatflowRoleConfig: _q.withChatflowRoleConfig.Clone(),
-		withChatflowRoles:      _q.withChatflowRoles.Clone(),
-		withExecutions:         _q.withExecutions.Clone(),
+		config:            _q.config,
+		ctx:               _q.ctx.Clone(),
+		order:             append([]workflow.OrderOption{}, _q.order...),
+		inters:            append([]Interceptor{}, _q.inters...),
+		predicates:        append([]predicate.Workflow{}, _q.predicates...),
+		withExecutions:    _q.withExecutions.Clone(),
+		withAgentBindings: _q.withAgentBindings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
-}
-
-// WithReleaseRecords tells the query-builder to eager-load the nodes that are connected to
-// the "release_records" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *WorkflowQuery) WithReleaseRecords(opts ...func(*AppReleaseRecordQuery)) *WorkflowQuery {
-	query := (&AppReleaseRecordClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withReleaseRecords = query
-	return _q
-}
-
-// WithChatflowRoleConfig tells the query-builder to eager-load the nodes that are connected to
-// the "chatflow_role_config" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *WorkflowQuery) WithChatflowRoleConfig(opts ...func(*ChatFlowRoleConfigQuery)) *WorkflowQuery {
-	query := (&ChatFlowRoleConfigClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withChatflowRoleConfig = query
-	return _q
-}
-
-// WithChatflowRoles tells the query-builder to eager-load the nodes that are connected to
-// the "chatflow_roles" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *WorkflowQuery) WithChatflowRoles(opts ...func(*ChatflowRoleQuery)) *WorkflowQuery {
-	query := (&ChatflowRoleClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withChatflowRoles = query
-	return _q
 }
 
 // WithExecutions tells the query-builder to eager-load the nodes that are connected to
@@ -398,6 +315,17 @@ func (_q *WorkflowQuery) WithExecutions(opts ...func(*WorkflowExecutionQuery)) *
 		opt(query)
 	}
 	_q.withExecutions = query
+	return _q
+}
+
+// WithAgentBindings tells the query-builder to eager-load the nodes that are connected to
+// the "agent_bindings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *WorkflowQuery) WithAgentBindings(opts ...func(*AgentWorkflowQuery)) *WorkflowQuery {
+	query := (&AgentWorkflowClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAgentBindings = query
 	return _q
 }
 
@@ -479,11 +407,9 @@ func (_q *WorkflowQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Wor
 	var (
 		nodes       = []*Workflow{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
-			_q.withReleaseRecords != nil,
-			_q.withChatflowRoleConfig != nil,
-			_q.withChatflowRoles != nil,
+		loadedTypes = [2]bool{
 			_q.withExecutions != nil,
+			_q.withAgentBindings != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -504,29 +430,6 @@ func (_q *WorkflowQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Wor
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withReleaseRecords; query != nil {
-		if err := _q.loadReleaseRecords(ctx, query, nodes,
-			func(n *Workflow) { n.Edges.ReleaseRecords = []*AppReleaseRecord{} },
-			func(n *Workflow, e *AppReleaseRecord) { n.Edges.ReleaseRecords = append(n.Edges.ReleaseRecords, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withChatflowRoleConfig; query != nil {
-		if err := _q.loadChatflowRoleConfig(ctx, query, nodes,
-			func(n *Workflow) { n.Edges.ChatflowRoleConfig = []*ChatFlowRoleConfig{} },
-			func(n *Workflow, e *ChatFlowRoleConfig) {
-				n.Edges.ChatflowRoleConfig = append(n.Edges.ChatflowRoleConfig, e)
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withChatflowRoles; query != nil {
-		if err := _q.loadChatflowRoles(ctx, query, nodes,
-			func(n *Workflow) { n.Edges.ChatflowRoles = []*ChatflowRole{} },
-			func(n *Workflow, e *ChatflowRole) { n.Edges.ChatflowRoles = append(n.Edges.ChatflowRoles, e) }); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withExecutions; query != nil {
 		if err := _q.loadExecutions(ctx, query, nodes,
 			func(n *Workflow) { n.Edges.Executions = []*WorkflowExecution{} },
@@ -534,102 +437,16 @@ func (_q *WorkflowQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Wor
 			return nil, err
 		}
 	}
+	if query := _q.withAgentBindings; query != nil {
+		if err := _q.loadAgentBindings(ctx, query, nodes,
+			func(n *Workflow) { n.Edges.AgentBindings = []*AgentWorkflow{} },
+			func(n *Workflow, e *AgentWorkflow) { n.Edges.AgentBindings = append(n.Edges.AgentBindings, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
-func (_q *WorkflowQuery) loadReleaseRecords(ctx context.Context, query *AppReleaseRecordQuery, nodes []*Workflow, init func(*Workflow), assign func(*Workflow, *AppReleaseRecord)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Workflow)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(appreleaserecord.FieldWorkflowID)
-	}
-	query.Where(predicate.AppReleaseRecord(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(workflow.ReleaseRecordsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.WorkflowID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "workflow_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "workflow_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *WorkflowQuery) loadChatflowRoleConfig(ctx context.Context, query *ChatFlowRoleConfigQuery, nodes []*Workflow, init func(*Workflow), assign func(*Workflow, *ChatFlowRoleConfig)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Workflow)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(chatflowroleconfig.FieldWorkflowID)
-	}
-	query.Where(predicate.ChatFlowRoleConfig(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(workflow.ChatflowRoleConfigColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.WorkflowID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "workflow_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *WorkflowQuery) loadChatflowRoles(ctx context.Context, query *ChatflowRoleQuery, nodes []*Workflow, init func(*Workflow), assign func(*Workflow, *ChatflowRole)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Workflow)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(chatflowrole.FieldWorkflowID)
-	}
-	query.Where(predicate.ChatflowRole(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(workflow.ChatflowRolesColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.WorkflowID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "workflow_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 func (_q *WorkflowQuery) loadExecutions(ctx context.Context, query *WorkflowExecutionQuery, nodes []*Workflow, init func(*Workflow), assign func(*Workflow, *WorkflowExecution)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Workflow)
@@ -645,6 +462,36 @@ func (_q *WorkflowQuery) loadExecutions(ctx context.Context, query *WorkflowExec
 	}
 	query.Where(predicate.WorkflowExecution(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(workflow.ExecutionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.WorkflowID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "workflow_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *WorkflowQuery) loadAgentBindings(ctx context.Context, query *AgentWorkflowQuery, nodes []*Workflow, init func(*Workflow), assign func(*Workflow, *AgentWorkflow)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Workflow)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agentworkflow.FieldWorkflowID)
+	}
+	query.Where(predicate.AgentWorkflow(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(workflow.AgentBindingsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

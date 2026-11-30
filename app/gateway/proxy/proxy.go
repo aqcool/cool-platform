@@ -16,16 +16,19 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/gateway/config"
+	"log/slog"
+
 	"github.com/aqcool/cool-platform/app/gateway/client"
+	"github.com/aqcool/cool-platform/app/gateway/config"
 	"github.com/aqcool/cool-platform/app/gateway/middleware"
 	"github.com/aqcool/cool-platform/app/gateway/router"
 	"github.com/aqcool/cool-platform/app/gateway/router/mux"
 	"github.com/go-kratos/aegis/circuitbreaker"
 	"github.com/go-kratos/aegis/circuitbreaker/sre"
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/selector"
+	"github.com/go-kratos/kratos/v3/selector"
 )
+
+const maxNonStreamRequestBodyBytes int64 = 32 << 20 // 32MB
 
 // Option is proxy option.
 type Option func(*Proxy)
@@ -97,7 +100,10 @@ func (p *Proxy) buildMiddleware(ms []*config.Middleware, next http.RoundTripper)
 		m, err := p.middlewareFactory(ms[i])
 		if err != nil {
 			if errors.Is(err, middleware.ErrNotFound) {
-				log.Errorf("Skip does not exist middleware: %s", ms[i].Name)
+				if ms[i].Required {
+					return nil, fmt.Errorf("required middleware %q is not registered: %w", ms[i].Name, err)
+				}
+				slog.Warn("skip unregistered optional middleware", "name", ms[i].Name)
 				continue
 			}
 			return nil, err
@@ -155,8 +161,20 @@ func (p *Proxy) buildEndpoint(buildCtx *client.BuildContext, e *config.Endpoint,
 
 		reqOpts := middleware.NewRequestOptions(e)
 		ctx := middleware.NewRequestContext(req.Context(), reqOpts)
-		ctx, cancel := context.WithTimeout(ctx, retryStrategy.timeout)
-		defer cancel()
+		var upgradeTimer *time.Timer
+		// WebSocket 升级后是双向会话，不能套用普通 HTTP 请求的总时限。
+		// 握手仍有超时；收到 101 后，连接由客户端、下游心跳和会话有效期管理。
+		if e.Stream && isWebSocketRequest(req) {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithCancel(ctx)
+			defer cancel()
+			upgradeTimer = time.AfterFunc(retryStrategy.timeout, cancel)
+			defer upgradeTimer.Stop()
+		} else {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, retryStrategy.timeout)
+			defer cancel()
+		}
 		defer func() {
 			observer.HandleLatency(req, time.Since(startTime))
 		}()
@@ -176,6 +194,9 @@ func (p *Proxy) buildEndpoint(buildCtx *client.BuildContext, e *config.Endpoint,
 					writeError(w, req, e, err, observer)
 				},
 				ModifyResponse: func(resp *http.Response) error {
+					if resp.StatusCode == http.StatusSwitchingProtocols && upgradeTimer != nil {
+						upgradeTimer.Stop()
+					}
 					defer streamCtx.DoOnResponse()
 					reqOpts.DoneFunc(ctx, selector.DoneInfo{ReplyMD: getReplyMD(e, resp)})
 					markSuccess(w, req, 0)
@@ -192,7 +213,14 @@ func (p *Proxy) buildEndpoint(buildCtx *client.BuildContext, e *config.Endpoint,
 			return
 		}
 
+		// 非流式请求会完整缓冲请求体用于重试；限制大小上限，防止超大请求体耗尽网关内存。
+		if req.Body != nil {
+			req.Body = http.MaxBytesReader(w, req.Body, maxNonStreamRequestBodyBytes)
+		}
 		body, err := io.ReadAll(req.Body)
+		if req.Body != nil {
+			_ = req.Body.Close()
+		}
 		if err != nil {
 			writeError(w, req, e, err, observer)
 			return
@@ -234,7 +262,15 @@ func (p *Proxy) buildEndpoint(buildCtx *client.BuildContext, e *config.Endpoint,
 			resp, err = tripper.RoundTrip(req.Clone(tryCtx))
 			if err != nil {
 				markFailed(w, req, i, err)
-				log.Errorf("Attempt at [%d/%d], failed to handle request: %s: %+v", i+1, retryStrategy.attempts, req.URL.String(), err)
+				errType, errMessage := middleware.SafeErrorForLog(err)
+				slog.ErrorContext(req.Context(), "proxy attempt failed",
+					"attempt", i+1,
+					"attempts", retryStrategy.attempts,
+					"method", req.Method,
+					"path", req.URL.Path,
+					"error_type", errType,
+					"error", errMessage,
+				)
 				continue
 			}
 			if !judgeRetryRequired(retryStrategy.conditions, resp) {
@@ -281,7 +317,15 @@ func (p *Proxy) buildEndpoint(buildCtx *client.BuildContext, e *config.Endpoint,
 			if err != nil {
 				observer.HandleSentBytes(req, sent)
 				reqOpts.DoneFunc(ctx, selector.DoneInfo{Err: err})
-				log.Errorf("Failed to copy backend response body to client: [%s] %s %s %d %+v\n", e.Protocol, e.Method, e.Path, sent, err)
+				errType, errMessage := middleware.SafeErrorForLog(err)
+				slog.ErrorContext(req.Context(), "failed to copy backend response body",
+					"protocol", e.Protocol,
+					"method", e.Method,
+					"path", e.Path,
+					"sent_bytes", sent,
+					"error_type", errType,
+					"error", errMessage,
+				)
 				return false, err
 			}
 			observer.HandleSentBytes(req, sent)
@@ -309,7 +353,7 @@ func (p *Proxy) Update(buildContext *client.BuildContext, c *config.Gateway) (re
 		if err = router.Handle(e.Path, e.Method, e.Host, handler, closer); err != nil {
 			return err
 		}
-		log.Infof("build endpoint: [%s] %s %s", e.Protocol, e.Method, e.Path)
+		slog.Info(fmt.Sprintf("build endpoint: [%s] %s %s", e.Protocol, e.Method, e.Path))
 	}
 	old := p.router.Swap(router)
 	tryCloseRouter(old)
@@ -318,15 +362,20 @@ func (p *Proxy) Update(buildContext *client.BuildContext, c *config.Gateway) (re
 
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	defer func() {
-		if err := recover(); err != nil {
-			if err == http.ErrAbortHandler {
+		if recovered := recover(); recovered != nil {
+			if recovered == http.ErrAbortHandler {
 				return
 			}
 			w.WriteHeader(http.StatusBadGateway)
 			buf := make([]byte, 64<<10) //nolint:gomnd
 			n := runtime.Stack(buf, false)
-			log.Errorf("panic recovered: %+v\n%s", err, buf[:n])
-			fmt.Fprintf(os.Stderr, "panic recovered: %+v\n%s\n", err, buf[:n])
+			errType := fmt.Sprintf("%T", recovered)
+			errMessage := "non-error panic"
+			if recoveredErr, ok := recovered.(error); ok {
+				errType, errMessage = middleware.SafeErrorForLog(recoveredErr)
+			}
+			slog.Error("panic recovered", "error_type", errType, "error", errMessage, "stack", string(buf[:n]))
+			fmt.Fprintf(os.Stderr, "panic recovered: type=%s error=%s\n%s\n", errType, errMessage, buf[:n])
 		}
 	}()
 	p.router.Load().(router.Router).ServeHTTP(w, req)
@@ -403,8 +452,17 @@ func splitRetryMetricsHandler(observer Observer) (
 }
 
 func isWebSocketRequest(r *http.Request) bool {
-	return strings.EqualFold(r.Header.Get("Connection"), "Upgrade") &&
-		strings.EqualFold(r.Header.Get("Upgrade"), "websocket")
+	if !strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+		return false
+	}
+	for _, value := range r.Header.Values("Connection") {
+		for _, token := range strings.Split(value, ",") {
+			if strings.EqualFold(strings.TrimSpace(token), "upgrade") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func wrapStreamRequestBody(req *http.Request, ctxValue *middleware.MetaStreamContext) {

@@ -5,19 +5,21 @@ import {
   ChevronsLeft,
   ChevronsRight,
   EllipsisVertical,
-  Key,
+  Eye,
+  LockOpen,
+  Monitor,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-vue-next';
 
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { usePagination } from 'alova/client';
-import type { Account } from '@/api/shared/types';
-import { deleteAccount, listAccounts, updateAccount } from '@/api/core/v1/account';
+import type { Account } from '@/api/types/core/v1/account';
+import { deleteAccount, listAccounts, unlockAccount } from '@/api/core/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,6 +50,7 @@ import {
 } from '@/components/ui/table';
 import { TreeSelect } from '@/components/tree-select';
 import { useConfirm } from '@/composables/useConfirm';
+import { useUserStore } from '@/store/modules/user';
 import { formatBefore } from '@/utils/date';
 import { deptTreeOptions, loadOptions, roleTreeOptions } from './model';
 import EditUser from './edit.vue';
@@ -58,7 +61,9 @@ type UserRecord = Account & {
   name?: string;
 };
 
+const router = useRouter();
 const confirm = useConfirm();
+const userStore = useUserStore();
 const editRef = ref<InstanceType<typeof EditUser> | null>(null);
 
 const searchForm = reactive({
@@ -100,13 +105,16 @@ const {
 );
 
 const totalPages = computed(() => Math.max(1, pageCount.value || 1));
+const selectableRecords = computed(() => tableData.value.filter((item) => !item.is_super));
 const isAllSelected = computed(
   () =>
-    tableData.value.length > 0 &&
-    tableData.value.every((item) => selectedIds.value.includes(item.id))
+    selectableRecords.value.length > 0 &&
+    selectableRecords.value.every((item) => selectedIds.value.includes(item.id))
 );
 const isSomeSelected = computed(
-  () => tableData.value.some((item) => selectedIds.value.includes(item.id)) && !isAllSelected.value
+  () =>
+    selectableRecords.value.some((item) => selectedIds.value.includes(item.id)) &&
+    !isAllSelected.value
 );
 
 function getUserDisplayName(record: UserRecord) {
@@ -153,7 +161,7 @@ function buildFilter() {
 
 function pruneSelection() {
   selectedIds.value = selectedIds.value.filter((id) =>
-    tableData.value.some((item) => item.id === id)
+    selectableRecords.value.some((item) => item.id === id)
   );
 }
 
@@ -194,7 +202,7 @@ function goToPage(targetPage: number) {
 }
 
 function toggleAllRows(value: boolean | 'indeterminate') {
-  selectedIds.value = value === true ? tableData.value.map((item) => item.id) : [];
+  selectedIds.value = value === true ? selectableRecords.value.map((item) => item.id) : [];
 }
 
 function toggleRow(id: UserRecord['id'], value: boolean | 'indeterminate') {
@@ -213,6 +221,37 @@ function handleAdd() {
 
 function handleEdit(record: UserRecord) {
   editRef.value?.openModal(record);
+}
+
+function handleViewDetail(record: UserRecord, tab?: string) {
+  router.push({
+    path: '/core/user/detail',
+    query: tab ? { id: String(record.id), tab } : { id: String(record.id) },
+  });
+}
+
+function isAccountLocked(record: UserRecord) {
+  if (!record.locked_until) return false;
+  const lockedUntil = new Date(record.locked_until);
+  return !Number.isNaN(lockedUntil.getTime()) && lockedUntil.getTime() > Date.now();
+}
+
+async function handleUnlock(record: UserRecord) {
+  const result = await confirm.show({
+    title: '解锁账号',
+    content: `确定要解除用户 "${record.username}" 的登录锁定状态吗？`,
+    confirmText: '解锁',
+    cancelText: '取消',
+  });
+  if (!result) return;
+
+  try {
+    await unlockAccount(record.id);
+    toast.success('账号已解锁');
+    refresh();
+  } catch (error: any) {
+    toast.error(error?.message || '解锁失败');
+  }
 }
 
 async function handleDelete(record: UserRecord) {
@@ -244,22 +283,6 @@ async function handleBatchDelete() {
   toast.success('删除成功');
   selectedIds.value = [];
   refresh().then(pruneSelection);
-}
-
-async function handleResetPwd(record: UserRecord) {
-  const result = await confirm.show({
-    title: '重置密码',
-    content: `确定要重置用户 "${record.username}" 的密码吗?重置后密码将变为 123456`,
-    confirmText: '确定',
-    cancelText: '取消',
-  });
-  if (!result) return;
-
-  await updateAccount(record.id, {
-    ...record,
-    password: '123456',
-  });
-  toast.success('密码重置成功，新密码为: 123456');
 }
 
 onMounted(() => {
@@ -354,6 +377,7 @@ onMounted(() => {
               <TableHead class="h-10 w-12 pl-4 font-medium">
                 <Checkbox
                   :model-value="isAllSelected || (isSomeSelected && 'indeterminate')"
+                  :disabled="selectableRecords.length === 0"
                   aria-label="Select all"
                   @update:model-value="toggleAllRows"
                 />
@@ -385,17 +409,21 @@ onMounted(() => {
                 v-for="record in tableData"
                 :key="record.id"
                 :data-state="selectedIds.includes(record.id) ? 'selected' : undefined"
-                class="h-11 border-b border-border/50 hover:bg-muted/30"
+                class="h-11 cursor-pointer border-b border-border/50 hover:bg-muted/30"
+                @click="handleViewDetail(record)"
               >
-                <TableCell class="pl-4">
+                <TableCell class="pl-4" @click.stop>
                   <Checkbox
                     :model-value="selectedIds.includes(record.id)"
+                    :disabled="record.is_super"
                     aria-label="Select row"
                     @update:model-value="(value) => toggleRow(record.id, value)"
                   />
                 </TableCell>
                 <TableCell>
-                  <div class="font-mono text-sm">{{ record.username || '-' }}</div>
+                  <div class="font-mono text-sm font-medium text-primary hover:underline">
+                    {{ record.username || '-' }}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <div class="max-w-[140px] truncate text-sm">
@@ -421,9 +449,18 @@ onMounted(() => {
                   <span v-else class="text-sm text-muted-foreground">未分配</span>
                 </TableCell>
                 <TableCell>
-                  <Badge :variant="record.status === 1 ? 'default' : 'destructive'">
-                    {{ record.status === 1 ? '正常' : '已禁用' }}
-                  </Badge>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <Badge :variant="record.status === 1 ? 'default' : 'destructive'">
+                      {{ record.status === 1 ? '正常' : '已禁用' }}
+                    </Badge>
+                    <Badge
+                      v-if="isAccountLocked(record)"
+                      variant="outline"
+                      class="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    >
+                      已锁定
+                    </Badge>
+                  </div>
                 </TableCell>
                 <TableCell class="text-sm text-muted-foreground">
                   {{ formatRecentActive(record.last_active_at) }}
@@ -431,8 +468,8 @@ onMounted(() => {
                 <TableCell class="text-sm text-muted-foreground">
                   {{ formatDate(record.created_at) }}
                 </TableCell>
-                <TableCell class="pr-4 text-right">
-                  <DropdownMenu v-if="Number(record.id) !== 1">
+                <TableCell class="pr-4 text-right" @click.stop>
+                  <DropdownMenu v-if="!record.is_super">
                     <DropdownMenuTrigger as-child>
                       <Button
                         variant="ghost"
@@ -443,9 +480,23 @@ onMounted(() => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="w-36">
-                      <DropdownMenuItem @click="handleResetPwd(record)">
-                        <Key class="mr-2 h-4 w-4" />
-                        重置密码
+                      <DropdownMenuItem @click="handleViewDetail(record)">
+                        <Eye class="mr-2 h-4 w-4" />
+                        查看详情
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="userStore.isSuperAdmin"
+                        @click="handleViewDetail(record, 'activity')"
+                      >
+                        <Monitor class="mr-2 h-4 w-4" />
+                        登录会话
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="isAccountLocked(record)"
+                        @click="handleUnlock(record)"
+                      >
+                        <LockOpen class="mr-2 h-4 w-4" />
+                        解锁账号
                       </DropdownMenuItem>
                       <DropdownMenuItem @click="handleEdit(record)">
                         <Pencil class="mr-2 h-4 w-4" />
@@ -461,7 +512,14 @@ onMounted(() => {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <span v-else class="text-sm text-muted-foreground">-</span>
+                  <Button
+                    v-else
+                    variant="ghost"
+                    size="sm"
+                    @click.stop="handleViewDetail(record)"
+                  >
+                    查看详情
+                  </Button>
                 </TableCell>
               </TableRow>
             </template>

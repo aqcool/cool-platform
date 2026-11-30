@@ -6,43 +6,43 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/action"
-	"github.com/aqcool/cool-platform/pkg/auth"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/auditlog"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/captcha"
-	"github.com/aqcool/cool-platform/pkg/event"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/utils"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/event"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/risk"
-	"github.com/go-kratos/kratos/v2/errors"
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/redis/go-redis/v9"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/captcha"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/aqcool/cool-platform/pkg/middleware"
+	"github.com/aqcool/cool-platform/pkg/security"
+	"github.com/go-kratos/kratos/v3/errors"
+	"github.com/go-kratos/kratos/v3/transport"
+	oteltrace "go.opentelemetry.io/otel/trace"
 	"golang.org/x/crypto/bcrypt"
+	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
-
-// AuditLogRepo 审计日志仓库接口
-type AuditLogRepo interface {
-	Create(ctx context.Context, log *auditlog.Log) (*auditlog.Log, error)
-}
 
 // === 锁定策略 ===
 
 // LockoutPolicy 锁定策略配置
 type LockoutPolicy struct {
-	ID                    int64
-	TenantID              int64
-	MaxPasswordAttempts   int  // 密码最大尝试次数（0=不限制）
-	MaxOTPAttempts        int  // OTP 最大尝试次数（0=不限制）
-	LockoutDuration       int  // 锁定时长（分钟）
-	ShowLockoutFailures   bool
-	TarpitMinAttempts     int  // Tarpit 开始延迟的最小失败次数
-	TarpitStepDuration    int  // Tarpit 每步延迟（毫秒）
-	TarpitMaxDuration     int  // Tarpit 最大延迟（毫秒）
+	ID                     int64
+	TenantID               int64
+	MaxPasswordAttempts    int // 密码最大尝试次数（0=不限制）
+	MaxOTPAttempts         int // OTP 最大尝试次数（0=不限制）
+	LockoutDuration        int // 锁定时长（分钟）
+	ShowLockoutFailures    bool
+	TarpitMinAttempts      int  // Tarpit 开始延迟的最小失败次数
+	TarpitStepDuration     int  // Tarpit 每步延迟（毫秒）
+	TarpitMaxDuration      int  // Tarpit 最大延迟（毫秒）
 	IgnoreUnknownUsernames bool // 防用户名枚举
 	CodeCooldownSeconds    int  // 验证码发送冷却时间（秒）
 	MaxCodesPerHour        int  // 每小时最大验证码发送次数
@@ -52,19 +52,19 @@ type LockoutPolicy struct {
 // DefaultLockoutPolicy 返回默认锁定策略
 func DefaultLockoutPolicy() *LockoutPolicy {
 	return &LockoutPolicy{
-		ID:                    0,
-		TenantID:              0,
-		MaxPasswordAttempts:   5,
-		MaxOTPAttempts:        3,
-		LockoutDuration:       15,
-		ShowLockoutFailures:   true,
-		TarpitMinAttempts:     3,
-		TarpitStepDuration:    500,
-		TarpitMaxDuration:     5000,
+		ID:                     0,
+		TenantID:               0,
+		MaxPasswordAttempts:    5,
+		MaxOTPAttempts:         3,
+		LockoutDuration:        15,
+		ShowLockoutFailures:    true,
+		TarpitMinAttempts:      3,
+		TarpitStepDuration:     500,
+		TarpitMaxDuration:      5000,
 		IgnoreUnknownUsernames: false,
 		CodeCooldownSeconds:    60,
 		MaxCodesPerHour:        5,
-		Status:                1,
+		Status:                 1,
 	}
 }
 
@@ -104,6 +104,7 @@ func IsSessionExpired(s *ent.LoginSession) bool {
 func IsSessionActive(s *ent.LoginSession) bool {
 	return s.Status == SessionStatusActive && !IsSessionExpired(s)
 }
+
 // WebAuthNVerifier WebAuthN 验证器接口（用于登录 MFA）
 type WebAuthNVerifier interface {
 	ListCredentials(ctx context.Context, userID int64) ([]*ent.WebauthnCredential, error)
@@ -117,78 +118,87 @@ func verifyPassword(password, hash string) bool {
 	return err == nil
 }
 
+// LoginFlowStore 登录流程状态与验证码发送频控存储接口
+type LoginFlowStore interface {
+	GetFlowState(ctx context.Context, sessionToken string) ([]byte, bool, error)
+	SaveFlowState(ctx context.Context, sessionToken string, data []byte, ttl time.Duration) error
+	DeleteFlowState(ctx context.Context, sessionToken string) error
+	GetCodeHourlyCount(ctx context.Context, accountID int64, codeType string) (int64, error)
+	IncrCodeHourlyCount(ctx context.Context, accountID int64, codeType string, ttl time.Duration) error
+}
+
 // AuthUsecase 认证业务逻辑
 type AuthUsecase struct {
-	accountRepo        AccountRepo
-	sessionRepo        LoginSessionRepo
-	lockoutPolicyRepo  LockoutPolicyRepo // 锁定策略仓库
-	rdb                *redis.Client
-	captchaEngine      *captcha.Engine
-	jwtManager         *auth.JWTManager
-	blacklist          *auth.Blacklist
-	loginLimiter       *auth.LoginLimiter
-	riskAssessor       *risk.RiskAssessor
-	deviceTrustRepo    DeviceTrustManager
-	twoFactorRepo      TwoFactorRepo
-	mfaPolicyUc        *MfaPolicyUsecase // MFA 策略评估
-	authActionUc       *AuthActionUsecase // Auth Action 执行
-	eventPublisher     event.Publisher   // 事件发布器
-	auditLogRepo       AuditLogRepo      // 审计日志仓库
-	webauthnVerifier   WebAuthNVerifier  // WebAuthN 验证器
-	tarpit             *auth.Tarpit      // Tarpit 延迟机制
-	aesKey             string             // AES 加密密钥
-	logger             *log.Helper
+	oauth             *OAuthAuthUsecase
+	accountRepo       AccountRepo
+	sessionRepo       LoginSessionRepo
+	lockoutPolicyRepo LockoutPolicyRepo // 锁定策略仓库
+	configurationRepo ConfigurationRepo
+	tenantResolver    middleware.TenantResolver // 租户校验器（用于超管切换租户）
+	loginFlowStore    LoginFlowStore
+	captchaEngine     *captcha.Engine
+	tokens            *Tokens
+	revocations       TokenRevocationRepo
+	loginLimiter      *security.LoginLimiter
+	riskAssessor      *RiskAssessor
+	deviceTrustRepo   DeviceTrustQuery
+	twoFactorRepo     TwoFactorRepo
+	mfaPolicyUc       *MfaPolicyUsecase // MFA 策略评估
+	eventPublisher    event.Publisher   // 事件发布器
+	webauthnVerifier  WebAuthNVerifier  // WebAuthN 验证器
+	tarpit            *security.Tarpit  // Tarpit 延迟机制
+	aesKey            string            // AES 加密密钥
+	logger            *slog.Logger
 }
 
 // NewAuthUsecase 创建认证业务逻辑实例
 func NewAuthUsecase(
+	oauth *OAuthAuthUsecase,
 	accountRepo AccountRepo,
 	sessionRepo LoginSessionRepo,
 	lockoutPolicyRepo LockoutPolicyRepo,
-	rdb *redis.Client,
+	configurationRepo ConfigurationRepo,
+	tenantResolver middleware.TenantResolver,
+	loginFlowStore LoginFlowStore,
 	captchaEngine *captcha.Engine,
-	jwtManager *auth.JWTManager,
-	blacklist *auth.Blacklist,
-	loginLimiter *auth.LoginLimiter,
-	riskAssessor *risk.RiskAssessor,
-	deviceTrustRepo DeviceTrustManager,
+	tokens *Tokens,
+	revocations TokenRevocationRepo,
+	loginLimiter *security.LoginLimiter,
+	riskAssessor *RiskAssessor,
+	deviceTrustRepo DeviceTrustQuery,
 	twoFactorRepo TwoFactorRepo,
 	mfaPolicyUc *MfaPolicyUsecase,
-	authActionUc *AuthActionUsecase,
 	eventPublisher event.Publisher,
-	auditLogRepo AuditLogRepo,
 	webauthnVerifier WebAuthNVerifier,
-	tarpit *auth.Tarpit,
+	tarpit *security.Tarpit,
 	authConf *conf.Auth,
-	logger log.Logger,
+	logger *slog.Logger,
 ) *AuthUsecase {
 	return &AuthUsecase{
-		accountRepo:        accountRepo,
-		sessionRepo:        sessionRepo,
-		lockoutPolicyRepo:  lockoutPolicyRepo,
-		rdb:                rdb,
-		captchaEngine:      captchaEngine,
-		jwtManager:         jwtManager,
-		blacklist:          blacklist,
-		loginLimiter:       loginLimiter,
-		riskAssessor:       riskAssessor,
-		deviceTrustRepo:    deviceTrustRepo,
-		twoFactorRepo:      twoFactorRepo,
-		mfaPolicyUc:        mfaPolicyUc,
-		authActionUc:       authActionUc,
-		eventPublisher:     eventPublisher,
-		auditLogRepo:       auditLogRepo,
-		webauthnVerifier:   webauthnVerifier,
-		tarpit:             tarpit,
-		aesKey:             authConf.AesKey,
-		logger:           log.NewHelper(logger),
+		oauth:             oauth,
+		accountRepo:       accountRepo,
+		sessionRepo:       sessionRepo,
+		lockoutPolicyRepo: lockoutPolicyRepo,
+		configurationRepo: configurationRepo,
+		tenantResolver:    tenantResolver,
+		loginFlowStore:    loginFlowStore,
+		captchaEngine:     captchaEngine,
+		tokens:            tokens,
+		revocations:       revocations,
+		loginLimiter:      loginLimiter,
+		riskAssessor:      riskAssessor,
+		deviceTrustRepo:   deviceTrustRepo,
+		twoFactorRepo:     twoFactorRepo,
+		mfaPolicyUc:       mfaPolicyUc,
+		eventPublisher:    eventPublisher,
+		webauthnVerifier:  webauthnVerifier,
+		tarpit:            tarpit,
+		aesKey:            authConf.AesKey,
+		logger:            logger,
 	}
 }
 
-const (
-	loginFlowTTL            = 5 * time.Minute
-	loginFlowStateKeyPrefix = "login_flow:"
-)
+const loginFlowTTL = 5 * time.Minute
 
 type loginFlowState struct {
 	AccountID            int64             `json:"account_id"`
@@ -211,11 +221,11 @@ type loginFlowState struct {
 	MfaMethods  []string `json:"mfa_methods"`
 	HasWebAuthN bool     `json:"has_webauthn"`
 	// OTP 尝试限制
-	OtpAttemptCount int    `json:"otp_attempt_count"`
-	OtpLockedUntil  int64  `json:"otp_locked_until"` // Unix timestamp, 0=未锁定
+	OtpAttemptCount int   `json:"otp_attempt_count"`
+	OtpLockedUntil  int64 `json:"otp_locked_until"` // Unix timestamp, 0=未锁定
 	// 密码尝试限制
-	PasswordAttemptCount int    `json:"password_attempt_count"`
-	PasswordLockedUntil  int64  `json:"password_locked_until"` // Unix timestamp, 0=未锁定
+	PasswordAttemptCount int   `json:"password_attempt_count"`
+	PasswordLockedUntil  int64 `json:"password_locked_until"` // Unix timestamp, 0=未锁定
 	// 假用户标记（用于防用户枚举）
 	IsFakeUser bool `json:"is_fake_user"`
 	// 各认证因子检查时间戳（Unix timestamp, 0=未检查）
@@ -319,15 +329,15 @@ type LoginResponse struct {
 	ExpiresAt    time.Time
 	SessionID    int64
 	// 密码失败次数信息（用于前端显示）
-	FailedAttempts      int `json:"failed_attempts,omitempty"`
-	MaxPasswordAttempts int `json:"max_password_attempts,omitempty"`
+	FailedAttempts      int   `json:"failed_attempts,omitempty"`
+	MaxPasswordAttempts int   `json:"max_password_attempts,omitempty"`
 	LockedUntil         int64 `json:"locked_until,omitempty"` // Unix timestamp
 }
 
 // Login 用户登录
 func (uc *AuthUsecase) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
 	if req.Identity == "" {
-		return nil, errors.BadRequest("AUTH", "identity is required")
+		return nil, errors.BadRequest("AUTH", "身份标识不能为空")
 	}
 	if req.SessionToken == "" {
 		return nil, errors.BadRequest("MISSING_SESSION_TOKEN", "缺少会话令牌，请先检查账号")
@@ -341,7 +351,7 @@ func (uc *AuthUsecase) Login(ctx context.Context, req *LoginRequest) (*LoginResp
 	account, err := uc.findAccountByIdentity(ctx, identityType, req.Identity)
 	if err != nil || account == nil {
 		// 发布登录失败事件和审计日志
-		uc.recordLoginFailure(ctx, 0, 0, req.IPAddress, req.UserAgent, "account_not_found")
+		uc.recordLoginFailure(ctx, 0, 0, req.Identity, req.IPAddress, req.UserAgent, "account_not_found")
 		return nil, ErrInvalidCredentials
 	}
 
@@ -389,10 +399,10 @@ func (uc *AuthUsecase) Login(ctx context.Context, req *LoginRequest) (*LoginResp
 	if !state.PasswordVerified {
 		switch {
 		case req.Password != "":
-				if err := uc.verifyPasswordFactor(ctx, account, req, state); err != nil {
-					uc.saveLoginFlowState(ctx, req.SessionToken, state)
-					return nil, err
-				}
+			if err := uc.verifyPasswordFactor(ctx, account, req, state); err != nil {
+				uc.saveLoginFlowState(ctx, req.SessionToken, state)
+				return nil, err
+			}
 			state.PasswordVerified = true
 			if err := uc.saveLoginFlowState(ctx, req.SessionToken, state); err != nil {
 				return nil, err
@@ -434,13 +444,35 @@ func (uc *AuthUsecase) Login(ctx context.Context, req *LoginRequest) (*LoginResp
 
 // Logout 用户登出
 func (uc *AuthUsecase) Logout(ctx context.Context, userID int64, accessJTI, refreshJTI string, expiresAt time.Time) error {
-	// 将 Token 加入黑名单
-	tokens := map[string]time.Time{
-		accessJTI:  expiresAt,
-		refreshJTI: time.Now().Add(uc.jwtManager.GetRefreshExpireDuration()),
+	refreshExpiresAt := time.Now().Add(uc.tokens.RefreshTTL())
+	if refreshJTI == "" && accessJTI != "" {
+		mappedRefreshJTI, mappedRefreshExpiresAt, err := uc.revocations.RefreshForAccess(ctx, accessJTI)
+		if err != nil {
+			return err
+		}
+		refreshJTI = mappedRefreshJTI
+		if !mappedRefreshExpiresAt.IsZero() {
+			refreshExpiresAt = mappedRefreshExpiresAt
+		}
 	}
-	if err := uc.blacklist.AddMultiple(ctx, tokens); err != nil {
-		return err
+	if refreshJTI != "" {
+		familyID, _, err := uc.revocations.FamilyForRefresh(ctx, refreshJTI)
+		if err != nil {
+			return err
+		}
+		tokens := make(map[string]time.Time, 2)
+		if accessJTI != "" {
+			tokens[accessJTI] = expiresAt
+		}
+		tokens[refreshJTI] = refreshExpiresAt
+		// JTI 与 family 必须在同一个 Lua 中提交，避免进程或 Redis 故障留下半吊销状态。
+		if err := uc.revocations.RevokeFamilyAndTokens(ctx, familyID, "", refreshExpiresAt, tokens); err != nil {
+			return err
+		}
+	} else if accessJTI != "" {
+		if err := uc.revocations.Revoke(ctx, accessJTI, expiresAt); err != nil {
+			return err
+		}
 	}
 
 	// 发布登出事件
@@ -451,18 +483,7 @@ func (uc *AuthUsecase) Logout(ctx context.Context, userID int64, accessJTI, refr
 		_ = uc.eventPublisher.PublishAsync(ctx, evt)
 	}
 
-	uc.logger.Infof("User %d logged out", userID)
-
-	// 执行 post_logout actions
-	if uc.authActionUc != nil {
-		execCtx := &action.ExecutionContext{
-			TriggerPoint: action.TriggerPostLogout,
-			UserID:       userID,
-			IPAddress:    accessJTI,
-			Timestamp:    time.Now(),
-		}
-		_, _ = uc.authActionUc.ExecuteActions(ctx, action.TriggerPostLogout, execCtx)
-	}
+	uc.logger.Info(fmt.Sprintf("User %d logged out", userID))
 
 	return nil
 }
@@ -470,7 +491,7 @@ func (uc *AuthUsecase) Logout(ctx context.Context, userID int64, accessJTI, refr
 // LogoutAll 登出所有设备
 func (uc *AuthUsecase) LogoutAll(ctx context.Context, userID int64) error {
 	// 撤销用户所有 Token
-	if err := uc.blacklist.RevokeAllUserTokens(ctx, userID); err != nil {
+	if err := uc.revocations.RevokeUser(ctx, userID); err != nil {
 		return err
 	}
 
@@ -479,51 +500,124 @@ func (uc *AuthUsecase) LogoutAll(ctx context.Context, userID int64) error {
 		return err
 	}
 
-	log.Infof("User %d logged out from all devices", userID)
+	slog.Info(fmt.Sprintf("User %d logged out from all devices", userID))
 	return nil
 }
 
 // RefreshToken 刷新 Token
 func (uc *AuthUsecase) RefreshToken(ctx context.Context, refreshToken string) (*LoginResponse, error) {
 	// 解析刷新令牌
-	claims, err := uc.jwtManager.ParseRefreshToken(refreshToken)
+	claims, err := uc.tokens.ParseRefresh(refreshToken)
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
+	if claims.ClientID != "" || claims.Subject != "user" || claims.UserID <= 0 || claims.TenantID <= 0 {
+		return nil, ErrInvalidToken
+	}
 
-	// 检查 Token 是否在黑名单
-	blacklisted, err := uc.blacklist.Exists(ctx, claims.JTI)
+	familyID, _, err := uc.revocations.FamilyForRefresh(ctx, claims.ID)
 	if err != nil {
 		return nil, err
 	}
-	if blacklisted {
-		return nil, ErrTokenRevoked
+	checkRefreshState := func() error {
+		rotatedTo, err := uc.revocations.RotatedTo(ctx, claims.ID)
+		if err != nil {
+			return err
+		}
+		if rotatedTo != "" {
+			if err := uc.revocations.RevokeFamily(ctx, familyID, claims.ExpiresAt.Time); err != nil {
+				return err
+			}
+			return ErrTokenRevoked
+		}
+		blacklisted, err := uc.revocations.IsRevoked(ctx, claims.ID)
+		if err != nil {
+			return err
+		}
+		if blacklisted {
+			return ErrTokenRevoked
+		}
+		familyRevoked, err := uc.revocations.IsFamilyRevoked(ctx, familyID)
+		if err != nil {
+			return err
+		}
+		if familyRevoked {
+			return ErrTokenRevoked
+		}
+		revoked, err := uc.revocations.IsUserRevoked(ctx, claims.UserID, claims.IssuedAt.Time)
+		if err != nil {
+			return err
+		}
+		if revoked {
+			return ErrTokenRevoked
+		}
+		return nil
 	}
-
-	// 检查用户 Token 是否被撤销
-	revoked, err := uc.blacklist.IsUserTokenRevoked(ctx, claims.UserID, claims.IssuedAt.Time)
+	if err := checkRefreshState(); err != nil {
+		return nil, err
+	}
+	owner, locked, err := uc.revocations.AcquireRefreshLock(ctx, claims.ID, 30*time.Second)
 	if err != nil {
 		return nil, err
 	}
-	if revoked {
-		return nil, ErrTokenRevoked
+	if !locked {
+		return nil, errors.Conflict("REFRESH_IN_PROGRESS", "刷新令牌正在使用")
+	}
+	defer func() { _ = uc.revocations.ReleaseRefreshLock(ctx, claims.ID, owner) }()
+
+	// 获取锁后重新读取吊销状态，关闭并发刷新在锁外检查与签发之间的竞态窗口。
+	if err := checkRefreshState(); err != nil {
+		return nil, err
 	}
 
-	// 获取用户信息
+	// 获取用户信息（使用 refresh token 中的 tenant_id 做租户隔离）
+	ctx = middleware.WithTenantID(ctx, claims.TenantID)
 	account, err := uc.accountRepo.FindByID(ctx, claims.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	// 将旧的刷新令牌加入黑名单
-	if err := uc.blacklist.Add(ctx, claims.JTI, claims.ExpiresAt.Time); err != nil {
-		return nil, err
-	}
-
 	// 生成新的 Token 对
-	tokenPair, err := uc.jwtManager.GenerateTokenPair(account.ID, account.TenantID, auth.Access(account.Access))
+	tokenPair, err := uc.tokens.IssueUser(account.ID, account.TenantID, account.IsSuper)
 	if err != nil {
 		return nil, err
+	}
+	// 签发后再用旧 refresh 状态复核：如果并发登出发生在锁内第二次
+	// 检查与签发之间，新 token 不能因 iat 更新而穿透用户级吊销。
+	if err := checkRefreshState(); err != nil {
+		return nil, err
+	}
+	registered, err := uc.revocations.RegisterTokenPair(ctx, TokenPairRegistration{
+		UserID:           account.ID,
+		AccessJTI:        tokenPair.AccessJTI,
+		RefreshJTI:       tokenPair.RefreshJTI,
+		AccessExpiresAt:  tokenPair.ExpiresAt,
+		RefreshExpiresAt: tokenPair.RefreshExpiresAt,
+		GrantIssuedAt:    claims.IssuedAt.Time,
+		TokenIssuedAt:    tokenPair.IssuedAt,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !registered {
+		return nil, ErrTokenRevoked
+	}
+	rotated, err := uc.revocations.MarkRotated(
+		ctx, familyID, "", claims.ID, tokenPair.RefreshJTI, claims.UserID,
+		claims.IssuedAt.Time, tokenPair.ExpiresAt, tokenPair.RefreshExpiresAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if !rotated {
+		cleanupErr := uc.revocations.RevokeFamilyAndTokens(ctx, tokenPair.RefreshJTI, "", tokenPair.RefreshExpiresAt, map[string]time.Time{
+			tokenPair.AccessJTI:  tokenPair.ExpiresAt,
+			tokenPair.RefreshJTI: tokenPair.RefreshExpiresAt,
+		})
+		if cleanupErr != nil {
+			return nil, cleanupErr
+		}
+		return nil, ErrTokenRevoked
 	}
 
 	return &LoginResponse{
@@ -542,26 +636,43 @@ func (uc *AuthUsecase) ListSessions(ctx context.Context, userID int64) ([]*ent.L
 }
 
 // RevokeSession 撤销指定会话
-func (uc *AuthUsecase) RevokeSession(ctx context.Context, userID, sessionID int64) error {
+func (uc *AuthUsecase) RevokeSession(ctx context.Context, actorUserID, sessionID int64, isSuper bool) error {
 	// 获取会话
 	session, err := uc.sessionRepo.GetByID(ctx, sessionID)
 	if err != nil {
 		return err
 	}
 
-	// 验证会话属于该用户
-	if session.UserID != userID {
+	// 非超管仅允许撤销自己的会话；超管可强制下线目标会话
+	if !isSuper && session.UserID != actorUserID {
 		return ErrSessionNotFound
 	}
 
-	// 撤销会话
+	targetUserID := session.UserID
+	familyID, mapped, err := uc.revocations.FamilyForSession(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if mapped {
+		if err := uc.revocations.RevokeFamilyAndTokens(ctx, familyID, "", session.ExpiresAt, nil); err != nil {
+			return err
+		}
+	} else {
+		// 存量会话没有 session-family 索引，无法安全猜测其 token family；
+		// 吊销目标用户令牌（而非操作人），避免超管强踢他人时误伤自己。
+		if err := uc.revocations.RevokeUser(ctx, targetUserID); err != nil {
+			return err
+		}
+	}
+
+	// 先完成令牌吊销再更新会话状态；数据库失败只会导致重复吊销，不会留下活跃令牌。
 	if err = uc.sessionRepo.RevokeByID(ctx, sessionID); err != nil {
 		return err
 	}
 
 	// 发布会话终止事件
 	if uc.eventPublisher != nil {
-		evt := event.NewSessionEvent(event.EventSessionTerminated, sessionID, userID, session.TenantID)
+		evt := event.NewSessionEvent(event.EventSessionTerminated, sessionID, targetUserID, session.TenantID)
 		_ = uc.eventPublisher.PublishAsync(ctx, evt)
 	}
 
@@ -573,7 +684,23 @@ func (uc *AuthUsecase) ListTrustedDevices(ctx context.Context, userID int64) ([]
 	if uc.deviceTrustRepo == nil {
 		return []*TrustedDevice{}, nil
 	}
-	return uc.deviceTrustRepo.ListTrustedDevicesBiz(ctx, userID)
+	devices, err := uc.deviceTrustRepo.ListTrustedDevices(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*TrustedDevice, 0, len(devices))
+	for _, d := range devices {
+		result = append(result, &TrustedDevice{
+			ID:         d.ID,
+			DeviceName: d.DeviceName,
+			IPAddress:  d.IPAddress,
+			UserAgent:  d.UserAgent,
+			TrustLevel: d.TrustLevel,
+			LastUsedAt: d.LastUsedAt.Unix(),
+			ExpiresAt:  d.ExpiresAt.Unix(),
+		})
+	}
+	return result, nil
 }
 
 // RemoveTrustedDevice 移除信任设备
@@ -610,7 +737,7 @@ func (uc *AuthUsecase) SendLoginVerificationCode(ctx context.Context, sessionTok
 
 	// 安全保障：不直接使用请求传入的 identity
 	if state.Identity != "" && identity != "" && state.Identity != identity {
-		log.Warnf("[SendLoginVerificationCode] session identity: %s, request sent: %s (ignored)", state.Identity, identity)
+		slog.Warn(fmt.Sprintf("[SendLoginVerificationCode] session identity: %s, request sent: %s (ignored)", state.Identity, identity))
 	}
 
 	expectedType, err := uc.resolveVerificationCodeType(codeType, state)
@@ -633,10 +760,9 @@ func (uc *AuthUsecase) SendLoginVerificationCode(ctx context.Context, sessionTok
 	}
 
 	// 检查每小时发送次数
-	hourlyKey := fmt.Sprintf("code_hourly:%d:%s", state.AccountID, expectedType)
 	hourlyCount := int64(0)
-	if uc.rdb != nil {
-		hourlyCount, _ = uc.rdb.Get(ctx, hourlyKey).Int64()
+	if uc.loginFlowStore != nil {
+		hourlyCount, _ = uc.loginFlowStore.GetCodeHourlyCount(ctx, state.AccountID, string(expectedType))
 	}
 	if hourlyCount >= int64(maxCodesPerHour) {
 		return "", "", 0, errors.BadRequest("RATE_LIMITED", "发送次数过多，请稍后再试")
@@ -662,9 +788,8 @@ func (uc *AuthUsecase) SendLoginVerificationCode(ctx context.Context, sessionTok
 	}
 
 	// 记录每小时发送次数
-	if uc.rdb != nil {
-		uc.rdb.Incr(ctx, hourlyKey)
-		uc.rdb.Expire(ctx, hourlyKey, time.Hour)
+	if uc.loginFlowStore != nil {
+		_ = uc.loginFlowStore.IncrCodeHourlyCount(ctx, state.AccountID, string(expectedType), time.Hour)
 	}
 
 	switch expectedType {
@@ -678,16 +803,16 @@ func (uc *AuthUsecase) SendLoginVerificationCode(ctx context.Context, sessionTok
 }
 
 func (uc *AuthUsecase) getLoginFlowState(ctx context.Context, sessionToken string) (*loginFlowState, error) {
-	if uc.rdb == nil {
+	if uc.loginFlowStore == nil {
 		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_UNAVAILABLE", "登录流程缓存不可用")
 	}
 
-	data, err := uc.rdb.Get(ctx, loginFlowStateKey(sessionToken)).Bytes()
-	if err == redis.Nil {
-		return nil, errors.BadRequest("LOGIN_FLOW_EXPIRED", "登录流程已过期，请重新开始")
-	}
+	data, found, err := uc.loginFlowStore.GetFlowState(ctx, sessionToken)
 	if err != nil {
 		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_ERROR", "登录流程缓存读取失败")
+	}
+	if !found {
+		return nil, errors.BadRequest("LOGIN_FLOW_EXPIRED", "登录流程已过期，请重新开始")
 	}
 
 	state := &loginFlowState{}
@@ -698,21 +823,21 @@ func (uc *AuthUsecase) getLoginFlowState(ctx context.Context, sessionToken strin
 }
 
 func (uc *AuthUsecase) saveLoginFlowState(ctx context.Context, sessionToken string, state *loginFlowState) error {
-	if uc.rdb == nil {
+	if uc.loginFlowStore == nil {
 		return errors.InternalServer("LOGIN_FLOW_CACHE_UNAVAILABLE", "登录流程缓存不可用")
 	}
 	data, err := json.Marshal(state)
 	if err != nil {
 		return errors.InternalServer("LOGIN_FLOW_ENCODE_FAILED", "登录流程状态编码失败")
 	}
-	return uc.rdb.Set(ctx, loginFlowStateKey(sessionToken), data, loginFlowTTL).Err()
+	return uc.loginFlowStore.SaveFlowState(ctx, sessionToken, data, loginFlowTTL)
 }
 
 func (uc *AuthUsecase) deleteLoginFlowState(ctx context.Context, sessionToken string) error {
-	if uc.rdb == nil {
+	if uc.loginFlowStore == nil {
 		return nil
 	}
-	return uc.rdb.Del(ctx, loginFlowStateKey(sessionToken)).Err()
+	return uc.loginFlowStore.DeleteFlowState(ctx, sessionToken)
 }
 
 func (uc *AuthUsecase) resolveVerificationCodeType(requested risk.CodeType, state *loginFlowState) (risk.CodeType, error) {
@@ -781,20 +906,6 @@ func (uc *AuthUsecase) verifyLoginVerificationCode(ctx context.Context, sessionT
 		if maxOTPAttempts > 0 && state.OtpAttemptCount >= maxOTPAttempts {
 			// 锁定账户
 			state.OtpLockedUntil = time.Now().Add(time.Duration(lockoutDuration) * time.Minute).Unix()
-
-			// 记录审计日志
-			if uc.auditLogRepo != nil {
-				uc.auditLogRepo.Create(ctx, &auditlog.Log{
-					TenantID:     0,
-					UserID:       state.AccountID,
-					Action:       auditlog.Action("otp.locked"),
-					ResourceType: auditlog.ResourceAccount,
-					ResourceID:   state.AccountID,
-					Status:       auditlog.StatusFailure,
-					ErrorMessage: fmt.Sprintf("OTP验证失败%d次，账户锁定%d分钟", state.OtpAttemptCount, lockoutDuration),
-					CreatedAt:    time.Now(),
-				})
-			}
 
 			// 保存状态
 			uc.saveLoginFlowState(ctx, sessionToken, state)
@@ -922,20 +1033,31 @@ func (uc *AuthUsecase) verifyPasswordFactor(ctx context.Context, account *ent.Ac
 		return ErrInvalidCredentials
 	}
 
-	// 检查密码锁定状态
+	// 检查数据库账户锁定状态（管理员执行解锁会清空 account.LockedUntil）
+	if account.LockedUntil != nil && time.Now().Before(*account.LockedUntil) {
+		remaining := int(time.Until(*account.LockedUntil).Minutes()) + 1
+		return errors.Forbidden("PASSWORD_LOCKED", fmt.Sprintf("密码错误次数过多，账户已锁定，请 %d 分钟后再试", remaining))
+	}
+
+	// 检查当前登录流程内的密码锁定状态；若管理员已清空 DB 锁定，则同步解除流程锁定
 	if state.PasswordLockedUntil > 0 {
-		lockedUntil := time.Unix(state.PasswordLockedUntil, 0)
-		if time.Now().Before(lockedUntil) {
-			remaining := int(time.Until(lockedUntil).Minutes()) + 1
-			return errors.Forbidden("PASSWORD_LOCKED", fmt.Sprintf("密码错误次数过多，账户已锁定，请 %d 分钟后再试", remaining))
+		if account.LockedUntil == nil {
+			state.PasswordLockedUntil = 0
+			state.PasswordAttemptCount = 0
+		} else {
+			lockedUntil := time.Unix(state.PasswordLockedUntil, 0)
+			if time.Now().Before(lockedUntil) {
+				remaining := int(time.Until(lockedUntil).Minutes()) + 1
+				return errors.Forbidden("PASSWORD_LOCKED", fmt.Sprintf("密码错误次数过多，账户已锁定，请 %d 分钟后再试", remaining))
+			}
+			state.PasswordLockedUntil = 0
+			state.PasswordAttemptCount = 0
 		}
-		state.PasswordLockedUntil = 0
-		state.PasswordAttemptCount = 0
 	}
 
 	passwordToVerify := req.Password
-	if auth.IsEncryptedPassword(req.Password) && uc.aesKey != "" {
-		if decrypted, err := auth.AESDecrypt(req.Password, uc.aesKey); err == nil {
+	if utils.IsEncryptedPassword(req.Password) && uc.aesKey != "" {
+		if decrypted, err := utils.DecryptAESECB(req.Password, uc.aesKey); err == nil {
 			passwordToVerify = decrypted
 		}
 	}
@@ -949,19 +1071,8 @@ func (uc *AuthUsecase) verifyPasswordFactor(ctx context.Context, account *ent.Ac
 		if maxAttempts > 0 && state.PasswordAttemptCount >= maxAttempts {
 			lockedUntil := time.Now().Add(time.Duration(lockDuration) * time.Minute)
 			state.PasswordLockedUntil = lockedUntil.Unix()
-
-			// 审计日志
-			if uc.auditLogRepo != nil {
-				uc.auditLogRepo.Create(ctx, &auditlog.Log{
-					TenantID:     account.TenantID,
-					UserID:       account.ID,
-					Action:       auditlog.Action("password.locked"),
-					ResourceType: auditlog.ResourceAccount,
-					ResourceID:   account.ID,
-					Status:       auditlog.StatusFailure,
-					ErrorMessage: fmt.Sprintf("密码错误 %d 次，账户锁定 %d 分钟", state.PasswordAttemptCount, lockDuration),
-					CreatedAt:    time.Now(),
-				})
+			if uc.accountRepo != nil {
+				_ = uc.accountRepo.UpdateLockedUntil(ctx, account.ID, &lockedUntil)
 			}
 		}
 
@@ -989,9 +1100,12 @@ func (uc *AuthUsecase) verifyPasswordFactor(ctx context.Context, account *ent.Ac
 		return errors.BadRequest("INVALID_PASSWORD", fmt.Sprintf("密码错误，还剩 %d 次机会", maxAttempts-state.PasswordAttemptCount))
 	}
 
-	// 验证成功，重置计数
+	// 验证成功，重置计数并清理过期的锁定时间
 	state.PasswordAttemptCount = 0
 	state.PasswordLockedUntil = 0
+	if account.LockedUntil != nil && uc.accountRepo != nil {
+		_ = uc.accountRepo.UpdateLockedUntil(ctx, account.ID, nil)
+	}
 
 	// 发布密码验证成功事件
 	if uc.eventPublisher != nil {
@@ -1013,8 +1127,8 @@ func (uc *AuthUsecase) verifyTwoFactorCode(ctx context.Context, accountID int64,
 	}
 
 	var (
-		valid bool
-		err   error
+		valid      bool
+		err        error
 		authMethod event.AuthMethod
 	)
 	switch codeType {
@@ -1058,11 +1172,23 @@ func (uc *AuthUsecase) verifyTwoFactorCode(ctx context.Context, accountID int64,
 }
 
 func (uc *AuthUsecase) issueLoginSuccess(ctx context.Context, account *ent.Account, req *LoginRequest) (*LoginResponse, error) {
-	tokenPair, err := uc.jwtManager.GenerateTokenPair(account.ID, account.TenantID, auth.Access(account.Access))
+	tokenPair, err := uc.tokens.IssueUser(account.ID, account.TenantID, account.IsSuper)
 	if err != nil {
 		return nil, err
 	}
-	_ = uc.deleteLoginFlowState(ctx, req.SessionToken)
+	if err := uc.deleteLoginFlowState(ctx, req.SessionToken); err != nil {
+		if uc.logger != nil {
+			uc.logger.Warn("delete_login_flow_state_failed",
+				slog.Int64("user_id", account.ID),
+				slog.Any("error", err),
+			)
+		} else {
+			slog.Warn("delete_login_flow_state_failed",
+				slog.Int64("user_id", account.ID),
+				slog.Any("error", err),
+			)
+		}
+	}
 
 	sessionToken, err := generateSessionToken()
 	if err != nil {
@@ -1076,11 +1202,42 @@ func (uc *AuthUsecase) issueLoginSuccess(ctx context.Context, account *ent.Accou
 		IPAddress:    req.IPAddress,
 		UserAgent:    req.UserAgent,
 		LastActiveAt: time.Now(),
-		ExpiresAt:    time.Now().Add(uc.jwtManager.GetRefreshExpireDuration()),
+		ExpiresAt:    time.Now().Add(uc.tokens.RefreshTTL()),
 		Status:       SessionStatusActive,
 	})
 	if err != nil {
 		return nil, err
+	}
+	registered, registerErr := uc.revocations.RegisterTokenPair(ctx, TokenPairRegistration{
+		UserID:           account.ID,
+		SessionID:        session.ID,
+		AccessJTI:        tokenPair.AccessJTI,
+		RefreshJTI:       tokenPair.RefreshJTI,
+		AccessExpiresAt:  tokenPair.ExpiresAt,
+		RefreshExpiresAt: tokenPair.RefreshExpiresAt,
+		GrantIssuedAt:    tokenPair.IssuedAt,
+		TokenIssuedAt:    tokenPair.IssuedAt,
+	})
+	if registerErr != nil || !registered {
+		if revokeErr := uc.sessionRepo.RevokeByID(ctx, session.ID); revokeErr != nil {
+			if uc.logger != nil {
+				uc.logger.Warn("revoke_session_rollback_failed",
+					slog.Int64("session_id", session.ID),
+					slog.Int64("user_id", account.ID),
+					slog.Any("error", revokeErr),
+				)
+			} else {
+				slog.Warn("revoke_session_rollback_failed",
+					slog.Int64("session_id", session.ID),
+					slog.Int64("user_id", account.ID),
+					slog.Any("error", revokeErr),
+				)
+			}
+		}
+		if registerErr != nil {
+			return nil, registerErr
+		}
+		return nil, ErrTokenRevoked
 	}
 
 	// 发布会话创建事件
@@ -1101,59 +1258,36 @@ func (uc *AuthUsecase) issueLoginSuccess(ctx context.Context, account *ent.Accou
 		// 发布登录成功事件
 		loginEvt := event.NewSessionEvent(event.EventLoginSuccess, session.ID, account.ID, account.TenantID).
 			WithIPAddress(req.IPAddress).
-			WithUserAgent(req.UserAgent)
-		_ = uc.eventPublisher.PublishAsync(ctx, loginEvt)
+			WithUserAgent(req.UserAgent).
+			WithIdentity(account.Username).
+			WithAuthMethod(event.AuthMethodPassword).
+			WithTraceID(traceIDFromContext(ctx))
+		_ = uc.eventPublisher.Publish(ctx, loginEvt)
 	}
 
 	if req.RememberDevice && uc.riskAssessor != nil {
 		_ = uc.riskAssessor.RecordSuccess(ctx, account.ID, req.IPAddress, req.UserAgent, req.DeviceFingerprint, true)
 	}
 
-	// 记录审计日志
-	if uc.auditLogRepo != nil {
-		_, _ = uc.auditLogRepo.Create(ctx, &auditlog.Log{
-			TenantID:     account.TenantID,
-			UserID:       account.ID,
-			Action:       auditlog.ActionLogin,
-			ResourceType: auditlog.ResourceSession,
-			ResourceID:   session.ID,
-			IPAddress:    req.IPAddress,
-			UserAgent:    req.UserAgent,
-			Status:       auditlog.StatusSuccess,
-			CreatedAt:    time.Now(),
-		})
-	}
-
-	// 执行 post_login actions
-	if uc.authActionUc != nil {
-		execCtx := &action.ExecutionContext{
-			TriggerPoint: action.TriggerPostLogin,
-			UserID:       account.ID,
-			TenantID:     account.TenantID,
-			SessionID:    session.ID,
-			IPAddress:    req.IPAddress,
-			UserAgent:    req.UserAgent,
-			Timestamp:    time.Now(),
-		}
-		_, _ = uc.authActionUc.ExecuteActions(ctx, action.TriggerPostLogin, execCtx)
-	}
+	// 登录审计由 session_events 持久化；这里只保留不含身份凭据的运行日志。
+	uc.logger.Info("login_success",
+		slog.Int64("user_id", account.ID),
+		slog.Int64("tenant_id", account.TenantID),
+		slog.String("session_id", fmt.Sprintf("%d", session.ID)),
+	)
 
 	return &LoginResponse{
 		Status:       "success",
 		Account:      account,
 		AccessToken:  tokenPair.AccessToken,
 		TokenType:    "Bearer",
-		ExpiresIn:    int64(uc.jwtManager.GetAccessExpireDuration().Seconds()),
+		ExpiresIn:    int64(uc.tokens.AccessTTL().Seconds()),
 		RefreshToken: tokenPair.RefreshToken,
 		AccessJTI:    tokenPair.AccessJTI,
 		RefreshJTI:   tokenPair.RefreshJTI,
 		ExpiresAt:    tokenPair.ExpiresAt,
 		SessionID:    session.ID,
 	}, nil
-}
-
-func loginFlowStateKey(sessionToken string) string {
-	return loginFlowStateKeyPrefix + sessionToken
 }
 
 func generateNumericCode(length int) (string, error) {
@@ -1194,12 +1328,12 @@ type CheckIdentityResponse struct {
 // （脱敏邮箱/手机号、2FA状态、风控等级等），防止攻击者枚举账号。
 // 身份关联信息在密码验证成功后通过 Login 响应返回。
 func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequest) (*CheckIdentityResponse, error) {
-	log.Infof("[CheckIdentity.biz] Start: identity=%s", req.Identity)
+	slog.Info(fmt.Sprintf("[CheckIdentity.biz] Start: identity=%s", req.Identity))
 
 	// 1. 识别标识类型
 	identityType := identifyType(req.Identity)
 	if identityType == "" {
-		log.Warnf("[CheckIdentity.biz] Invalid identity: %s", req.Identity)
+		slog.Warn(fmt.Sprintf("[CheckIdentity.biz] Invalid identity: %s", req.Identity))
 		return nil, errors.BadRequest("INVALID_IDENTITY", "无效的标识格式")
 	}
 
@@ -1215,7 +1349,7 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 	// 3. 生成会话 token（始终执行，无论账号是否存在）
 	sessionToken, err := generateSessionToken()
 	if err != nil {
-		log.Errorf("[CheckIdentity.biz] Failed to generate session token: %v", err)
+		slog.Error(fmt.Sprintf("[CheckIdentity.biz] Failed to generate session token: %v", err))
 		return nil, err
 	}
 
@@ -1230,6 +1364,11 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 		account, err = uc.accountRepo.FindByMobile(ctx, req.Identity)
 	}
 
+	nextStep := "password"
+	if uc.loginCaptchaEnabled(ctx) {
+		nextStep = "captcha"
+	}
+
 	// 5. 构建登录流程状态。
 	// 账号不存在或已禁用时，AccountID=0，Login 阶段会返回与密码错误一致的 ErrInvalidCredentials。
 	// 所有信息仅保存在服务端流程状态中，不暴露给客户端。
@@ -1237,20 +1376,20 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 	accountExists := err == nil && account != nil && account.Status == 1
 
 	if !accountExists {
-		log.Infof("[CheckIdentity.biz] Account not found or disabled, creating anonymous flow")
+		slog.Info("[CheckIdentity.biz] Account not found or disabled, creating anonymous flow")
 		// 增加 Tarpit 失败计数
 		if uc.tarpit != nil {
 			uc.tarpit.IncrementFailedCount(ctx, tarpitKey)
 		}
 		state = &loginFlowState{
-			AccountID:         0,
+			AccountID:          0,
 			Identity:           req.Identity,
 			IdentityType:       identityType,
 			RequiredCodes:      []risk.CodeType{},
 			VerifiedCodeTypes:  map[string]bool{},
 			Has2FA:             false,
 			RiskLevel:          risk.RiskLow,
-			NextStep:           "password",
+			NextStep:           nextStep,
 			MaskedEmail:        "",
 			MaskedMobile:       "",
 			VerificationCodes:  map[string]string{},
@@ -1268,7 +1407,7 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 		if uc.riskAssessor != nil {
 			assessedRisk, assessErr := uc.riskAssessor.AssessRisk(ctx, account.ID, req.IPAddress, req.UserAgent, req.DeviceFingerprint)
 			if assessErr != nil {
-				log.Errorf("[CheckIdentity.biz] Risk assessment failed: %v", assessErr)
+				slog.Error(fmt.Sprintf("[CheckIdentity.biz] Risk assessment failed: %v", assessErr))
 				return nil, errors.InternalServer("RISK_ASSESSMENT_FAILED", "风险评估失败")
 			} else if assessedRisk != nil {
 				riskResult = assessedRisk
@@ -1331,10 +1470,13 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 			MfaMethods:         mfaMethods,
 			HasWebAuthN:        hasWebAuthN,
 		}
+		if nextStep == "captcha" {
+			state.NextStep = nextStep
+		}
 	}
 
 	if err := uc.saveLoginFlowState(ctx, sessionToken, state); err != nil {
-		log.Errorf("[CheckIdentity.biz] Failed to save login flow state: %v", err)
+		slog.Error(fmt.Sprintf("[CheckIdentity.biz] Failed to save login flow state: %v", err))
 		return nil, errors.InternalServer("LOGIN_FLOW_STORE_FAILED", "登录流程初始化失败")
 	}
 
@@ -1342,8 +1484,25 @@ func (uc *AuthUsecase) CheckIdentity(ctx context.Context, req *CheckIdentityRequ
 	// 无论账号存在与否，攻击者无法从响应中推断任何信息。
 	return &CheckIdentityResponse{
 		SessionToken: sessionToken,
-		NextStep:     "password",
+		NextStep:     nextStep,
 	}, nil
+}
+
+func (uc *AuthUsecase) loginCaptchaEnabled(ctx context.Context) bool {
+	if uc.configurationRepo == nil {
+		return true
+	}
+
+	config, err := uc.configurationRepo.FindByKey(ctx, 0, "login.captcha_enable")
+	if err != nil || config == nil {
+		return true
+	}
+	value := config.ConfigValue
+	if value == "" {
+		value = config.DefaultValue
+	}
+	enabled, err := strconv.ParseInt(value, 10, 32)
+	return err != nil || enabled == 1
 }
 
 // identifyType 识别标识类型
@@ -1380,29 +1539,421 @@ func riskScoreFromLevel(level risk.RiskLevel) int {
 	}
 }
 
-// recordLoginFailure 记录登录失败事件和审计日志
-func (uc *AuthUsecase) recordLoginFailure(ctx context.Context, userID, tenantID int64, ipAddress, userAgent, reason string) {
+// recordLoginFailure 记录登录失败事件
+func (uc *AuthUsecase) recordLoginFailure(ctx context.Context, userID, tenantID int64, identity, ipAddress, userAgent, reason string) {
 	if uc.eventPublisher != nil {
 		evt := event.NewSessionEvent(event.EventLoginFailed, 0, userID, tenantID).
 			WithIPAddress(ipAddress).
 			WithUserAgent(userAgent).
+			WithIdentity(identity).
+			WithTraceID(traceIDFromContext(ctx)).
 			WithMetadata("reason", reason)
-		_ = uc.eventPublisher.PublishAsync(ctx, evt)
+		_ = uc.eventPublisher.Publish(ctx, evt)
 	}
 
-	if uc.auditLogRepo != nil {
-		_, _ = uc.auditLogRepo.Create(ctx, &auditlog.Log{
-			TenantID:     tenantID,
-			UserID:       userID,
-			Action:       auditlog.ActionLoginFailed,
-			ResourceType: auditlog.ResourceSession,
-			IPAddress:    ipAddress,
-			UserAgent:    userAgent,
-			Status:       auditlog.StatusFailure,
-			ErrorMessage: reason,
-			CreatedAt:    time.Now(),
+	// 登录审计由 session_events 持久化；运行日志不重复记录登录身份、IP 和 User-Agent。
+	uc.logger.Warn("login_failed",
+		slog.String("reason", reason),
+		slog.Int64("user_id", userID),
+		slog.Int64("tenant_id", tenantID),
+	)
+}
+
+// ==================== Proto 请求入口方法 ====================
+
+// extractTransportInfo 从上下文提取 IP 和 User-Agent
+func extractTransportInfo(ctx context.Context) (ipAddress, userAgent string) {
+	if tr, ok := transport.FromServerContext(ctx); ok {
+		ipAddress = tr.RequestHeader().Get("X-Client-IP")
+		if ipAddress == "" {
+			ipAddress = tr.RequestHeader().Get("X-Real-IP")
+		}
+		if ipAddress == "" {
+			ipAddress = tr.RequestHeader().Get("X-Forwarded-For")
+		}
+		userAgent = tr.RequestHeader().Get("User-Agent")
+	}
+	return
+}
+
+func traceIDFromContext(ctx context.Context) string {
+	spanContext := oteltrace.SpanFromContext(ctx).SpanContext()
+	if !spanContext.IsValid() {
+		return ""
+	}
+	return spanContext.TraceID().String()
+}
+
+// LoginFromProto 登录（Proto 入口）
+func (uc *AuthUsecase) LoginFromProto(ctx context.Context, req *v1.AuthLoginRequest) (*v1.AuthLoginResponse, error) {
+	ipAddress, userAgent := extractTransportInfo(ctx)
+
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID == 0 {
+		return nil, errors.Forbidden("TENANT_REQUIRED", "租户 ID 不能为空")
+	}
+
+	loginReq := &LoginRequest{
+		TenantID:             tenantID,
+		Identity:             req.Identity,
+		SessionToken:         req.SessionToken,
+		Password:             req.Password,
+		DeviceInfo:           req.DeviceInfo,
+		IPAddress:            ipAddress,
+		UserAgent:            userAgent,
+		CaptchaType:          req.CaptchaType,
+		CaptchaKey:           req.CaptchaKey,
+		CaptchaValue:         req.CaptchaValue,
+		VerificationCodeType: convertProtoCodeType(req.VerificationCodeType),
+		VerificationCode:     req.VerificationCode,
+		RememberDevice:       req.RememberDevice,
+		DeviceFingerprint:    req.DeviceFingerprint,
+	}
+
+	resp, err := uc.Login(ctx, loginReq)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.AuthLoginResponse{
+		Status:       resp.Status,
+		NextStep:     v1.VerificationStep(convertNextStep(resp.NextStep)),
+		Message:      resp.Message,
+		AccessToken:  resp.AccessToken,
+		TokenType:    resp.TokenType,
+		ExpiresIn:    resp.ExpiresIn,
+		RefreshToken: resp.RefreshToken,
+		SessionId:    resp.SessionID,
+	}, nil
+}
+
+// LogoutFromProto 登出（Proto 入口）
+func (uc *AuthUsecase) LogoutFromProto(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	if err := uc.Logout(ctx, claims.UserID, claims.TokenID, "", claims.ExpiresAt); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// LogoutAllFromProto 登出所有设备（Proto 入口）
+func (uc *AuthUsecase) LogoutAllFromProto(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	if err := uc.LogoutAll(ctx, claims.UserID); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// RefreshTokenFromProto 刷新令牌（Proto 入口）
+func (uc *AuthUsecase) RefreshTokenFromProto(ctx context.Context, req *v1.RefreshTokenRequest) (*v1.RefreshTokenResponse, error) {
+	resp, err := uc.RefreshToken(ctx, req.RefreshToken)
+	if err != nil {
+		return nil, err
+	}
+
+	expiresIn := int64(time.Until(resp.ExpiresAt).Seconds())
+
+	return &v1.RefreshTokenResponse{
+		AccessToken:  resp.AccessToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    expiresIn,
+		RefreshToken: resp.RefreshToken,
+	}, nil
+}
+
+// SwitchTenant 平台超管切换目标租户并签发携带目标 tenant_id 的新令牌对。
+func (uc *AuthUsecase) SwitchTenant(ctx context.Context, targetTenantID int64) (*LoginResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	if !claims.IsSuper {
+		return nil, errors.Forbidden("SWITCH_TENANT_FORBIDDEN", "仅平台超级用户可切换租户")
+	}
+	if targetTenantID <= 0 {
+		return nil, errors.BadRequest("INVALID_TENANT_ID", "目标租户 ID 无效")
+	}
+	if uc.tenantResolver == nil {
+		return nil, errors.InternalServer("TENANT_RESOLVER_UNAVAILABLE", "租户解析服务未配置")
+	}
+	tenant, err := uc.tenantResolver.GetTenant(ctx, targetTenantID)
+	if err != nil {
+		return nil, err
+	}
+	if tenant == nil {
+		return nil, errors.NotFound("TENANT_NOT_FOUND", "目标租户不存在")
+	}
+	if tenant.Status != 1 {
+		return nil, errors.Forbidden("TENANT_DISABLED", "目标租户未启用")
+	}
+	if uc.tokens == nil {
+		return nil, errors.InternalServer("TOKEN_ISSUER_UNAVAILABLE", "令牌签发组件未配置")
+	}
+
+	if claims.ClientID == WebConsoleClientID {
+		client, err := uc.oauth.validateOAuthClient(ctx, claims.ClientID, "")
+		if err != nil {
+			return nil, err
+		}
+		claims.TenantID = targetTenantID
+		pair, err := uc.oauth.issueAuthorizationGrant(ctx, client, claims, claims.Scopes, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		return &LoginResponse{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, TokenType: pair.TokenType, ExpiresIn: pair.ExpiresIn, ExpiresAt: pair.AccessExpiresAt, AccessJTI: pair.AccessJTI, RefreshJTI: pair.RefreshJTI}, nil
+	}
+
+	tokenPair, err := uc.tokens.IssueUser(claims.UserID, targetTenantID, claims.IsSuper)
+	if err != nil {
+		return nil, err
+	}
+	if uc.revocations != nil {
+		registered, err := uc.revocations.RegisterTokenPair(ctx, TokenPairRegistration{
+			UserID:           claims.UserID,
+			AccessJTI:        tokenPair.AccessJTI,
+			RefreshJTI:       tokenPair.RefreshJTI,
+			AccessExpiresAt:  tokenPair.ExpiresAt,
+			RefreshExpiresAt: tokenPair.RefreshExpiresAt,
+			GrantIssuedAt:    tokenPair.IssuedAt,
+			TokenIssuedAt:    tokenPair.IssuedAt,
 		})
+		if err != nil {
+			return nil, err
+		}
+		if !registered {
+			return nil, ErrTokenRevoked
+		}
+	}
+
+	return &LoginResponse{
+		AccessToken:  tokenPair.AccessToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(time.Until(tokenPair.ExpiresAt).Seconds()),
+		RefreshToken: tokenPair.RefreshToken,
+		AccessJTI:    tokenPair.AccessJTI,
+		RefreshJTI:   tokenPair.RefreshJTI,
+		ExpiresAt:    tokenPair.ExpiresAt,
+	}, nil
+}
+
+// SwitchTenantFromProto 超管切换租户（Proto 入口）
+func (uc *AuthUsecase) SwitchTenantFromProto(ctx context.Context, req *v1.SwitchTenantRequest) (*v1.RefreshTokenResponse, error) {
+	resp, err := uc.SwitchTenant(ctx, req.TenantId)
+	if err != nil {
+		return nil, err
+	}
+	expiresIn := int64(time.Until(resp.ExpiresAt).Seconds())
+	return &v1.RefreshTokenResponse{
+		AccessToken:  resp.AccessToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    expiresIn,
+		RefreshToken: resp.RefreshToken,
+	}, nil
+}
+
+// ListSessionsFromProto 获取会话列表（Proto 入口）
+func (uc *AuthUsecase) ListSessionsFromProto(ctx context.Context, req *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	queryUserID := claims.UserID
+	if req.UserId > 0 && claims.IsSuper {
+		queryUserID = req.UserId
+	}
+
+	sessions, err := uc.ListSessions(ctx, queryUserID)
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]*v1.LoginSession, 0, len(sessions))
+	for _, session := range sessions {
+		items = append(items, convertLoginSessionToProto(session))
+	}
+
+	return &v1.ListSessionsResponse{Items: items}, nil
+}
+
+// RevokeSessionFromProto 撤销会话（Proto 入口）
+func (uc *AuthUsecase) RevokeSessionFromProto(ctx context.Context, req *v1.RevokeSessionRequest) (*emptypb.Empty, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	if err := uc.RevokeSession(ctx, claims.UserID, req.SessionId, claims.IsSuper); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// CheckIdentityFromProto 检查身份（Proto 入口）
+func (uc *AuthUsecase) CheckIdentityFromProto(ctx context.Context, req *v1.CheckIdentityRequest) (*v1.CheckIdentityResponse, error) {
+	ipAddress, userAgent := extractTransportInfo(ctx)
+
+	checkReq := &CheckIdentityRequest{
+		Identity:          req.Identity,
+		CaptchaKey:        req.CaptchaKey,
+		CaptchaValue:      req.CaptchaValue,
+		IPAddress:         ipAddress,
+		UserAgent:         userAgent,
+		DeviceFingerprint: req.DeviceFingerprint,
+	}
+
+	resp, err := uc.CheckIdentity(ctx, checkReq)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.CheckIdentityResponse{
+		SessionToken: resp.SessionToken,
+		NextStep:     v1.VerificationStep(convertNextStep(resp.NextStep)),
+	}, nil
+}
+
+// SendLoginSmsCodeFromProto 发送登录短信验证码（Proto 入口）
+func (uc *AuthUsecase) SendLoginSmsCodeFromProto(ctx context.Context, req *v1.SendSmsCodeRequest) (*v1.SendSmsCodeResponse, error) {
+	if req.Event != "login" {
+		return nil, errors.New(400, "UNSUPPORTED_EVENT", "事件类型暂不支持，当前仅支持 login 事件")
+	}
+
+	_, maskedMobile, expiresIn, err := uc.SendLoginVerificationCode(ctx, req.SessionToken, req.Mobile, risk.CodeTypeSMS)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.SendSmsCodeResponse{
+		CodeType:     v1.VerificationCodeType_VERIFICATION_CODE_TYPE_SMS,
+		ExpiresIn:    expiresIn,
+		MaskedMobile: maskedMobile,
+	}, nil
+}
+
+// SendLoginEmailCodeFromProto 发送登录邮箱验证码（Proto 入口）
+func (uc *AuthUsecase) SendLoginEmailCodeFromProto(ctx context.Context, req *v1.SendEmailCodeRequest) (*v1.SendEmailCodeResponse, error) {
+	if req.Event != "login" {
+		return nil, errors.New(400, "UNSUPPORTED_EVENT", "事件类型暂不支持，当前仅支持 login 事件")
+	}
+
+	_, maskedEmail, expiresIn, err := uc.SendLoginVerificationCode(ctx, req.SessionToken, req.Email, risk.CodeTypeEmail)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.SendEmailCodeResponse{
+		CodeType:    v1.VerificationCodeType_VERIFICATION_CODE_TYPE_EMAIL,
+		ExpiresIn:   expiresIn,
+		MaskedEmail: maskedEmail,
+	}, nil
+}
+
+// ListTrustedDevicesFromProto 获取信任设备列表（Proto 入口）
+func (uc *AuthUsecase) ListTrustedDevicesFromProto(ctx context.Context, _ *emptypb.Empty) (*v1.ListTrustedDevicesResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	devices, err := uc.ListTrustedDevices(ctx, claims.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &v1.ListTrustedDevicesResponse{
+		Devices: make([]*v1.TrustedDevice, 0, len(devices)),
+	}
+	for _, device := range devices {
+		resp.Devices = append(resp.Devices, &v1.TrustedDevice{
+			Id:         device.ID,
+			DeviceName: device.DeviceName,
+			IpAddress:  device.IPAddress,
+			UserAgent:  device.UserAgent,
+			TrustLevel: int32(device.TrustLevel),
+			LastUsedAt: timestamppb.New(time.Unix(device.LastUsedAt, 0)),
+			ExpiresAt:  timestamppb.New(time.Unix(device.ExpiresAt, 0)),
+		})
+	}
+
+	return resp, nil
+}
+
+// RemoveTrustedDeviceFromProto 移除信任设备（Proto 入口）
+func (uc *AuthUsecase) RemoveTrustedDeviceFromProto(ctx context.Context, req *v1.RemoveTrustedDeviceRequest) (*emptypb.Empty, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+
+	if err := uc.RemoveTrustedDevice(ctx, claims.UserID, req.DeviceId); err != nil {
+		return nil, err
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+// ==================== 转换辅助函数 ====================
+
+// convertLoginSessionToProto 转换会话为 Proto 消息
+func convertLoginSessionToProto(session *ent.LoginSession) *v1.LoginSession {
+	return &v1.LoginSession{
+		Id:           session.ID,
+		UserId:       session.UserID,
+		TenantId:     session.TenantID,
+		DeviceInfo:   session.DeviceInfo,
+		IpAddress:    session.IPAddress,
+		UserAgent:    session.UserAgent,
+		LastActiveAt: timestamppb.New(session.LastActiveAt),
+		ExpiresAt:    timestamppb.New(session.ExpiresAt),
+		Status:       int32(session.Status),
+		CreatedAt:    timestamppb.New(session.CreatedAt),
+		UpdatedAt:    timestamppb.New(session.UpdatedAt),
 	}
 }
 
+// convertNextStep 转换下一步步骤
+func convertNextStep(step string) int {
+	switch step {
+	case "password":
+		return 0 // STEP_PASSWORD
+	case "captcha":
+		return 1 // STEP_CAPTCHA
+	case "email_code":
+		return 2 // STEP_EMAIL_CODE
+	case "sms_code":
+		return 3 // STEP_SMS_CODE
+	case "2fa":
+		return 4 // STEP_2FA
+	default:
+		return 0
+	}
+}
 
+// convertProtoCodeType 转换 Proto 验证码类型
+func convertProtoCodeType(codeType v1.VerificationCodeType) risk.CodeType {
+	switch codeType {
+	case v1.VerificationCodeType_VERIFICATION_CODE_TYPE_SMS:
+		return risk.CodeTypeSMS
+	case v1.VerificationCodeType_VERIFICATION_CODE_TYPE_EMAIL:
+		return risk.CodeTypeEmail
+	case v1.VerificationCodeType_VERIFICATION_CODE_TYPE_TOTP:
+		return risk.CodeTypeTOTP
+	case v1.VerificationCodeType_VERIFICATION_CODE_TYPE_BACKUP_CODE:
+		return risk.CodeTypeBackup
+	default:
+		return ""
+	}
+}

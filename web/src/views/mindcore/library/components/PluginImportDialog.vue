@@ -1,20 +1,23 @@
 <template>
   <Dialog :open="showModal" @update:open="handleModalOpenChange">
-    <DialogContent class="!w-[560px] !max-w-[560px] p-0 overflow-hidden" @interact-outside.prevent @pointer-down-outside.prevent>
+    <DialogContent class="!w-[600px] !max-w-[calc(100vw-48px)] overflow-hidden border-border p-0" @interact-outside.prevent @pointer-down-outside.prevent>
       <div class="flex flex-col h-[580px]">
         <!-- Header -->
-        <DialogHeader class="shrink-0 px-6 py-4 border-b border-gray-100">
-          <DialogTitle class="text-lg font-semibold">
-            导入插件
+        <DialogHeader class="shrink-0 border-b border-border px-6 py-5">
+          <DialogTitle class="text-xl font-semibold tracking-tight">
+            导入工具契约
           </DialogTitle>
+          <DialogDescription>
+            上传 JSON 或 YAML 契约文件，或直接粘贴契约内容。
+          </DialogDescription>
         </DialogHeader>
 
         <!-- Tabs -->
         <div class="flex justify-center py-6">
           <Tabs v-model="activeTab" class="w-full max-w-[400px]">
             <TabsList class="w-full">
-              <TabsTrigger value="file" class="flex-1">本地文件</TabsTrigger>
-              <TabsTrigger value="url" class="flex-1">URL 和原始数据</TabsTrigger>
+              <TabsTrigger value="file" class="flex-1">上传契约文件</TabsTrigger>
+              <TabsTrigger value="url" class="flex-1">粘贴契约内容</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -23,8 +26,10 @@
         <div class="flex-1 px-6 pb-6 overflow-hidden">
           <!-- 本地文件上传 -->
           <div v-show="activeTab === 'file'" class="h-full">
-            <div
-              class="flex flex-col items-center justify-center h-full min-h-[380px] border-2 border-dashed border-gray-200 rounded-lg hover:border-primary/50 hover:bg-muted/30 transition-colors cursor-pointer"
+            <Button
+              type="button"
+              variant="outline"
+              class="h-full min-h-[380px] w-full flex-col rounded-lg border-2 border-dashed border-border bg-transparent shadow-none hover:border-primary/50 hover:bg-muted/30"
               @click="triggerFileInput"
               @dragover.prevent="handleDragOver"
               @dragleave="handleDragLeave"
@@ -34,24 +39,23 @@
               <Upload class="h-12 w-12 text-muted-foreground mb-4" />
               <p class="text-sm font-medium text-foreground mb-2">点击或拖动文件到此处上传</p>
               <p class="text-xs text-muted-foreground text-center px-8">
-                支持上传使用 OpenAPI，Swagger 或 Postman 集合协议的 JSON 或 YAML 文件。
-                <a href="/open/docs/guides/import" target="_blank" class="text-primary hover:underline">查看详细信息</a>
+                支持 JSON 或 YAML 文件
               </p>
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept=".json,.yaml,.yml"
-                class="hidden"
-                @change="handleFileSelect"
-              />
-            </div>
+            </Button>
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept=".json,.yaml,.yml"
+              class="hidden"
+              @change="handleFileSelect"
+            />
           </div>
 
           <!-- URL 和原始数据 -->
           <div v-show="activeTab === 'url'" class="h-full">
             <Textarea
               v-model="rawContent"
-              placeholder="输入 cURL，command Swagger，openAPI 的原始内容，或指向它们的 URL"
+              placeholder="粘贴内容或输入契约 URL"
               class="h-full min-h-[380px] resize-none text-sm"
               rows="17"
             />
@@ -66,7 +70,7 @@
             :disabled="!canProceed"
             @click="handleNext"
           >
-            下一步
+            转换并导入
           </Button>
         </DialogFooter>
       </div>
@@ -79,7 +83,14 @@ import { ref, computed } from 'vue';
 import { toast } from 'vue-sonner';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -106,10 +117,7 @@ const canProceed = computed(() => {
   return rawContent.value.trim().length > 0;
 });
 
-const bindProjectId = ref('');
-
-function openModal(projectId?: string) {
-  bindProjectId.value = projectId ?? '';
+function openModal() {
   showModal.value = true;
   activeTab.value = 'file';
   rawContent.value = '';
@@ -132,11 +140,11 @@ function triggerFileInput() {
   fileInputRef.value?.click();
 }
 
-function handleDragOver(event: DragEvent) {
+function handleDragOver(_event: DragEvent) {
   isDragging.value = true;
 }
 
-function handleDragLeave(event: DragEvent) {
+function handleDragLeave(_event: DragEvent) {
   isDragging.value = false;
 }
 
@@ -188,7 +196,7 @@ async function handleNext() {
   }
 
   if (!openapiContent) {
-    toast.error('请提供 OpenAPI 内容');
+    toast.error('请提供工具契约内容');
     return;
   }
 
@@ -201,10 +209,9 @@ async function handleNext() {
       ai_plugin: converted.ai_plugin || '',
       openapi: converted.openapi || openapiContent,
       tenant_id: currentTenantId.value || 0,
-      project_id: bindProjectId.value ? Number(bindProjectId.value) : undefined,
     });
 
-    toast.success('插件导入成功');
+    toast.success('工具契约已导入');
     closeForm();
     emit('success');
 
@@ -216,7 +223,6 @@ async function handleNext() {
       });
     }
   } catch (error: any) {
-    console.error(error);
     toast.error(error?.message || '导入失败');
   }
 }

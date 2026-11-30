@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // IMPresence holds the schema for user presence status.
@@ -19,6 +19,7 @@ type IMPresence struct {
 func (IMPresence) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "im_presence"},
+		schema.Comment("即时通讯在线状态表"),
 	}
 }
 

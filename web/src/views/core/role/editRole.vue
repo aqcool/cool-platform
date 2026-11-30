@@ -100,6 +100,16 @@
                 class="resize-none h-20"
               />
             </div>
+
+            <!-- 访问策略 -->
+            <Separator />
+            <div class="space-y-2">
+              <Label class="text-base font-semibold">访问策略</Label>
+              <div class="text-sm text-muted-foreground mb-2">
+                设置角色生效的时间范围、IP 白名单/黑名单、地域白名单/黑名单
+              </div>
+              <AccessPolicyEditor v-model="formValue.accessPolicy" />
+            </div>
           </div>
         </form>
       </div>
@@ -123,6 +133,7 @@ import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { createRole, updateRole, listRoles } from '@/api/core/v1/role';
 import { newState, State } from '@/views/core/role/model';
+import AccessPolicyEditor from '@/views/core/role/components/AccessPolicyEditor.vue';
 import {
   Dialog,
   DialogContent,
@@ -143,6 +154,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
+import { Separator } from '@/components/ui/separator';
 import { TreeSelect } from '@/components/tree-select';
 
 const emit = defineEmits(['reloadTable']);
@@ -192,10 +204,24 @@ async function confirmForm(e?: Event) {
   try {
     if (Number(formValue.value.id) > 0) {
       // 编辑
-      await updateRole(formValue.value.id, formValue.value);
+      await updateRole(formValue.value.id, {
+        ...formValue.value,
+        id: String(formValue.value.id),
+        pid: String(formValue.value.pid),
+        custom_dept: formValue.value.custom_dept
+          ? { dept_ids: formValue.value.custom_dept.dept_ids.map(String) }
+          : undefined,
+      });
     } else {
       // 新增
-      await createRole(formValue.value);
+      await createRole({
+        ...formValue.value,
+        id: String(formValue.value.id),
+        pid: String(formValue.value.pid),
+        custom_dept: formValue.value.custom_dept
+          ? { dept_ids: formValue.value.custom_dept.dept_ids.map(String) }
+          : undefined,
+      });
     }
     toast.success('操作成功');
     closeForm();

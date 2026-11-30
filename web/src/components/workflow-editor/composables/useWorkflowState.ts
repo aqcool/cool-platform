@@ -1,12 +1,14 @@
-import { useWorkflowStore } from '../stores/workflow';
-import type { WorkflowCanvasNode, RuntimeNodeType } from '../types';
-import { NODE_REGISTRY } from '../registry';
+import { computed } from "vue";
+import { useWorkflowStore } from "../stores/workflow";
+import type { WorkflowCanvasData, WorkflowCanvasNode, RuntimeNodeType } from "../types";
+import { useWorkflowRuntimeContract } from "../runtime-contract";
 
 /**
  * 工作流状态管理 composable
  */
 export function useWorkflowState() {
   const store = useWorkflowStore();
+  const runtimeContract = useWorkflowRuntimeContract();
 
   /**
    * 创建新节点
@@ -15,23 +17,28 @@ export function useWorkflowState() {
     type: RuntimeNodeType,
     position: { x: number; y: number }
   ): WorkflowCanvasNode {
-    const registryItem = NODE_REGISTRY.find(r => r.type === type);
-    if (!registryItem) {
-      throw new Error(`Unknown node type: ${type}`);
+    const component = runtimeContract.componentFor(type);
+    if (!component) {
+      throw new Error(`Unknown workflow component: ${type}`);
     }
 
     const nodeId = `node-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-    
+
     return {
       id: nodeId,
-      type: 'workflowNode',
+      type: "workflowNode",
       position,
       data: {
+        ...component.defaultData,
+        output_ports: component.outputs.map((output) => ({
+          id: `output:${output.name}`,
+          display_name: output.display_name,
+          data_type: output.data_type,
+        })),
         runtime_type: type,
-        title: registryItem.title,
-        description: registryItem.description,
-        ...registryItem.defaultData
-      }
+        title: component.title,
+        description: component.description,
+      } as WorkflowCanvasData,
     };
   }
 
@@ -56,23 +63,15 @@ export function useWorkflowState() {
    * 更新节点数据
    */
   function updateNodeData(nodeId: string, data: Record<string, unknown>) {
-    const node = store.nodes.find(n => n.id === nodeId);
+    const node = store.nodes.find((n) => n.id === nodeId);
     if (!node) return;
 
-    const patch: Partial<WorkflowCanvasNode> = {
-      data: { ...node.data, ...data },
-    };
+    const currentData = node.data;
+    if (!currentData) return;
 
-    if ('parent_id' in data) {
-      const parentId = typeof data.parent_id === 'string' ? data.parent_id : '';
-      if (parentId) {
-        patch.parentNode = parentId;
-        patch.extent = 'parent';
-      } else {
-        patch.parentNode = undefined;
-        patch.extent = undefined;
-      }
-    }
+    const patch: Partial<WorkflowCanvasNode> = {
+      data: { ...currentData, ...data } as WorkflowCanvasData,
+    };
 
     store.updateNode(nodeId, patch);
   }
@@ -101,7 +100,7 @@ export function useWorkflowState() {
     exportDefinition: store.exportDefinition,
     undo: store.undo,
     redo: store.redo,
-    canUndo: store.canUndo,
-    canRedo: store.canRedo
+    canUndo: computed(() => store.canUndo),
+    canRedo: computed(() => store.canRedo),
   };
 }

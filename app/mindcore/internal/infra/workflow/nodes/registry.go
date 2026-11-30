@@ -1,43 +1,31 @@
 package nodes
 
 import (
-	"context"
 	"fmt"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/execute"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
 )
 
-// Executor runs a single workflow node.
-type Executor interface {
-	Execute(ctx context.Context, node *graph.Node, execCtx *execute.Context, deps *Deps) (*Result, error)
-}
+// StreamEmit pushes a stream event (type, content, nodeID, optional data).
+type StreamEmit func(eventType, content, nodeID string, data ...map[string]any)
 
-// StreamEmit pushes a stream event (type, content, nodeID).
-type StreamEmit func(eventType, content, nodeID string)
-
-// RunChainFunc executes nodes from startID until stopBeforeID is reached (loop body).
-type RunChainFunc func(ctx context.Context, startID, stopBeforeID string) error
-
-// Deps holds external providers and engine callbacks for node executors.
+// Deps holds external providers for GraphAgent node executors.
 type Deps struct {
 	Providers *external.Providers
 	Stream    StreamEmit
-	Graph     *graph.Graph
-	RunChain  RunChainFunc
 }
 
 // Registry maps node type strings to executors.
 type Registry struct {
-	executors map[string]Executor
+	executors map[string]TypedExecutor
 }
 
-// NewRegistry builds the full workflow executor registry (VueFlow + Coze type aliases).
+// NewRegistry builds the workflow executor registry for current MindCore runtime nodes.
 func NewRegistry() *Registry {
-	r := &Registry{executors: make(map[string]Executor)}
+	r := &Registry{executors: make(map[string]TypedExecutor)}
 
-	register := func(types []string, exec Executor) {
+	register := func(types []string, exec TypedExecutor) {
 		for _, t := range types {
 			r.executors[t] = exec
 		}
@@ -46,12 +34,12 @@ func NewRegistry() *Registry {
 	start := &StartExecutor{}
 	end := &EndExecutor{}
 	llm := &LLMExecutor{}
+	agent := &AgentExecutor{}
 	knowledge := &KnowledgeExecutor{}
 	condition := &ConditionExecutor{}
 	http := &HTTPExecutor{}
 	assign := &VariableAssignExecutor{}
 	code := &CodeExecutor{}
-	loop := &LoopExecutor{}
 	classifier := &QuestionClassifierExecutor{}
 	sub := &SubWorkflowExecutor{}
 	text := &TextProcessorExecutor{}
@@ -59,57 +47,36 @@ func NewRegistry() *Registry {
 	jsonParse := &JSONParserExecutor{}
 	plugin := &PluginExecutor{}
 	db := &DatabaseExecutor{}
-	question := &QuestionExecutor{}
-	input := &InputExecutor{}
-	output := &OutputExecutor{}
-	comment := &CommentExecutor{}
 	aggregator := &VariableAggregatorExecutor{}
 	kIndexer := &KnowledgeIndexerExecutor{}
 	kDeleter := &KnowledgeDeleterExecutor{}
-	createConv := &CreateConversationExecutor{}
-	convHist := &ConversationHistoryExecutor{}
-	clearConv := &ClearConversationHistoryExecutor{}
-	createMsg := &CreateMessageExecutor{}
-	batch := &BatchExecutor{}
-	brk := &BreakExecutor{}
-	cont := &ContinueExecutor{}
 
-	register([]string{"start", "Entry"}, start)
-	register([]string{"end", "Exit"}, end)
-	register([]string{"llm", "LLM"}, llm)
-	register([]string{"knowledge_retrieval", "KnowledgeRetriever", "knowledge-retriever"}, knowledge)
-	register([]string{"condition", "Selector"}, condition)
-	register([]string{"http", "HTTPRequester"}, http)
-	register([]string{"variable_assign", "VariableAssigner", "VariableAssignerWithinLoop", "set_variable"}, assign)
-	register([]string{"code", "CodeRunner"}, code)
-	register([]string{"loop", "Loop"}, loop)
-	register([]string{"question_classifier", "IntentDetector"}, classifier)
-	register([]string{"sub_workflow", "SubWorkflow"}, sub)
-	register([]string{"text_processor", "TextProcessor"}, text)
-	register([]string{"json_stringify", "JsonSerialization"}, jsonStr)
-	register([]string{"json_parser", "JsonDeserialization"}, jsonParse)
-	register([]string{"plugin", "Plugin"}, plugin)
-	register([]string{"database", "DatabaseQuery", "DatabaseCustomSQL", "DatabaseInsert", "DatabaseUpdate", "DatabaseDelete"}, db)
-	register([]string{"question", "QuestionAnswer"}, question)
-	register([]string{"input", "InputReceiver"}, input)
-	register([]string{"output", "OutputEmitter"}, output)
-	register([]string{"comment", "Comment", "variable"}, comment)
-	register([]string{"variable_aggregator", "VariableAggregator"}, aggregator)
-	register([]string{"knowledge_indexer", "KnowledgeIndexer"}, kIndexer)
-	register([]string{"knowledge_deleter", "KnowledgeDeleter"}, kDeleter)
-	register([]string{"create_conversation", "CreateConversation"}, createConv)
-	register([]string{"conversation_history", "ConversationHistory"}, convHist)
-	register([]string{"clear_conversation_history", "ClearConversationHistory"}, clearConv)
-	register([]string{"create_message", "CreateMessage"}, createMsg)
-	register([]string{"batch", "Batch"}, batch)
-	register([]string{"break", "Break"}, brk)
-	register([]string{"continue", "Continue"}, cont)
+	register([]string{"start"}, start)
+	register([]string{"end"}, end)
+	register([]string{"llm"}, llm)
+	register([]string{"agent"}, agent)
+	register([]string{"knowledge_retrieval"}, knowledge)
+	register([]string{"condition"}, condition)
+	register([]string{"http"}, http)
+	register([]string{"variable_assign"}, assign)
+	register([]string{"code"}, code)
+	register([]string{"question_classifier"}, classifier)
+	register([]string{"sub_workflow"}, sub)
+	register([]string{"text_processor"}, text)
+	register([]string{"prompt_template"}, text)
+	register([]string{"json_stringify"}, jsonStr)
+	register([]string{"json_parser"}, jsonParse)
+	register([]string{"plugin"}, plugin)
+	register([]string{"database"}, db)
+	register([]string{"variable_aggregator"}, aggregator)
+	register([]string{"knowledge_indexer"}, kIndexer)
+	register([]string{"knowledge_deleter"}, kDeleter)
 
 	return r
 }
 
 // Get returns an executor for node type (after NormalizeType).
-func (r *Registry) Get(nodeType string) (Executor, error) {
+func (r *Registry) Get(nodeType string) (TypedExecutor, error) {
 	t := NormalizeType(nodeType)
 	e, ok := r.executors[t]
 	if !ok {
@@ -120,16 +87,7 @@ func (r *Registry) Get(nodeType string) (Executor, error) {
 
 // SupportedTypes lists canonical executable types for validation.
 func SupportedTypes() []string {
-	return []string{
-		"start", "end", "llm", "knowledge_retrieval", "condition", "http", "variable_assign",
-		"code", "loop", "question_classifier", "sub_workflow",
-		"text_processor", "json_stringify", "json_parser",
-		"plugin", "database", "question", "input", "output", "comment",
-		"variable_aggregator",
-		"knowledge_indexer", "knowledge_deleter",
-		"create_conversation", "conversation_history", "clear_conversation_history", "create_message",
-		"batch", "break", "continue",
-	}
+	return graph.AuthoringExecutableNodeTypes()
 }
 
 // AnnotationTypes are allowed on canvas but not executed.

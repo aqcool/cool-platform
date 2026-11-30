@@ -3,7 +3,6 @@
 package account
 
 import (
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -64,8 +63,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
-	// FieldAccess holds the string denoting the access field in the database.
-	FieldAccess = "access"
+	// FieldIsSuper holds the string denoting the is_super field in the database.
+	FieldIsSuper = "is_super"
 	// Table holds the table name of the account in the database.
 	Table = "account"
 )
@@ -98,7 +97,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldName,
-	FieldAccess,
+	FieldIsSuper,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -152,34 +151,9 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultName holds the default value on creation for the "name" field.
 	DefaultName string
+	// DefaultIsSuper holds the default value on creation for the "is_super" field.
+	DefaultIsSuper bool
 )
-
-// Access defines the type for the "access" enum field.
-type Access string
-
-// AccessUser is the default value of the Access enum.
-const DefaultAccess = AccessUser
-
-// Access values.
-const (
-	AccessPlatformAdmin Access = "platform_admin"
-	AccessTenantAdmin   Access = "tenant_admin"
-	AccessUser          Access = "user"
-)
-
-func (a Access) String() string {
-	return string(a)
-}
-
-// AccessValidator is a validator for the "access" field enum values. It is called by the builders before save.
-func AccessValidator(a Access) error {
-	switch a {
-	case AccessPlatformAdmin, AccessTenantAdmin, AccessUser:
-		return nil
-	default:
-		return fmt.Errorf("account: invalid enum value for access field: %q", a)
-	}
-}
 
 // OrderOption defines the ordering options for the Account queries.
 type OrderOption func(*sql.Selector)
@@ -309,7 +283,7 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
 }
 
-// ByAccess orders the results by the access field.
-func ByAccess(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAccess, opts...).ToFunc()
+// ByIsSuper orders the results by the is_super field.
+func ByIsSuper(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsSuper, opts...).ToFunc()
 }

@@ -9,16 +9,23 @@ server:
 data:
   database:
     driver: postgres
-    source: host=postgres port=5432 user=postgres password=REPLACE_ME dbname=storage sslmode=disable
+    source: host=postgres port=5432 user=${POSTGRES_USER:-postgres} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DB:-cool-platform} sslmode=disable
+  redis:
+    addr: redis:6379
+    password: "${REDIS_PASSWORD}"
+    read_timeout: 0.2s
+    write_timeout: 0.2s
 
 auth:
-  secret: REPLACE_ME  # JWT Secret，与 Core 服务保持一致
+  internal_jwt:
+    secret: "${INTERNAL_JWT_SECRET}"
 
 storage:
   s3:
     endpoint: rustfs:9000
-    access_key: REPLACE_ME
-    secret_key: REPLACE_ME
+    public_endpoint: "${STORAGE_PUBLIC_ENDPOINT:-localhost:9000}"
+    access_key: "${RUSTFS_ACCESS_KEY}"
+    secret_key: "${RUSTFS_SECRET_KEY}"
     use_ssl: false
     region: us-east-1
     timeout: 30s
@@ -28,3 +35,15 @@ storage:
   presign:
     upload_expires: 3600    # 上传URL过期时间(秒)
     download_expires: 3600  # 下载URL过期时间(秒)
+
+core:
+  addr: core:9300
+
+observability:
+  otel:
+    endpoint: "otel-collector:4317"
+    tracing_enabled: true
+    sampling_ratio: 1.0
+  loki:
+    endpoint: "http://loki:3100"
+    query_timeout: 30

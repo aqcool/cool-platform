@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/configuration"
 )
 
-// Configuration is the model entity for the Configuration schema.
+// 系统配置表
 type Configuration struct {
 	config `json:"-"`
 	// ID of the ent.

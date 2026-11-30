@@ -18,6 +18,7 @@ type AccountPost struct {
 func (AccountPost) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "account_post"},
+		schema.Comment("账户岗位关联表"),
 	}
 }
 

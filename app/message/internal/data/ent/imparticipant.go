@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imparticipant"
 )
 
-// ImParticipant is the model entity for the ImParticipant schema.
+// 即时通讯参与者表
 type ImParticipant struct {
 	config `json:"-"`
 	// ID of the ent.

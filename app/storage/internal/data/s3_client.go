@@ -2,31 +2,62 @@ package data
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
+	"net/url"
 	"strings"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/conf"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscfg "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 // S3Client is an S3 protocol compatible storage client.
 type S3Client struct {
 	client         *s3.Client
+	presignClient  *s3.Client // 用于生成预签名URL，使用public_endpoint
 	bucket         string
 	uploadExpire   int32
 	downloadExpire int32
-	log            *log.Helper
+	log            *slog.Logger
+}
+
+// stripHost removes the scheme and host from a presigned URL, returning only the path and query.
+// This allows the frontend to access files via the reverse proxy (e.g. nginx) using its own domain.
+func stripHost(presignedURL string) string {
+	u, err := url.Parse(presignedURL)
+	if err != nil {
+		return presignedURL
+	}
+	path := u.Path
+	if u.RawQuery != "" {
+		path += "?" + u.RawQuery
+	}
+	return path
+}
+
+// buildEndpoint ensures endpoint has protocol prefix.
+func buildEndpoint(endpoint string, useSsl bool) string {
+	if endpoint == "" {
+		return ""
+	}
+	if !strings.HasPrefix(endpoint, "http://") && !strings.HasPrefix(endpoint, "https://") {
+		if useSsl {
+			return "https://" + endpoint
+		}
+		return "http://" + endpoint
+	}
+	return endpoint
 }
 
 // NewS3Client creates a new S3 client.
-func NewS3Client(c *conf.Storage, logger log.Logger) (*S3Client, error) {
-	l := log.NewHelper(log.With(logger, "module", "data/s3-client"))
+func NewS3Client(c *conf.Storage, logger *slog.Logger) (*S3Client, error) {
+	l := logger.With("module", "data/s3-client")
 
 	// Load AWS SDK configuration
 	region := "us-east-1"
@@ -43,29 +74,42 @@ func NewS3Client(c *conf.Storage, logger log.Logger) (*S3Client, error) {
 		)),
 	)
 	if err != nil {
-		l.Errorf("failed to load AWS config: %v", err)
+		l.Error(fmt.Sprintf("failed to load AWS config: %v", err))
 		return nil, err
 	}
 
-	// Create S3 client
+	// Create S3 client for internal operations
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
-		// Custom endpoint (for MinIO or other S3 compatible services)
 		if c.S3.Endpoint != "" {
-			endpoint := c.S3.Endpoint
-			// Ensure endpoint has protocol prefix
-			if !strings.HasPrefix(endpoint, "http://") && !strings.HasPrefix(endpoint, "https://") {
-				if c.S3.UseSsl {
-					endpoint = "https://" + endpoint
-				} else {
-					endpoint = "http://" + endpoint
-				}
-			}
-			o.BaseEndpoint = aws.String(endpoint)
+			o.BaseEndpoint = aws.String(buildEndpoint(c.S3.Endpoint, c.S3.UseSsl))
 		}
-		// Disable HTTPS (for development environment)
 		if !c.S3.UseSsl {
 			o.EndpointOptions.DisableHTTPS = true
 		}
+		// 强制使用路径样式，防止桶名被拼成子域名（MinIO/自建S3需要）
+		o.UsePathStyle = true
+	})
+
+	// Create presign client for generating presigned URLs.
+	// Uses public_endpoint when configured (for external/frontend access via reverse proxy),
+	// otherwise falls back to the internal endpoint.
+	presignEndpoint := c.S3.PublicEndpoint
+	if presignEndpoint == "" {
+		presignEndpoint = c.S3.Endpoint
+	}
+	presignSsl := c.S3.UseSsl
+	if c.S3.PublicEndpoint != "" {
+		presignSsl = true // 公网访问默认走 HTTPS
+	}
+
+	presignClient := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		if presignEndpoint != "" {
+			o.BaseEndpoint = aws.String(buildEndpoint(presignEndpoint, presignSsl))
+		}
+		if !presignSsl {
+			o.EndpointOptions.DisableHTTPS = true
+		}
+		o.UsePathStyle = true
 	})
 
 	uploadExpire := int32(3600)
@@ -80,6 +124,7 @@ func NewS3Client(c *conf.Storage, logger log.Logger) (*S3Client, error) {
 
 	s3Client := &S3Client{
 		client:         client,
+		presignClient:  presignClient,
 		bucket:         c.Bucket.Name,
 		uploadExpire:   uploadExpire,
 		downloadExpire: downloadExpire,
@@ -90,12 +135,12 @@ func NewS3Client(c *conf.Storage, logger log.Logger) (*S3Client, error) {
 	if c.Bucket.AutoCreate && c.Bucket.Name != "" {
 		exists, err := s3Client.BucketExists(context.TODO(), c.Bucket.Name)
 		if err != nil {
-			l.Warnf("failed to check bucket existence: %v", err)
+			l.Warn(fmt.Sprintf("failed to check bucket existence: %v", err))
 		} else if !exists {
 			if err := s3Client.MakeBucket(context.TODO(), c.Bucket.Name, region); err != nil {
-				l.Warnf("failed to auto-create bucket: %v", err)
+				l.Warn(fmt.Sprintf("failed to auto-create bucket: %v", err))
 			} else {
-				l.Infof("auto-created bucket: %s", c.Bucket.Name)
+				l.Info(fmt.Sprintf("auto-created bucket: %s", c.Bucket.Name))
 			}
 		}
 	}
@@ -132,7 +177,7 @@ func (c *S3Client) PresignedPutObject(ctx context.Context, bucket string, key st
 		bucket = c.bucket
 	}
 
-	presignClient := s3.NewPresignClient(c.client)
+	presignClient := s3.NewPresignClient(c.presignClient)
 	result, err := presignClient.PresignPutObject(ctx, &s3.PutObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(key),
@@ -140,11 +185,11 @@ func (c *S3Client) PresignedPutObject(ctx context.Context, bucket string, key st
 		opts.Expires = expires
 	})
 	if err != nil {
-		c.log.Errorf("failed to generate presigned put URL: %v", err)
+		c.log.Error(fmt.Sprintf("failed to generate presigned put URL: %v", err))
 		return "", err
 	}
 
-	return result.URL, nil
+	return stripHost(result.URL), nil
 }
 
 // PresignedPutObjectWithContentType generates a presigned upload URL with content type restriction.
@@ -161,16 +206,16 @@ func (c *S3Client) PresignedPutObjectWithContentType(ctx context.Context, bucket
 		input.ContentType = aws.String(contentType)
 	}
 
-	presignClient := s3.NewPresignClient(c.client)
+	presignClient := s3.NewPresignClient(c.presignClient)
 	result, err := presignClient.PresignPutObject(ctx, input, func(opts *s3.PresignOptions) {
 		opts.Expires = expires
 	})
 	if err != nil {
-		c.log.Errorf("failed to generate presigned put URL: %v", err)
+		c.log.Error(fmt.Sprintf("failed to generate presigned put URL: %v", err))
 		return "", err
 	}
 
-	return result.URL, nil
+	return stripHost(result.URL), nil
 }
 
 // PresignedGetObject generates a presigned download URL.
@@ -179,7 +224,7 @@ func (c *S3Client) PresignedGetObject(ctx context.Context, bucket string, key st
 		bucket = c.bucket
 	}
 
-	presignClient := s3.NewPresignClient(c.client)
+	presignClient := s3.NewPresignClient(c.presignClient)
 	result, err := presignClient.PresignGetObject(ctx, &s3.GetObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(key),
@@ -187,11 +232,11 @@ func (c *S3Client) PresignedGetObject(ctx context.Context, bucket string, key st
 		opts.Expires = expires
 	})
 	if err != nil {
-		c.log.Errorf("failed to generate presigned get URL: %v", err)
+		c.log.Error(fmt.Sprintf("failed to generate presigned get URL: %v", err))
 		return "", err
 	}
 
-	return result.URL, nil
+	return stripHost(result.URL), nil
 }
 
 // RemoveObject deletes an object.
@@ -275,7 +320,7 @@ func (c *S3Client) CreateMultipartUpload(ctx context.Context, bucket, key, conte
 
 	result, err := c.client.CreateMultipartUpload(ctx, input)
 	if err != nil {
-		c.log.Errorf("failed to create multipart upload: %v", err)
+		c.log.Error(fmt.Sprintf("failed to create multipart upload: %v", err))
 		return "", err
 	}
 
@@ -288,7 +333,7 @@ func (c *S3Client) PresignedUploadPart(ctx context.Context, bucket, key, uploadI
 		bucket = c.bucket
 	}
 
-	presignClient := s3.NewPresignClient(c.client)
+	presignClient := s3.NewPresignClient(c.presignClient)
 	result, err := presignClient.PresignUploadPart(ctx, &s3.UploadPartInput{
 		Bucket:     aws.String(bucket),
 		Key:        aws.String(key),
@@ -298,15 +343,15 @@ func (c *S3Client) PresignedUploadPart(ctx context.Context, bucket, key, uploadI
 		opts.Expires = expires
 	})
 	if err != nil {
-		c.log.Errorf("failed to generate presigned upload part URL: %v", err)
+		c.log.Error(fmt.Sprintf("failed to generate presigned upload part URL: %v", err))
 		return "", err
 	}
 
-	return result.URL, nil
+	return stripHost(result.URL), nil
 }
 
 // CompleteMultipartUpload completes a multipart upload.
-func (c *S3Client) CompleteMultipartUpload(ctx context.Context, bucket, key, uploadID string, parts []biz.CompletedPart) error {
+func (c *S3Client) CompleteMultipartUpload(ctx context.Context, bucket, key, uploadID string, parts []filebiz.CompletedPart) error {
 	if bucket == "" {
 		bucket = c.bucket
 	}
@@ -328,7 +373,7 @@ func (c *S3Client) CompleteMultipartUpload(ctx context.Context, bucket, key, upl
 		},
 	})
 	if err != nil {
-		c.log.Errorf("failed to complete multipart upload: %v", err)
+		c.log.Error(fmt.Sprintf("failed to complete multipart upload: %v", err))
 		return err
 	}
 
@@ -347,7 +392,7 @@ func (c *S3Client) AbortMultipartUpload(ctx context.Context, bucket, key, upload
 		UploadId: aws.String(uploadID),
 	})
 	if err != nil {
-		c.log.Errorf("failed to abort multipart upload: %v", err)
+		c.log.Error(fmt.Sprintf("failed to abort multipart upload: %v", err))
 		return err
 	}
 

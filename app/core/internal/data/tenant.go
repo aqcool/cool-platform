@@ -8,17 +8,17 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/tenant"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/aip-go/ents"
-	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 var (
 	// ErrTenantNotFound 租户不存在
-	ErrTenantNotFound = errors.NotFound("TENANT_NOT_FOUND", "tenant not found")
+	ErrTenantNotFound = errors.NotFound("TENANT_NOT_FOUND", "租户不存在")
 	// ErrTenantSlugExists 租户标识已存在
-	ErrTenantSlugExists = errors.Conflict("TENANT_SLUG_EXISTS", "tenant slug already exists")
+	ErrTenantSlugExists = errors.Conflict("TENANT_SLUG_EXISTS", "租户标识已存在")
 	// ErrTenantNameExists 租户名称已存在
-	ErrTenantNameExists = errors.Conflict("TENANT_NAME_EXISTS", "tenant name already exists")
+	ErrTenantNameExists = errors.Conflict("TENANT_NAME_EXISTS", "租户名称已存在")
 )
 
 // tenantRepo 租户仓库
@@ -33,7 +33,7 @@ func NewTenantRepo(data *Data) biz.TenantRepo {
 
 // Create 创建租户
 func (r *tenantRepo) Create(ctx context.Context, t *ent.Tenant) (*ent.Tenant, error) {
-	create := r.data.db.Tenant.Create().
+	po, err := r.data.db.Tenant.Create().
 		SetID(idgen.NextId()).
 		SetName(t.Name).
 		SetSlug(t.Slug).
@@ -42,28 +42,8 @@ func (r *tenantRepo) Create(ctx context.Context, t *ent.Tenant) (*ent.Tenant, er
 		SetStatus(t.Status).
 		SetMaxUsers(t.MaxUsers).
 		SetMaxStorage(t.MaxStorage).
-		SetNillableExpireAt(t.ExpireAt)
-
-	// 设置独立数据库配置
-	if t.DbHost != "" {
-		create = create.SetDbDriver(t.DbDriver).
-			SetDbHost(t.DbHost).
-			SetDbPort(t.DbPort).
-			SetDbName(t.DbName).
-			SetDbUser(t.DbUser).
-			SetDbPassword(t.DbPassword)
-		if t.DbSslMode != "" {
-			create = create.SetDbSslMode(t.DbSslMode)
-		}
-		if t.DbPoolMaxOpen > 0 {
-			create = create.SetDbPoolMaxOpen(t.DbPoolMaxOpen)
-		}
-		if t.DbPoolMaxIdle > 0 {
-			create = create.SetDbPoolMaxIdle(t.DbPoolMaxIdle)
-		}
-	}
-
-	po, err := create.Save(ctx)
+		SetNillableExpireAt(t.ExpireAt).
+		Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			// 检查是 slug 还是 name 冲突
@@ -105,7 +85,7 @@ func (r *tenantRepo) GetBySlug(ctx context.Context, slug string) (*ent.Tenant, e
 
 // List 列出租户
 func (r *tenantRepo) List(ctx context.Context, opts ...biz.ListOption) ([]*ent.Tenant, int64, error) {
-	o := biz.ListOptions{Limit: 20}
+	o := biz.ListOptions{}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -181,48 +161,6 @@ func (r *tenantRepo) UpdateStatus(ctx context.Context, id int64, status int32) e
 	_, err := r.data.db.Tenant.UpdateOneID(id).
 		SetStatus(int(status)).
 		Save(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return ErrTenantNotFound
-		}
-		return err
-	}
-	return nil
-}
-
-// UpdateDatabase 更新租户数据库配置
-func (r *tenantRepo) UpdateDatabase(ctx context.Context, id int64, dbConfig *biz.TenantDBConfigUpdate) error {
-	update := r.data.db.Tenant.UpdateOneID(id)
-
-	if dbConfig.Driver != nil {
-		update = update.SetDbDriver(*dbConfig.Driver)
-	}
-	if dbConfig.Host != nil {
-		update = update.SetDbHost(*dbConfig.Host)
-	}
-	if dbConfig.Port != nil {
-		update = update.SetDbPort(int(*dbConfig.Port))
-	}
-	if dbConfig.Name != nil {
-		update = update.SetDbName(*dbConfig.Name)
-	}
-	if dbConfig.User != nil {
-		update = update.SetDbUser(*dbConfig.User)
-	}
-	if dbConfig.Password != nil {
-		update = update.SetDbPassword(*dbConfig.Password)
-	}
-	if dbConfig.SSLMode != nil {
-		update = update.SetDbSslMode(*dbConfig.SSLMode)
-	}
-	if dbConfig.PoolMaxOpen != nil {
-		update = update.SetDbPoolMaxOpen(int(*dbConfig.PoolMaxOpen))
-	}
-	if dbConfig.PoolMaxIdle != nil {
-		update = update.SetDbPoolMaxIdle(int(*dbConfig.PoolMaxIdle))
-	}
-
-	_, err := update.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return ErrTenantNotFound

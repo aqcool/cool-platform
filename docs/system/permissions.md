@@ -1,539 +1,99 @@
 # 权限系统
 
-Cool-Platform 采用 OpenFGA 实现细粒度权限管理,结合 RBAC 角色模板,提供灵活统一的权限控制。
+Cool-Platform 使用 `pkg/authz` 统一表达 HTTP/gRPC 入口策略和细粒度权限检查。Casbin 采用官方 RBAC with domains 模型，并用彼此独立的命名角色图表达用户角色成员、角色继承与端点权限映射。全服务默认 **Fail-Closed**。
 
-## 权限架构
+## 调用链
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      权限控制层                              │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  租户级权限                                                  │
-│  ├── owner: 租户所有者                                       │
-│  ├── admin: 租户管理员                                       │
-│  └── member: 租户成员                                        │
-│                                                             │
-│  功能权限 (菜单/操作)                                        │
-│  ├── role viewer: 角色可访问菜单                              │
-│  ├── role editor: 角色可编辑菜单                              │
-│  └── action permitted: 允许执行操作                           │
-│                                                             │
-│  数据权限 (行级)                                             │
-│  ├── dept member: 部门成员可见                               │
-│  ├── dept manager: 部门经理可管理                             │
-│  └── document owner/editor/viewer                           │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+```text
+外部请求
+  → Gateway 清除外部自报身份头 → 验证 JWT / API Key → 签发 X-Internal-Token（60s）
+  → 微服务 TrustedIdentityMiddleware（验签内部 JWT，拒绝明文 X-User-*）
+  → TenantMiddleware（校验租户状态并注入上下文）
+  → pkg/authz/middleware（解析 EndpointPolicy，执行主体/租户/权限检查）
+  → 服务本地 Casbin Runtime（Redis Watcher 同步策略变更）
+  → Service → Biz → Data
 ```
 
-## OpenFGA 权限模型
+Gateway 只负责边缘认证，不维护细粒度授权规则。Core、Message、Storage、MindCore 均在各自入口接入 `pkg/authz` 中间件与本地 Casbin Enforcer。
 
-### 核心类型定义
+## 代码职责
 
-```yaml
-model
-  schema 1.1
+| 位置 | 职责 |
+|------|------|
+| `pkg/authn` | 强类型 `Claims`、Context 与内部短 JWT 编解码（`X-Internal-Token`） |
+| `pkg/authz` | `EndpointPolicy`、权限解析器、Authorizer 与公共契约 |
+| `pkg/authz/casbin` | Casbin model、enforcer、数据库 adapter 与 Redis watcher |
+| `pkg/authz/middleware` | HTTP/gRPC 共用的认证后授权中间件 |
+| `app/<service>/internal/service/authz_policy.go` | 声明该服务的 `Public` / `Authenticated` / `Authorized` 入口策略 |
+| `app/<service>/internal/data/authz.go` | 组装该服务的数据库、Redis 与本地 Casbin runtime |
 
-# 租户
-type tenant
-  relations
-    define owner: [user]
-    define admin: [user] or owner
-    define member: [user]
-    define can_manage: admin or owner
-    define can_view: member or admin
+## 统一入口策略（`EndpointPolicy`）
 
-# 用户
-type user
-  relations
-    define tenant: [tenant]
-    define dept: [dept]
-    define posts: [post]
-
-# 部门
-type dept
-  relations
-    define parent: [dept]
-    define member: [user] or member from parent
-    define manager: [user]
-    define can_view: member or manager
-    define can_manage: manager
-
-# 角色
-type role
-  relations
-    define assignee: [user]
-    define tenant: [tenant]
-    define can_view: assignee or can_manage from tenant
-    define can_edit: assignee or can_manage from tenant
-
-# 菜单
-type menu
-  relations
-    define viewer: [role]
-    define editor: [role]
-    define tenant: [tenant]
-    define can_view: viewer or can_manage from tenant
-    define can_edit: editor or can_manage from tenant
-
-# 操作
-type action
-  relations
-    define permitted: [role]
-    define tenant: [tenant]
-    define can_execute: permitted or can_manage from tenant
-```
-
-### 权限关系说明
-
-| 关系 | 说明 | 示例 |
-|------|------|------|
-| `owner` | 资源所有者 | 租户所有者 |
-| `admin` | 管理员权限 | 租户管理员 |
-| `member` | 成员权限 | 租户普通成员 |
-| `assignee` | 分配关系 | 用户分配角色 |
-| `viewer` | 查看权限 | 角色可查看菜单 |
-| `editor` | 编辑权限 | 角色可编辑菜单 |
-| `permitted` | 允许执行 | 角色可执行操作 |
-
-## RBAC 集成
-
-### 角色作为权限模板
-
-虽然使用 OpenFGA 管理权限关系,但 `role` 表仍保留作为权限模板:
+所有服务的入口授权都由 `EndpointPolicy` 三元组表达：
 
 ```go
-type Role struct {
-    ID          int64
-    TenantID    int64
-    Name        string  // 角色名称
-    Key         string  // 角色标识 (admin, manager, user)
-    DataScope   int     // 数据范围
-    Status      int
+type EndpointPolicy struct {
+    Access     AccessMode          // Public | Authenticated | Authorized
+    Tenant     TenantMode          // TenantOptional | TenantRequired
+    Permission string              // Authorized 模式下必填的权限码
+    Subjects   []authn.SubjectType // 允许的主体集合（空集合视为配置错误）
 }
 ```
 
-**角色的作用**:
-1. 定义角色的默认权限集
-2. 创建/更新角色时同步到 OpenFGA
-3. 用于角色列表展示和权限模板管理
-4. 简化批量权限分配
+### 全服务默认 Fail-Closed
 
-### 权限分配流程
+Core、Message、Storage、MindCore 四个业务服务的 `Fallback` 均为 `Authorized + TenantRequired`。未在 `Public` / `Authenticated` 显式放行且未在 `permission` 表中配置启用的权限码的端点，默认一律拒绝，不再根据 URL 拼接权限码：
 
-```
-1. 创建角色
-   ↓
-2. 为角色分配菜单权限 (OpenFGA: role viewer/editor)
-   ↓
-3. 为角色分配操作权限 (OpenFGA: action permitted)
-   ↓
-4. 将用户分配到角色 (OpenFGA: role assignee)
-   ↓
-5. 用户继承角色的所有权限
-```
+- **Core**：公开列表仅包含登录、验证码、公开登录配置、OAuth/OIDC 协议端点及健康检查；个人会话、2FA、Profile、`POST /v1/auth/switch-tenant` 等列入 `AuthenticatedHTTP`。
+- **MindCore**：已全面改为 **Fail-Closed**，所有管理面端点强制走 RBAC/Scope 授权；仅将严格按 `UserID + TenantID` 隔离的用户个人态与工作台运行入口（个人收藏、个人制品、个人会话、对话/工作流运行与流式控制、个人插件 OAuth 授权态）显式列入 `AuthenticatedHTTP`（仅允许 `SubjectUser`）。
+- **Message**：个人通知、IM 会话/消息/文件、用户在线态列入 `AuthenticatedHTTP`（仅 `SubjectUser`）；渠道、模板等管理接口走 `Authorized`。
+- **Storage**：全部业务端点走 `Authorized`（Fail-Closed）。
 
-**代码实现**:
+### 内部 gRPC 端点隔离
 
-```go
-// 创建角色并同步到 OpenFGA
-func (uc *RoleUsecase) CreateRole(ctx context.Context, role *biz.Role) error {
-    // 1. 保存角色到数据库
-    if err := uc.roleRepo.Create(ctx, role); err != nil {
-        return err
-    }
-    
-    // 2. 同步到 OpenFGA
-    tuples := []*openfga.Tuple{
-        {
-            User:     fmt.Sprintf("role:%d", role.ID),
-            Relation: "can_view",
-            Object:   fmt.Sprintf("menu:*"),
-        },
-    }
-    return uc.openfgaRepo.WriteTuples(ctx, tuples)
-}
+服务间内部 gRPC 接口通过 `SubjectService` 短期内部 JWT 调用：
 
-// 分配角色给用户
-func (uc *RoleUsecase) AssignRole(ctx context.Context, userID, roleID int64) error {
-    // 在 OpenFGA 中创建关系
-    tuple := &openfga.Tuple{
-        User:     fmt.Sprintf("user:%d", userID),
-        Relation: "assignee",
-        Object:   fmt.Sprintf("role:%d", roleID),
-    }
-    return uc.openfgaRepo.WriteTuple(ctx, tuple)
-}
+- Core 中的 `/core.v1.APIKeyService/ValidateAPIKey` 与 `/core.v1.ConfigurationService/GetTenantStorageConfig` 仅允许内部服务调用（`SubjectService`），策略显式配置为 `TenantOptional`，外部公网主体无法越权调用。
+
+## Casbin 模型与主体授权
+
+认证层保留类型化主体（`user` / `apikey` / `oauth_client` / `service`）；`user` 进入 Casbin 时映射为裸十进制 `{user_id}`，`apikey` 与 `oauth_client` 仅按凭据 Scope（精确权限码或 `*`）授权，不写入 Casbin 分组关系。
+
+```text
+p2 = sub, dom, obj, act         # {role_id}, {tenant_id}, {permission_code}, execute
+g  = user, role, dom            # 用户在租户内拥有的直接角色
+g4 = child_role, parent_role, dom # 租户内角色继承关系
 ```
 
-## 权限检查
+- **语义隔离**：Authorizer 先沿 `g` 获取用户直接角色，再以角色为 `r2.sub` 沿 `g4` 展开父角色，避免用户 ID 与角色 ID 同号引发混淆。
+- 各服务使用共享授权库的 `permission` 表解析接口所需权限码。接口未登记、已停用或匹配多个启用权限码时，入口按策略配置错误拒绝请求。已登记且启用的接口上，用户缺少授权时返回 403。
+- Web 控制台定义静态路由，角色仅授予权限码。侧栏和直接访问页面共用路由权限条件。
+- **严禁通配租户**：缺少有效 `tenant_id` 时拒绝读写 Casbin 策略。
 
-### 菜单权限检查
+## 平台级与租户级权限隔离
 
-```go
-// 检查用户是否有权访问菜单
-func (uc *MenuUsecase) CheckPermission(ctx context.Context, userID, menuID int64) error {
-    // 查询 OpenFGA
-    allowed, err := uc.openfgaRepo.Check(ctx, &openfga.CheckRequest{
-        User:     fmt.Sprintf("user:%d", userID),
-        Relation: "can_view",
-        Object:   fmt.Sprintf("menu:%d", menuID),
-    })
-    
-    if !allowed {
-        return auth.ErrForbidden
-    }
-    return nil
-}
-```
+为防止租户管理员越权修改平台全局资源或自我提权，Core 在 Biz 层实施双重硬约束：
 
-### 操作权限检查
+1. **平台级权限清单**：
+   - `core.tenant.*`（租户管理）
+   - `core.permission.*`（平台权限定义管理）
+   - `core.audit.delete_audit_logs`（审计日志删除）
+2. **角色授权防提权校验（`RoleUsecase.assignPermissions`）**：
+   - 非超管（`!claims.IsSuper`）分配角色权限时，强制拒绝包含上述任意平台级权限码的请求。
+   - 非超管仅允许分配**自身已拥有权限的子集**，超出自身权限范围直接返回 `403`。
+3. **关键写操作硬校验 `IsSuper`**：
+   - 租户管理以及全平台审计日志删除/跨租户审计查询在 Biz 层直接强制校验 `claims.IsSuper`，不因误配 Casbin 策略而放行。
 
-```go
-// 中间件: 检查操作权限
-func PermissionMiddleware(action string) middleware.Middleware {
-    return func(handler middleware.Handler) middleware.Handler {
-        return func(ctx context.Context, req interface{}) (interface{}, error) {
-            userID := auth.GetUserID(ctx)
-            
-            // 检查权限
-            allowed, _ := openfga.Check(ctx, &openfga.CheckRequest{
-                User:     fmt.Sprintf("user:%d", userID),
-                Relation: "can_execute",
-                Object:   fmt.Sprintf("action:%s", action),
-            })
-            
-            if !allowed {
-                return nil, errors.Forbidden("PERMISSION_DENIED", "无权限执行此操作")
-            }
-            
-            return handler(ctx, req)
-        }
-    }
-}
-```
+## Biz 层检查与变更规则
 
-### 数据权限检查
-
-```go
-// 数据范围过滤
-func (r *accountRepo) List(ctx context.Context) ([]*biz.Account, error) {
-    userID := auth.GetUserID(ctx)
-    dataScope := auth.GetDataScope(ctx)
-    
-    query := r.data.db.Account.Query()
-    
-    switch dataScope {
-    case biz.DataScopeAll:
-        // 全部数据
-    case biz.DataScopeDept:
-        // 本部门数据
-        deptID := auth.GetDeptID(ctx)
-        query = query.Where(account.DeptID(deptID))
-    case biz.DataScopeDeptAndChildren:
-        // 本部门及下级
-        deptID := auth.GetDeptID(ctx)
-        query = query.Where(account.DeptIDIn(getChildDepts(ctx, deptID)...))
-    case biz.DataScopeSelf:
-        // 仅本人
-        query = query.Where(account.ID(userID))
-    }
-    
-    return query.All(ctx)
-}
-```
-
-## 权限迁移
-
-### RBAC → OpenFGA 迁移
-
-已从传统 RBAC 中间表迁移到 OpenFGA:
-
-**删除的表**:
-- `account_role`: 用户-角色关联
-- `role_menu`: 角色-菜单关联
-
-**迁移脚本**:
-
-```go
-func MigrateRBAC2OpenFGA(ctx context.Context) error {
-    // 1. 读取所有 account_role 关系
-    accountRoles, _ := db.AccountRole.Query().All(ctx)
-    
-    // 2. 转换为 OpenFGA tuples
-    for _, ar := range accountRoles {
-        tuple := &openfga.Tuple{
-            User:     fmt.Sprintf("user:%d", ar.AccountID),
-            Relation: "assignee",
-            Object:   fmt.Sprintf("role:%d", ar.RoleID),
-        }
-        openfga.WriteTuple(ctx, tuple)
-    }
-    
-    // 3. 读取所有 role_menu 关系
-    roleMenus, _ := db.RoleMenu.Query().All(ctx)
-    
-    // 4. 转换为 OpenFGA tuples
-    for _, rm := range roleMenus {
-        tuple := &openfga.Tuple{
-            User:     fmt.Sprintf("role:%d", rm.RoleID),
-            Relation: "viewer",
-            Object:   fmt.Sprintf("menu:%d", rm.MenuID),
-        }
-        openfga.WriteTuple(ctx, tuple)
-    }
-    
-    // 5. 删除中间表
-    db.AccountRole.Delete().Exec(ctx)
-    db.RoleMenu.Delete().Exec(ctx)
-    
-    return nil
-}
-```
-
-## 客户端封装
-
-### OpenFGA Client
-
-```go
-type OpenFGAClient struct {
-    client *sdk.OpenFgaClient
-    storeID string
-}
-
-// 检查权限
-func (c *OpenFGAClient) Check(ctx context.Context, req *CheckRequest) (bool, error) {
-    resp, err := c.client.Check(ctx).Body(openfgaclient.ClientCheckRequest{
-        User:     req.User,
-        Relation: req.Relation,
-        Object:   req.Object,
-    }).Execute()
-    
-    return resp.Allowed, err
-}
-
-// 写入权限关系
-func (c *OpenFGAClient) WriteTuple(ctx context.Context, tuple *Tuple) error {
-    _, err := c.client.WriteTuples(ctx).Body(openfgaclient.ClientWriteRequest{
-        Writes: &[]openfgaclient.ClientTupleKey{
-            {
-                User:     tuple.User,
-                Relation: tuple.Relation,
-                Object:   tuple.Object,
-            },
-        },
-    }).Execute()
-    
-    return err
-}
-
-// 批量查询用户权限
-func (c *OpenFGAClient) ListObjects(ctx context.Context, userID, relation, objType string) ([]string, error) {
-    resp, err := c.client.ListObjects(ctx).Body(openfgaclient.ClientListObjectsRequest{
-        User:     userID,
-        Relation: relation,
-        Type:     objType,
-    }).Execute()
-    
-    return resp.Objects, err
-}
-```
-
-## 权限模型配置
-
-### model.fga
-
-完整的权限模型定义在 `pkg/authz/model.fga`:
-
-```yaml
-model
-  schema 1.1
-
-type tenant
-  relations
-    define owner: [user]
-    define admin: [user] or owner
-    define member: [user]
-    define can_manage: admin or owner
-    define can_view: member or admin
-
-type user
-  relations
-    define tenant: [tenant]
-    define dept: [dept]
-    define posts: [post]
-
-type dept
-  relations
-    define parent: [dept]
-    define member: [user] or member from parent
-    define manager: [user]
-    define can_view: member or manager
-    define can_manage: manager
-
-type role
-  relations
-    define assignee: [user]
-    define tenant: [tenant]
-    define can_view: assignee or can_manage from tenant
-    define can_edit: assignee or can_manage from tenant
-
-type menu
-  relations
-    define viewer: [role]
-    define editor: [role]
-    define tenant: [tenant]
-    define can_view: viewer or can_manage from tenant
-    define can_edit: editor or can_manage from tenant
-
-type action
-  relations
-    define permitted: [role]
-    define tenant: [tenant]
-    define can_execute: permitted or can_manage from tenant
-
-type document
-  relations
-    define owner: [user]
-    define editor: [user, role]
-    define viewer: [user, role]
-    define dept: [dept]
-    define tenant: [tenant]
-    define can_view: viewer or editor or owner or can_manage from tenant
-    define can_edit: editor or owner or can_manage from tenant
-    define can_delete: owner or can_manage from tenant
-```
-
-### 初始化配置
-
-```bash
-# 初始化 OpenFGA
-cd scripts
-go run init_openfga.go
-
-# 加载权限模型
-curl -X PUT http://localhost:8080/stores/{store_id}/authorization-model \
-  -H "Content-Type: application/json" \
-  -d @pkg/authz/model.json
-```
-
-## 最佳实践
-
-### 1. 权限检查位置
-
-- **Service 层**: 接口级权限检查
-- **Middleware**: 通用权限中间件
-- **Data 层**: 数据级权限过滤
-
-### 2. 缓存策略
-
-```go
-// 缓存用户权限(5分钟)
-func (uc *MenuUsecase) GetUserMenus(ctx context.Context, userID int64) ([]*biz.Menu, error) {
-    cacheKey := fmt.Sprintf("user:menus:%d", userID)
-    
-    // 尝试从缓存获取
-    if cached, err := uc.cache.Get(ctx, cacheKey); err == nil {
-        return cached, nil
-    }
-    
-    // 查询 OpenFGA
-    menuIDs, _ := uc.openfga.ListObjects(ctx, 
-        fmt.Sprintf("user:%d", userID), 
-        "can_view", 
-        "menu")
-    
-    // 查询菜单详情
-    menus, _ := uc.menuRepo.GetByIDs(ctx, menuIDs)
-    
-    // 缓存结果
-    uc.cache.Set(ctx, cacheKey, menus, 5*time.Minute)
-    
-    return menus, nil
-}
-```
-
-### 3. 错误处理
-
-```go
-// 权限不足时返回标准错误
-if !allowed {
-    return nil, errors.Forbidden(
-        "PERMISSION_DENIED",
-        fmt.Sprintf("用户 %d 无权执行操作 %s", userID, action),
-    )
-}
-```
-
-## 权限中间件使用
-
-权限中间件在 `pkg/middleware/authz.go` 中实现，提供以下拦截器：
-
-| 拦截器 | 用途 |
-|--------|------|
-| `MenuAccessInterceptor` | 菜单访问权限 |
-| `ActionPermissionInterceptor` | 操作权限 |
-| `DocumentAccessInterceptor` | 文档访问权限 |
-| `FileAccessInterceptor` | 文件访问权限 |
-| `TenantAccessInterceptor` | 租户访问权限 |
-| `TenantAdminInterceptor` | 租户管理员权限 |
-
-### 使用方式
-
-**方式一：Server 配置全局中间件**
-
-```go
-// app/core/internal/server/http.go
-func NewHTTPServer(c *conf.Server, authzClient *authz.Client, ...) *http.Server {
-    var opts = []http.ServerOption{
-        http.Middleware(
-            recovery.Recovery(),
-            auth.Middleware(),
-            // middleware.MenuAccessInterceptor(authzClient, "user_management"),
-        ),
-    }
-    // ...
-}
-```
-
-**方式二：Biz 层权限检查（推荐）**
-
-```go
-// app/core/internal/biz/account.go
-func (uc *AccountUsecase) DeleteAccount(ctx context.Context, id int64) error {
-    a, ok := auth.FromContext(ctx)
-    if !ok {
-        return auth.ErrUnauthorized
-    }
-    
-    // 检查权限
-    allowed, err := uc.authz.CheckActionPermission(ctx, a.UserID, "account_delete")
-    if err != nil {
-        return err
-    }
-    if !allowed {
-        return auth.ErrForbidden
-    }
-    
-    return uc.account.DeleteAccount(ctx, id)
-}
-```
-
-### 最佳实践
-
-1. **优先在 Biz 层检查权限**：更灵活，可根据业务逻辑动态调整
-2. **使用 Action 权限**：为每个操作定义唯一标识符（如 `user_create`）
-3. **缓存权限结果**：频繁检查可使用 Redis 缓存
-4. **记录检查日志**：方便排查权限问题
+- 入口级静态权限统一交由 `pkg/authz/middleware` 完成；仅当权限依赖业务对象状态、资源归属或流程中间结果时，Biz 层调用 `authz.Require(ctx, authorizer, "code")`。
+- 新增受保护 API 时，先在权限表中建立权限码与 `(METHOD, path)` 映射；不在 Gateway 或各服务中复制平行白名单或 Casbin 中间件。
 
 ## 相关文档
 
 - [认证系统](./authentication.md)
-- [微服务架构](./microservices.md)
 - [多租户架构](./multi-tenant.md)
-- [OpenFGA 配置](../configuration/openfga-config.md)
 
 ---
 
-**更新时间**: 2026-05-17 13:00:03
+**更新时间**: 2026-11-27

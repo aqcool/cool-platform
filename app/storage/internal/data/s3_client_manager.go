@@ -3,23 +3,24 @@ package data
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/conf"
-	"github.com/aqcool/cool-platform/app/storage/internal/data/ent"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscfg "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 // tenantClientCache wraps a cached S3 client with expiration.
 type tenantClientCache struct {
-	client    *S3Client
+	client    filebiz.S3Client
+	bucket    string
 	createdAt time.Time
 }
 
@@ -27,25 +28,25 @@ const clientCacheTTL = 10 * time.Minute
 
 // S3ClientManager manages S3 clients with tenant-level configuration support.
 type S3ClientManager struct {
-	defaultClient  *S3Client
-	tenantClients  sync.Map // tenant_id -> *tenantClientCache
-	defaultConfig  *conf.Storage
-	configRepo     biz.TenantStorageConfigRepo
-	log            *log.Helper
+	defaultClient    *S3Client
+	tenantClients    sync.Map // tenant_id -> *tenantClientCache
+	defaultConfig    *conf.Storage
+	coreConfigClient *CoreConfigClient
+	log              *slog.Logger
 }
 
 // NewS3ClientManager creates a new S3 client manager.
-func NewS3ClientManager(defaultClient *S3Client, defaultConfig *conf.Storage, configRepo biz.TenantStorageConfigRepo, logger log.Logger) biz.S3ClientManager {
+func NewS3ClientManager(defaultClient *S3Client, defaultConfig *conf.Storage, coreConfigClient *CoreConfigClient, logger *slog.Logger) *S3ClientManager {
 	return &S3ClientManager{
-		defaultClient: defaultClient,
-		defaultConfig: defaultConfig,
-		configRepo:    configRepo,
-		log:           log.NewHelper(log.With(logger, "module", "data/s3-client-manager")),
+		defaultClient:    defaultClient,
+		defaultConfig:    defaultConfig,
+		coreConfigClient: coreConfigClient,
+		log:              logger.With("module", "data/s3-client-manager"),
 	}
 }
 
 // GetClient returns the S3 client for a tenant (tenant config priority).
-func (m *S3ClientManager) GetClient(ctx context.Context, tenantID int64) (biz.S3Client, error) {
+func (m *S3ClientManager) GetClient(ctx context.Context, tenantID int64) (filebiz.S3Client, error) {
 	// 1. Check cache for tenant client (with TTL)
 	if cached, ok := m.tenantClients.Load(tenantID); ok {
 		entry := cached.(*tenantClientCache)
@@ -56,11 +57,11 @@ func (m *S3ClientManager) GetClient(ctx context.Context, tenantID int64) (biz.S3
 		m.tenantClients.Delete(tenantID)
 	}
 
-	// 2. Query tenant config
-	tenantConfig, err := m.configRepo.FindByTenantID(ctx, tenantID)
+	// 2. Query tenant config via Core RPC
+	tenantConfig, err := m.coreConfigClient.GetTenantStorageConfig(ctx, tenantID)
 	if err != nil {
 		// Query failed, use default config
-		m.log.Warnf("failed to query tenant config for tenant %d: %v, using default config", tenantID, err)
+		m.log.Warn(fmt.Sprintf("failed to query tenant config for tenant %d: %v, using default config", tenantID, err))
 		return m.defaultClient, nil
 	}
 
@@ -73,13 +74,14 @@ func (m *S3ClientManager) GetClient(ctx context.Context, tenantID int64) (biz.S3
 	client, err := m.createTenantClient(tenantConfig)
 	if err != nil {
 		// Creation failed, use default config
-		m.log.Warnf("failed to create tenant client for tenant %d: %v, using default config", tenantID, err)
+		m.log.Warn(fmt.Sprintf("failed to create tenant client for tenant %d: %v, using default config", tenantID, err))
 		return m.defaultClient, nil
 	}
 
 	// 5. Cache tenant client with TTL
 	m.tenantClients.Store(tenantID, &tenantClientCache{
 		client:    client,
+		bucket:    tenantConfig.Bucket,
 		createdAt: time.Now(),
 	})
 
@@ -92,11 +94,19 @@ func (m *S3ClientManager) GetDefaultBucket(tenantID int64) string {
 	if cached, ok := m.tenantClients.Load(tenantID); ok {
 		entry := cached.(*tenantClientCache)
 		if time.Since(entry.createdAt) < clientCacheTTL {
-			return entry.client.GetBucket()
+			return entry.bucket
 		}
 	}
 
 	// Use default bucket
+	return m.defaultClient.GetBucket()
+}
+
+func (m *S3ClientManager) GetPlatformClient() filebiz.S3Client {
+	return m.defaultClient
+}
+
+func (m *S3ClientManager) GetPlatformBucket() string {
 	return m.defaultClient.GetBucket()
 }
 
@@ -105,8 +115,8 @@ func (m *S3ClientManager) InvalidateClient(tenantID int64) {
 	m.tenantClients.Delete(tenantID)
 }
 
-// createTenantClient creates a tenant-specific S3 client.
-func (m *S3ClientManager) createTenantClient(config *ent.TenantStorageConfig) (*S3Client, error) {
+// createTenantClient creates a tenant-specific S3 client from RPC response.
+func (m *S3ClientManager) createTenantClient(config *v1.TenantStorageConfigResponse) (*S3Client, error) {
 	// Load AWS SDK configuration
 	awsCfg, err := awscfg.LoadDefaultConfig(context.TODO(),
 		awscfg.WithRegion(config.Region),
@@ -139,13 +149,24 @@ func (m *S3ClientManager) createTenantClient(config *ent.TenantStorageConfig) (*
 		if !config.UseSsl {
 			o.EndpointOptions.DisableHTTPS = true
 		}
+		// 强制使用路径样式，防止桶名被拼成子域名（MinIO/自建S3需要）
+		o.UsePathStyle = true
 	})
+
+	uploadExpire := config.UploadExpire
+	if uploadExpire <= 0 {
+		uploadExpire = int32(m.defaultConfig.Presign.UploadExpires)
+	}
+	downloadExpire := config.DownloadExpire
+	if downloadExpire <= 0 {
+		downloadExpire = int32(m.defaultConfig.Presign.DownloadExpires)
+	}
 
 	return &S3Client{
 		client:         client,
 		bucket:         config.Bucket,
-		uploadExpire:   config.UploadExpire,
-		downloadExpire: config.DownloadExpire,
+		uploadExpire:   uploadExpire,
+		downloadExpire: downloadExpire,
 		log:            m.log,
 	}, nil
 }

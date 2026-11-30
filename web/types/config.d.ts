@@ -4,12 +4,7 @@ export interface ProjectSettingState {
   appTheme: string;
   radius: number;
   // 布局配置
-  layoutMode: string;
   sidebarVariant: string;
-  // 顶部设置
-  headerSetting: IheaderSetting;
-  // 菜单设置
-  menuSetting: ImenuSetting;
   // 多标签
   multiTabsSetting: ImultiTabsSetting;
   // 面包屑
@@ -18,16 +13,6 @@ export interface ProjectSettingState {
 
 export interface IbodySetting {
   fixed: boolean;
-}
-
-export interface IheaderSetting {
-  fixed: boolean;
-  isReload: boolean;
-}
-
-export interface ImenuSetting {
-  mixMenu: boolean;
-  mobileWidth: number;
 }
 
 export interface IcrumbsSetting {
@@ -46,6 +31,7 @@ export interface GlobConfig {
   urlPrefix?: string;
   uploadUrl?: string;
   imgUrl?: string;
+  livekitUrl?: string;
 }
 
 export interface GlobEnvConfig {
@@ -61,4 +47,6 @@ export interface GlobEnvConfig {
   VITE_GLOB_UPLOAD_URL?: string;
   //图片前缀地址
   VITE_GLOB_IMG_URL?: string;
+  // LiveKit WebSocket 地址
+  VITE_GLOB_LIVEKIT_URL?: string;
 }

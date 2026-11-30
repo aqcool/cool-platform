@@ -4,23 +4,26 @@
 
 OAuth 客户端管理服务提供 OAuth 2.0 客户端应用的注册、管理和密钥轮换功能。支持多种授权类型和权限范围配置。
 
+> **严格租户隔离约束**：OAuth 客户端严格按可信身份上下文（`claims.TenantID`）隔离。创建与列表查询始终使用当前令牌中的 `TenantID`（不信任客户端传入的 `tenant_id`）；详情、更新、删除与密钥重新生成在 Biz 与 Data 双层校验租户归属，非平台超管严禁访问或修改其他租户的客户端（返回 `403` / `404`）。
+
+平台预置的公共客户端 `web-console` 对应 Web 控制台。平台超级管理员可在接入管理列表查看它。其回调地址由部署种子配置，客户端修改、删除和重置密钥接口对该应用返回 403。
+
 ## 接口列表
 
 ### 创建 OAuth 客户端
 
 ```http
-POST /v1/oauth/clients
+POST /v1/oauth-client/create
 Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "tenant_id": 1,
   "name": "移动应用",
   "redirect_uris": ["https://app.example.com/callback"],
   "grant_types": ["authorization_code", "refresh_token"],
   "scopes": ["openid", "profile", "email"],
   "is_confidential": true,
-  "token_lifetime": 7200,
+  "token_lifetime": 43200,
   "refresh_token_lifetime": 604800,
   "description": "iOS/Android 移动应用",
   "logo_url": "https://example.com/logo.png",
@@ -32,13 +35,13 @@ Content-Type: application/json
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `tenant_id` | int64 | 是 | 租户 ID |
+| `tenant_id` | int64 | 否 | 兼容字段；服务端强制以当前认证身份的 `TenantID` 为准 |
 | `name` | string | 是 | 应用名称 |
 | `redirect_uris` | string[] | 是 | 回调地址白名单 |
 | `grant_types` | string[] | 否 | 授权类型列表 |
 | `scopes` | string[] | 否 | 允许的权限范围 |
 | `is_confidential` | bool | 否 | 是否机密客户端 |
-| `token_lifetime` | int32 | 否 | Token 有效期（秒），默认 7200 |
+| `token_lifetime` | int32 | 否 | Token 有效期（秒），默认 43200（12 小时） |
 | `refresh_token_lifetime` | int32 | 否 | Refresh Token 有效期（秒），默认 604800 |
 | `description` | string | 否 | 应用描述 |
 | `logo_url` | string | 否 | 应用 Logo URL |
@@ -57,14 +60,14 @@ Content-Type: application/json
     "grant_types": ["authorization_code", "refresh_token"],
     "scopes": ["openid", "profile", "email"],
     "is_confidential": true,
-    "token_lifetime": 7200,
+    "token_lifetime": 43200,
     "refresh_token_lifetime": 604800,
     "description": "iOS/Android 移动应用",
     "status": 1,
     "created_at": "2026-06-09T10:00:00Z",
     "updated_at": "2026-06-09T10:00:00Z"
   },
-  "client_secret": "REPLACE_ME"
+  "client_secret": "secret_xyz789abc"
 }
 ```
 
@@ -92,7 +95,7 @@ Authorization: Bearer {token}
 ### 列出 OAuth 客户端
 
 ```http
-GET /v1/oauth-client/list?tenant_id=1&page=1&page_size=20
+GET /v1/oauth-client/list?page=1&page_size=20
 Authorization: Bearer {token}
 ```
 
@@ -100,7 +103,7 @@ Authorization: Bearer {token}
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| `tenant_id` | int64 | 租户 ID（必填） |
+| `tenant_id` | int64 | 兼容字段；服务端强制按当前认证身份的 `TenantID` 过滤 |
 | `page` | int32 | 页码，默认 1 |
 | `page_size` | int32 | 每页数量，默认 20 |
 
@@ -298,7 +301,7 @@ GET /oauth/authorize?response_type=code&client_id=client_abc123&redirect_uri=htt
 POST /oauth/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=authorization_code&code=AUTH_CODE&client_id=client_abc123&client_secret=REPLACE_ME&redirect_uri=https://app.example.com/callback
+grant_type=authorization_code&code=AUTH_CODE&client_id=client_abc123&client_secret=secret_xyz789abc&redirect_uri=https://app.example.com/callback
 ```
 
 ---
@@ -309,4 +312,4 @@ grant_type=authorization_code&code=AUTH_CODE&client_id=client_abc123&client_secr
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

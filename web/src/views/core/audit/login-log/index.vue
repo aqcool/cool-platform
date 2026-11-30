@@ -22,11 +22,7 @@
             </SelectTrigger>
             <SelectContent>
               <SelectItem :value="0">全部</SelectItem>
-              <SelectItem
-                v-for="item in loginStatusOptions"
-                :key="item.value"
-                :value="item.value"
-              >
+              <SelectItem v-for="item in loginStatusOptions" :key="item.value" :value="item.value">
                 {{ item.label }}
               </SelectItem>
             </SelectContent>
@@ -34,12 +30,8 @@
         </div>
 
         <div class="flex gap-2">
-          <Button type="button" size="sm" @click="handleSearch">
-            搜索
-          </Button>
-          <Button type="button" variant="outline" size="sm" @click="handleReset">
-            重置
-          </Button>
+          <Button type="button" size="sm" @click="handleSearch"> 搜索 </Button>
+          <Button type="button" variant="outline" size="sm" @click="handleReset"> 重置 </Button>
         </div>
       </div>
 
@@ -61,33 +53,21 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { toast } from 'vue-sonner';
-import { usePagination } from 'alova/client';
-import { usePermission } from '@/composables/usePermission';
-import { List, Export } from '@/api/core/v1/login-log';
-import { columns, State, createActionColumn } from './model';
-import { useRouter } from 'vue-router';
-import { Search, RotateCcw } from 'lucide-vue-next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable } from '@/components/ui/data-table';
-import { useDictStore } from '@/store/modules/dict';
+import { computed, reactive, ref } from 'vue';
 
-const dict = useDictStore();
+import { usePagination } from 'alova/client';
+import { usePermission } from '@/composables/usePermission';
+import { List, normalizeLoginLog } from '@/api/core/v1/login-log';
+import { columns, State, createActionColumn, loginStatusOptions } from './model';
+import { useRouter } from 'vue-router';
+
 const { hasPermission } = usePermission();
 const router = useRouter();
-
-const loginStatusOptions = computed(() => dict.getOption('sys_login_status').value as any[]);
 
 const searchForm = reactive({
   username: '',
@@ -112,9 +92,10 @@ const {
       ...currentParams.value,
     }),
   {
-    data: (res) => res.list || [],
-    total: (res) => Number(res.totalCount || 0),
-    initialData: { list: [], totalCount: 0 },
+    data: (res) =>
+      (res.items || []).map((item) => Object.assign(new State(), normalizeLoginLog(item))),
+    total: (res) => Number(res.total || 0),
+    initialData: { items: [], total: 0 },
     initialPage: 1,
     initialPageSize: 10,
     watchingStates: [currentParams],
@@ -127,11 +108,6 @@ async function handleView(record: State) {
   if (record.sysLogId > 0) {
     router.push({ name: 'log_view', params: { id: record.sysLogId } });
   }
-}
-
-async function handleExport() {
-  toast.loading('正在导出列表...');
-  Export(searchForm);
 }
 
 const tableColumns = computed(() => {
@@ -173,10 +149,6 @@ function handlePageSizeChange(size: number) {
   pageSize.value = size;
   page.value = 1;
 }
-
-onMounted(() => {
-  dict.loadOptions(['sys_login_status']);
-});
 </script>
 
 <style lang="less" scoped></style>

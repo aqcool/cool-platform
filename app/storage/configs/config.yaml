@@ -9,16 +9,18 @@ server:
 data:
   database:
     driver: postgres
-    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=storage sslmode=disable
-
-auth:
-  secret: REPLACE_ME  # JWT Secret，与 Core 服务保持一致
+    source: host=127.0.0.1 port=5432 user=postgres password=12345678 dbname=cool-platform sslmode=disable
+  redis:
+    addr: 127.0.0.1:6379
+    password: "123456"
+    read_timeout: 0.2s
+    write_timeout: 0.2s
 
 storage:
   s3:
     endpoint: 127.0.0.1:9000
-    access_key: REPLACE_ME
-    secret_key: REPLACE_ME
+    access_key: rustfsadmin
+    secret_key: rustfsadmin
     use_ssl: false
     region: us-east-1
     timeout: 30s
@@ -28,3 +30,15 @@ storage:
   presign:
     upload_expires: 3600    # 上传URL过期时间(秒)
     download_expires: 3600  # 下载URL过期时间(秒)
+
+core:
+  addr: 127.0.0.1:9300  # Core gRPC 地址，用于获取租户存储配置
+
+observability:
+  otel:
+    endpoint: "127.0.0.1:4317"
+    tracing_enabled: true
+    sampling_ratio: 1.0
+  loki:
+    endpoint: "http://127.0.0.1:3100"
+    query_timeout: 30

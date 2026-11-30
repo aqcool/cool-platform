@@ -9,7 +9,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // ImParticipant holds the schema definition for the ImParticipant entity.
@@ -21,6 +21,7 @@ type ImParticipant struct {
 func (ImParticipant) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "im_participant"},
+		schema.Comment("即时通讯参与者表"),
 	}
 }
 

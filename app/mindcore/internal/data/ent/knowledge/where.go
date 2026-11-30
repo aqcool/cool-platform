@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 )
 
@@ -79,19 +80,9 @@ func Name(v string) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldName, v))
 }
 
-// Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
-func Description(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldDescription, v))
-}
-
 // OwnerID applies equality check predicate on the "owner_id" field. It's identical to OwnerIDEQ.
 func OwnerID(v int64) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldOwnerID, v))
-}
-
-// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
-func AppID(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldAppID, v))
 }
 
 // CreatorID applies equality check predicate on the "creator_id" field. It's identical to CreatorIDEQ.
@@ -99,34 +90,9 @@ func CreatorID(v int64) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldCreatorID, v))
 }
 
-// FormatType applies equality check predicate on the "format_type" field. It's identical to FormatTypeEQ.
-func FormatType(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldFormatType, v))
-}
-
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldStatus, v))
-}
-
 // IconURI applies equality check predicate on the "icon_uri" field. It's identical to IconURIEQ.
 func IconURI(v string) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldIconURI, v))
-}
-
-// EmbeddingModel applies equality check predicate on the "embedding_model" field. It's identical to EmbeddingModelEQ.
-func EmbeddingModel(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldEmbeddingModel, v))
-}
-
-// SummaryModel applies equality check predicate on the "summary_model" field. It's identical to SummaryModelEQ.
-func SummaryModel(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldSummaryModel, v))
-}
-
-// ExtraConfig applies equality check predicate on the "extra_config" field. It's identical to ExtraConfigEQ.
-func ExtraConfig(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldExtraConfig, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -364,79 +330,24 @@ func NameContainsFold(v string) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldContainsFold(FieldName, v))
 }
 
-// DescriptionEQ applies the EQ predicate on the "description" field.
-func DescriptionEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldDescription, v))
+// TypeEQ applies the EQ predicate on the "type" field.
+func TypeEQ(v Type) predicate.Knowledge {
+	return predicate.Knowledge(sql.FieldEQ(FieldType, v))
 }
 
-// DescriptionNEQ applies the NEQ predicate on the "description" field.
-func DescriptionNEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldDescription, v))
+// TypeNEQ applies the NEQ predicate on the "type" field.
+func TypeNEQ(v Type) predicate.Knowledge {
+	return predicate.Knowledge(sql.FieldNEQ(FieldType, v))
 }
 
-// DescriptionIn applies the In predicate on the "description" field.
-func DescriptionIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldDescription, vs...))
+// TypeIn applies the In predicate on the "type" field.
+func TypeIn(vs ...Type) predicate.Knowledge {
+	return predicate.Knowledge(sql.FieldIn(FieldType, vs...))
 }
 
-// DescriptionNotIn applies the NotIn predicate on the "description" field.
-func DescriptionNotIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldDescription, vs...))
-}
-
-// DescriptionGT applies the GT predicate on the "description" field.
-func DescriptionGT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldDescription, v))
-}
-
-// DescriptionGTE applies the GTE predicate on the "description" field.
-func DescriptionGTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldDescription, v))
-}
-
-// DescriptionLT applies the LT predicate on the "description" field.
-func DescriptionLT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldDescription, v))
-}
-
-// DescriptionLTE applies the LTE predicate on the "description" field.
-func DescriptionLTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldDescription, v))
-}
-
-// DescriptionContains applies the Contains predicate on the "description" field.
-func DescriptionContains(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContains(FieldDescription, v))
-}
-
-// DescriptionHasPrefix applies the HasPrefix predicate on the "description" field.
-func DescriptionHasPrefix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasPrefix(FieldDescription, v))
-}
-
-// DescriptionHasSuffix applies the HasSuffix predicate on the "description" field.
-func DescriptionHasSuffix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasSuffix(FieldDescription, v))
-}
-
-// DescriptionIsNil applies the IsNil predicate on the "description" field.
-func DescriptionIsNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIsNull(FieldDescription))
-}
-
-// DescriptionNotNil applies the NotNil predicate on the "description" field.
-func DescriptionNotNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotNull(FieldDescription))
-}
-
-// DescriptionEqualFold applies the EqualFold predicate on the "description" field.
-func DescriptionEqualFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEqualFold(FieldDescription, v))
-}
-
-// DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
-func DescriptionContainsFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContainsFold(FieldDescription, v))
+// TypeNotIn applies the NotIn predicate on the "type" field.
+func TypeNotIn(vs ...Type) predicate.Knowledge {
+	return predicate.Knowledge(sql.FieldNotIn(FieldType, vs...))
 }
 
 // OwnerIDEQ applies the EQ predicate on the "owner_id" field.
@@ -479,56 +390,6 @@ func OwnerIDLTE(v int64) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldLTE(FieldOwnerID, v))
 }
 
-// AppIDEQ applies the EQ predicate on the "app_id" field.
-func AppIDEQ(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldAppID, v))
-}
-
-// AppIDNEQ applies the NEQ predicate on the "app_id" field.
-func AppIDNEQ(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldAppID, v))
-}
-
-// AppIDIn applies the In predicate on the "app_id" field.
-func AppIDIn(vs ...int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldAppID, vs...))
-}
-
-// AppIDNotIn applies the NotIn predicate on the "app_id" field.
-func AppIDNotIn(vs ...int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldAppID, vs...))
-}
-
-// AppIDGT applies the GT predicate on the "app_id" field.
-func AppIDGT(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldAppID, v))
-}
-
-// AppIDGTE applies the GTE predicate on the "app_id" field.
-func AppIDGTE(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldAppID, v))
-}
-
-// AppIDLT applies the LT predicate on the "app_id" field.
-func AppIDLT(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldAppID, v))
-}
-
-// AppIDLTE applies the LTE predicate on the "app_id" field.
-func AppIDLTE(v int64) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldAppID, v))
-}
-
-// AppIDIsNil applies the IsNil predicate on the "app_id" field.
-func AppIDIsNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIsNull(FieldAppID))
-}
-
-// AppIDNotNil applies the NotNil predicate on the "app_id" field.
-func AppIDNotNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotNull(FieldAppID))
-}
-
 // CreatorIDEQ applies the EQ predicate on the "creator_id" field.
 func CreatorIDEQ(v int64) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldCreatorID, v))
@@ -569,84 +430,24 @@ func CreatorIDLTE(v int64) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldLTE(FieldCreatorID, v))
 }
 
-// FormatTypeEQ applies the EQ predicate on the "format_type" field.
-func FormatTypeEQ(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldFormatType, v))
-}
-
-// FormatTypeNEQ applies the NEQ predicate on the "format_type" field.
-func FormatTypeNEQ(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldFormatType, v))
-}
-
-// FormatTypeIn applies the In predicate on the "format_type" field.
-func FormatTypeIn(vs ...int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldFormatType, vs...))
-}
-
-// FormatTypeNotIn applies the NotIn predicate on the "format_type" field.
-func FormatTypeNotIn(vs ...int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldFormatType, vs...))
-}
-
-// FormatTypeGT applies the GT predicate on the "format_type" field.
-func FormatTypeGT(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldFormatType, v))
-}
-
-// FormatTypeGTE applies the GTE predicate on the "format_type" field.
-func FormatTypeGTE(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldFormatType, v))
-}
-
-// FormatTypeLT applies the LT predicate on the "format_type" field.
-func FormatTypeLT(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldFormatType, v))
-}
-
-// FormatTypeLTE applies the LTE predicate on the "format_type" field.
-func FormatTypeLTE(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldFormatType, v))
-}
-
 // StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v int32) predicate.Knowledge {
+func StatusEQ(v Status) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldEQ(FieldStatus, v))
 }
 
 // StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v int32) predicate.Knowledge {
+func StatusNEQ(v Status) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldNEQ(FieldStatus, v))
 }
 
 // StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...int32) predicate.Knowledge {
+func StatusIn(vs ...Status) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldIn(FieldStatus, vs...))
 }
 
 // StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...int32) predicate.Knowledge {
+func StatusNotIn(vs ...Status) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldStatus, v))
-}
-
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldStatus, v))
-}
-
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldStatus, v))
-}
-
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v int32) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldStatus, v))
 }
 
 // IconURIEQ applies the EQ predicate on the "icon_uri" field.
@@ -724,229 +525,50 @@ func IconURIContainsFold(v string) predicate.Knowledge {
 	return predicate.Knowledge(sql.FieldContainsFold(FieldIconURI, v))
 }
 
-// EmbeddingModelEQ applies the EQ predicate on the "embedding_model" field.
-func EmbeddingModelEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldEmbeddingModel, v))
+// HasItems applies the HasEdge predicate on the "items" edge.
+func HasItems() predicate.Knowledge {
+	return predicate.Knowledge(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
 }
 
-// EmbeddingModelNEQ applies the NEQ predicate on the "embedding_model" field.
-func EmbeddingModelNEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldEmbeddingModel, v))
+// HasItemsWith applies the HasEdge predicate on the "items" edge with a given conditions (other predicates).
+func HasItemsWith(preds ...predicate.KnowledgeItem) predicate.Knowledge {
+	return predicate.Knowledge(func(s *sql.Selector) {
+		step := newItemsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
-// EmbeddingModelIn applies the In predicate on the "embedding_model" field.
-func EmbeddingModelIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldEmbeddingModel, vs...))
+// HasChunks applies the HasEdge predicate on the "chunks" edge.
+func HasChunks() predicate.Knowledge {
+	return predicate.Knowledge(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ChunksTable, ChunksColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
 }
 
-// EmbeddingModelNotIn applies the NotIn predicate on the "embedding_model" field.
-func EmbeddingModelNotIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldEmbeddingModel, vs...))
-}
-
-// EmbeddingModelGT applies the GT predicate on the "embedding_model" field.
-func EmbeddingModelGT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelGTE applies the GTE predicate on the "embedding_model" field.
-func EmbeddingModelGTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelLT applies the LT predicate on the "embedding_model" field.
-func EmbeddingModelLT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelLTE applies the LTE predicate on the "embedding_model" field.
-func EmbeddingModelLTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelContains applies the Contains predicate on the "embedding_model" field.
-func EmbeddingModelContains(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContains(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelHasPrefix applies the HasPrefix predicate on the "embedding_model" field.
-func EmbeddingModelHasPrefix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasPrefix(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelHasSuffix applies the HasSuffix predicate on the "embedding_model" field.
-func EmbeddingModelHasSuffix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasSuffix(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelIsNil applies the IsNil predicate on the "embedding_model" field.
-func EmbeddingModelIsNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIsNull(FieldEmbeddingModel))
-}
-
-// EmbeddingModelNotNil applies the NotNil predicate on the "embedding_model" field.
-func EmbeddingModelNotNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotNull(FieldEmbeddingModel))
-}
-
-// EmbeddingModelEqualFold applies the EqualFold predicate on the "embedding_model" field.
-func EmbeddingModelEqualFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEqualFold(FieldEmbeddingModel, v))
-}
-
-// EmbeddingModelContainsFold applies the ContainsFold predicate on the "embedding_model" field.
-func EmbeddingModelContainsFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContainsFold(FieldEmbeddingModel, v))
-}
-
-// SummaryModelEQ applies the EQ predicate on the "summary_model" field.
-func SummaryModelEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldSummaryModel, v))
-}
-
-// SummaryModelNEQ applies the NEQ predicate on the "summary_model" field.
-func SummaryModelNEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldSummaryModel, v))
-}
-
-// SummaryModelIn applies the In predicate on the "summary_model" field.
-func SummaryModelIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldSummaryModel, vs...))
-}
-
-// SummaryModelNotIn applies the NotIn predicate on the "summary_model" field.
-func SummaryModelNotIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldSummaryModel, vs...))
-}
-
-// SummaryModelGT applies the GT predicate on the "summary_model" field.
-func SummaryModelGT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldSummaryModel, v))
-}
-
-// SummaryModelGTE applies the GTE predicate on the "summary_model" field.
-func SummaryModelGTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldSummaryModel, v))
-}
-
-// SummaryModelLT applies the LT predicate on the "summary_model" field.
-func SummaryModelLT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldSummaryModel, v))
-}
-
-// SummaryModelLTE applies the LTE predicate on the "summary_model" field.
-func SummaryModelLTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldSummaryModel, v))
-}
-
-// SummaryModelContains applies the Contains predicate on the "summary_model" field.
-func SummaryModelContains(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContains(FieldSummaryModel, v))
-}
-
-// SummaryModelHasPrefix applies the HasPrefix predicate on the "summary_model" field.
-func SummaryModelHasPrefix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasPrefix(FieldSummaryModel, v))
-}
-
-// SummaryModelHasSuffix applies the HasSuffix predicate on the "summary_model" field.
-func SummaryModelHasSuffix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasSuffix(FieldSummaryModel, v))
-}
-
-// SummaryModelIsNil applies the IsNil predicate on the "summary_model" field.
-func SummaryModelIsNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIsNull(FieldSummaryModel))
-}
-
-// SummaryModelNotNil applies the NotNil predicate on the "summary_model" field.
-func SummaryModelNotNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotNull(FieldSummaryModel))
-}
-
-// SummaryModelEqualFold applies the EqualFold predicate on the "summary_model" field.
-func SummaryModelEqualFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEqualFold(FieldSummaryModel, v))
-}
-
-// SummaryModelContainsFold applies the ContainsFold predicate on the "summary_model" field.
-func SummaryModelContainsFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContainsFold(FieldSummaryModel, v))
-}
-
-// ExtraConfigEQ applies the EQ predicate on the "extra_config" field.
-func ExtraConfigEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEQ(FieldExtraConfig, v))
-}
-
-// ExtraConfigNEQ applies the NEQ predicate on the "extra_config" field.
-func ExtraConfigNEQ(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNEQ(FieldExtraConfig, v))
-}
-
-// ExtraConfigIn applies the In predicate on the "extra_config" field.
-func ExtraConfigIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIn(FieldExtraConfig, vs...))
-}
-
-// ExtraConfigNotIn applies the NotIn predicate on the "extra_config" field.
-func ExtraConfigNotIn(vs ...string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotIn(FieldExtraConfig, vs...))
-}
-
-// ExtraConfigGT applies the GT predicate on the "extra_config" field.
-func ExtraConfigGT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGT(FieldExtraConfig, v))
-}
-
-// ExtraConfigGTE applies the GTE predicate on the "extra_config" field.
-func ExtraConfigGTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldGTE(FieldExtraConfig, v))
-}
-
-// ExtraConfigLT applies the LT predicate on the "extra_config" field.
-func ExtraConfigLT(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLT(FieldExtraConfig, v))
-}
-
-// ExtraConfigLTE applies the LTE predicate on the "extra_config" field.
-func ExtraConfigLTE(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldLTE(FieldExtraConfig, v))
-}
-
-// ExtraConfigContains applies the Contains predicate on the "extra_config" field.
-func ExtraConfigContains(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContains(FieldExtraConfig, v))
-}
-
-// ExtraConfigHasPrefix applies the HasPrefix predicate on the "extra_config" field.
-func ExtraConfigHasPrefix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasPrefix(FieldExtraConfig, v))
-}
-
-// ExtraConfigHasSuffix applies the HasSuffix predicate on the "extra_config" field.
-func ExtraConfigHasSuffix(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldHasSuffix(FieldExtraConfig, v))
-}
-
-// ExtraConfigIsNil applies the IsNil predicate on the "extra_config" field.
-func ExtraConfigIsNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldIsNull(FieldExtraConfig))
-}
-
-// ExtraConfigNotNil applies the NotNil predicate on the "extra_config" field.
-func ExtraConfigNotNil() predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldNotNull(FieldExtraConfig))
-}
-
-// ExtraConfigEqualFold applies the EqualFold predicate on the "extra_config" field.
-func ExtraConfigEqualFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldEqualFold(FieldExtraConfig, v))
-}
-
-// ExtraConfigContainsFold applies the ContainsFold predicate on the "extra_config" field.
-func ExtraConfigContainsFold(v string) predicate.Knowledge {
-	return predicate.Knowledge(sql.FieldContainsFold(FieldExtraConfig, v))
+// HasChunksWith applies the HasEdge predicate on the "chunks" edge with a given conditions (other predicates).
+func HasChunksWith(preds ...predicate.Chunk) predicate.Knowledge {
+	return predicate.Knowledge(func(s *sql.Selector) {
+		step := newChunksStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

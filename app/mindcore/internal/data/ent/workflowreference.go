@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowreference"
 )
 
-// WorkflowReference is the model entity for the WorkflowReference schema.
+// 工作流引用表
 type WorkflowReference struct {
 	config `json:"-"`
 	// ID of the ent.

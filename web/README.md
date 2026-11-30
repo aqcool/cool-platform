@@ -98,8 +98,7 @@ src/
 ## 路由约定
 
 - **动态菜单页面**：后端 `component` 字段对应 `src/views/` 下的相对路径，例如 `/core/user/index` → `views/core/user/index.vue`
-- **个人账户设置**：静态路由 `/core/account` → `views/core/account/account.vue`（与系统用户管理分离）
-- **兼容旧菜单**：`core/user/user`、`core/account/index` 会自动映射到 `core/user/index`
+- **个人账户设置**：静态路由 `/core/account` → `views/core/account/index.vue`（与系统用户管理分离）
 - **MindCore 请求**：从 `@/views/mindcore/shared/composables` 引入 `useMindcorePagination` / `useMindcoreRequest`（封装自 `alova/client`，与 Core 一致）
 
 ## 构建发布

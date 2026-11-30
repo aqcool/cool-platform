@@ -104,6 +104,20 @@ func (_u *SessionEventUpdate) AddTenantID(v int64) *SessionEventUpdate {
 	return _u
 }
 
+// SetIdentity sets the "identity" field.
+func (_u *SessionEventUpdate) SetIdentity(v string) *SessionEventUpdate {
+	_u.mutation.SetIdentity(v)
+	return _u
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (_u *SessionEventUpdate) SetNillableIdentity(v *string) *SessionEventUpdate {
+	if v != nil {
+		_u.SetIdentity(*v)
+	}
+	return _u
+}
+
 // SetIPAddress sets the "ip_address" field.
 func (_u *SessionEventUpdate) SetIPAddress(v string) *SessionEventUpdate {
 	_u.mutation.SetIPAddress(v)
@@ -265,6 +279,20 @@ func (_u *SessionEventUpdate) SetNillableRiskLevel(v *string) *SessionEventUpdat
 	return _u
 }
 
+// SetTraceID sets the "trace_id" field.
+func (_u *SessionEventUpdate) SetTraceID(v string) *SessionEventUpdate {
+	_u.mutation.SetTraceID(v)
+	return _u
+}
+
+// SetNillableTraceID sets the "trace_id" field if the given value is not nil.
+func (_u *SessionEventUpdate) SetNillableTraceID(v *string) *SessionEventUpdate {
+	if v != nil {
+		_u.SetTraceID(*v)
+	}
+	return _u
+}
+
 // SetMetadata sets the "metadata" field.
 func (_u *SessionEventUpdate) SetMetadata(v map[string]interface{}) *SessionEventUpdate {
 	_u.mutation.SetMetadata(v)
@@ -316,6 +344,11 @@ func (_u *SessionEventUpdate) check() error {
 			return &ValidationError{Name: "event_type", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.event_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Identity(); ok {
+		if err := sessionevent.IdentityValidator(v); err != nil {
+			return &ValidationError{Name: "identity", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.identity": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.IPAddress(); ok {
 		if err := sessionevent.IPAddressValidator(v); err != nil {
 			return &ValidationError{Name: "ip_address", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.ip_address": %w`, err)}
@@ -344,6 +377,11 @@ func (_u *SessionEventUpdate) check() error {
 	if v, ok := _u.mutation.RiskLevel(); ok {
 		if err := sessionevent.RiskLevelValidator(v); err != nil {
 			return &ValidationError{Name: "risk_level", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.risk_level": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TraceID(); ok {
+		if err := sessionevent.TraceIDValidator(v); err != nil {
+			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.trace_id": %w`, err)}
 		}
 	}
 	return nil
@@ -381,6 +419,9 @@ func (_u *SessionEventUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(sessionevent.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Identity(); ok {
+		_spec.SetField(sessionevent.FieldIdentity, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.IPAddress(); ok {
 		_spec.SetField(sessionevent.FieldIPAddress, field.TypeString, value)
@@ -420,6 +461,9 @@ func (_u *SessionEventUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.RiskLevel(); ok {
 		_spec.SetField(sessionevent.FieldRiskLevel, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TraceID(); ok {
+		_spec.SetField(sessionevent.FieldTraceID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Metadata(); ok {
 		_spec.SetField(sessionevent.FieldMetadata, field.TypeJSON, value)
@@ -521,6 +565,20 @@ func (_u *SessionEventUpdateOne) SetNillableTenantID(v *int64) *SessionEventUpda
 // AddTenantID adds value to the "tenant_id" field.
 func (_u *SessionEventUpdateOne) AddTenantID(v int64) *SessionEventUpdateOne {
 	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetIdentity sets the "identity" field.
+func (_u *SessionEventUpdateOne) SetIdentity(v string) *SessionEventUpdateOne {
+	_u.mutation.SetIdentity(v)
+	return _u
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (_u *SessionEventUpdateOne) SetNillableIdentity(v *string) *SessionEventUpdateOne {
+	if v != nil {
+		_u.SetIdentity(*v)
+	}
 	return _u
 }
 
@@ -685,6 +743,20 @@ func (_u *SessionEventUpdateOne) SetNillableRiskLevel(v *string) *SessionEventUp
 	return _u
 }
 
+// SetTraceID sets the "trace_id" field.
+func (_u *SessionEventUpdateOne) SetTraceID(v string) *SessionEventUpdateOne {
+	_u.mutation.SetTraceID(v)
+	return _u
+}
+
+// SetNillableTraceID sets the "trace_id" field if the given value is not nil.
+func (_u *SessionEventUpdateOne) SetNillableTraceID(v *string) *SessionEventUpdateOne {
+	if v != nil {
+		_u.SetTraceID(*v)
+	}
+	return _u
+}
+
 // SetMetadata sets the "metadata" field.
 func (_u *SessionEventUpdateOne) SetMetadata(v map[string]interface{}) *SessionEventUpdateOne {
 	_u.mutation.SetMetadata(v)
@@ -749,6 +821,11 @@ func (_u *SessionEventUpdateOne) check() error {
 			return &ValidationError{Name: "event_type", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.event_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Identity(); ok {
+		if err := sessionevent.IdentityValidator(v); err != nil {
+			return &ValidationError{Name: "identity", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.identity": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.IPAddress(); ok {
 		if err := sessionevent.IPAddressValidator(v); err != nil {
 			return &ValidationError{Name: "ip_address", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.ip_address": %w`, err)}
@@ -777,6 +854,11 @@ func (_u *SessionEventUpdateOne) check() error {
 	if v, ok := _u.mutation.RiskLevel(); ok {
 		if err := sessionevent.RiskLevelValidator(v); err != nil {
 			return &ValidationError{Name: "risk_level", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.risk_level": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TraceID(); ok {
+		if err := sessionevent.TraceIDValidator(v); err != nil {
+			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.trace_id": %w`, err)}
 		}
 	}
 	return nil
@@ -832,6 +914,9 @@ func (_u *SessionEventUpdateOne) sqlSave(ctx context.Context) (_node *SessionEve
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(sessionevent.FieldTenantID, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.Identity(); ok {
+		_spec.SetField(sessionevent.FieldIdentity, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.IPAddress(); ok {
 		_spec.SetField(sessionevent.FieldIPAddress, field.TypeString, value)
 	}
@@ -870,6 +955,9 @@ func (_u *SessionEventUpdateOne) sqlSave(ctx context.Context) (_node *SessionEve
 	}
 	if value, ok := _u.mutation.RiskLevel(); ok {
 		_spec.SetField(sessionevent.FieldRiskLevel, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TraceID(); ok {
+		_spec.SetField(sessionevent.FieldTraceID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Metadata(); ok {
 		_spec.SetField(sessionevent.FieldMetadata, field.TypeJSON, value)

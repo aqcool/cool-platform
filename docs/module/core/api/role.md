@@ -170,26 +170,38 @@ Authorization: Bearer {token}
 
 ---
 
-### 分配菜单权限
+### 分配操作权限
 
 ```http
-POST /v1/role/menus
+POST /v1/role/permissions
 Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "menu_ids": [1, 2, 3, 4, 5]
+  "role_id": 1001,
+  "codes": ["core.account.list_accounts", "core.account.get_account"]
 }
 ```
+
+**请求参数**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `role_id` | int64 | 是 | 角色 ID |
+| `codes` | string[] | 否 | 权限编码列表（全量覆盖同步到 Casbin） |
+
+**权限与防提权约束**：
+- 非平台超级用户（`is_super = false`）**禁止分配平台级权限**（`core.tenant.*`、`core.permission.*`、`core.audit.delete_audit_logs` 及对应历史权限码），违者返回 `403 ROLE_PLATFORM_PERMISSION_FORBIDDEN`。
+- 非平台超级用户**仅允许分配自身已拥有的权限子集**，超出自身权限范围时返回 `403 ROLE_PERMISSION_ESCALATION_FORBIDDEN`。
 
 **响应**：空
 
 ---
 
-### 获取角色菜单
+### 获取角色操作权限
 
 ```http
-GET /v1/role/menus?id={role_id}
+GET /v1/role/permissions?role_id={role_id}
 Authorization: Bearer {token}
 ```
 
@@ -197,14 +209,7 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "items": [
-    {
-      "id": 1,
-      "title": "系统管理",
-      "name": "System"
-    }
-  ],
-  "total": 5
+  "codes": ["core.account.list_accounts", "core.account.get_account"]
 }
 ```
 
@@ -222,10 +227,10 @@ Authorization: Bearer {token}
 
 | 错误码 | 说明 |
 |--------|------|
-| 400 | 参数错误 |
-| 403 | 权限不足 |
+| 400 | 参数错误（如权限编码不存在） |
+| 403 | 权限不足（含 `ROLE_PLATFORM_PERMISSION_FORBIDDEN`、`ROLE_PERMISSION_ESCALATION_FORBIDDEN`） |
 | 404 | 角色不存在 |
 | 409 | 角色权限字符串已存在 |
 ---
 
-**更新时间**: 2026-05-17 03:28:30
+**更新时间**: 2026-11-27

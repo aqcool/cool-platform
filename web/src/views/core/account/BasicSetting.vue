@@ -45,7 +45,7 @@
           </div>
         </CardHeader>
         <CardContent>
-          <Form class="space-y-4" @submit="onSubmit">
+          <form class="space-y-4" @submit="onSubmit">
             <div class="grid grid-cols-2 gap-4">
               <!-- 用户名 -->
               <FormField v-slot="{ componentField }" name="username">
@@ -71,7 +71,11 @@
                     姓名
                   </FormLabel>
                   <FormControl>
-                    <Input v-bind="componentField" placeholder="请输入您的姓名" class="h-9 text-sm" />
+                    <Input
+                      v-bind="componentField"
+                      placeholder="请输入您的姓名"
+                      class="h-9 text-sm"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -85,7 +89,12 @@
                     邮箱地址
                   </FormLabel>
                   <FormControl>
-                    <Input v-bind="componentField" placeholder="请输入邮箱地址" type="email" class="h-9 text-sm" />
+                    <Input
+                      v-bind="componentField"
+                      placeholder="请输入邮箱地址"
+                      type="email"
+                      class="h-9 text-sm"
+                    />
                   </FormControl>
                   <FormDescription class="text-xs">用于接收系统通知和找回密码</FormDescription>
                   <FormMessage />
@@ -100,7 +109,12 @@
                     手机号码
                   </FormLabel>
                   <FormControl>
-                    <Input v-bind="componentField" placeholder="请输入手机号" type="tel" class="h-9 text-sm" />
+                    <Input
+                      v-bind="componentField"
+                      placeholder="请输入手机号"
+                      type="tel"
+                      class="h-9 text-sm"
+                    />
                   </FormControl>
                   <FormDescription class="text-xs">用于身份验证和安全提醒</FormDescription>
                   <FormMessage />
@@ -117,19 +131,42 @@
                 </FormLabel>
                 <FormControl>
                   <RadioGroup v-bind="componentField" class="flex gap-4">
-                    <div class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer" :class="componentField.modelValue === 1 ? 'border-primary bg-primary/5' : 'border-muted'">
+                    <div
+                      class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer"
+                      :class="
+                        componentField.modelValue === 1
+                          ? 'border-primary bg-primary/5'
+                          : 'border-muted'
+                      "
+                    >
                       <RadioGroupItem :value="1" id="sex-male" />
                       <Label for="sex-male" class="cursor-pointer font-medium text-sm">男</Label>
                       <User class="w-3.5 h-3.5 text-blue-500" />
                     </div>
-                    <div class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer" :class="componentField.modelValue === 2 ? 'border-primary bg-primary/5' : 'border-muted'">
+                    <div
+                      class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer"
+                      :class="
+                        componentField.modelValue === 2
+                          ? 'border-primary bg-primary/5'
+                          : 'border-muted'
+                      "
+                    >
                       <RadioGroupItem :value="2" id="sex-female" />
                       <Label for="sex-female" class="cursor-pointer font-medium text-sm">女</Label>
                       <User class="w-3.5 h-3.5 text-pink-500" />
                     </div>
-                    <div class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer" :class="componentField.modelValue === 0 ? 'border-primary bg-primary/5' : 'border-muted'">
+                    <div
+                      class="flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all hover:border-primary/30 cursor-pointer"
+                      :class="
+                        componentField.modelValue === 0
+                          ? 'border-primary bg-primary/5'
+                          : 'border-muted'
+                      "
+                    >
                       <RadioGroupItem :value="0" id="sex-unknown" />
-                      <Label for="sex-unknown" class="cursor-pointer font-medium text-sm">保密</Label>
+                      <Label for="sex-unknown" class="cursor-pointer font-medium text-sm"
+                        >保密</Label
+                      >
                       <HelpCircle class="w-3.5 h-3.5 text-muted-foreground" />
                     </div>
                   </RadioGroup>
@@ -146,7 +183,11 @@
                   个人简介
                 </FormLabel>
                 <FormControl>
-                  <Textarea v-bind="componentField" placeholder="介绍一下自己吧..." class="min-h-24 resize-none text-sm" />
+                  <Textarea
+                    v-bind="componentField"
+                    placeholder="介绍一下自己吧..."
+                    class="min-h-24 resize-none text-sm"
+                  />
                 </FormControl>
                 <FormDescription class="text-xs">最多200字,展示在您的个人主页</FormDescription>
                 <FormMessage />
@@ -160,12 +201,18 @@
                 <Save v-else class="w-3.5 h-3.5 mr-1.5" />
                 保存修改
               </Button>
-              <Button type="button" variant="outline" :disabled="submitting" @click="resetForm" class="min-w-24 h-9 text-sm">
+              <Button
+                type="button"
+                variant="outline"
+                :disabled="submitting"
+                @click="resetForm"
+                class="min-w-24 h-9 text-sm"
+              >
                 <RotateCcw class="w-3.5 h-3.5 mr-1.5" />
                 重置表单
               </Button>
             </div>
-          </Form>
+          </form>
         </CardContent>
       </Card>
     </div>
@@ -198,7 +245,6 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Form,
   FormControl,
   FormDescription,
   FormField,
@@ -207,7 +253,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { updateAccount } from '@/api/core/v1/account';
-import type { Account } from '@/api/shared/types';
+import type { Account } from '@/api/types/core/v1/account';
 
 interface Props {
   profile: Account | null;
@@ -282,7 +328,6 @@ const onSubmit = handleSubmit(async (values) => {
     emit('refresh');
   } catch (error) {
     toast.error('更新失败,请重试');
-    console.error('Update profile error:', error);
   } finally {
     submitting.value = false;
   }

@@ -13,7 +13,7 @@
       v-if="actionLabel"
       variant="link"
       size="sm"
-      class="text-purple-600 mt-2"
+      class="mt-2 text-slate-700"
       @click="$emit('action')"
     >
       {{ actionLabel }}

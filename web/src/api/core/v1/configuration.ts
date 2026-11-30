@@ -1,12 +1,12 @@
 import { coreAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
+import type { PageRequest } from '@/types/api';
 import type { ConfigGroup } from '@/constants/configuration';
 import {
   buildGroupBatchUpdate,
   type BasicConfig,
-  type PreviewConfig,
   type StorageConfig,
   type LoginConfig,
+  type SecurityConfig,
 } from './configuration-schema';
 
 export interface Configuration {
@@ -39,7 +39,7 @@ export type GroupConfigMap = {
   basic: BasicConfig;
   login: LoginConfig;
   storage: StorageConfig;
-  preview: PreviewConfig;
+  security: SecurityConfig;
 };
 
 /**
@@ -47,7 +47,7 @@ export type GroupConfigMap = {
  * GET /v1/configuration/detail
  */
 export function getConfiguration(key: string) {
-  return coreAlova.Get<Configuration>('/v1/configuration/detail', { params: { key } });
+  return coreAlova.Get<Configuration>('/core/v1/configuration/detail', { params: { key } });
 }
 
 /**
@@ -55,7 +55,7 @@ export function getConfiguration(key: string) {
  * GET /v1/configuration/by-group
  */
 export function getConfigurationByGroup(group: ConfigGroup) {
-  return coreAlova.Get<ConfigurationList>('/v1/configuration/by-group', { params: { group } });
+  return coreAlova.Get<ConfigurationList>('/core/v1/configuration/by-group', { params: { group } });
 }
 
 /**
@@ -70,7 +70,7 @@ export function listConfigurations(
     status?: number;
   }
 ) {
-  return coreAlova.Get<ConfigurationList>('/v1/configuration/list', { params });
+  return coreAlova.Get<ConfigurationList>('/core/v1/configuration/list', { params });
 }
 
 /**
@@ -78,7 +78,7 @@ export function listConfigurations(
  * POST /v1/configuration/create
  */
 export function createConfiguration(configuration: Partial<Configuration>) {
-  return coreAlova.Post<Configuration>('/v1/configuration/create', {
+  return coreAlova.Post<Configuration>('/core/v1/configuration/create', {
     group: configuration.group,
     name: configuration.name,
     type: configuration.type,
@@ -97,7 +97,7 @@ export function createConfiguration(configuration: Partial<Configuration>) {
  * POST /v1/configuration/update
  */
 export function updateConfiguration(key: string, configuration: Partial<Configuration>) {
-  return coreAlova.Post<Configuration>('/v1/configuration/update', {
+  return coreAlova.Post<Configuration>('/core/v1/configuration/update', {
     id: configuration.id,
     group: configuration.group,
     name: configuration.name,
@@ -117,7 +117,7 @@ export function updateConfiguration(key: string, configuration: Partial<Configur
  * POST /v1/configuration/delete
  */
 export function deleteConfiguration(key: string) {
-  return coreAlova.Post<void>('/v1/configuration/delete', { key });
+  return coreAlova.Post<void>('/core/v1/configuration/delete', { key });
 }
 
 /**
@@ -125,7 +125,7 @@ export function deleteConfiguration(key: string) {
  * POST /v1/configuration/batch-update
  */
 export function batchUpdateConfigurations(items: Record<string, unknown>[]) {
-  return coreAlova.Post<ConfigurationList>('/v1/configuration/batch-update', {
+  return coreAlova.Post<ConfigurationList>('/core/v1/configuration/batch-update', {
     items,
   });
 }
@@ -135,16 +135,19 @@ export function batchUpdateConfigurations(items: Record<string, unknown>[]) {
  * GET /v1/configuration/value
  */
 export function getConfigurationValue(key: string, defaultValue?: string) {
-  return coreAlova.Get<ConfigurationValue>('/v1/configuration/value', {
+  return coreAlova.Get<ConfigurationValue>('/core/v1/configuration/value', {
     params: { key, default: defaultValue },
   });
 }
 
 export function getPublicLoginConfig() {
-  return coreAlova.Get<unknown>('/v1/public/configuration/login');
+  return coreAlova.Get<unknown>('/core/v1/public/configuration/login', { meta: { auth: 'none' } });
 }
 
-export function saveGroupConfig<TGroup extends ConfigGroup>(group: TGroup, values: GroupConfigMap[TGroup]) {
+export function saveGroupConfig<TGroup extends ConfigGroup>(
+  group: TGroup,
+  values: GroupConfigMap[TGroup]
+) {
   const payload = buildGroupBatchUpdate(group, values);
   return batchUpdateConfigurations(payload.items);
 }

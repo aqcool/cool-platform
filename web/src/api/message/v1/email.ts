@@ -1,5 +1,4 @@
 import { messageAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
 
 export interface SendLog {
   id: number;
@@ -23,8 +22,16 @@ export interface SendLog {
 }
 
 export interface SendLogSet {
-  items: SendLog[];
+  send_logs: SendLog[];
   total?: number;
+}
+
+export interface ListSendLogsRequest {
+  page?: number;
+  page_size?: number;
+  channel?: number;
+  status?: number;
+  receiver?: string;
 }
 
 export interface Attachment {
@@ -57,7 +64,7 @@ export interface SendBatchEmailRequest {
  * POST /v1/email/send
  */
 export function sendEmail(data: SendEmailRequest) {
-  return messageAlova.Post<SendLog>('/v1/email/send', data);
+  return messageAlova.Post<SendLog>('/message/v1/email/send', data);
 }
 
 /**
@@ -65,7 +72,7 @@ export function sendEmail(data: SendEmailRequest) {
  * POST /v1/email/send-template
  */
 export function sendTemplateEmail(data: SendTemplateEmailRequest) {
-  return messageAlova.Post<SendLog>('/v1/email/send-template', data);
+  return messageAlova.Post<SendLog>('/message/v1/email/send-template', data);
 }
 
 /**
@@ -73,7 +80,7 @@ export function sendTemplateEmail(data: SendTemplateEmailRequest) {
  * POST /v1/email/send-batch
  */
 export function sendBatchEmail(data: SendBatchEmailRequest) {
-  return messageAlova.Post<SendLogSet>('/v1/email/send-batch', data);
+  return messageAlova.Post<SendLogSet>('/message/v1/email/send-batch', data);
 }
 
 /**
@@ -81,13 +88,13 @@ export function sendBatchEmail(data: SendBatchEmailRequest) {
  * GET /v1/email/detail
  */
 export function getEmailStatus(id: number) {
-  return messageAlova.Get<SendLog>('/v1/email/detail', { params: { id } });
+  return messageAlova.Get<SendLog>('/message/v1/email/detail', { params: { id } });
 }
 
 /**
- * 列出发送记录
+ * 列出发送记录（全渠道）
  * GET /v1/send-log/list
  */
-export function listSendLogs(params?: PageRequest) {
-  return messageAlova.Get<SendLogSet>('/v1/send-log/list', { params });
+export function listSendLogs(params?: ListSendLogsRequest) {
+  return messageAlova.Get<SendLogSet>('/message/v1/send-log/list', { params });
 }

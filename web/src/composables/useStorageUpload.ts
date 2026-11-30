@@ -67,7 +67,7 @@ async function calculateSHA256(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function createTaskId() {
@@ -97,7 +97,8 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
       meta: {
         prepareUpload: async () => {
           const sha256 = await calculateSHA256(file);
-          const parentIdValue = typeof options.parentId === 'function' ? options.parentId() : options.parentId;
+          const parentIdValue =
+            typeof options.parentId === 'function' ? options.parentId() : options.parentId;
           const uploadRequest: InitiateUploadRequest = {
             name: file.name,
             size: file.size,
@@ -148,14 +149,14 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
         file: item.file,
         progress,
         status: (context?.confirming
-            ? 'confirming'
-            : item.status === 1
-              ? 'uploading'
-              : item.status === 2
-                ? 'success'
-                : item.status === 3
-                  ? 'error'
-                  : 'pending') as UploadTask['status'],
+          ? 'confirming'
+          : item.status === 1
+            ? 'uploading'
+            : item.status === 2
+              ? 'success'
+              : item.status === 3
+                ? 'error'
+                : 'pending') as UploadTask['status'],
         error: item.error?.message,
         result: context?.result,
       };
@@ -171,7 +172,7 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
     const taskId = context?.id || file.name;
     const result = data as StorageFile;
 
-    if (!results.some(item => item.id === result.id)) {
+    if (!results.some((item) => item.id === result.id)) {
       results.push(result);
     }
     options.onProgress?.(taskId, 100);
@@ -202,7 +203,8 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
 
     try {
       const sha256 = await calculateSHA256(file);
-      const parentIdValue = typeof options.parentId === 'function' ? options.parentId() : options.parentId;
+      const parentIdValue =
+        typeof options.parentId === 'function' ? options.parentId() : options.parentId;
 
       // 1. 发起分片上传
       const info = await initiateMultipartUpload({
@@ -261,7 +263,7 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
       task.progress = 100;
       task.result = result;
 
-      if (!results.some(item => item.id === result.id)) {
+      if (!results.some((item) => item.id === result.id)) {
         results.push(result);
       }
       options.onSuccess?.(taskId, result);
@@ -273,7 +275,11 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
 
       // 尝试中止分片上传
       if (uploadId && fileId) {
-        try { await abortMultipartUpload(fileId, uploadId); } catch { /* ignore */ }
+        try {
+          await abortMultipartUpload(fileId, uploadId);
+        } catch {
+          /* ignore */
+        }
       }
       throw err;
     } finally {
@@ -286,12 +292,12 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
     const beforeCount = results.length;
 
     // 按大小分流
-    const smallFiles = files.filter(f => f.size <= MULTIPART_THRESHOLD);
-    const largeFiles = files.filter(f => f.size > MULTIPART_THRESHOLD);
+    const smallFiles = files.filter((f) => f.size <= MULTIPART_THRESHOLD);
+    const largeFiles = files.filter((f) => f.size > MULTIPART_THRESHOLD);
 
     // 小文件走原有 alova uploader
     if (smallFiles.length > 0) {
-      await uploader.appendFiles(smallFiles.map(file => ({ file })));
+      await uploader.appendFiles(smallFiles.map((file) => ({ file })));
       await uploader.upload();
     }
 
@@ -299,7 +305,9 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
     for (const file of largeFiles) {
       try {
         await uploadFileMultipart(file);
-      } catch { /* error already handled in uploadFileMultipart */ }
+      } catch {
+        /* error already handled in uploadFileMultipart */
+      }
     }
 
     const currentResults = results.slice(beforeCount);
@@ -310,8 +318,8 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
     }
 
     const errors = unref(uploader.fileList)
-      .filter(item => item.status === 3)
-      .map(item => item.error)
+      .filter((item) => item.status === 3)
+      .map((item) => item.error)
       .filter(Boolean);
 
     if (errors.length > 0 && currentResults.length === 0) {
@@ -325,6 +333,7 @@ export function useStorageUpload(options: UseStorageUploadOptions = {}) {
    * 上传单个文件
    */
   async function uploadFile(file: File): Promise<StorageFile> {
+    await clearTasks();
     const [result] = await appendAndUpload([file]);
 
     if (!result) {

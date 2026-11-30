@@ -8,6 +8,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/aip-go/ents"
 	"github.com/yitter/idgenerator-go/idgen"
 )
@@ -22,7 +23,11 @@ func NewRoleRepo(data *Data) biz.RoleRepo {
 }
 
 func (r *roleRepo) FindByID(ctx context.Context, id int64) (*ent.Role, error) {
-	po, err := r.data.db.Role.Get(ctx, id)
+	query := r.data.db.Role.Query().Where(role.IDEQ(id))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	po, err := query.Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, biz.ErrRoleNotFound
@@ -36,13 +41,19 @@ func (r *roleRepo) FindByIDs(ctx context.Context, ids []int64) ([]*ent.Role, err
 	if len(ids) == 0 {
 		return []*ent.Role{}, nil
 	}
-	return r.data.db.Role.Query().
-		Where(role.IDIn(ids...)).
-		All(ctx)
+	query := r.data.db.Role.Query().Where(role.IDIn(ids...))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	return query.All(ctx)
 }
 
 func (r *roleRepo) FindByKey(ctx context.Context, key string) (*ent.Role, error) {
-	po, err := r.data.db.Role.Query().Where(role.KeyEQ(key)).Only(ctx)
+	query := r.data.db.Role.Query().Where(role.KeyEQ(key))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	po, err := query.Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, biz.ErrRoleNotFound
@@ -52,26 +63,32 @@ func (r *roleRepo) FindByKey(ctx context.Context, key string) (*ent.Role, error)
 	return po, nil
 }
 
-func (r *roleRepo) ListRoles(ctx context.Context, opts ...biz.ListOption) ([]*ent.Role, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
-	}
-	return r.data.db.Role.Query().
-		Where(ents.ApplyFilter(o.Filter)).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-}
-
-func (r *roleRepo) CountRoles(ctx context.Context, opts ...biz.ListOption) (int, error) {
+func (r *roleRepo) ListRoles(ctx context.Context, opts ...biz.ListOption) ([]*ent.Role, int, error) {
 	o := biz.ListOptions{}
 	for _, opt := range opts {
 		opt(&o)
 	}
+
 	query := r.data.db.Role.Query().Where(ents.ApplyFilter(o.Filter))
-	return query.Count(ctx)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	roles, err := query.
+		Order(ents.ApplyOrderBy(o.OrderBy)).
+		Offset(o.Offset).
+		Limit(o.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return roles, total, nil
 }
 
 func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, error) {
@@ -80,7 +97,7 @@ func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 	var level int
 	var tree string
 	if rl.Pid > 0 {
-		parent, err := r.data.db.Role.Get(ctx, rl.Pid)
+		parent, err := r.FindByID(ctx, rl.Pid)
 		if err != nil {
 			return nil, err
 		}
@@ -93,6 +110,7 @@ func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 
 	create := r.data.db.Role.Create().
 		SetID(newID).
+		SetTenantID(rl.TenantID).
 		SetName(rl.Name).
 		SetKey(rl.Key).
 		SetDataScope(rl.DataScope).
@@ -107,6 +125,10 @@ func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 		create.SetCustomDept(rl.CustomDept)
 	}
 
+	if rl.AccessPolicy != nil {
+		create.SetAccessPolicy(rl.AccessPolicy)
+	}
+
 	po, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -116,8 +138,13 @@ func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 }
 
 func (r *roleRepo) UpdateRole(ctx context.Context, rl *ent.Role) (*ent.Role, error) {
-	update := r.data.db.Role.UpdateOneID(rl.ID).
+	current, err := r.FindByID(ctx, rl.ID)
+	if err != nil {
+		return nil, err
+	}
+	update := r.data.db.Role.UpdateOne(current).
 		SetName(rl.Name).
+		SetKey(rl.Key).
 		SetDataScope(rl.DataScope).
 		SetRemark(rl.Remark).
 		SetSort(rl.Sort).
@@ -125,6 +152,12 @@ func (r *roleRepo) UpdateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 
 	if rl.CustomDept != nil {
 		update.SetCustomDept(rl.CustomDept)
+	}
+
+	if rl.AccessPolicy != nil {
+		update.SetAccessPolicy(rl.AccessPolicy)
+	} else {
+		update.ClearAccessPolicy()
 	}
 
 	po, err := update.Save(ctx)
@@ -135,21 +168,35 @@ func (r *roleRepo) UpdateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 }
 
 func (r *roleRepo) DeleteRole(ctx context.Context, id int64) error {
-	return r.data.db.Role.DeleteOneID(id).Exec(ctx)
+	current, err := r.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	return r.data.db.Role.DeleteOneID(current.ID).Exec(ctx)
 }
 
 func (r *roleRepo) ListByPID(ctx context.Context, pid int64) ([]*ent.Role, error) {
-	return r.data.db.Role.Query().Where(role.PidEQ(pid)).All(ctx)
+	query := r.data.db.Role.Query().Where(role.PidEQ(pid))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	return query.All(ctx)
 }
 
 func (r *roleRepo) ListByTreePrefix(ctx context.Context, treePrefix string) ([]*ent.Role, error) {
-	return r.data.db.Role.Query().
-		Where(role.TreeHasPrefix(treePrefix)).
-		All(ctx)
+	query := r.data.db.Role.Query().Where(role.TreeHasPrefix(treePrefix))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	return query.All(ctx)
 }
 
 func (r *roleRepo) UpdateTreePath(ctx context.Context, id int64, level int, tree string) error {
-	_, err := r.data.db.Role.UpdateOneID(id).
+	current, err := r.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	_, err = r.data.db.Role.UpdateOne(current).
 		SetLevel(level).
 		SetTree(tree).
 		Save(ctx)
@@ -158,20 +205,20 @@ func (r *roleRepo) UpdateTreePath(ctx context.Context, id int64, level int, tree
 
 func (r *roleRepo) DeleteWithDescendants(ctx context.Context, id int64) error {
 	// Get the role to delete
-	roleEntity, err := r.data.db.Role.Get(ctx, id)
+	roleEntity, err := r.FindByID(ctx, id)
 	if err != nil {
 		return err
 	}
 
-	// Delete all descendants
-	_, err = r.data.db.Role.Delete().
-		Where(role.TreeHasPrefix(roleEntity.Tree)).
-		Exec(ctx)
+	_, err = r.data.db.Role.Delete().Where(
+		role.TreeHasPrefix(roleEntity.Tree),
+		role.TenantIDEQ(roleEntity.TenantID),
+	).Exec(ctx)
 	return err
 }
 
 // MoveRoleTree 在事务中移动角色及其所有后代到新的树路径
-func (r *roleRepo) MoveRoleTree(ctx context.Context, roleID int64, newLevel int, newTree string, oldTree string) error {
+func (r *roleRepo) MoveRoleTree(ctx context.Context, roleID, newParentID int64, newLevel int, newTree string, oldTree string) error {
 	tx, err := r.data.db.Tx(ctx)
 	if err != nil {
 		return err
@@ -184,7 +231,19 @@ func (r *roleRepo) MoveRoleTree(ctx context.Context, roleID int64, newLevel int,
 	}()
 
 	// 1. 更新当前节点的树路径
-	_, err = tx.Role.UpdateOneID(roleID).
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	currentQuery := tx.Role.Query().Where(role.IDEQ(roleID))
+	if tenantID > 0 {
+		currentQuery.Where(role.TenantIDEQ(tenantID))
+	}
+	current, err := currentQuery.Only(ctx)
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+
+	_, err = tx.Role.UpdateOne(current).
+		SetPid(newParentID).
 		SetLevel(newLevel).
 		SetTree(newTree).
 		Save(ctx)
@@ -194,9 +253,11 @@ func (r *roleRepo) MoveRoleTree(ctx context.Context, roleID int64, newLevel int,
 	}
 
 	// 2. 查询所有后代节点
-	descendants, err := tx.Role.Query().
-		Where(role.TreeHasPrefix(oldTree)).
-		All(ctx)
+	descendantQuery := tx.Role.Query().Where(role.TreeHasPrefix(oldTree))
+	if tenantID > 0 {
+		descendantQuery.Where(role.TenantIDEQ(tenantID))
+	}
+	descendants, err := descendantQuery.All(ctx)
 	if err != nil {
 		_ = tx.Rollback()
 		return err

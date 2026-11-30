@@ -1,0 +1,307 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "mindcore/v1/workflow.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+message AgentKnowledgeBinding {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string query_mode = 2;
+  int32 vector_top_k = 3;
+  double score_threshold = 4;
+  bool rerank_enabled = 5;
+  string rerank_model_ref = 6;
+  int32 graph_hops = 7;
+  google.protobuf.Struct metadata_filter = 8;
+  int32 entity_top_k = 9;
+  int32 relation_top_k = 10;
+  int32 chunk_top_k = 11;
+  int32 max_entity_tokens = 12;
+  int32 max_relation_tokens = 13;
+  int32 max_chunk_tokens = 14;
+  int32 max_total_tokens = 15;
+  bool visual_verification_enabled = 16;
+  int32 visual_verification_top_k = 17;
+}
+
+message AgentKnowledgeConfig {
+  repeated AgentKnowledgeBinding bindings = 1;
+}
+
+// Agent 智能体
+message Agent {
+  int64 id = 1;                          // BotId
+  string name = 2;                       // Name
+  string description = 3;                // Description
+  string icon_uri = 4;                   // IconUri
+  string icon_url = 5;                   // IconUrl
+  int64 creator_id = 6;                  // CreatorId
+  google.protobuf.Timestamp created_at = 7;  // CreateTime
+  google.protobuf.Timestamp updated_at = 8;  // UpdateTime
+  // 模型配置
+  string model_info = 11;                // ModelInfo (JSON)
+  // 提示词
+  string prompt_info = 12;               // PromptInfo (JSON)
+  // 插件列表
+  string plugin_info_list = 13;          // PluginInfoList (JSON array)
+  // 工作流列表
+  string workflow_info_list = 14;        // WorkflowInfoList (JSON array)
+  // 开场白
+  string onboarding_info = 15;           // OnboardingInfo (JSON)
+  // 知识库及召回配置
+  AgentKnowledgeConfig knowledge_config = 16;
+  // 数据库列表
+  string database_list = 19;             // DatabaseList (JSON array)
+  // 推荐回复
+  string suggest_reply_info = 20;        // SuggestReplyInfo (JSON)
+  // 扩展信息
+  string bot_ext_info = 22;              // BotExtInfo (JSON)
+  // 智能体模式
+  string bot_mode = 23;                  // BotMode (single_agent/multi_agent)
+  // 多智能体结构
+  string multi_agent_info = 28;          // MultiAgentInfo (JSON)
+  // 状态
+  int32 status = 31;                     // Status
+  // MindCore 扩展字段
+  int64 tenant_id = 36;
+  // 是否已发布到应用中心
+  bool published = 37;
+  // 发布时间
+  google.protobuf.Timestamp published_at = 38;
+  // 是否为租户默认 Agent
+  bool is_default = 39;
+}
+
+message ListAgentsResponse {
+  repeated Agent items = 1;
+  int32 total = 2;
+}
+
+message CreateAgentRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string description = 2;
+  string icon_uri = 3;
+  string icon_url = 4;
+  string model_info = 5;
+  string prompt_info = 6;
+  string plugin_info_list = 7;
+  string workflow_info_list = 8;
+  string onboarding_info = 9;
+  AgentKnowledgeConfig knowledge_config = 10;
+  string database_list = 13;
+  string suggest_reply_info = 14;
+  string bot_ext_info = 16;
+  string bot_mode = 17;
+  string multi_agent_info = 22;
+}
+
+message GetAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string icon_uri = 4;
+  optional string icon_url = 5;
+  optional string model_info = 6;
+  optional string prompt_info = 7;
+  optional string plugin_info_list = 8;
+  optional string workflow_info_list = 9;
+  optional string onboarding_info = 10;
+  AgentKnowledgeConfig knowledge_config = 11;
+  optional string database_list = 14;
+  optional string suggest_reply_info = 15;
+  optional string bot_ext_info = 17;
+  optional string bot_mode = 18;
+  optional string multi_agent_info = 23;
+  optional bool is_default = 24;
+}
+
+message ListAgentsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+  int32 status = 7;
+  string keyword = 8;
+  string bot_mode = 9;
+  bool published_only = 10;
+  bool default_only = 11;
+}
+
+message PublishAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UnpublishAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteAgentRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RunAgentRequest {
+  int64 agent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string session_id = 2;
+  string content = 3;
+  string content_type = 4;
+  string input_json = 5;
+}
+
+message RunAgentResponse {
+  string session_id = 1;
+  int64 run_id = 2;
+  string output_json = 3;
+  string answer = 4;
+  string runtime_payload_json = 5;
+  int64 workflow_execution_id = 6;
+}
+
+message AgentChatEvent {
+  string event = 1;
+  int64 agent_run_id = 2;
+  int64 workflow_execution_id = 3;
+  string session_id = 4;
+  string node_id = 5;
+  string content = 6;
+  google.protobuf.Struct data = 7;
+}
+
+message AgentRun {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 agent_id = 3;
+  string session_id = 4;
+  int64 workflow_execution_id = 5;
+  string user_id = 6;
+  string runtime_kind = 7;
+  int32 status = 8;
+  string input_json = 9;
+  string output_json = 10;
+  string error_code = 11;
+  string error_message = 12;
+  int64 duration_ms = 13;
+  string token_usage_json = 14;
+  string trace_id = 15;
+  string span_id = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  repeated ToolExecutionResult tool_results = 19;
+  repeated DatabaseQueryResult database_results = 20;
+  repeated AgentArtifactRef artifact_refs = 21;
+}
+
+message AgentArtifactRef {
+  string tool_call_id = 1;
+  string name = 2;
+  int32 version = 3;
+  string ref = 4;
+}
+
+message GetAgentRunRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListAgentRunsRequest {
+  int64 agent_id = 1;
+  string session_id = 2;
+  string runtime_kind = 3;
+  int32 status = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+message ListAgentRunsResponse {
+  repeated AgentRun items = 1;
+  int32 total = 2;
+}
+
+message GetUserRecentlyEditAgentsRequest {
+  int32 limit = 1;
+}
+
+message GetUserRecentlyEditAgentsResponse {
+  repeated Agent items = 1;
+}
+
+service AgentService {
+  // 基础 CRUD
+  rpc CreateAgent(CreateAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/create"
+      body: "*"
+    };
+  }
+  rpc GetAgent(GetAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      get: "/v1/agent/detail"
+    };
+  }
+  rpc UpdateAgent(UpdateAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/update"
+      body: "*"
+    };
+  }
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/list"
+    };
+  }
+  rpc DeleteAgent(DeleteAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/delete"
+      body: "*"
+    };
+  }
+  rpc PublishAgent(PublishAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/publish"
+      body: "*"
+    };
+  }
+  rpc UnpublishAgent(UnpublishAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      post: "/v1/agent/unpublish"
+      body: "*"
+    };
+  }
+  rpc RunAgent(RunAgentRequest) returns (RunAgentResponse) {
+    option (google.api.http) = {
+      post: "/v1/agent/run"
+      body: "*"
+    };
+  }
+  rpc RunAgentChat(RunAgentRequest) returns (stream AgentChatEvent) {
+    option (google.api.http) = {
+      post: "/v1/agent/chat"
+      body: "*"
+    };
+  }
+  rpc GetAgentRun(GetAgentRunRequest) returns (AgentRun) {
+    option (google.api.http) = {
+      get: "/v1/agent-run/detail"
+    };
+  }
+  rpc ListAgentRuns(ListAgentRunsRequest) returns (ListAgentRunsResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent-run/list"
+    };
+  }
+
+  // 用户最近编辑
+  rpc GetUserRecentlyEditAgents(GetUserRecentlyEditAgentsRequest) returns (GetUserRecentlyEditAgentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/agent/recently-edit"
+    };
+  }
+}

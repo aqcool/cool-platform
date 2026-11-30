@@ -13,7 +13,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/predicate"
-	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/tenantstorageconfig"
 )
 
 const (
@@ -25,8 +24,7 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeFile                = "File"
-	TypeTenantStorageConfig = "TenantStorageConfig"
+	TypeFile = "File"
 )
 
 // FileMutation represents an operation that mutates the File nodes in the graph.
@@ -35,6 +33,8 @@ type FileMutation struct {
 	op             Op
 	typ            string
 	id             *int64
+	created_at     *time.Time
+	updated_at     *time.Time
 	tenant_id      *int64
 	addtenant_id   *int64
 	_type          *string
@@ -59,8 +59,6 @@ type FileMutation struct {
 	addvisibility  *int32
 	uploaded_by    *int64
 	adduploaded_by *int64
-	created_at     *time.Time
-	updated_at     *time.Time
 	clearedFields  map[string]struct{}
 	done           bool
 	oldValue       func(context.Context) (*File, error)
@@ -169,6 +167,78 @@ func (m *FileMutation) IDs(ctx context.Context) ([]int64, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *FileMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *FileMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the File entity.
+// If the File object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *FileMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *FileMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *FileMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the File entity.
+// If the File object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *FileMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetTenantID sets the "tenant_id" field.
@@ -986,78 +1056,6 @@ func (m *FileMutation) ResetUploadedBy() {
 	delete(m.clearedFields, file.FieldUploadedBy)
 }
 
-// SetCreatedAt sets the "created_at" field.
-func (m *FileMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *FileMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the File entity.
-// If the File object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *FileMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *FileMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *FileMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the File entity.
-// If the File object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *FileMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
 // Where appends a list predicates to the FileMutation builder.
 func (m *FileMutation) Where(ps ...predicate.File) {
 	m.predicates = append(m.predicates, ps...)
@@ -1093,6 +1091,12 @@ func (m *FileMutation) Type() string {
 // AddedFields().
 func (m *FileMutation) Fields() []string {
 	fields := make([]string, 0, 18)
+	if m.created_at != nil {
+		fields = append(fields, file.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, file.FieldUpdatedAt)
+	}
 	if m.tenant_id != nil {
 		fields = append(fields, file.FieldTenantID)
 	}
@@ -1141,12 +1145,6 @@ func (m *FileMutation) Fields() []string {
 	if m.uploaded_by != nil {
 		fields = append(fields, file.FieldUploadedBy)
 	}
-	if m.created_at != nil {
-		fields = append(fields, file.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, file.FieldUpdatedAt)
-	}
 	return fields
 }
 
@@ -1155,6 +1153,10 @@ func (m *FileMutation) Fields() []string {
 // schema.
 func (m *FileMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case file.FieldCreatedAt:
+		return m.CreatedAt()
+	case file.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case file.FieldTenantID:
 		return m.TenantID()
 	case file.FieldType:
@@ -1187,10 +1189,6 @@ func (m *FileMutation) Field(name string) (ent.Value, bool) {
 		return m.Visibility()
 	case file.FieldUploadedBy:
 		return m.UploadedBy()
-	case file.FieldCreatedAt:
-		return m.CreatedAt()
-	case file.FieldUpdatedAt:
-		return m.UpdatedAt()
 	}
 	return nil, false
 }
@@ -1200,6 +1198,10 @@ func (m *FileMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case file.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case file.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case file.FieldTenantID:
 		return m.OldTenantID(ctx)
 	case file.FieldType:
@@ -1232,10 +1234,6 @@ func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldVisibility(ctx)
 	case file.FieldUploadedBy:
 		return m.OldUploadedBy(ctx)
-	case file.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case file.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown File field %s", name)
 }
@@ -1245,6 +1243,20 @@ func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, er
 // type.
 func (m *FileMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case file.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case file.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case file.FieldTenantID:
 		v, ok := value.(int64)
 		if !ok {
@@ -1356,20 +1368,6 @@ func (m *FileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUploadedBy(v)
-		return nil
-	case file.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case file.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
@@ -1558,6 +1556,12 @@ func (m *FileMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FileMutation) ResetField(name string) error {
 	switch name {
+	case file.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case file.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case file.FieldTenantID:
 		m.ResetTenantID()
 		return nil
@@ -1605,12 +1609,6 @@ func (m *FileMutation) ResetField(name string) error {
 		return nil
 	case file.FieldUploadedBy:
 		m.ResetUploadedBy()
-		return nil
-	case file.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case file.FieldUpdatedAt:
-		m.ResetUpdatedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
@@ -1662,1130 +1660,4 @@ func (m *FileMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FileMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown File edge %s", name)
-}
-
-// TenantStorageConfigMutation represents an operation that mutates the TenantStorageConfig nodes in the graph.
-type TenantStorageConfigMutation struct {
-	config
-	op                 Op
-	typ                string
-	id                 *int64
-	tenant_id          *int64
-	addtenant_id       *int64
-	endpoint           *string
-	access_key         *string
-	secret_key         *string
-	bucket             *string
-	region             *string
-	use_ssl            *bool
-	upload_expire      *int32
-	addupload_expire   *int32
-	download_expire    *int32
-	adddownload_expire *int32
-	is_custom          *bool
-	created_at         *time.Time
-	updated_at         *time.Time
-	clearedFields      map[string]struct{}
-	done               bool
-	oldValue           func(context.Context) (*TenantStorageConfig, error)
-	predicates         []predicate.TenantStorageConfig
-}
-
-var _ ent.Mutation = (*TenantStorageConfigMutation)(nil)
-
-// tenantstorageconfigOption allows management of the mutation configuration using functional options.
-type tenantstorageconfigOption func(*TenantStorageConfigMutation)
-
-// newTenantStorageConfigMutation creates new mutation for the TenantStorageConfig entity.
-func newTenantStorageConfigMutation(c config, op Op, opts ...tenantstorageconfigOption) *TenantStorageConfigMutation {
-	m := &TenantStorageConfigMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeTenantStorageConfig,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withTenantStorageConfigID sets the ID field of the mutation.
-func withTenantStorageConfigID(id int64) tenantstorageconfigOption {
-	return func(m *TenantStorageConfigMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *TenantStorageConfig
-		)
-		m.oldValue = func(ctx context.Context) (*TenantStorageConfig, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().TenantStorageConfig.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withTenantStorageConfig sets the old TenantStorageConfig of the mutation.
-func withTenantStorageConfig(node *TenantStorageConfig) tenantstorageconfigOption {
-	return func(m *TenantStorageConfigMutation) {
-		m.oldValue = func(context.Context) (*TenantStorageConfig, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m TenantStorageConfigMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m TenantStorageConfigMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of TenantStorageConfig entities.
-func (m *TenantStorageConfigMutation) SetID(id int64) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *TenantStorageConfigMutation) ID() (id int64, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *TenantStorageConfigMutation) IDs(ctx context.Context) ([]int64, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int64{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().TenantStorageConfig.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *TenantStorageConfigMutation) SetTenantID(i int64) {
-	m.tenant_id = &i
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *TenantStorageConfigMutation) TenantID() (r int64, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldTenantID(ctx context.Context) (v int64, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds i to the "tenant_id" field.
-func (m *TenantStorageConfigMutation) AddTenantID(i int64) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += i
-	} else {
-		m.addtenant_id = &i
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *TenantStorageConfigMutation) AddedTenantID() (r int64, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *TenantStorageConfigMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-}
-
-// SetEndpoint sets the "endpoint" field.
-func (m *TenantStorageConfigMutation) SetEndpoint(s string) {
-	m.endpoint = &s
-}
-
-// Endpoint returns the value of the "endpoint" field in the mutation.
-func (m *TenantStorageConfigMutation) Endpoint() (r string, exists bool) {
-	v := m.endpoint
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldEndpoint returns the old "endpoint" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldEndpoint(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldEndpoint is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldEndpoint requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldEndpoint: %w", err)
-	}
-	return oldValue.Endpoint, nil
-}
-
-// ClearEndpoint clears the value of the "endpoint" field.
-func (m *TenantStorageConfigMutation) ClearEndpoint() {
-	m.endpoint = nil
-	m.clearedFields[tenantstorageconfig.FieldEndpoint] = struct{}{}
-}
-
-// EndpointCleared returns if the "endpoint" field was cleared in this mutation.
-func (m *TenantStorageConfigMutation) EndpointCleared() bool {
-	_, ok := m.clearedFields[tenantstorageconfig.FieldEndpoint]
-	return ok
-}
-
-// ResetEndpoint resets all changes to the "endpoint" field.
-func (m *TenantStorageConfigMutation) ResetEndpoint() {
-	m.endpoint = nil
-	delete(m.clearedFields, tenantstorageconfig.FieldEndpoint)
-}
-
-// SetAccessKey sets the "access_key" field.
-func (m *TenantStorageConfigMutation) SetAccessKey(s string) {
-	m.access_key = &s
-}
-
-// AccessKey returns the value of the "access_key" field in the mutation.
-func (m *TenantStorageConfigMutation) AccessKey() (r string, exists bool) {
-	v := m.access_key
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAccessKey returns the old "access_key" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldAccessKey(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAccessKey is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAccessKey requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAccessKey: %w", err)
-	}
-	return oldValue.AccessKey, nil
-}
-
-// ClearAccessKey clears the value of the "access_key" field.
-func (m *TenantStorageConfigMutation) ClearAccessKey() {
-	m.access_key = nil
-	m.clearedFields[tenantstorageconfig.FieldAccessKey] = struct{}{}
-}
-
-// AccessKeyCleared returns if the "access_key" field was cleared in this mutation.
-func (m *TenantStorageConfigMutation) AccessKeyCleared() bool {
-	_, ok := m.clearedFields[tenantstorageconfig.FieldAccessKey]
-	return ok
-}
-
-// ResetAccessKey resets all changes to the "access_key" field.
-func (m *TenantStorageConfigMutation) ResetAccessKey() {
-	m.access_key = nil
-	delete(m.clearedFields, tenantstorageconfig.FieldAccessKey)
-}
-
-// SetSecretKey sets the "secret_key" field.
-func (m *TenantStorageConfigMutation) SetSecretKey(s string) {
-	m.secret_key = &s
-}
-
-// SecretKey returns the value of the "secret_key" field in the mutation.
-func (m *TenantStorageConfigMutation) SecretKey() (r string, exists bool) {
-	v := m.secret_key
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSecretKey returns the old "secret_key" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldSecretKey(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSecretKey is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSecretKey requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSecretKey: %w", err)
-	}
-	return oldValue.SecretKey, nil
-}
-
-// ClearSecretKey clears the value of the "secret_key" field.
-func (m *TenantStorageConfigMutation) ClearSecretKey() {
-	m.secret_key = nil
-	m.clearedFields[tenantstorageconfig.FieldSecretKey] = struct{}{}
-}
-
-// SecretKeyCleared returns if the "secret_key" field was cleared in this mutation.
-func (m *TenantStorageConfigMutation) SecretKeyCleared() bool {
-	_, ok := m.clearedFields[tenantstorageconfig.FieldSecretKey]
-	return ok
-}
-
-// ResetSecretKey resets all changes to the "secret_key" field.
-func (m *TenantStorageConfigMutation) ResetSecretKey() {
-	m.secret_key = nil
-	delete(m.clearedFields, tenantstorageconfig.FieldSecretKey)
-}
-
-// SetBucket sets the "bucket" field.
-func (m *TenantStorageConfigMutation) SetBucket(s string) {
-	m.bucket = &s
-}
-
-// Bucket returns the value of the "bucket" field in the mutation.
-func (m *TenantStorageConfigMutation) Bucket() (r string, exists bool) {
-	v := m.bucket
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldBucket returns the old "bucket" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldBucket(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldBucket is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldBucket requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldBucket: %w", err)
-	}
-	return oldValue.Bucket, nil
-}
-
-// ClearBucket clears the value of the "bucket" field.
-func (m *TenantStorageConfigMutation) ClearBucket() {
-	m.bucket = nil
-	m.clearedFields[tenantstorageconfig.FieldBucket] = struct{}{}
-}
-
-// BucketCleared returns if the "bucket" field was cleared in this mutation.
-func (m *TenantStorageConfigMutation) BucketCleared() bool {
-	_, ok := m.clearedFields[tenantstorageconfig.FieldBucket]
-	return ok
-}
-
-// ResetBucket resets all changes to the "bucket" field.
-func (m *TenantStorageConfigMutation) ResetBucket() {
-	m.bucket = nil
-	delete(m.clearedFields, tenantstorageconfig.FieldBucket)
-}
-
-// SetRegion sets the "region" field.
-func (m *TenantStorageConfigMutation) SetRegion(s string) {
-	m.region = &s
-}
-
-// Region returns the value of the "region" field in the mutation.
-func (m *TenantStorageConfigMutation) Region() (r string, exists bool) {
-	v := m.region
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldRegion returns the old "region" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldRegion(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRegion is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRegion requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRegion: %w", err)
-	}
-	return oldValue.Region, nil
-}
-
-// ClearRegion clears the value of the "region" field.
-func (m *TenantStorageConfigMutation) ClearRegion() {
-	m.region = nil
-	m.clearedFields[tenantstorageconfig.FieldRegion] = struct{}{}
-}
-
-// RegionCleared returns if the "region" field was cleared in this mutation.
-func (m *TenantStorageConfigMutation) RegionCleared() bool {
-	_, ok := m.clearedFields[tenantstorageconfig.FieldRegion]
-	return ok
-}
-
-// ResetRegion resets all changes to the "region" field.
-func (m *TenantStorageConfigMutation) ResetRegion() {
-	m.region = nil
-	delete(m.clearedFields, tenantstorageconfig.FieldRegion)
-}
-
-// SetUseSsl sets the "use_ssl" field.
-func (m *TenantStorageConfigMutation) SetUseSsl(b bool) {
-	m.use_ssl = &b
-}
-
-// UseSsl returns the value of the "use_ssl" field in the mutation.
-func (m *TenantStorageConfigMutation) UseSsl() (r bool, exists bool) {
-	v := m.use_ssl
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUseSsl returns the old "use_ssl" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldUseSsl(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUseSsl is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUseSsl requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUseSsl: %w", err)
-	}
-	return oldValue.UseSsl, nil
-}
-
-// ResetUseSsl resets all changes to the "use_ssl" field.
-func (m *TenantStorageConfigMutation) ResetUseSsl() {
-	m.use_ssl = nil
-}
-
-// SetUploadExpire sets the "upload_expire" field.
-func (m *TenantStorageConfigMutation) SetUploadExpire(i int32) {
-	m.upload_expire = &i
-	m.addupload_expire = nil
-}
-
-// UploadExpire returns the value of the "upload_expire" field in the mutation.
-func (m *TenantStorageConfigMutation) UploadExpire() (r int32, exists bool) {
-	v := m.upload_expire
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUploadExpire returns the old "upload_expire" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldUploadExpire(ctx context.Context) (v int32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUploadExpire is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUploadExpire requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUploadExpire: %w", err)
-	}
-	return oldValue.UploadExpire, nil
-}
-
-// AddUploadExpire adds i to the "upload_expire" field.
-func (m *TenantStorageConfigMutation) AddUploadExpire(i int32) {
-	if m.addupload_expire != nil {
-		*m.addupload_expire += i
-	} else {
-		m.addupload_expire = &i
-	}
-}
-
-// AddedUploadExpire returns the value that was added to the "upload_expire" field in this mutation.
-func (m *TenantStorageConfigMutation) AddedUploadExpire() (r int32, exists bool) {
-	v := m.addupload_expire
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetUploadExpire resets all changes to the "upload_expire" field.
-func (m *TenantStorageConfigMutation) ResetUploadExpire() {
-	m.upload_expire = nil
-	m.addupload_expire = nil
-}
-
-// SetDownloadExpire sets the "download_expire" field.
-func (m *TenantStorageConfigMutation) SetDownloadExpire(i int32) {
-	m.download_expire = &i
-	m.adddownload_expire = nil
-}
-
-// DownloadExpire returns the value of the "download_expire" field in the mutation.
-func (m *TenantStorageConfigMutation) DownloadExpire() (r int32, exists bool) {
-	v := m.download_expire
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDownloadExpire returns the old "download_expire" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldDownloadExpire(ctx context.Context) (v int32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDownloadExpire is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDownloadExpire requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDownloadExpire: %w", err)
-	}
-	return oldValue.DownloadExpire, nil
-}
-
-// AddDownloadExpire adds i to the "download_expire" field.
-func (m *TenantStorageConfigMutation) AddDownloadExpire(i int32) {
-	if m.adddownload_expire != nil {
-		*m.adddownload_expire += i
-	} else {
-		m.adddownload_expire = &i
-	}
-}
-
-// AddedDownloadExpire returns the value that was added to the "download_expire" field in this mutation.
-func (m *TenantStorageConfigMutation) AddedDownloadExpire() (r int32, exists bool) {
-	v := m.adddownload_expire
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetDownloadExpire resets all changes to the "download_expire" field.
-func (m *TenantStorageConfigMutation) ResetDownloadExpire() {
-	m.download_expire = nil
-	m.adddownload_expire = nil
-}
-
-// SetIsCustom sets the "is_custom" field.
-func (m *TenantStorageConfigMutation) SetIsCustom(b bool) {
-	m.is_custom = &b
-}
-
-// IsCustom returns the value of the "is_custom" field in the mutation.
-func (m *TenantStorageConfigMutation) IsCustom() (r bool, exists bool) {
-	v := m.is_custom
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldIsCustom returns the old "is_custom" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldIsCustom(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldIsCustom is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldIsCustom requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldIsCustom: %w", err)
-	}
-	return oldValue.IsCustom, nil
-}
-
-// ResetIsCustom resets all changes to the "is_custom" field.
-func (m *TenantStorageConfigMutation) ResetIsCustom() {
-	m.is_custom = nil
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *TenantStorageConfigMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *TenantStorageConfigMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *TenantStorageConfigMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *TenantStorageConfigMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *TenantStorageConfigMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the TenantStorageConfig entity.
-// If the TenantStorageConfig object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantStorageConfigMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *TenantStorageConfigMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// Where appends a list predicates to the TenantStorageConfigMutation builder.
-func (m *TenantStorageConfigMutation) Where(ps ...predicate.TenantStorageConfig) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the TenantStorageConfigMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *TenantStorageConfigMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.TenantStorageConfig, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *TenantStorageConfigMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *TenantStorageConfigMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (TenantStorageConfig).
-func (m *TenantStorageConfigMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *TenantStorageConfigMutation) Fields() []string {
-	fields := make([]string, 0, 12)
-	if m.tenant_id != nil {
-		fields = append(fields, tenantstorageconfig.FieldTenantID)
-	}
-	if m.endpoint != nil {
-		fields = append(fields, tenantstorageconfig.FieldEndpoint)
-	}
-	if m.access_key != nil {
-		fields = append(fields, tenantstorageconfig.FieldAccessKey)
-	}
-	if m.secret_key != nil {
-		fields = append(fields, tenantstorageconfig.FieldSecretKey)
-	}
-	if m.bucket != nil {
-		fields = append(fields, tenantstorageconfig.FieldBucket)
-	}
-	if m.region != nil {
-		fields = append(fields, tenantstorageconfig.FieldRegion)
-	}
-	if m.use_ssl != nil {
-		fields = append(fields, tenantstorageconfig.FieldUseSsl)
-	}
-	if m.upload_expire != nil {
-		fields = append(fields, tenantstorageconfig.FieldUploadExpire)
-	}
-	if m.download_expire != nil {
-		fields = append(fields, tenantstorageconfig.FieldDownloadExpire)
-	}
-	if m.is_custom != nil {
-		fields = append(fields, tenantstorageconfig.FieldIsCustom)
-	}
-	if m.created_at != nil {
-		fields = append(fields, tenantstorageconfig.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, tenantstorageconfig.FieldUpdatedAt)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *TenantStorageConfigMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		return m.TenantID()
-	case tenantstorageconfig.FieldEndpoint:
-		return m.Endpoint()
-	case tenantstorageconfig.FieldAccessKey:
-		return m.AccessKey()
-	case tenantstorageconfig.FieldSecretKey:
-		return m.SecretKey()
-	case tenantstorageconfig.FieldBucket:
-		return m.Bucket()
-	case tenantstorageconfig.FieldRegion:
-		return m.Region()
-	case tenantstorageconfig.FieldUseSsl:
-		return m.UseSsl()
-	case tenantstorageconfig.FieldUploadExpire:
-		return m.UploadExpire()
-	case tenantstorageconfig.FieldDownloadExpire:
-		return m.DownloadExpire()
-	case tenantstorageconfig.FieldIsCustom:
-		return m.IsCustom()
-	case tenantstorageconfig.FieldCreatedAt:
-		return m.CreatedAt()
-	case tenantstorageconfig.FieldUpdatedAt:
-		return m.UpdatedAt()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *TenantStorageConfigMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		return m.OldTenantID(ctx)
-	case tenantstorageconfig.FieldEndpoint:
-		return m.OldEndpoint(ctx)
-	case tenantstorageconfig.FieldAccessKey:
-		return m.OldAccessKey(ctx)
-	case tenantstorageconfig.FieldSecretKey:
-		return m.OldSecretKey(ctx)
-	case tenantstorageconfig.FieldBucket:
-		return m.OldBucket(ctx)
-	case tenantstorageconfig.FieldRegion:
-		return m.OldRegion(ctx)
-	case tenantstorageconfig.FieldUseSsl:
-		return m.OldUseSsl(ctx)
-	case tenantstorageconfig.FieldUploadExpire:
-		return m.OldUploadExpire(ctx)
-	case tenantstorageconfig.FieldDownloadExpire:
-		return m.OldDownloadExpire(ctx)
-	case tenantstorageconfig.FieldIsCustom:
-		return m.OldIsCustom(ctx)
-	case tenantstorageconfig.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case tenantstorageconfig.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	}
-	return nil, fmt.Errorf("unknown TenantStorageConfig field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *TenantStorageConfigMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		v, ok := value.(int64)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
-	case tenantstorageconfig.FieldEndpoint:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetEndpoint(v)
-		return nil
-	case tenantstorageconfig.FieldAccessKey:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAccessKey(v)
-		return nil
-	case tenantstorageconfig.FieldSecretKey:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSecretKey(v)
-		return nil
-	case tenantstorageconfig.FieldBucket:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetBucket(v)
-		return nil
-	case tenantstorageconfig.FieldRegion:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetRegion(v)
-		return nil
-	case tenantstorageconfig.FieldUseSsl:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUseSsl(v)
-		return nil
-	case tenantstorageconfig.FieldUploadExpire:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUploadExpire(v)
-		return nil
-	case tenantstorageconfig.FieldDownloadExpire:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDownloadExpire(v)
-		return nil
-	case tenantstorageconfig.FieldIsCustom:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetIsCustom(v)
-		return nil
-	case tenantstorageconfig.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case tenantstorageconfig.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	}
-	return fmt.Errorf("unknown TenantStorageConfig field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *TenantStorageConfigMutation) AddedFields() []string {
-	var fields []string
-	if m.addtenant_id != nil {
-		fields = append(fields, tenantstorageconfig.FieldTenantID)
-	}
-	if m.addupload_expire != nil {
-		fields = append(fields, tenantstorageconfig.FieldUploadExpire)
-	}
-	if m.adddownload_expire != nil {
-		fields = append(fields, tenantstorageconfig.FieldDownloadExpire)
-	}
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *TenantStorageConfigMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		return m.AddedTenantID()
-	case tenantstorageconfig.FieldUploadExpire:
-		return m.AddedUploadExpire()
-	case tenantstorageconfig.FieldDownloadExpire:
-		return m.AddedDownloadExpire()
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *TenantStorageConfigMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		v, ok := value.(int64)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
-	case tenantstorageconfig.FieldUploadExpire:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddUploadExpire(v)
-		return nil
-	case tenantstorageconfig.FieldDownloadExpire:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddDownloadExpire(v)
-		return nil
-	}
-	return fmt.Errorf("unknown TenantStorageConfig numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *TenantStorageConfigMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(tenantstorageconfig.FieldEndpoint) {
-		fields = append(fields, tenantstorageconfig.FieldEndpoint)
-	}
-	if m.FieldCleared(tenantstorageconfig.FieldAccessKey) {
-		fields = append(fields, tenantstorageconfig.FieldAccessKey)
-	}
-	if m.FieldCleared(tenantstorageconfig.FieldSecretKey) {
-		fields = append(fields, tenantstorageconfig.FieldSecretKey)
-	}
-	if m.FieldCleared(tenantstorageconfig.FieldBucket) {
-		fields = append(fields, tenantstorageconfig.FieldBucket)
-	}
-	if m.FieldCleared(tenantstorageconfig.FieldRegion) {
-		fields = append(fields, tenantstorageconfig.FieldRegion)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *TenantStorageConfigMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *TenantStorageConfigMutation) ClearField(name string) error {
-	switch name {
-	case tenantstorageconfig.FieldEndpoint:
-		m.ClearEndpoint()
-		return nil
-	case tenantstorageconfig.FieldAccessKey:
-		m.ClearAccessKey()
-		return nil
-	case tenantstorageconfig.FieldSecretKey:
-		m.ClearSecretKey()
-		return nil
-	case tenantstorageconfig.FieldBucket:
-		m.ClearBucket()
-		return nil
-	case tenantstorageconfig.FieldRegion:
-		m.ClearRegion()
-		return nil
-	}
-	return fmt.Errorf("unknown TenantStorageConfig nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *TenantStorageConfigMutation) ResetField(name string) error {
-	switch name {
-	case tenantstorageconfig.FieldTenantID:
-		m.ResetTenantID()
-		return nil
-	case tenantstorageconfig.FieldEndpoint:
-		m.ResetEndpoint()
-		return nil
-	case tenantstorageconfig.FieldAccessKey:
-		m.ResetAccessKey()
-		return nil
-	case tenantstorageconfig.FieldSecretKey:
-		m.ResetSecretKey()
-		return nil
-	case tenantstorageconfig.FieldBucket:
-		m.ResetBucket()
-		return nil
-	case tenantstorageconfig.FieldRegion:
-		m.ResetRegion()
-		return nil
-	case tenantstorageconfig.FieldUseSsl:
-		m.ResetUseSsl()
-		return nil
-	case tenantstorageconfig.FieldUploadExpire:
-		m.ResetUploadExpire()
-		return nil
-	case tenantstorageconfig.FieldDownloadExpire:
-		m.ResetDownloadExpire()
-		return nil
-	case tenantstorageconfig.FieldIsCustom:
-		m.ResetIsCustom()
-		return nil
-	case tenantstorageconfig.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case tenantstorageconfig.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown TenantStorageConfig field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *TenantStorageConfigMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *TenantStorageConfigMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *TenantStorageConfigMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *TenantStorageConfigMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *TenantStorageConfigMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *TenantStorageConfigMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *TenantStorageConfigMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown TenantStorageConfig unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *TenantStorageConfigMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown TenantStorageConfig edge %s", name)
 }

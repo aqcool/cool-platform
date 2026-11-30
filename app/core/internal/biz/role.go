@@ -3,14 +3,15 @@ package biz
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
-	v1 "github.com/aqcool/cool-platform/api/core/v1"
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/authz"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/tree"
-	"github.com/go-kratos/kratos/v2/errors"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/tree"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	"github.com/go-kratos/kratos/v3/errors"
 	"go.einride.tech/aip/filtering"
 	"go.einride.tech/aip/ordering"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -22,8 +23,7 @@ type RoleRepo interface {
 	FindByID(ctx context.Context, id int64) (*ent.Role, error)
 	FindByIDs(ctx context.Context, ids []int64) ([]*ent.Role, error)
 	FindByKey(ctx context.Context, key string) (*ent.Role, error)
-	ListRoles(ctx context.Context, opts ...ListOption) ([]*ent.Role, error)
-	CountRoles(ctx context.Context, opts ...ListOption) (int, error)
+	ListRoles(ctx context.Context, opts ...ListOption) ([]*ent.Role, int, error)
 	CreateRole(ctx context.Context, role *ent.Role) (*ent.Role, error)
 	UpdateRole(ctx context.Context, role *ent.Role) (*ent.Role, error)
 	DeleteRole(ctx context.Context, id int64) error
@@ -33,31 +33,31 @@ type RoleRepo interface {
 	UpdateTreePath(ctx context.Context, id int64, level int, tree string) error
 	DeleteWithDescendants(ctx context.Context, id int64) error
 	// MoveRoleTree moves a role and all its descendants to a new parent in a single transaction.
-	MoveRoleTree(ctx context.Context, roleID int64, newLevel int, newTree string, oldTree string) error
+	MoveRoleTree(ctx context.Context, roleID, newParentID int64, newLevel int, newTree string, oldTree string) error
 }
 
 // RoleUsecase is a Role usecase.
 type RoleUsecase struct {
-	role       RoleRepo
-	menu       MenuRepo
-	permission PermissionRepo
-	authz      *authz.Client
-	log        *log.Helper
+	role          RoleRepo
+	permission    PermissionRepo
+	authz         AuthorizationService
+	policyChecker *pkgAuthz.PolicyChecker
+	log           *slog.Logger
 }
 
 // NewRoleUsecase new a Role usecase.
-func NewRoleUsecase(roleRepo RoleRepo, menuRepo MenuRepo, permissionRepo PermissionRepo, authzClient *authz.Client, logger log.Logger) *RoleUsecase {
+func NewRoleUsecase(roleRepo RoleRepo, permissionRepo PermissionRepo, authz AuthorizationService, policyChecker *pkgAuthz.PolicyChecker, logger *slog.Logger) *RoleUsecase {
 	return &RoleUsecase{
-		role:       roleRepo,
-		menu:       menuRepo,
-		permission: permissionRepo,
-		authz:      authzClient,
-		log:        log.NewHelper(logger),
+		role:          roleRepo,
+		permission:    permissionRepo,
+		authz:         authz,
+		policyChecker: policyChecker,
+		log:           logger,
 	}
 }
 
 // convertRole converts ent.Role to v1.Role proto type
-func convertRole(po *ent.Role) *v1.Role {
+func ConvertRole(po *ent.Role) *v1.Role {
 	role := &v1.Role{
 		Id:        po.ID,
 		Name:      po.Name,
@@ -78,107 +78,134 @@ func convertRole(po *ent.Role) *v1.Role {
 			DeptIds: po.CustomDept,
 		}
 	}
+	if po.AccessPolicy != nil {
+		role.AccessPolicy = convertAccessPolicyToProto(po.AccessPolicy)
+	}
 	return role
 }
 
-// GetRole retrieves a role by ID.
-func (uc *RoleUsecase) GetRole(ctx context.Context, id int64) (*ent.Role, error) {
-	return uc.role.FindByID(ctx, id)
+// convertAccessPolicyToProto converts pkgAuthz.AccessPolicy to v1.AccessPolicy proto
+func convertAccessPolicyToProto(policy *pkgAuthz.AccessPolicy) *v1.AccessPolicy {
+	if policy == nil {
+		return nil
+	}
+	return &v1.AccessPolicy{
+		Time:   convertTimePolicyToProto(policy.Time),
+		Ip:     convertIPPolicyToProto(policy.IP),
+		Region: convertRegionPolicyToProto(policy.Region),
+	}
 }
 
-// ListRoles lists roles with pagination.
-func (uc *RoleUsecase) ListRoles(ctx context.Context, opts ...ListOption) ([]*ent.Role, error) {
-	return uc.role.ListRoles(ctx, opts...)
-}
-
-// CountRoles counts roles.
-func (uc *RoleUsecase) CountRoles(ctx context.Context, opts ...ListOption) (int, error) {
-	return uc.role.CountRoles(ctx, opts...)
-}
-
-// CreateRole creates a new role.
-func (uc *RoleUsecase) CreateRole(ctx context.Context, role *ent.Role) (*ent.Role, error) {
-	// Check if key already exists
-	if existing, _ := uc.role.FindByKey(ctx, role.Key); existing != nil {
-		return nil, errors.Conflict("ROLE", "role key already exists")
+// convertTimePolicyToProto converts pkgAuthz.TimePolicy to v1.TimePolicy proto
+func convertTimePolicyToProto(policy *pkgAuthz.TimePolicy) *v1.TimePolicy {
+	if policy == nil {
+		return nil
 	}
-
-	// Resolve parent for tree path calculation in data layer
-	if role.Pid > 0 {
-		if _, err := uc.role.FindByID(ctx, role.Pid); err != nil {
-			return nil, errors.NotFound("ROLE", "parent role not found")
-		}
+	tp := &v1.TimePolicy{}
+	if policy.ValidFrom != nil {
+		tp.ValidFrom = timestamppb.New(*policy.ValidFrom)
 	}
-
-	// Create role in database
-	created, err := uc.role.CreateRole(ctx, role)
-	if err != nil {
-		return nil, err
+	if policy.ValidUntil != nil {
+		tp.ValidUntil = timestamppb.New(*policy.ValidUntil)
 	}
-
-	// Sync to OpenFGA
-	if role.TenantID > 0 {
-		if err := uc.authz.CreateRole(ctx, created.ID, role.TenantID); err != nil {
-			// 回滚：删除已创建的角色
-			if delErr := uc.role.DeleteRole(ctx, created.ID); delErr != nil {
-				uc.log.Errorf("Failed to rollback role creation: %v", delErr)
+	if policy.WeeklySchedule != nil {
+		tp.WeeklySchedule = make([]*v1.WeeklySlot, len(policy.WeeklySchedule))
+		for i, slot := range policy.WeeklySchedule {
+			tp.WeeklySchedule[i] = &v1.WeeklySlot{
+				DayOfWeek: slot.DayOfWeek,
+				StartTime: slot.StartTime,
+				EndTime:   slot.EndTime,
 			}
-			return nil, err
 		}
 	}
-
-	return created, nil
+	return tp
 }
 
-// UpdateRole updates an existing role.
-func (uc *RoleUsecase) UpdateRole(ctx context.Context, role *ent.Role) (*ent.Role, error) {
-	// Check if role exists
-	existing, err := uc.role.FindByID(ctx, role.ID)
-	if err != nil {
-		return nil, err
+// convertIPPolicyToProto converts pkgAuthz.IPPolicy to v1.IPPolicy proto
+func convertIPPolicyToProto(policy *pkgAuthz.IPPolicy) *v1.IPPolicy {
+	if policy == nil {
+		return nil
 	}
+	return &v1.IPPolicy{
+		Mode:  policy.Mode,
+		Cidrs: policy.CIDRs,
+	}
+}
 
-	// Check if key is being changed and if it conflicts
-	if role.Key != existing.Key {
-		if conflict, _ := uc.role.FindByKey(ctx, role.Key); conflict != nil {
-			return nil, errors.Conflict("ROLE", "role key already exists")
+// convertRegionPolicyToProto converts pkgAuthz.RegionPolicy to v1.RegionPolicy proto
+func convertRegionPolicyToProto(policy *pkgAuthz.RegionPolicy) *v1.RegionPolicy {
+	if policy == nil {
+		return nil
+	}
+	return &v1.RegionPolicy{
+		Mode:         policy.Mode,
+		CountryCodes: policy.CountryCodes,
+	}
+}
+
+// convertAccessPolicyFromProto converts v1.AccessPolicy proto to pkgAuthz.AccessPolicy
+func convertAccessPolicyFromProto(policy *v1.AccessPolicy) *pkgAuthz.AccessPolicy {
+	if policy == nil {
+		return nil
+	}
+	return &pkgAuthz.AccessPolicy{
+		Time:   convertTimePolicyFromProto(policy.Time),
+		IP:     convertIPPolicyFromProto(policy.Ip),
+		Region: convertRegionPolicyFromProto(policy.Region),
+	}
+}
+
+// convertTimePolicyFromProto converts v1.TimePolicy proto to pkgAuthz.TimePolicy
+func convertTimePolicyFromProto(policy *v1.TimePolicy) *pkgAuthz.TimePolicy {
+	if policy == nil {
+		return nil
+	}
+	tp := &pkgAuthz.TimePolicy{}
+	if policy.ValidFrom != nil {
+		t := policy.ValidFrom.AsTime()
+		tp.ValidFrom = &t
+	}
+	if policy.ValidUntil != nil {
+		t := policy.ValidUntil.AsTime()
+		tp.ValidUntil = &t
+	}
+	if policy.WeeklySchedule != nil {
+		tp.WeeklySchedule = make([]pkgAuthz.WeeklySlot, len(policy.WeeklySchedule))
+		for i, slot := range policy.WeeklySchedule {
+			tp.WeeklySchedule[i] = pkgAuthz.WeeklySlot{
+				DayOfWeek: slot.DayOfWeek,
+				StartTime: slot.StartTime,
+				EndTime:   slot.EndTime,
+			}
 		}
 	}
-
-	return uc.role.UpdateRole(ctx, role)
+	return tp
 }
 
-// DeleteRole deletes a role by ID.
-// 先删除 OpenFGA 权限，再删除 DB 记录，避免权限残留
-func (uc *RoleUsecase) DeleteRole(ctx context.Context, id int64) error {
-	// Check if role has children
-	children, err := uc.role.ListByPID(ctx, id)
-	if err != nil {
-		return err
+// convertIPPolicyFromProto converts v1.IPPolicy proto to pkgAuthz.IPPolicy
+func convertIPPolicyFromProto(policy *v1.IPPolicy) *pkgAuthz.IPPolicy {
+	if policy == nil {
+		return nil
 	}
-	if len(children) > 0 {
-		return errors.BadRequest("ROLE", "cannot delete role with children")
+	return &pkgAuthz.IPPolicy{
+		Mode:  policy.Mode,
+		CIDRs: policy.Cidrs,
 	}
-
-	// 1. 先从 OpenFGA 删除权限关系
-	if err := uc.authz.DeleteRole(ctx, id); err != nil {
-		// OpenFGA 删除失败，DB 数据保留，用户可以重试
-		return err
-	}
-
-	// 2. OpenFGA 成功后，再从数据库删除
-	if err := uc.role.DeleteRole(ctx, id); err != nil {
-		// DB 删除失败，OpenFGA 已删除，记录日志但返回错误
-		// 这种情况极少，可以通过重新创建角色来恢复
-		uc.log.Errorf("OpenFGA deleted but DB delete failed for role %d: %v", id, err)
-		return err
-	}
-
-	return nil
 }
 
-// MoveRole moves a role to a new parent.
-func (uc *RoleUsecase) MoveRole(ctx context.Context, id int64, newPID int64) (*ent.Role, error) {
+// convertRegionPolicyFromProto converts v1.RegionPolicy proto to pkgAuthz.RegionPolicy
+func convertRegionPolicyFromProto(policy *v1.RegionPolicy) *pkgAuthz.RegionPolicy {
+	if policy == nil {
+		return nil
+	}
+	return &pkgAuthz.RegionPolicy{
+		Mode:         policy.Mode,
+		CountryCodes: policy.CountryCodes,
+	}
+}
+
+// moveRole moves a role to a new parent.
+func (uc *RoleUsecase) moveRole(ctx context.Context, id int64, newPID int64) (*ent.Role, error) {
 	// Get the role to move
 	role, err := uc.role.FindByID(ctx, id)
 	if err != nil {
@@ -187,7 +214,7 @@ func (uc *RoleUsecase) MoveRole(ctx context.Context, id int64, newPID int64) (*e
 
 	// Prevent moving to self or descendant
 	if newPID == id {
-		return nil, errors.BadRequest("ROLE", "cannot move role to itself")
+		return nil, errors.BadRequest("ROLE", "不能将角色移动到自身")
 	}
 
 	// If new parent is not root, validate it
@@ -195,13 +222,12 @@ func (uc *RoleUsecase) MoveRole(ctx context.Context, id int64, newPID int64) (*e
 	if newPID > 0 {
 		newParent, err = uc.role.FindByID(ctx, newPID)
 		if err != nil {
-			return nil, errors.NotFound("ROLE", "new parent role not found")
+			return nil, errors.NotFound("ROLE", "新的上级角色不存在")
 		}
 
 		// Check if new parent is a descendant
-		roleFullPath := tree.CalculatePath(role.Tree, role.ID)
-		if strings.HasPrefix(newParent.Tree, roleFullPath+",") || newParent.Tree == roleFullPath {
-			return nil, errors.BadRequest("ROLE", "cannot move role to its descendant")
+		if strings.HasPrefix(newParent.Tree, role.Tree+",") || newParent.Tree == role.Tree {
+			return nil, errors.BadRequest("ROLE", "不能将角色移动到其子角色下")
 		}
 	}
 
@@ -216,140 +242,46 @@ func (uc *RoleUsecase) MoveRole(ctx context.Context, id int64, newPID int64) (*e
 		newTree = fmt.Sprintf("%d", role.ID)
 	}
 
-	// Use transaction to move role and all descendants
-	if err := uc.role.MoveRoleTree(ctx, id, newLevel, newTree, role.Tree); err != nil {
+	if err := uc.authz.SetRoleParent(ctx, id, role.Pid, newPID); err != nil {
+		return nil, err
+	}
+
+	// Use transaction to move role and all descendants.
+	if err := uc.role.MoveRoleTree(ctx, id, newPID, newLevel, newTree, role.Tree); err != nil {
+		if rollbackErr := uc.authz.SetRoleParent(ctx, id, newPID, role.Pid); rollbackErr != nil {
+			uc.log.Error("failed to rollback role inheritance", "role_id", id, "err", rollbackErr)
+		}
 		return nil, err
 	}
 
 	return uc.role.FindByID(ctx, id)
 }
 
-// GetRoleTree returns the role tree.
-func (uc *RoleUsecase) GetRoleTree(ctx context.Context, rootID int64) []*tree.NodeAdapter[ent.Role] {
-	roles, err := uc.role.ListRoles(ctx)
-	if err != nil {
-		return []*tree.NodeAdapter[ent.Role]{}
-	}
-
-	builder := &tree.Builder[ent.Role]{
-		GetID:  func(r *ent.Role) int64 { return r.ID },
-		GetPID: func(r *ent.Role) int64 { return r.Pid },
-	}
-	return builder.Build(roles, rootID)
-}
-
-// AssignMenus assigns menus to a role.
-func (uc *RoleUsecase) AssignMenus(ctx context.Context, roleID int64, menuIDs []int64) error {
+// assignRoleToUser assigns a role to a user.
+func (uc *RoleUsecase) assignRoleToUser(ctx context.Context, userID, roleID int64) error {
 	// Verify role exists
 	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
 		return err
 	}
 
-	// Deduplicate menu IDs
-	nextMenuIDs := make(map[int64]struct{}, len(menuIDs))
-	deduplicatedIDs := make([]int64, 0, len(menuIDs))
-	for _, menuID := range menuIDs {
-		if _, ok := nextMenuIDs[menuID]; ok {
-			continue
-		}
-		nextMenuIDs[menuID] = struct{}{}
-		deduplicatedIDs = append(deduplicatedIDs, menuID)
-	}
-
-	// Batch verify menus exist
-	menus, err := uc.menu.FindByIDs(ctx, deduplicatedIDs)
-	if err != nil {
-		return err
-	}
-	if len(menus) != len(deduplicatedIDs) {
-		return errors.NotFound("MENU", "some menus not found")
-	}
-
-	currentMenuIDs, err := uc.authz.GetRoleMenus(ctx, roleID)
-	if err != nil {
-		return err
-	}
-
-	currentMenuIDSet := make(map[int64]struct{}, len(currentMenuIDs))
-	for _, menuID := range currentMenuIDs {
-		currentMenuIDSet[menuID] = struct{}{}
-	}
-
-	// Collect writes and deletes for batch operation
-	writes := make([]int64, 0)
-	deletes := make([]int64, 0)
-
-	// Collect menu IDs to revoke
-	for _, menuID := range currentMenuIDs {
-		if _, ok := nextMenuIDs[menuID]; !ok {
-			deletes = append(deletes, menuID)
-		}
-	}
-
-	// Collect menu IDs to grant
-	for menuID := range nextMenuIDs {
-		if _, ok := currentMenuIDSet[menuID]; ok {
-			continue
-		}
-		writes = append(writes, menuID)
-	}
-
-	// Batch write/delete to OpenFGA
-	if len(writes) > 0 || len(deletes) > 0 {
-		if err := uc.authz.BatchWriteMenuPermissions(ctx, roleID, writes, deletes, "viewer"); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// GetRoleMenus retrieves menus assigned to a role.
-func (uc *RoleUsecase) GetRoleMenus(ctx context.Context, roleID int64) ([]*ent.Menu, error) {
-	// Verify role exists
-	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
-		return nil, err
-	}
-
-	// Get menus from OpenFGA
-	menuIDs, err := uc.authz.GetRoleMenus(ctx, roleID)
-	if err != nil {
-		return nil, err
-	}
-
-	menus, err := uc.menu.FindByIDs(ctx, menuIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	return menus, nil
-}
-
-// AssignRoleToUser assigns a role to a user.
-func (uc *RoleUsecase) AssignRoleToUser(ctx context.Context, userID, roleID int64) error {
-	// Verify role exists
-	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
-		return err
-	}
-
-	// Assign role in OpenFGA
+	// Assign role in authorization engine
 	return uc.authz.AssignRole(ctx, userID, roleID)
 }
 
-// RevokeRoleFromUser revokes a role from a user.
-func (uc *RoleUsecase) RevokeRoleFromUser(ctx context.Context, userID, roleID int64) error {
+// revokeRoleFromUser revokes a role from a user.
+func (uc *RoleUsecase) revokeRoleFromUser(ctx context.Context, userID, roleID int64) error {
 	// Verify role exists
 	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
 		return err
 	}
 
-	// Revoke role in OpenFGA
+	// Revoke role in authorization engine
 	return uc.authz.RevokeRole(ctx, userID, roleID)
 }
 
 // GetUserRoles gets all roles assigned to a user.
 func (uc *RoleUsecase) GetUserRoles(ctx context.Context, userID int64) ([]*ent.Role, error) {
-	// Get role IDs from OpenFGA
+	// Get role IDs from authorization engine
 	roleIDs, err := uc.authz.GetUserRoles(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -367,41 +299,103 @@ func (uc *RoleUsecase) GetUserRoles(ctx context.Context, userID int64) ([]*ent.R
 	return roles, nil
 }
 
-// ListUsersForRole gets all user IDs assigned to a specific role.
-func (uc *RoleUsecase) ListUsersForRole(ctx context.Context, roleID int64) ([]int64, error) {
+// listUsersForRole gets all user IDs assigned to a specific role.
+func (uc *RoleUsecase) listUsersForRole(ctx context.Context, roleID int64) ([]int64, error) {
 	// Verify role exists
 	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
 		return nil, err
 	}
 
-	return uc.authz.ListUsersForRole(ctx, roleID)
+	members, err := uc.authz.ListRoleMembers(ctx, roleID)
+	if err != nil {
+		return nil, err
+	}
+	return members, nil
 }
 
-// AssignPermissions assigns action permissions to a role using permission codes.
-// This syncs the permissions to OpenFGA so the middleware can check them.
-func (uc *RoleUsecase) AssignPermissions(ctx context.Context, roleID int64, codes []string) error {
-	// Verify role exists
+// isPlatformOnlyPermission 判断权限是否属于平台级管理权限，非平台超管禁止分配。
+func isPlatformOnlyPermission(perm *ent.Permission) bool {
+	if perm == nil {
+		return false
+	}
+	res := strings.ToLower(strings.TrimSpace(perm.Resource))
+	switch res {
+	case "tenant", "menu", "permission", "permission_group", "core.tenant", "core.permission":
+		return true
+	}
+	code := strings.ToLower(strings.TrimSpace(perm.Code))
+	if code == "audit:delete" || code == "core.audit.delete_audit_logs" {
+		return true
+	}
+	for _, prefix := range []string{"tenant:", "menu:", "permission:", "core.tenant.", "core.permission."} {
+		if strings.HasPrefix(code, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// assignPermissions assigns action permissions to a role using permission codes.
+// This syncs the permissions to the authorization engine so the middleware can check them.
+func (uc *RoleUsecase) assignPermissions(ctx context.Context, roleID int64, codes []string) error {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return authn.ErrUnauthorized
+	}
 	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
 		return err
 	}
 
-	// Get permissions by codes to verify they exist
-	perms, err := uc.permission.FindByCodes(ctx, codes)
+	requestedCodes := make([]string, 0, len(codes))
+	requestedCodeSet := make(map[string]struct{}, len(codes))
+	for _, code := range codes {
+		if _, exists := requestedCodeSet[code]; exists {
+			continue
+		}
+		requestedCodeSet[code] = struct{}{}
+		requestedCodes = append(requestedCodes, code)
+	}
+
+	perms, err := uc.permission.FindByCodes(ctx, requestedCodes)
 	if err != nil {
 		return err
 	}
+	if len(perms) != len(requestedCodes) {
+		return errors.BadRequest("PERMISSION", "一个或多个权限编码不存在")
+	}
 
-	// Extract codes from permissions
+	// 非平台超管：禁止分配平台级权限，且仅允许分配自身已拥有的权限子集，防止租户管理员提权。
+	if !claims.IsSuper {
+		for _, perm := range perms {
+			if isPlatformOnlyPermission(perm) {
+				return errors.Forbidden("ROLE_PLATFORM_PERMISSION_FORBIDDEN", fmt.Sprintf("非平台超管禁止分配平台级权限: %s", perm.Code))
+			}
+		}
+		if len(perms) > 0 {
+			callerCodes, err := uc.authz.GetUserActions(ctx, claims.UserID)
+			if err != nil {
+				return err
+			}
+			callerCodeSet := make(map[string]struct{}, len(callerCodes))
+			for _, c := range callerCodes {
+				callerCodeSet[c] = struct{}{}
+			}
+			for _, perm := range perms {
+				if _, owned := callerCodeSet[perm.Code]; !owned {
+					return errors.Forbidden("ROLE_PERMISSION_ESCALATION_FORBIDDEN", fmt.Sprintf("不能分配超出自身权限范围的权限: %s", perm.Code))
+				}
+			}
+		}
+	}
+
 	permCodes := make([]string, 0, len(perms))
 	for _, perm := range perms {
 		permCodes = append(permCodes, perm.Code)
 	}
 
-	// Get current codes from OpenFGA
 	currentCodes, err := uc.authz.GetRoleActions(ctx, roleID)
 	if err != nil {
-		// If error, assume no current codes
-		currentCodes = []string{}
+		return err
 	}
 
 	currentCodeSet := make(map[string]struct{}, len(currentCodes))
@@ -436,7 +430,7 @@ func (uc *RoleUsecase) AssignPermissions(ctx context.Context, roleID int64, code
 		writes = append(writes, code)
 	}
 
-	// Batch write/delete to OpenFGA
+	// Batch write/delete to authorization engine
 	if len(writes) > 0 || len(deletes) > 0 {
 		if err := uc.authz.BatchWriteActionPermissions(ctx, roleID, writes, deletes); err != nil {
 			return err
@@ -446,14 +440,13 @@ func (uc *RoleUsecase) AssignPermissions(ctx context.Context, roleID int64, code
 	return nil
 }
 
-// GetRolePermissions retrieves action permissions assigned to a role and returns their codes.
-func (uc *RoleUsecase) GetRolePermissions(ctx context.Context, roleID int64) ([]string, error) {
+// getRolePermissions retrieves action permissions assigned to a role and returns their codes.
+func (uc *RoleUsecase) getRolePermissions(ctx context.Context, roleID int64) ([]string, error) {
 	// Verify role exists
 	if _, err := uc.role.FindByID(ctx, roleID); err != nil {
 		return nil, err
 	}
 
-	// Get codes directly from OpenFGA (already converted from role_view to role:view)
 	codes, err := uc.authz.GetRoleActions(ctx, roleID)
 	if err != nil {
 		return nil, err
@@ -468,7 +461,7 @@ func convertRoleTree(t *tree.NodeAdapter[ent.Role]) *v1.RoleTree {
 		return nil
 	}
 	result := &v1.RoleTree{
-		Role: convertRole(t.Node),
+		Role: ConvertRole(t.Node),
 	}
 	if len(t.Children) > 0 {
 		result.Children = make([]*v1.RoleTree, 0, len(t.Children))
@@ -479,8 +472,8 @@ func convertRoleTree(t *tree.NodeAdapter[ent.Role]) *v1.RoleTree {
 	return result
 }
 
-// ListRolesWithAuth 列出角色
-func (uc *RoleUsecase) ListRolesWithAuth(ctx context.Context, req *v1.ListRolesRequest) (*v1.ListRolesResponse, error) {
+// ListRoles 列出角色
+func (uc *RoleUsecase) ListRoles(ctx context.Context, req *v1.ListRolesRequest) (*v1.ListRolesResponse, error) {
 	declarations, err := filtering.NewDeclarations(
 		filtering.DeclareStandardFunctions(),
 		filtering.DeclareIdent("name", filtering.TypeString),
@@ -501,35 +494,19 @@ func (uc *RoleUsecase) ListRolesWithAuth(ctx context.Context, req *v1.ListRolesR
 		return nil, err
 	}
 
-	// 计算 offset
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	if req.PageSize <= 0 {
-		req.PageSize = 20
-	}
-	offset := int((page - 1) * req.PageSize)
-
-	roles, err := uc.role.ListRoles(ctx,
+	roles, total, err := uc.role.ListRoles(ctx,
 		ListFilter(filter),
 		ListOrderBy(orderBy),
-		ListLimit(int(req.PageSize)),
-		ListOffset(offset),
+		ListPage(req.Page),
+		ListPageSize(req.PageSize),
 	)
-	if err != nil {
-		return nil, err
-	}
-
-	// 获取总数
-	total, err := uc.role.CountRoles(ctx, ListFilter(filter))
 	if err != nil {
 		return nil, err
 	}
 
 	items := make([]*v1.Role, 0, len(roles))
 	for _, role := range roles {
-		items = append(items, convertRole(role))
+		items = append(items, ConvertRole(role))
 	}
 
 	return &v1.ListRolesResponse{
@@ -538,18 +515,20 @@ func (uc *RoleUsecase) ListRolesWithAuth(ctx context.Context, req *v1.ListRolesR
 	}, nil
 }
 
-// GetRoleWithAuth 获取角色
-func (uc *RoleUsecase) GetRoleWithAuth(ctx context.Context, req *v1.GetRoleRequest) (*v1.Role, error) {
+// GetRole 获取角色
+func (uc *RoleUsecase) GetRole(ctx context.Context, req *v1.GetRoleRequest) (*v1.Role, error) {
 	role, err := uc.role.FindByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
-	return convertRole(role), nil
+	return ConvertRole(role), nil
 }
 
-// CreateRoleWithAuth 创建角色
-func (uc *RoleUsecase) CreateRoleWithAuth(ctx context.Context, req *v1.Role) (*v1.Role, error) {
+// CreateRole 创建角色
+func (uc *RoleUsecase) CreateRole(ctx context.Context, req *v1.Role) (*v1.Role, error) {
+	claims, _ := authn.FromContext(ctx)
 	roleCreate := &ent.Role{
+		TenantID:  claims.TenantID,
 		Name:      req.Name,
 		Key:       req.Key,
 		DataScope: int(req.DataScope),
@@ -561,16 +540,60 @@ func (uc *RoleUsecase) CreateRoleWithAuth(ctx context.Context, req *v1.Role) (*v
 	if req.CustomDept != nil {
 		roleCreate.CustomDept = req.CustomDept.DeptIds
 	}
+	if req.AccessPolicy != nil {
+		roleCreate.AccessPolicy = convertAccessPolicyFromProto(req.AccessPolicy)
+		if err := roleCreate.AccessPolicy.Validate(); err != nil {
+			return nil, errors.BadRequest("ROLE_ACCESS_POLICY_INVALID", err.Error())
+		}
+	}
 
-	created, err := uc.CreateRole(ctx, roleCreate)
+	// 业务逻辑：检查key是否已存在
+	if existing, _ := uc.role.FindByKey(ctx, roleCreate.Key); existing != nil {
+		return nil, errors.Conflict("ROLE", "角色标识已存在")
+	}
+
+	// 业务逻辑：验证父角色
+	if roleCreate.Pid > 0 {
+		if _, err := uc.role.FindByID(ctx, roleCreate.Pid); err != nil {
+			return nil, errors.NotFound("ROLE", "上级角色不存在")
+		}
+	}
+
+	// 创建角色
+	created, err := uc.role.CreateRole(ctx, roleCreate)
 	if err != nil {
 		return nil, err
 	}
-	return convertRole(created), nil
+
+	// 同步角色继承关系到 Casbin。
+	if err := uc.authz.SetRoleParent(ctx, created.ID, 0, created.Pid); err != nil {
+		if delErr := uc.role.DeleteRole(ctx, created.ID); delErr != nil {
+			uc.log.Error(fmt.Sprintf("Failed to rollback role creation: %v", delErr))
+		}
+		return nil, err
+	}
+
+	// 更新 PolicyChecker 缓存
+	if uc.policyChecker != nil && created.AccessPolicy != nil {
+		if err := uc.policyChecker.UpdatePolicy(ctx, created.ID, created.AccessPolicy); err != nil {
+			if policyErr := uc.policyChecker.DeletePolicy(ctx, created.ID); policyErr != nil {
+				uc.log.Error("failed to roll back access policy after role creation error", "role_id", created.ID, "error", policyErr)
+			}
+			if authzErr := uc.authz.DeleteRole(ctx, created.ID); authzErr != nil {
+				uc.log.Error("failed to roll back role authorization after access policy error", "role_id", created.ID, "error", authzErr)
+			}
+			if deleteErr := uc.role.DeleteRole(ctx, created.ID); deleteErr != nil {
+				uc.log.Error("failed to roll back role creation after access policy error", "role_id", created.ID, "error", deleteErr)
+			}
+			return nil, err
+		}
+	}
+
+	return ConvertRole(created), nil
 }
 
-// UpdateRoleWithAuth 更新角色
-func (uc *RoleUsecase) UpdateRoleWithAuth(ctx context.Context, req *v1.Role) (*v1.Role, error) {
+// UpdateRole 更新角色
+func (uc *RoleUsecase) UpdateRole(ctx context.Context, req *v1.Role) (*v1.Role, error) {
 	update := &ent.Role{
 		ID:        req.Id,
 		Name:      req.Name,
@@ -584,39 +607,108 @@ func (uc *RoleUsecase) UpdateRoleWithAuth(ctx context.Context, req *v1.Role) (*v
 	if req.CustomDept != nil {
 		update.CustomDept = req.CustomDept.DeptIds
 	}
+	if req.AccessPolicy != nil {
+		update.AccessPolicy = convertAccessPolicyFromProto(req.AccessPolicy)
+		if err := update.AccessPolicy.Validate(); err != nil {
+			return nil, errors.BadRequest("ROLE_ACCESS_POLICY_INVALID", err.Error())
+		}
+	}
 
-	updated, err := uc.UpdateRole(ctx, update)
+	// 业务逻辑：检查角色是否存在
+	existing, err := uc.role.FindByID(ctx, update.ID)
 	if err != nil {
 		return nil, err
 	}
-	return convertRole(updated), nil
-}
 
-// DeleteRoleWithAuth 删除角色
-func (uc *RoleUsecase) DeleteRoleWithAuth(ctx context.Context, req *v1.DeleteRoleRequest) (*emptypb.Empty, error) {
-	if err := uc.DeleteRole(ctx, req.Id); err != nil {
+	// 业务逻辑：检查key是否冲突
+	if update.Key != existing.Key {
+		if conflict, _ := uc.role.FindByKey(ctx, update.Key); conflict != nil {
+			return nil, errors.Conflict("ROLE", "角色标识已存在")
+		}
+	}
+
+	// 更新角色
+	updated, err := uc.role.UpdateRole(ctx, update)
+	if err != nil {
 		return nil, err
 	}
+
+	// 更新 PolicyChecker 缓存
+	if uc.policyChecker != nil {
+		if err := uc.policyChecker.UpdatePolicy(ctx, updated.ID, updated.AccessPolicy); err != nil {
+			if _, rollbackErr := uc.role.UpdateRole(ctx, existing); rollbackErr != nil {
+				uc.log.Error("failed to roll back role after access policy error", "role_id", updated.ID, "error", rollbackErr)
+			}
+			if policyErr := uc.policyChecker.UpdatePolicy(ctx, existing.ID, existing.AccessPolicy); policyErr != nil {
+				uc.log.Error("failed to restore access policy after role update error", "role_id", updated.ID, "error", policyErr)
+			}
+			return nil, err
+		}
+	}
+
+	return ConvertRole(updated), nil
+}
+
+// DeleteRole 删除角色
+func (uc *RoleUsecase) DeleteRole(ctx context.Context, req *v1.DeleteRoleRequest) (*emptypb.Empty, error) {
+	// 业务逻辑：检查角色是否有子角色
+	children, err := uc.role.ListByPID(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	if len(children) > 0 {
+		return nil, errors.BadRequest("ROLE", "该角色存在子角色，无法删除")
+	}
+
+	// 业务逻辑：先从授权引擎删除权限关系
+	if err := uc.authz.DeleteRole(ctx, req.Id); err != nil {
+		// 授权引擎删除失败，DB 数据保留，用户可以重试
+		return nil, err
+	}
+	if uc.policyChecker != nil {
+		if err := uc.policyChecker.DeletePolicy(ctx, req.Id); err != nil {
+			return nil, err
+		}
+	}
+
+	// 业务逻辑：授权引擎成功后，再从数据库删除
+	if err := uc.role.DeleteRole(ctx, req.Id); err != nil {
+		// DB 删除失败，授权引擎已删除，记录日志但返回错误
+		uc.log.Error(fmt.Sprintf("authz deleted but DB delete failed for role %d: %v", req.Id, err))
+		return nil, err
+	}
+
 	return &emptypb.Empty{}, nil
 }
 
-// MoveRoleWithAuth 移动角色
-func (uc *RoleUsecase) MoveRoleWithAuth(ctx context.Context, req *v1.MoveRoleRequest) (*v1.Role, error) {
-	role, err := uc.MoveRole(ctx, req.Id, req.NewParentId)
+// MoveRole 移动角色
+func (uc *RoleUsecase) MoveRole(ctx context.Context, req *v1.MoveRoleRequest) (*v1.Role, error) {
+	role, err := uc.moveRole(ctx, req.Id, req.NewParentId)
 	if err != nil {
 		return nil, err
 	}
-	return convertRole(role), nil
+	return ConvertRole(role), nil
 }
 
-// GetRoleTreeWithAuth 获取角色树
-func (uc *RoleUsecase) GetRoleTreeWithAuth(ctx context.Context, req *v1.GetRoleTreeRequest) (*v1.RoleTree, error) {
+// GetRoleTree 获取角色树
+func (uc *RoleUsecase) GetRoleTree(ctx context.Context, req *v1.GetRoleTreeRequest) (*v1.RoleTree, error) {
 	rootID := req.RootId
 	if rootID == 0 {
 		rootID = 0 // Use 0 as root
 	}
 
-	trees := uc.GetRoleTree(ctx, rootID)
+	// 获取所有角色
+	roles, _, err := uc.role.ListRoles(ctx)
+	if err != nil {
+		return &v1.RoleTree{}, nil
+	}
+
+	// 构建树
+	builder := &tree.Builder[ent.Role]{
+		GetID:  func(r *ent.Role) int64 { return r.ID },
+		GetPID: func(r *ent.Role) int64 { return r.Pid },
+	}
+	trees := builder.Build(roles, rootID)
 
 	if len(trees) == 0 {
 		return &v1.RoleTree{}, nil
@@ -631,66 +723,27 @@ func (uc *RoleUsecase) GetRoleTreeWithAuth(ctx context.Context, req *v1.GetRoleT
 	return convertRoleTree(trees[0]), nil
 }
 
-// AssignMenusWithAuth 分配菜单给角色
-func (uc *RoleUsecase) AssignMenusWithAuth(ctx context.Context, req *v1.AssignMenusRequest) (*emptypb.Empty, error) {
-	if err := uc.AssignMenus(ctx, req.RoleId, req.MenuIds); err != nil {
-		return nil, err
-	}
-	return &emptypb.Empty{}, nil
-}
-
-// GetRoleMenusWithAuth 获取角色的菜单
-func (uc *RoleUsecase) GetRoleMenusWithAuth(ctx context.Context, req *v1.GetRoleMenusRequest) (*v1.ListMenusResponse, error) {
-	menus, err := uc.GetRoleMenus(ctx, req.RoleId)
-	if err != nil {
-		return nil, err
-	}
-
-	// Convert menus to proto
-	items := make([]*v1.MenuNode, 0, len(menus))
-	for _, menu := range menus {
-		items = append(items, &v1.MenuNode{
-			Id:        menu.ID,
-			Pid:       menu.Pid,
-			Title:     menu.Title,
-			Name:      menu.Name,
-			Path:      menu.Path,
-			Icon:      menu.Icon,
-			Type:      int32(menu.Type),
-			Component: menu.Component,
-			Redirect:  menu.Redirect,
-			IsRoot:    int32(menu.IsRoot),
-			IsFrame:   int32(menu.IsFrame),
-			Remark:    menu.Remark,
-			Sort:      int32(menu.Sort),
-			Status:    int32(menu.Status),
-		})
-	}
-
-	return &v1.ListMenusResponse{Items: items}, nil
-}
-
-// AssignRoleToUserWithAuth 分配角色给用户
-func (uc *RoleUsecase) AssignRoleToUserWithAuth(ctx context.Context, req *v1.AssignRoleToUserRequest) (*emptypb.Empty, error) {
+// AssignRoleToUser 分配角色给用户
+func (uc *RoleUsecase) AssignRoleToUser(ctx context.Context, req *v1.AssignRoleToUserRequest) (*emptypb.Empty, error) {
 	for _, userID := range req.UserIds {
-		if err := uc.AssignRoleToUser(ctx, userID, req.RoleId); err != nil {
+		if err := uc.assignRoleToUser(ctx, userID, req.RoleId); err != nil {
 			return nil, err
 		}
 	}
 	return &emptypb.Empty{}, nil
 }
 
-// RevokeRoleFromUserWithAuth 撤销用户的角色
-func (uc *RoleUsecase) RevokeRoleFromUserWithAuth(ctx context.Context, req *v1.RevokeRoleFromUserRequest) (*emptypb.Empty, error) {
-	if err := uc.RevokeRoleFromUser(ctx, req.UserId, req.RoleId); err != nil {
+// RevokeRoleFromUser 撤销用户的角色
+func (uc *RoleUsecase) RevokeRoleFromUser(ctx context.Context, req *v1.RevokeRoleFromUserRequest) (*emptypb.Empty, error) {
+	if err := uc.revokeRoleFromUser(ctx, req.UserId, req.RoleId); err != nil {
 		return nil, err
 	}
 	return &emptypb.Empty{}, nil
 }
 
-// GetRoleUsersWithAuth 获取角色下的用户
-func (uc *RoleUsecase) GetRoleUsersWithAuth(ctx context.Context, req *v1.GetRoleUsersRequest) (*v1.GetRoleUsersResponse, error) {
-	userIDs, err := uc.ListUsersForRole(ctx, req.RoleId)
+// GetRoleUsers 获取角色下的用户
+func (uc *RoleUsecase) GetRoleUsers(ctx context.Context, req *v1.GetRoleUsersRequest) (*v1.GetRoleUsersResponse, error) {
+	userIDs, err := uc.listUsersForRole(ctx, req.RoleId)
 	if err != nil {
 		return nil, err
 	}
@@ -698,17 +751,17 @@ func (uc *RoleUsecase) GetRoleUsersWithAuth(ctx context.Context, req *v1.GetRole
 	return &v1.GetRoleUsersResponse{UserIds: userIDs}, nil
 }
 
-// AssignPermissionsWithAuth 分配权限给角色
-func (uc *RoleUsecase) AssignPermissionsWithAuth(ctx context.Context, req *v1.AssignPermissionsRequest) (*emptypb.Empty, error) {
-	if err := uc.AssignPermissions(ctx, req.RoleId, req.Codes); err != nil {
+// AssignPermissions 分配权限给角色
+func (uc *RoleUsecase) AssignPermissions(ctx context.Context, req *v1.AssignPermissionsRequest) (*emptypb.Empty, error) {
+	if err := uc.assignPermissions(ctx, req.RoleId, req.Codes); err != nil {
 		return nil, err
 	}
 	return &emptypb.Empty{}, nil
 }
 
-// GetRolePermissionsWithAuth 获取角色的权限
-func (uc *RoleUsecase) GetRolePermissionsWithAuth(ctx context.Context, req *v1.GetRolePermissionsRequest) (*v1.GetRolePermissionsResponse, error) {
-	codes, err := uc.GetRolePermissions(ctx, req.RoleId)
+// GetRolePermissions 获取角色的权限
+func (uc *RoleUsecase) GetRolePermissions(ctx context.Context, req *v1.GetRolePermissionsRequest) (*v1.GetRolePermissionsResponse, error) {
+	codes, err := uc.getRolePermissions(ctx, req.RoleId)
 	if err != nil {
 		return nil, err
 	}

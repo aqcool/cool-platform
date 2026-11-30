@@ -1,8 +1,5 @@
 <script lang="ts" setup>
-import {
-  Loader2,
-  UsersRound,
-} from 'lucide-vue-next';
+import { Loader2, UsersRound } from 'lucide-vue-next';
 
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -55,10 +52,10 @@ async function handleSubmit() {
   loading.value = true;
   try {
     if (formData.value.id) {
-      await updatePermissionGroup(formData.value);
+      await updatePermissionGroup({ ...formData.value, id: String(formData.value.id) });
       toast.success('更新成功');
     } else {
-      await createPermissionGroup(formData.value);
+      await createPermissionGroup({ ...formData.value, id: String(formData.value.id) });
       toast.success('创建成功');
     }
     visible.value = false;
@@ -93,25 +90,42 @@ defineExpose({ openModal });
       <div class="flex flex-col gap-5 py-2">
         <!-- Basic Info -->
         <div class="flex flex-col gap-3">
-          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">基本信息</div>
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            基本信息
+          </div>
           <div class="grid gap-3">
             <div class="grid grid-cols-2 gap-3">
               <div class="flex flex-col gap-1.5">
                 <Label for="group-name" class="text-sm">
                   分组名称 <span class="text-destructive">*</span>
                 </Label>
-                <Input id="group-name" v-model="formData.name" placeholder="如: 系统管理" class="h-9" />
+                <Input
+                  id="group-name"
+                  v-model="formData.name"
+                  placeholder="如: 系统管理"
+                  class="h-9"
+                />
               </div>
               <div class="flex flex-col gap-1.5">
                 <Label for="group-code" class="text-sm">
                   分组编码 <span class="text-destructive">*</span>
                 </Label>
-                <Input id="group-code" v-model="formData.code" placeholder="如: system" class="h-9 font-mono text-sm" />
+                <Input
+                  id="group-code"
+                  v-model="formData.code"
+                  placeholder="如: system"
+                  class="h-9 font-mono text-sm"
+                />
               </div>
             </div>
             <div class="flex flex-col gap-1.5">
               <Label for="group-desc" class="text-sm">描述</Label>
-              <Input id="group-desc" v-model="formData.description" placeholder="简要说明该分组的用途" class="h-9" />
+              <Input
+                id="group-desc"
+                v-model="formData.description"
+                placeholder="简要说明该分组的用途"
+                class="h-9"
+              />
             </div>
           </div>
         </div>
@@ -120,7 +134,9 @@ defineExpose({ openModal });
 
         <!-- Settings -->
         <div class="flex flex-col gap-3">
-          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">其他设置</div>
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            其他设置
+          </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
               <Label for="group-sort" class="text-sm">排序</Label>

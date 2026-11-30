@@ -426,16 +426,16 @@ func (_u *AccountUpdate) SetNillableName(v *string) *AccountUpdate {
 	return _u
 }
 
-// SetAccess sets the "access" field.
-func (_u *AccountUpdate) SetAccess(v account.Access) *AccountUpdate {
-	_u.mutation.SetAccess(v)
+// SetIsSuper sets the "is_super" field.
+func (_u *AccountUpdate) SetIsSuper(v bool) *AccountUpdate {
+	_u.mutation.SetIsSuper(v)
 	return _u
 }
 
-// SetNillableAccess sets the "access" field if the given value is not nil.
-func (_u *AccountUpdate) SetNillableAccess(v *account.Access) *AccountUpdate {
+// SetNillableIsSuper sets the "is_super" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableIsSuper(v *bool) *AccountUpdate {
 	if v != nil {
-		_u.SetAccess(*v)
+		_u.SetIsSuper(*v)
 	}
 	return _u
 }
@@ -486,11 +486,6 @@ func (_u *AccountUpdate) check() error {
 	if v, ok := _u.mutation.LastLoginIP(); ok {
 		if err := account.LastLoginIPValidator(v); err != nil {
 			return &ValidationError{Name: "last_login_ip", err: fmt.Errorf(`ent: validator failed for field "Account.last_login_ip": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Access(); ok {
-		if err := account.AccessValidator(v); err != nil {
-			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "Account.access": %w`, err)}
 		}
 	}
 	return nil
@@ -618,8 +613,8 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(account.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Access(); ok {
-		_spec.SetField(account.FieldAccess, field.TypeEnum, value)
+	if value, ok := _u.mutation.IsSuper(); ok {
+		_spec.SetField(account.FieldIsSuper, field.TypeBool, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -1038,16 +1033,16 @@ func (_u *AccountUpdateOne) SetNillableName(v *string) *AccountUpdateOne {
 	return _u
 }
 
-// SetAccess sets the "access" field.
-func (_u *AccountUpdateOne) SetAccess(v account.Access) *AccountUpdateOne {
-	_u.mutation.SetAccess(v)
+// SetIsSuper sets the "is_super" field.
+func (_u *AccountUpdateOne) SetIsSuper(v bool) *AccountUpdateOne {
+	_u.mutation.SetIsSuper(v)
 	return _u
 }
 
-// SetNillableAccess sets the "access" field if the given value is not nil.
-func (_u *AccountUpdateOne) SetNillableAccess(v *account.Access) *AccountUpdateOne {
+// SetNillableIsSuper sets the "is_super" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableIsSuper(v *bool) *AccountUpdateOne {
 	if v != nil {
-		_u.SetAccess(*v)
+		_u.SetIsSuper(*v)
 	}
 	return _u
 }
@@ -1111,11 +1106,6 @@ func (_u *AccountUpdateOne) check() error {
 	if v, ok := _u.mutation.LastLoginIP(); ok {
 		if err := account.LastLoginIPValidator(v); err != nil {
 			return &ValidationError{Name: "last_login_ip", err: fmt.Errorf(`ent: validator failed for field "Account.last_login_ip": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Access(); ok {
-		if err := account.AccessValidator(v); err != nil {
-			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "Account.access": %w`, err)}
 		}
 	}
 	return nil
@@ -1260,8 +1250,8 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(account.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Access(); ok {
-		_spec.SetField(account.FieldAccess, field.TypeEnum, value)
+	if value, ok := _u.mutation.IsSuper(); ok {
+		_spec.SetField(account.FieldIsSuper, field.TypeBool, value)
 	}
 	_node = &Account{config: _u.config}
 	_spec.Assign = _node.assignValues

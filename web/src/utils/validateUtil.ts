@@ -98,7 +98,7 @@ export const validate = {
   },
   // 邮箱
   email(rule: FormItemRule, value: any, callback: Function): boolean | Error {
-    const regEmails = /^([A-Za-z0-9_\-\.])+\@([A-Za-z0-9_\-\.])+\.([A-Za-z]{2,4})$/;
+    const regEmails = /^([A-Za-z0-9_\-.])+@([A-Za-z0-9_\-.])+\.([A-Za-z]{2,4})$/;
     // console.log('isRequired is: ', JSON.stringify(isRequired))
     if (!value && !rule.required) {
       callback();
@@ -113,7 +113,7 @@ export const validate = {
   },
   // 金额验证
   amount(rule: FormItemRule, value: any, callback: Function): boolean | Error {
-    const regAmount = /(^[0-9]{1,10}$)|(^[0-9]{1,10}[\.]{1}[0-9]{1,2}$)/;
+    const regAmount = /(^[0-9]{1,10}$)|(^[0-9]{1,10}[.]{1}[0-9]{1,2}$)/;
     if (!value && !rule.required) {
       callback();
     } else if (!value) {

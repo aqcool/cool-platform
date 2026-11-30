@@ -14,7 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-kratos/kratos/v2/log"
+	"log/slog"
+
 	yaml "gopkg.in/yaml.v3"
 )
 
@@ -32,6 +33,7 @@ type FileLoader struct {
 	priorityDirectory  string
 	priorityConfigHash map[string]string
 	watchCancel        context.CancelFunc
+	watchOnce          sync.Once
 	lock               sync.RWMutex
 	onChangeHandlers   []OnChange
 }
@@ -58,13 +60,10 @@ func (f *FileLoader) initialize() error {
 		return err
 	}
 	f.confSHA256 = sha256hex
-	log.Infof("the initial config file sha256: %s", sha256hex)
+	slog.Info(fmt.Sprintf("the initial config file sha256: %s", sha256hex))
 	f.priorityConfigHash = pfHash
-	log.Infof("the initial priority config file sha256 map: %+v", f.priorityConfigHash)
+	slog.Info(fmt.Sprintf("the initial priority config file sha256 map: %+v", f.priorityConfigHash))
 
-	watchCtx, cancel := context.WithCancel(context.Background())
-	f.watchCancel = cancel
-	go f.watchproc(watchCtx)
 	return nil
 }
 
@@ -81,7 +80,7 @@ func (f *FileLoader) configSHA256() (string, map[string]string, error) {
 	hash := sha256sum(configData)
 	phHash, err := f.priorityConfigSHA256()
 	if err != nil {
-		log.Warnf("failed to get priority config sha256: %+v", err)
+		return "", nil, fmt.Errorf("hash priority config: %w", err)
 	}
 	return hash, phHash, nil
 }
@@ -112,7 +111,7 @@ func (f *FileLoader) priorityConfigSHA256() (map[string]string, error) {
 }
 
 func (f *FileLoader) Load(_ context.Context) (*Gateway, error) {
-	log.Infof("loading config file: %s", f.confPath)
+	slog.Info(fmt.Sprintf("loading config file: %s", f.confPath))
 
 	configData, err := os.ReadFile(f.confPath)
 	if err != nil {
@@ -125,7 +124,7 @@ func (f *FileLoader) Load(_ context.Context) (*Gateway, error) {
 	}
 
 	if err := f.mergePriorityConfig(out); err != nil {
-		log.Warnf("failed to merge priority config: %+v", err)
+		return nil, err
 	}
 	return out, nil
 }
@@ -149,13 +148,12 @@ func (f *FileLoader) mergePriorityConfig(dst *Gateway) error {
 		cfgPath := filepath.Join(f.priorityDirectory, e.Name())
 		pCfg, err := f.parsePriorityConfig(cfgPath)
 		if err != nil {
-			log.Warnf("failed to parse priority config: %s: %+v, skip merge this file", cfgPath, err)
-			continue
+			return fmt.Errorf("parse priority config %s: %w", cfgPath, err)
 		}
 		for _, ep := range pCfg.Endpoints {
 			dst.Endpoints = replaceOrPrependEndpoint(dst.Endpoints, ep)
 		}
-		log.Infof("succeeded to merge priority config: %s, %d endpoints effected", cfgPath, len(pCfg.Endpoints))
+		slog.Info(fmt.Sprintf("succeeded to merge priority config: %s, %d endpoints effected", cfgPath, len(pCfg.Endpoints)))
 	}
 	return nil
 }
@@ -191,21 +189,31 @@ func MakeReplaceOrPrependEndpointFn(origin []*Endpoint) func([]*Endpoint, *Endpo
 }
 
 func (f *FileLoader) Watch(fn OnChange) {
-	log.Info("add config file change event handler")
+	slog.Info("add config file change event handler")
 	f.lock.Lock()
-	defer f.lock.Unlock()
 	f.onChangeHandlers = append(f.onChangeHandlers, fn)
+	f.lock.Unlock()
+
+	// 监听器只能在首个 reload handler 就绪后启动，避免启动期间把一次
+	// 配置变化当成“已处理”却没有任何消费者应用它。
+	f.watchOnce.Do(func() {
+		watchCtx, cancel := context.WithCancel(context.Background())
+		f.lock.Lock()
+		f.watchCancel = cancel
+		f.lock.Unlock()
+		go f.watchproc(watchCtx)
+	})
 }
 
 func (f *FileLoader) executeLoader() error {
-	log.Info("execute config loader")
+	slog.Info("execute config loader")
 	f.lock.RLock()
 	defer f.lock.RUnlock()
 
 	var chainedError error
 	for _, fn := range f.onChangeHandlers {
 		if err := fn(); err != nil {
-			log.Errorf("execute config loader error on handler: %+v: %+v", fn, err)
+			slog.Error(fmt.Sprintf("execute config loader error on handler: %+v: %+v", fn, err))
 			chainedError = errors.New(err.Error())
 		}
 	}
@@ -213,7 +221,7 @@ func (f *FileLoader) executeLoader() error {
 }
 
 func (f *FileLoader) watchproc(ctx context.Context) {
-	log.Info("start watch config file")
+	slog.Info("start watch config file")
 	for {
 		select {
 		case <-ctx.Done():
@@ -223,13 +231,13 @@ func (f *FileLoader) watchproc(ctx context.Context) {
 		func() {
 			sha256hex, pfHash, err := f.configSHA256()
 			if err != nil {
-				log.Errorf("watch config file error: %+v", err)
+				slog.Error(fmt.Sprintf("watch config file error: %+v", err))
 				return
 			}
 			if sha256hex != f.confSHA256 || !reflect.DeepEqual(pfHash, f.priorityConfigHash) {
-				log.Infof("config file changed, reload config, last sha256: %s, new sha256: %s, last pfHash: %+v, new pfHash: %+v", f.confSHA256, sha256hex, f.priorityConfigHash, pfHash)
+				slog.Info(fmt.Sprintf("config file changed, reload config, last sha256: %s, new sha256: %s, last pfHash: %+v, new pfHash: %+v", f.confSHA256, sha256hex, f.priorityConfigHash, pfHash))
 				if err := f.executeLoader(); err != nil {
-					log.Errorf("execute config loader error with new sha256: %s: %+v, config digest will not be changed until all loaders are succeeded", sha256hex, err)
+					slog.Error(fmt.Sprintf("execute config loader error with new sha256: %s: %+v, config digest will not be changed until all loaders are succeeded", sha256hex, err))
 					return
 				}
 				f.confSHA256 = sha256hex
@@ -241,7 +249,12 @@ func (f *FileLoader) watchproc(ctx context.Context) {
 }
 
 func (f *FileLoader) Close() {
-	f.watchCancel()
+	f.lock.RLock()
+	cancel := f.watchCancel
+	f.lock.RUnlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 type InspectFileLoader struct {

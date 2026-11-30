@@ -1,0 +1,313 @@
+syntax = "proto3";
+
+package storage.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/storage/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.storage.v1";
+
+// ========== File Service (参考 Account 的标准 CRUD 设计) ==========
+
+message File {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  // The type of resource: "folder" or "file".
+  string type = 3;
+  // The parent resource ID. 0 for root.
+  int64 parent_id = 4;
+  int32 level = 5;
+  string tree = 6;
+  string name = 7;
+  string ext = 8;
+  string mime_type = 9;
+  int64 size = 10;
+  string bucket = 11;
+  string object_key = 12;
+  // The SHA256 hash (for files).
+  string sha256 = 13;
+  // The file status. 0: pending, 1: uploaded.
+  int32 status = 14;
+  // The business type. 1: general, 2: avatar, 3: document.
+  int32 biz_type = 15;
+  // The visibility. 1: private, 2: tenant, 3: public.
+  int32 visibility = 16;
+  int64 uploaded_by = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+}
+
+message ListFilesResponse {
+  repeated File items = 1;
+  int32 total = 2;
+}
+
+// UploadInfo contains upload information.
+message UploadInfo {
+  string upload_id = 1;
+  int64 file_id = 2;
+  string upload_url = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+// DownloadInfo contains download information.
+message DownloadInfo {
+  string download_url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+service FileService {
+  // InitiateUpload initiates a file upload.
+  rpc InitiateUpload(InitiateUploadRequest) returns (UploadInfo) {
+    option (google.api.http) = {
+      post: "/v1/file/initiate-upload"
+      body: "*"
+    };
+  }
+
+  // ConfirmUpload confirms a file upload.
+  rpc ConfirmUpload(ConfirmUploadRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/v1/file/confirm-upload"
+      body: "*"
+    };
+  }
+
+  // GetDownloadUrl gets the download URL for a file.
+  rpc GetDownloadUrl(GetDownloadUrlRequest) returns (DownloadInfo) {
+    option (google.api.http) = {get: "/v1/file/download-url"};
+  }
+
+  // ListFiles returns a list of files.
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {
+    option (google.api.http) = {get: "/v1/file/list"};
+  }
+
+  // GetFile retrieves a file by ID.
+  rpc GetFile(GetFileRequest) returns (File) {
+    option (google.api.http) = {get: "/v1/file/detail"};
+  }
+
+  // UpdateFile updates an existing file.
+  rpc UpdateFile(UpdateFileRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/v1/file/update"
+      body: "*"
+    };
+  }
+
+  // DeleteFile deletes a file by ID.
+  rpc DeleteFile(DeleteFileRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/file/delete"
+      body: "*"
+    };
+  }
+
+  // BatchDeleteFiles deletes multiple files.
+  rpc BatchDeleteFiles(BatchDeleteFilesRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/file/batch-delete"
+      body: "*"
+    };
+  }
+
+  // MoveFile moves a file to a new directory.
+  rpc MoveFile(MoveFileRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/v1/file/move"
+      body: "*"
+    };
+  }
+
+  // BatchGetDownloadUrls gets download URLs for multiple files.
+  rpc BatchGetDownloadUrls(BatchGetDownloadUrlsRequest) returns (BatchGetDownloadUrlsResponse) {
+    option (google.api.http) = {
+      post: "/v1/file/batch-download-urls"
+      body: "*"
+    };
+  }
+
+  // CreateFolder creates a new folder.
+  rpc CreateFolder(CreateFolderRequest) returns (CreateFolderResponse) {
+    option (google.api.http) = {
+      post: "/v1/file/create-folder"
+      body: "*"
+    };
+  }
+
+  // DeleteFolder deletes a folder by ID (including all descendants).
+  rpc DeleteFolder(DeleteFolderRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/file/delete-folder"
+      body: "*"
+    };
+  }
+
+  // MoveFolder moves a folder to a new parent.
+  rpc MoveFolder(MoveFolderRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/v1/file/move-folder"
+      body: "*"
+    };
+  }
+
+  // InitiateMultipartUpload initiates a multipart upload for large files.
+  rpc InitiateMultipartUpload(InitiateUploadRequest) returns (MultipartUploadInfo) {
+    option (google.api.http) = {
+      post: "/v1/file/initiate-multipart-upload"
+      body: "*"
+    };
+  }
+
+  // CompleteMultipartUpload completes a multipart upload.
+  rpc CompleteMultipartUpload(CompleteMultipartUploadRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/v1/file/complete-multipart-upload"
+      body: "*"
+    };
+  }
+
+  // AbortMultipartUpload aborts a multipart upload.
+  rpc AbortMultipartUpload(AbortMultipartUploadRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/file/abort-multipart-upload"
+      body: "*"
+    };
+  }
+}
+
+// InitiateUploadRequest is the request for initiating upload.
+message InitiateUploadRequest {
+  int64 parent_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 size = 3 [(google.api.field_behavior) = REQUIRED];
+  string mime_type = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 biz_type = 5;
+  int32 visibility = 6;
+  // Optional. The SHA256 hash (for deduplication).
+  string sha256 = 7;
+}
+
+// ConfirmUploadRequest is the request for confirming upload.
+message ConfirmUploadRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Optional. The actual SHA256 hash after upload.
+  string sha256 = 2;
+}
+
+// GetDownloadUrlRequest is the request for getting download URL.
+message GetDownloadUrlRequest {
+  string object_key = 1 [(google.api.field_behavior) = REQUIRED];
+  // Optional. The expiration time in seconds (default 3600).
+  int32 expires_in = 2;
+}
+
+// ListFilesRequest is the request for listing files.
+message ListFilesRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  // Optional. The parent resource ID. 0 for root.
+  int64 parent_id = 3;
+  // Optional. Filter by type: "folder", "file", or empty for all.
+  string type = 4;
+  string order_by = 5;
+}
+
+// GetFileRequest is the request for getting a file.
+message GetFileRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateFileRequest is the request for updating a file.
+message UpdateFileRequest {
+  File file = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteFileRequest is the request for deleting a file.
+message DeleteFileRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// BatchDeleteFilesRequest is the request for batch deleting files.
+message BatchDeleteFilesRequest {
+  repeated int64 ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// MoveFileRequest is the request for moving a file.
+message MoveFileRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 target_parent_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CreateFolderRequest is the request for creating a folder.
+message CreateFolderRequest {
+  // Required. The parent folder ID. 0 for root.
+  int64 parent_id = 1;
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CreateFolderResponse is the response for creating a folder.
+message CreateFolderResponse {
+  File file = 1;
+}
+
+// DeleteFolderRequest is the request for deleting a folder.
+message DeleteFolderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// MoveFolderRequest is the request for moving a folder.
+message MoveFolderRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // The new parent folder ID. Set to 0 to move to root.
+  int64 new_parent_id = 2;
+}
+
+// BatchGetDownloadUrlsRequest is the request for batch getting download URLs.
+message BatchGetDownloadUrlsRequest {
+  repeated string object_keys = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 expires_in = 2;
+}
+
+// BatchGetDownloadUrlsResponse is the response for batch getting download URLs.
+message BatchGetDownloadUrlsResponse {
+  map<string, DownloadInfo> download_urls = 1;
+}
+
+// MultipartUploadInfo contains multipart upload information.
+message MultipartUploadInfo {
+  string upload_id = 1;
+  int64 file_id = 2;
+  int64 part_size = 3;
+  repeated PartInfo parts = 4;
+}
+
+// PartInfo contains part upload information.
+message PartInfo {
+  int32 part_number = 1;
+  string upload_url = 2;
+}
+
+// CompletedPart represents a completed part.
+message CompletedPart {
+  int32 part_number = 1;
+  string etag = 2;
+}
+
+// CompleteMultipartUploadRequest is the request for completing multipart upload.
+message CompleteMultipartUploadRequest {
+  int64 file_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string upload_id = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated CompletedPart parts = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AbortMultipartUploadRequest is the request for aborting multipart upload.
+message AbortMultipartUploadRequest {
+  int64 file_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string upload_id = 2 [(google.api.field_behavior) = REQUIRED];
+}

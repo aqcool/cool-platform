@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/tenant"
 )
 
-// Tenant is the model entity for the Tenant schema.
+// 租户表
 type Tenant struct {
 	config `json:"-"`
 	// ID of the ent.

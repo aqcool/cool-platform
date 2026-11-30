@@ -95,6 +95,54 @@
                   <Input v-model="formValue.domain" placeholder="请输入文件访问域名" />
                 </div>
               </FormField>
+
+              <FormField name="region">
+                <div class="space-y-2">
+                  <FormLabel>区域</FormLabel>
+                  <FormDescription>对象存储区域，如 us-east-1。</FormDescription>
+                  <Input v-model="formValue.region" placeholder="us-east-1" />
+                </div>
+              </FormField>
+
+              <FormField name="is_custom">
+                <div class="space-y-2">
+                  <FormLabel>自定义配置</FormLabel>
+                  <div class="flex items-center gap-3">
+                    <Switch v-model:checked="formValue.is_custom" />
+                    <span class="text-sm text-muted-foreground">
+                      {{ formValue.is_custom ? '使用自定义配置' : '使用全局默认' }}
+                    </span>
+                  </div>
+                </div>
+              </FormField>
+
+              <FormField name="upload_expire">
+                <div class="space-y-2">
+                  <FormLabel>上传过期时间（秒）</FormLabel>
+                  <FormDescription>上传预签名 URL 过期时间。</FormDescription>
+                  <NumberField v-model="formValue.upload_expire" :min="60" :max="86400" class="w-full">
+                    <NumberFieldContent>
+                      <NumberFieldDecrement />
+                      <NumberFieldInput />
+                      <NumberFieldIncrement />
+                    </NumberFieldContent>
+                  </NumberField>
+                </div>
+              </FormField>
+
+              <FormField name="download_expire">
+                <div class="space-y-2">
+                  <FormLabel>下载过期时间（秒）</FormLabel>
+                  <FormDescription>下载预签名 URL 过期时间。</FormDescription>
+                  <NumberField v-model="formValue.download_expire" :min="60" :max="86400" class="w-full">
+                    <NumberFieldContent>
+                      <NumberFieldDecrement />
+                      <NumberFieldInput />
+                      <NumberFieldIncrement />
+                    </NumberFieldContent>
+                  </NumberField>
+                </div>
+              </FormField>
             </div>
           </form>
     </template>
@@ -135,6 +183,10 @@ const formValue = ref({
   path: '',
   bucket: '',
   domain: '',
+  region: '',
+  upload_expire: 3600,
+  download_expire: 3600,
+  is_custom: false,
 });
 
 async function formSubmit() {
@@ -160,6 +212,10 @@ async function load() {
     if (config.path !== undefined) formValue.value.path = config.path;
     if (config.bucket !== undefined) formValue.value.bucket = config.bucket;
     if (config.domain !== undefined) formValue.value.domain = config.domain;
+    if (config.region !== undefined) formValue.value.region = config.region;
+    if (config.upload_expire !== undefined) formValue.value.upload_expire = config.upload_expire;
+    if (config.download_expire !== undefined) formValue.value.download_expire = config.download_expire;
+    if (config.is_custom !== undefined) formValue.value.is_custom = config.is_custom;
   } finally {
     loading.value = false;
   }

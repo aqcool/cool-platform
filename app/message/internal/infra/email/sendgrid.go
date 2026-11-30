@@ -1,4 +1,3 @@
-
 package email
 
 import (
@@ -132,10 +131,10 @@ func (p *SendGridProvider) buildAttachments(attachments []*Attachment) []map[str
 	result := make([]map[string]string, len(attachments))
 	for i, att := range attachments {
 		result[i] = map[string]string{
-			"content":      string(att.Data), // Should be base64 encoded
-			"type":         att.ContentType,
-			"filename":     att.Name,
-			"disposition":  "attachment",
+			"content":     string(att.Data), // Should be base64 encoded
+			"type":        att.ContentType,
+			"filename":    att.Name,
+			"disposition": "attachment",
 		}
 	}
 	return result

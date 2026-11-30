@@ -8,14 +8,22 @@ package main
 
 import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/biz/agent"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/biz/integration"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
+	plugin2 "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/biz/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data"
+	agent2 "github.com/aqcool/cool-platform/app/mindcore/internal/infra/agent"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/database"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/integration/impl"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/plugin"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/server"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/service"
 	"github.com/aqcool/cool-platform/pkg/config"
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/go-kratos/kratos/v3"
+	"log/slog"
 )
 
 import (
@@ -25,79 +33,129 @@ import (
 // Injectors from wire.go:
 
 // wireApp init kratos application.
-func wireApp(configServer *config.Server, confData *conf.Data, encryption *conf.Encryption, storage *conf.Storage, hatchet *conf.Hatchet, logger log.Logger) (*kratos.App, func(), error) {
-	client, err := data.NewEntClient(confData, logger)
+func wireApp(configServer *config.Server, confData *conf.Data, encryption *conf.Encryption, storage *conf.Storage, hatchet *conf.Hatchet, knowledgeRuntime *conf.KnowledgeRuntime, logger *slog.Logger) (*kratos.App, func(), error) {
+	client, cleanup, err := data.NewRedisClient(confData)
 	if err != nil {
 		return nil, nil, err
 	}
-	dataData, cleanup, err := data.NewData(client, encryption, logger)
+	authzService, cleanup2, err := data.NewAuthorizationService(confData, client, logger)
 	if err != nil {
+		cleanup()
 		return nil, nil, err
 	}
-	appRepo := data.NewAppRepo(dataData)
-	appReleaseRecordRepo := data.NewAppReleaseRecordRepo(dataData)
-	workflowRepo := data.NewWorkflowRepo(dataData)
-	appConversationTemplateRepo := data.NewAppConversationTemplateRepo(dataData)
-	appUsecase := biz.NewAppUsecase(appRepo, appReleaseRecordRepo, workflowRepo, appConversationTemplateRepo, logger)
-	appService := service.NewAppService(appUsecase, logger)
+	policyResolver := service.NewAuthorizationPolicy(authzService)
+	grpcServer := server.NewGRPCServer(configServer, authzService, policyResolver)
+	entClient, err := data.NewEntClient(confData, logger)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	dataData, cleanup3, err := data.NewData(entClient, encryption, logger)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	agentRepo := data.NewAgentRepo(dataData)
-	agentVersionRepo := data.NewAgentVersionRepo(dataData)
-	agentPublishRepo := data.NewAgentPublishRepo(dataData)
-	agentToolPublishRepo := data.NewAgentToolPublishRepo(dataData)
+	agentUsecase := agent.NewAgentUsecase(agentRepo, logger)
+	agentRunRepo := data.NewAgentRunRepo(dataData)
+	workflowRepo := data.NewWorkflowRepo(dataData)
+	integrationRepo := data.NewIntegrationRepo(dataData, logger)
+	knowledgeRepo := data.NewKnowledgeRepo(dataData)
+	parserService, err := data.NewKnowledgeParserService(knowledgeRuntime, integrationRepo, logger)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	dataKnowledgeRuntime, cleanup4, err := data.NewKnowledgeRuntime(knowledgeRuntime, knowledgeRepo, integrationRepo, parserService, logger)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	s3Uploader := data.NewS3Uploader(storage, logger)
+	knowledgeRetriever := data.NewKnowledgeRetriever(dataKnowledgeRuntime, knowledgeRepo, s3Uploader)
+	databaseRepo := data.NewDatabaseRepo(dataData, logger)
 	pluginRepo := data.NewPluginRepo(dataData, logger)
 	pluginOAuthRepo := data.NewPluginOAuthRepo(dataData)
-	pluginUsecase := biz.NewPluginUsecase(pluginRepo, agentRepo, agentToolPublishRepo, pluginOAuthRepo, logger)
-	shortcutCommandRepo := data.NewShortcutCommandRepo(dataData)
-	agentDatabasePublishRepo := data.NewAgentDatabasePublishRepo(dataData)
-	variablesMetaRepo := data.NewVariablesMetaRepo(dataData)
-	variablesMetaUsecase := biz.NewVariablesMetaUsecase(variablesMetaRepo, logger)
-	databaseRepo := data.NewDatabaseRepo(dataData, logger)
-	knowledgeRepo := data.NewKnowledgeRepo(dataData)
-	agentResourceValidator := biz.NewAgentResourceValidator(agentRepo, pluginRepo, databaseRepo, knowledgeRepo, workflowRepo, variablesMetaRepo, shortcutCommandRepo)
-	agentPublishInfoRepo := data.NewAgentPublishInfoRepo(dataData)
-	connectorCatalogRepo := data.NewConnectorCatalogRepo()
-	agentPublishOrchestrator := biz.NewAgentPublishOrchestrator(agentRepo, agentVersionRepo, agentPublishRepo, agentToolPublishRepo, pluginUsecase, shortcutCommandRepo, agentDatabasePublishRepo, variablesMetaUsecase, agentResourceValidator, agentPublishInfoRepo, connectorCatalogRepo, logger)
-	agentUsecase := biz.NewAgentUsecase(agentRepo, agentVersionRepo, agentPublishRepo, agentPublishOrchestrator, logger)
-	agentService := service.NewAgentService(agentUsecase, logger)
-	shortcutCommandUsecase := biz.NewShortcutCommandUsecase(shortcutCommandRepo, logger)
-	shortcutCommandService := service.NewShortcutCommandService(shortcutCommandUsecase, logger)
+	pluginToolExecutor := plugin.NewToolExecutor(pluginOAuthRepo)
+	skillRepo := data.NewSkillRepo(dataData)
+	sessionRepo, cleanup5, err := data.NewSessionRepo(confData, logger)
+	if err != nil {
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	artifactService := data.NewArtifactService(storage, dataData, logger)
+	engine, cleanup6, err := data.NewEngine(dataData, client, integrationRepo, knowledgeRepo, knowledgeRetriever, workflowRepo, databaseRepo, pluginRepo, pluginOAuthRepo, pluginToolExecutor, skillRepo, sessionRepo, artifactService, logger)
+	if err != nil {
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	sessionUsecase := biz.NewSessionUsecase(sessionRepo)
+	autonomousAgentRunner := data.NewAutonomousAgentRunner(dataData, pluginRepo, pluginOAuthRepo, pluginToolExecutor, knowledgeRepo, knowledgeRetriever, databaseRepo, integrationRepo, workflowRepo, engine, skillRepo, sessionRepo, artifactService, logger)
+	multiAgentGraphRunner := agent2.NewMultiAgentGraphRunner()
+	agentRunUsecase := agent.NewAgentRunUsecase(agentRepo, agentRunRepo, workflowRepo, engine, sessionUsecase, autonomousAgentRunner, multiAgentGraphRunner, logger)
+	agentService := service.NewAgentService(agentUsecase, agentRunUsecase, logger)
 	workflowRunRepo := data.NewWorkflowRunRepo(dataData)
-	integrationRepo := data.NewIntegrationRepo(dataData, logger)
-	memoryProvider := data.NewMemoryProvider(dataData, logger)
-	conversationRepo := data.NewConversationRepo(dataData)
-	messageRepo := data.NewMessageRepo(dataData)
-	engine := data.NewEngine(dataData, integrationRepo, knowledgeRepo, memoryProvider, workflowRepo, databaseRepo, pluginRepo, agentRepo, agentToolPublishRepo, pluginOAuthRepo, conversationRepo, messageRepo, logger)
-	workflowUsecase := biz.NewWorkflowUsecase(workflowRepo, workflowRunRepo, engine, logger)
+	workflowUsecase := workflow.NewWorkflowUsecase(workflowRepo, workflowRunRepo, engine, sessionUsecase, logger)
 	workflowService := service.NewWorkflowService(workflowUsecase, logger)
-	parserAdapter := data.NewParserAdapter()
-	s3Uploader := data.NewS3Uploader(storage, logger)
-	knowledgeUsecase := biz.NewKnowledgeUsecase(knowledgeRepo, parserAdapter, s3Uploader, logger)
+	knowledgeIngestionProcessor := data.NewKnowledgeIngestionProcessor(dataKnowledgeRuntime, knowledgeRepo, s3Uploader, parserService, parserService, logger)
+	knowledgeIngestionDispatcher, cleanup7, err := data.NewKnowledgeIngestionDispatcher(hatchet, knowledgeIngestionProcessor, logger)
+	if err != nil {
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	knowledgeUsecase := knowledge.NewKnowledgeUsecase(knowledgeRepo, integrationRepo, s3Uploader, knowledgeIngestionDispatcher, logger)
 	knowledgeService := service.NewKnowledgeService(knowledgeUsecase, logger)
-	conversationUsecase := biz.NewConversationUsecase(conversationRepo, messageRepo, workflowRepo, appRepo, agentRepo, agentVersionRepo, engine, logger)
-	conversationService := service.NewConversationService(conversationUsecase, logger)
-	folderRepo := data.NewFolderRepo(dataData)
-	folderUsecase := biz.NewFolderUsecase(folderRepo, agentRepo, appRepo, logger)
-	folderService := service.NewFolderService(folderUsecase)
 	registry := impl.NewRegistry()
-	integrationUsecase := biz.NewIntegrationUsecase(integrationRepo, registry, logger)
+	integrationUsecase := integration.NewIntegrationUsecase(integrationRepo, registry, logger)
 	integrationService := service.NewIntegrationService(integrationUsecase, logger)
-	promptRepo := data.NewPromptRepo(dataData, logger)
-	promptUsecase := biz.NewPromptUsecase(promptRepo, logger)
-	promptService := service.NewPromptService(promptUsecase)
-	databaseUsecase := biz.NewDatabaseUsecase(databaseRepo, logger)
+	databaseConnectionTester := database.NewConnectionTester()
+	databaseUsecase := biz.NewDatabaseUsecase(databaseRepo, databaseConnectionTester, logger)
 	databaseService := service.NewDatabaseService(databaseUsecase, logger)
+	pluginUsecase := plugin2.NewPluginUsecase(pluginRepo, pluginOAuthRepo, pluginToolExecutor, logger)
 	pluginService := service.NewPluginService(pluginUsecase)
-	grpcServer := server.NewGRPCServer(configServer, logger, appService, agentService, shortcutCommandService, workflowService, knowledgeService, conversationService, folderService, integrationService, promptService, databaseService, pluginService)
-	variableInstanceRepo := data.NewVariableInstanceRepo(dataData)
-	variableInstanceUsecase := biz.NewVariableInstanceUsecase(variableInstanceRepo, logger)
-	memoryVariableService := service.NewMemoryVariableService(variableInstanceUsecase, variablesMetaUsecase, logger)
-	chatflowRoleRepo := data.NewChatflowRoleRepo(dataData, logger)
-	chatflowRoleUsecase := biz.NewChatflowRoleUsecase(chatflowRoleRepo, workflowRepo, logger)
-	chatflowRoleService := service.NewChatflowRoleService(chatflowRoleUsecase, logger)
-	playgroundService := service.NewPlaygroundService(agentUsecase)
-	httpServer := server.NewHTTPServer(configServer, logger, appService, agentService, shortcutCommandService, workflowService, knowledgeService, conversationService, folderService, integrationService, promptService, databaseService, pluginService, memoryVariableService, chatflowRoleService, playgroundService)
+	sessionService := service.NewSessionService(sessionUsecase)
+	evaluationRepo := data.NewEvaluationRepo(dataData, logger)
+	evaluationRuntime := biz.NewEvaluationRuntime(agentRunUsecase, workflowUsecase)
+	evaluationUsecase := biz.NewEvaluationUsecaseWithRuntime(evaluationRepo, evaluationRuntime, logger)
+	evaluationService := service.NewEvaluationService(evaluationUsecase)
+	promptTemplateRepo := data.NewPromptTemplateRepo(dataData)
+	promptTemplateUsecase := biz.NewPromptTemplateUsecase(promptTemplateRepo)
+	promptTemplateService := service.NewPromptTemplateService(promptTemplateUsecase)
+	skillUsecase := biz.NewSkillUsecase(skillRepo)
+	skillService := service.NewSkillService(skillUsecase)
+	favoriteRepo := data.NewFavoriteRepo(dataData)
+	favoriteUsecase := biz.NewFavoriteUsecase(favoriteRepo)
+	favoriteService := service.NewFavoriteService(favoriteUsecase)
+	artifactRepo := data.NewArtifactRepo(dataData, artifactService)
+	artifactUsecase := biz.NewArtifactUsecase(artifactRepo, artifactService)
+	serviceArtifactService := service.NewArtifactService(artifactUsecase)
+	httpServer := server.NewHTTPServer(configServer, logger, agentService, workflowService, knowledgeService, integrationService, databaseService, pluginService, sessionService, evaluationService, promptTemplateService, skillService, favoriteService, serviceArtifactService, authzService, policyResolver)
 	app := newApp(logger, grpcServer, httpServer)
 	return app, func() {
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
 		cleanup()
 	}, nil
 }

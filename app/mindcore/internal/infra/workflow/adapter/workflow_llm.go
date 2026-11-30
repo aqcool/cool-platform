@@ -1,40 +1,49 @@
 package adapter
 
 import (
-	"bufio"
-	"bytes"
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/agent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 
-	"github.com/go-kratos/kratos/v2/log"
+	"log/slog"
+
+	"trpc.group/trpc-go/trpc-agent-go/model"
 )
 
-// workflowLLM implements external.LLM using OpenAI-compatible chat completions.
+// workflowLLM implements external.LLM (and external.StreamingLLM) by delegating
+// to trpc-agent-go's model layer. A per-tenant model instance is built on every
+// call from the integration config, so concurrent tenants never share state.
 type workflowLLM struct {
 	integrationRepo IntegrationLLMSource
-	log             *log.Helper
+	log             *slog.Logger
 }
 
-func newWorkflowLLM(repo IntegrationLLMSource, logger log.Logger) external.LLM {
+func newWorkflowLLM(repo IntegrationLLMSource, logger *slog.Logger) external.LLM {
 	return &workflowLLM{
 		integrationRepo: repo,
-		log:             log.NewHelper(log.With(logger, "module", "infra/workflow/adapter/llm")),
+		log:             logger.With("module", "infra/workflow/adapter/llm"),
 	}
 }
 
+// chatCompletionRequest documents the OpenAI-compatible wire contract that
+// trpc-agent-go emits. The thinking-toggle field may use provider-specific
+// keys (for example DashScope/Qwen's "enable_thinking"). It is not used to
+// build requests (trpc-agent-go does); it only documents the contract for tests
+// that assert the outgoing body.
 type chatCompletionRequest struct {
-	Model       string        `json:"model"`
-	Messages    []chatMessage `json:"messages"`
-	Temperature float64       `json:"temperature,omitempty"`
-	MaxTokens   int           `json:"max_tokens,omitempty"`
-	Stream      bool          `json:"stream,omitempty"`
+	Model           string        `json:"model"`
+	Messages        []chatMessage `json:"messages"`
+	Temperature     float64       `json:"temperature,omitempty"`
+	MaxTokens       int           `json:"max_tokens,omitempty"`
+	Stream          bool          `json:"stream,omitempty"`
+	ThinkingEnabled *bool         `json:"thinking_enabled,omitempty"`
+	EnableThinking  *bool         `json:"enable_thinking,omitempty"`
+	EnabledThinking *bool         `json:"enabled_thinking,omitempty"`
 }
 
 type chatMessage struct {
@@ -42,153 +51,167 @@ type chatMessage struct {
 	Content string `json:"content"`
 }
 
-type chatCompletionResponse struct {
-	Choices []struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-		Delta struct {
-			Content string `json:"content"`
-		} `json:"delta"`
-	} `json:"choices"`
-	Error *struct {
-		Message string `json:"message"`
-	} `json:"error"`
-}
-
-func (l *workflowLLM) buildChatRequest(req *external.ChatRequest, stream bool) (*http.Request, string, error) {
-	cfg := getLLMConfigFromIntegration(l.integrationRepo, l.log.Logger())
+// resolveModel builds a trpc-agent-go model instance from the tenant's integration
+// config for the given request (per-call isolation).
+func (l *workflowLLM) resolveModel(ctx context.Context, req *external.ChatRequest) (model.Model, string, time.Duration, error) {
+	modelName := req.Model
+	cfg, err := getLLMConfigFromIntegration(ctx, l.integrationRepo, l.log, modelName)
+	if err != nil {
+		return nil, "", 0, err
+	}
 	if cfg.Endpoint == "" {
-		return nil, "", fmt.Errorf("LLM endpoint not configured")
+		return nil, "", 0, fmt.Errorf("LLM endpoint not configured")
 	}
-	model := req.Model
-	if model == "" {
-		model = cfg.DefaultModel
+	// The resolver returns the authoritative wire model name. req.Model may be
+	// a stable JSON reference and must never be sent to the provider verbatim.
+	modelName = cfg.DefaultModel
+	if modelName == "" {
+		return nil, "", 0, fmt.Errorf("LLM model not configured")
 	}
-	if model == "" {
-		return nil, "", fmt.Errorf("LLM model not configured")
-	}
-
-	messages := make([]chatMessage, 0, 2)
-	if req.SystemPrompt != "" {
-		messages = append(messages, chatMessage{Role: "system", Content: req.SystemPrompt})
-	}
-	messages = append(messages, chatMessage{Role: "user", Content: req.UserPrompt})
-
-	body, err := json.Marshal(chatCompletionRequest{
-		Model:       model,
-		Messages:    messages,
-		Temperature: req.Temperature,
-		MaxTokens:   req.MaxTokens,
-		Stream:      stream,
+	m, err := agent.NewModel(agent.ModelConfig{
+		ProviderType: cfg.ProviderType,
+		Endpoint:     cfg.Endpoint,
+		APIKey:       cfg.APIKey,
+		DefaultModel: modelName,
 	})
 	if err != nil {
-		return nil, "", err
+		return nil, "", 0, err
 	}
-
-	endpoint := strings.TrimRight(cfg.Endpoint, "/")
-	url := endpoint + "/chat/completions"
-
-	httpReq, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, "", err
-	}
-	httpReq.Header.Set("Content-Type", "application/json")
-	if cfg.APIKey != "" {
-		httpReq.Header.Set("Authorization", "Bearer "+cfg.APIKey)
-	}
-	return httpReq, model, nil
+	m = newUsageRecordingModel(m, l.integrationRepo, cfg, l.log)
+	return m, modelName, cfg.Timeout, nil
 }
 
+// toModelRequest converts external.ChatRequest into a trpc-agent-go model.Request.
+func toModelRequest(req *external.ChatRequest, stream bool) *model.Request {
+	msgs := make([]model.Message, 0, 2)
+	if req.SystemPrompt != "" {
+		msgs = append(msgs, model.NewSystemMessage(req.SystemPrompt))
+	}
+	msgs = append(msgs, model.NewUserMessage(req.UserPrompt))
+
+	gen := model.GenerationConfig{Stream: stream}
+	if req.Temperature != 0 {
+		gen.Temperature = &req.Temperature
+	}
+	if req.MaxTokens > 0 {
+		gen.MaxTokens = &req.MaxTokens
+	}
+	if req.EnableThinking != nil {
+		gen.ThinkingEnabled = req.EnableThinking
+	}
+
+	out := &model.Request{
+		Messages:         msgs,
+		GenerationConfig: gen,
+	}
+	out.ThinkingEnabled = req.EnableThinking
+	return out
+}
+
+// Chat performs a non-streaming chat completion via trpc-agent-go.
 func (l *workflowLLM) Chat(ctx context.Context, req *external.ChatRequest) (*external.ChatResponse, error) {
-	httpReq, _, err := l.buildChatRequest(req, false)
+	m, _, timeout, err := l.resolveModel(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	httpReq = httpReq.WithContext(ctx)
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
-	client := &http.Client{Timeout: 120 * time.Second}
-	resp, err := client.Do(httpReq)
+	respChan, err := m.GenerateContent(runCtx, toModelRequest(req, false))
 	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("LLM API error %d: %s", resp.StatusCode, string(respBody))
+		return nil, fmt.Errorf("LLM generate: %w", err)
 	}
 
-	var parsed chatCompletionResponse
-	if err := json.Unmarshal(respBody, &parsed); err != nil {
-		return nil, err
+	var content string
+	for resp := range respChan {
+		if respErr := responseError(resp); respErr != nil {
+			return nil, respErr
+		}
+		if len(resp.Choices) > 0 {
+			// Non-streaming: the single aggregated Response carries the full Message.
+			if c := resp.Choices[0].Message.Content; c != "" {
+				content = c
+			}
+		}
 	}
-	if parsed.Error != nil && parsed.Error.Message != "" {
-		return nil, fmt.Errorf("LLM API: %s", parsed.Error.Message)
+	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+		return nil, fmt.Errorf("LLM request timed out after %s", timeout.Round(time.Second))
 	}
-	if len(parsed.Choices) == 0 {
-		return &external.ChatResponse{Content: ""}, nil
-	}
-	return &external.ChatResponse{Content: parsed.Choices[0].Message.Content}, nil
+	return &external.ChatResponse{Content: content}, nil
 }
 
-// ChatStream streams tokens from an OpenAI-compatible chat completions API.
+// ChatStream streams tokens from the model via trpc-agent-go, invoking onToken
+// for each incremental content delta. It implements external.StreamingLLM.
 func (l *workflowLLM) ChatStream(ctx context.Context, req *external.ChatRequest, onToken func(string) error) (*external.ChatResponse, error) {
-	httpReq, _, err := l.buildChatRequest(req, true)
+	m, _, timeout, err := l.resolveModel(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	httpReq = httpReq.WithContext(ctx)
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
-	client := &http.Client{Timeout: 120 * time.Second}
-	resp, err := client.Do(httpReq)
+	respChan, err := m.GenerateContent(runCtx, toModelRequest(req, true))
 	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("LLM API error %d: %s", resp.StatusCode, string(respBody))
+		return nil, fmt.Errorf("LLM generate stream: %w", err)
 	}
 
 	var content strings.Builder
-	scanner := bufio.NewScanner(resp.Body)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if !strings.HasPrefix(line, "data: ") {
+	var sawDelta bool
+	// Holds the final aggregated message (some providers/SDKs emit one at the
+	// end of a stream with object=chat.completion). Used only as a fallback
+	// when the stream carried no incremental deltas at all.
+	var aggregated string
+	for resp := range respChan {
+		if respErr := responseError(resp); respErr != nil {
+			return nil, respErr
+		}
+		if len(resp.Choices) == 0 {
 			continue
 		}
-		payload := strings.TrimPrefix(line, "data: ")
-		if payload == "[DONE]" {
-			break
-		}
-		var chunk chatCompletionResponse
-		if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
+		// Incremental streaming deltas take priority.
+		if delta := resp.Choices[0].Delta.Content; delta != "" {
+			sawDelta = true
+			content.WriteString(delta)
+			if onToken != nil {
+				if err := onToken(delta); err != nil {
+					return nil, err
+				}
+			}
 			continue
 		}
-		if chunk.Error != nil && chunk.Error.Message != "" {
-			return nil, fmt.Errorf("LLM API: %s", chunk.Error.Message)
+		// Capture the end-of-stream aggregated message as a fallback only.
+		if msg := resp.Choices[0].Message.Content; msg != "" && aggregated == "" {
+			aggregated = msg
 		}
-		if len(chunk.Choices) == 0 {
-			continue
-		}
-		token := chunk.Choices[0].Delta.Content
-		if token == "" {
-			continue
-		}
-		content.WriteString(token)
+	}
+	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+		return nil, fmt.Errorf("LLM stream timed out after %s", timeout.Round(time.Second))
+	}
+	if !sawDelta && aggregated != "" {
+		// Provider ignored stream=true and returned a single JSON completion.
+		content.WriteString(aggregated)
 		if onToken != nil {
-			if err := onToken(token); err != nil {
+			if err := onToken(aggregated); err != nil {
 				return nil, err
 			}
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return nil, err
-	}
 	return &external.ChatResponse{Content: content.String()}, nil
+}
+
+// responseError surfaces API-level errors carried inside a model.Response
+// (rate limits, content filtering, model errors). These must not be silently
+// swallowed — the workflow node relies on them to fail loudly.
+func responseError(resp *model.Response) error {
+	if resp == nil || resp.Error == nil {
+		return nil
+	}
+	msg := resp.Error.Message
+	if msg == "" {
+		msg = resp.Error.Type
+	}
+	if resp.Error.Code != nil {
+		return fmt.Errorf("LLM API error %s: %s", *resp.Error.Code, msg)
+	}
+	return fmt.Errorf("LLM API: %s", msg)
 }

@@ -17,10 +17,9 @@
 </template>
 
 <script setup lang="ts">
-import { h, onMounted, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 // TODO: 后端未实现member服务
 // import { GetMemberOption } from '@/api/core/v1/member';
-import { useUserStore } from '@/store/modules/user';
 import { Select } from '@/components/ui/select';
 import { basicProps } from './props';
 
@@ -28,8 +27,7 @@ const props = defineProps({
   ...basicProps,
 });
 const emit = defineEmits(['update:value']);
-const userStore = useUserStore();
-const memberId = ref(null);
+const memberId = ref<string | null>(null);
 const optVal = ref('-1');
 const memberOption = ref([]);
 const selectOptions = [

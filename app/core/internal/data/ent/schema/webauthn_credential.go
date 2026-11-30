@@ -17,6 +17,7 @@ type WebauthnCredential struct {
 func (WebauthnCredential) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "webauthn_credentials"},
+		schema.Comment("WebAuthn凭证表"),
 	}
 }
 

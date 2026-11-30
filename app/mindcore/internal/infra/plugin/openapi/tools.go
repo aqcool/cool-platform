@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	v1 "github.com/aqcool/cool-platform/api/mindcore/v1"
+	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/getkin/kin-openapi/openapi3"
 )
 
@@ -99,9 +99,4 @@ func APIEnumToHTTP(m v1.APIMethod) string {
 	default:
 		return "GET"
 	}
-}
-
-// APIMethodIntToHTTP maps stored tool method int32 to HTTP verb.
-func APIMethodIntToHTTP(m int32) string {
-	return APIEnumToHTTP(v1.APIMethod(m))
 }

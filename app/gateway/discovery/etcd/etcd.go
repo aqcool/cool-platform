@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/aqcool/cool-platform/app/gateway/discovery"
-	"github.com/go-kratos/kratos/contrib/registry/etcd/v2"
-	"github.com/go-kratos/kratos/v2/registry"
+	"github.com/go-kratos/kratos/contrib/registry/etcd/v3"
+	"github.com/go-kratos/kratos/v3/registry"
 	clientv3 "go.etcd.io/etcd/client/v3"
 )
 

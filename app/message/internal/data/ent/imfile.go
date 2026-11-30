@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imfile"
 )
 
-// IMFile is the model entity for the IMFile schema.
+// 即时通讯文件表
 type IMFile struct {
 	config `json:"-"`
 	// ID of the ent.

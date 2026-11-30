@@ -1,8 +1,5 @@
 <script lang="ts" setup>
-import {
-  Loader2,
-  Shield,
-} from 'lucide-vue-next';
+import { Loader2, Shield } from 'lucide-vue-next';
 
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -27,10 +24,15 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
 import { createPermission, updatePermission } from '@/api/core/v1/permission';
-import type { PermissionGroup } from '@/api/shared/types/permission';
-import { PermissionState, newPermissionState, permissionTypeOptions, httpMethodOptions } from './model';
+import type { PermissionGroup } from '@/api/types/core/v1/permission';
+import {
+  PermissionState,
+  newPermissionState,
+  permissionTypeOptions,
+  httpMethodOptions,
+} from './model';
 
-const props = defineProps<{
+defineProps<{
   groupOptions: PermissionGroup[];
 }>();
 
@@ -60,10 +62,18 @@ async function handleSubmit() {
   loading.value = true;
   try {
     if (formData.value.id) {
-      await updatePermission(formData.value);
+      await updatePermission({
+        ...formData.value,
+        id: String(formData.value.id),
+        group_id: String(formData.value.group_id),
+      });
       toast.success('更新成功');
     } else {
-      await createPermission(formData.value);
+      await createPermission({
+        ...formData.value,
+        id: String(formData.value.id),
+        group_id: String(formData.value.group_id),
+      });
       toast.success('创建成功');
     }
     visible.value = false;
@@ -98,20 +108,32 @@ defineExpose({ openModal });
       <div class="flex flex-col gap-5 py-2">
         <!-- Basic Info -->
         <div class="flex flex-col gap-3">
-          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">基本信息</div>
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            基本信息
+          </div>
           <div class="grid gap-3">
             <div class="grid grid-cols-2 gap-3">
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-name" class="text-sm">
                   权限名称 <span class="text-destructive">*</span>
                 </Label>
-                <Input id="perm-name" v-model="formData.name" placeholder="如: 创建角色" class="h-9" />
+                <Input
+                  id="perm-name"
+                  v-model="formData.name"
+                  placeholder="如: 创建角色"
+                  class="h-9"
+                />
               </div>
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-code" class="text-sm">
                   权限编码 <span class="text-destructive">*</span>
                 </Label>
-                <Input id="perm-code" v-model="formData.code" placeholder="如: role:create" class="h-9 font-mono text-sm" />
+                <Input
+                  id="perm-code"
+                  v-model="formData.code"
+                  placeholder="如: role:create"
+                  class="h-9 font-mono text-sm"
+                />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -135,7 +157,11 @@ defineExpose({ openModal });
                     <SelectValue placeholder="选择类型" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem v-for="opt in permissionTypeOptions" :key="opt.value" :value="String(opt.value)">
+                    <SelectItem
+                      v-for="opt in permissionTypeOptions"
+                      :key="opt.value"
+                      :value="String(opt.value)"
+                    >
                       {{ opt.label }}
                     </SelectItem>
                   </SelectContent>
@@ -144,7 +170,12 @@ defineExpose({ openModal });
             </div>
             <div class="flex flex-col gap-1.5">
               <Label for="perm-desc" class="text-sm">描述</Label>
-              <Input id="perm-desc" v-model="formData.description" placeholder="简要说明该权限的用途" class="h-9" />
+              <Input
+                id="perm-desc"
+                v-model="formData.description"
+                placeholder="简要说明该权限的用途"
+                class="h-9"
+              />
             </div>
           </div>
         </div>
@@ -153,24 +184,41 @@ defineExpose({ openModal });
 
         <!-- API Config -->
         <div class="flex flex-col gap-3">
-          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">API 配置</div>
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            API 配置
+          </div>
           <div class="grid gap-3">
             <div class="grid grid-cols-2 gap-3">
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-resource" class="text-sm">资源标识</Label>
-                <Input id="perm-resource" v-model="formData.resource" placeholder="如: roles" class="h-9 font-mono text-sm" />
+                <Input
+                  id="perm-resource"
+                  v-model="formData.resource"
+                  placeholder="如: roles"
+                  class="h-9 font-mono text-sm"
+                />
                 <p class="text-[11px] text-muted-foreground">API 资源名称，用于中间件匹配</p>
               </div>
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-action" class="text-sm">操作标识</Label>
-                <Input id="perm-action" v-model="formData.action" placeholder="如: create" class="h-9 font-mono text-sm" />
+                <Input
+                  id="perm-action"
+                  v-model="formData.action"
+                  placeholder="如: create"
+                  class="h-9 font-mono text-sm"
+                />
                 <p class="text-[11px] text-muted-foreground">操作类型，如 view / create / delete</p>
               </div>
             </div>
             <div class="grid grid-cols-[1fr_120px] gap-3">
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-path" class="text-sm">请求路径</Label>
-                <Input id="perm-path" v-model="formData.path" placeholder="/v1/roles/create" class="h-9 font-mono text-sm" />
+                <Input
+                  id="perm-path"
+                  v-model="formData.path"
+                  placeholder="/v1/roles/create"
+                  class="h-9 font-mono text-sm"
+                />
               </div>
               <div class="flex flex-col gap-1.5">
                 <Label for="perm-method" class="text-sm">请求方法</Label>
@@ -179,7 +227,11 @@ defineExpose({ openModal });
                     <SelectValue placeholder="方法" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem v-for="opt in httpMethodOptions" :key="opt.value" :value="opt.value">
+                    <SelectItem
+                      v-for="opt in httpMethodOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
                       {{ opt.label }}
                     </SelectItem>
                   </SelectContent>
@@ -193,7 +245,9 @@ defineExpose({ openModal });
 
         <!-- Settings -->
         <div class="flex flex-col gap-3">
-          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">其他设置</div>
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            其他设置
+          </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
               <Label for="perm-sort" class="text-sm">排序</Label>

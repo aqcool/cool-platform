@@ -27,6 +27,242 @@ func (_u *AuditLogUpdate) Where(ps ...predicate.AuditLog) *AuditLogUpdate {
 	return _u
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *AuditLogUpdate) SetTenantID(v int64) *AuditLogUpdate {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableTenantID(v *int64) *AuditLogUpdate {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *AuditLogUpdate) AddTenantID(v int64) *AuditLogUpdate {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetUserID sets the "user_id" field.
+func (_u *AuditLogUpdate) SetUserID(v int64) *AuditLogUpdate {
+	_u.mutation.ResetUserID()
+	_u.mutation.SetUserID(v)
+	return _u
+}
+
+// SetNillableUserID sets the "user_id" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableUserID(v *int64) *AuditLogUpdate {
+	if v != nil {
+		_u.SetUserID(*v)
+	}
+	return _u
+}
+
+// AddUserID adds value to the "user_id" field.
+func (_u *AuditLogUpdate) AddUserID(v int64) *AuditLogUpdate {
+	_u.mutation.AddUserID(v)
+	return _u
+}
+
+// SetUsername sets the "username" field.
+func (_u *AuditLogUpdate) SetUsername(v string) *AuditLogUpdate {
+	_u.mutation.SetUsername(v)
+	return _u
+}
+
+// SetNillableUsername sets the "username" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableUsername(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetUsername(*v)
+	}
+	return _u
+}
+
+// SetLogType sets the "log_type" field.
+func (_u *AuditLogUpdate) SetLogType(v string) *AuditLogUpdate {
+	_u.mutation.SetLogType(v)
+	return _u
+}
+
+// SetNillableLogType sets the "log_type" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableLogType(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetLogType(*v)
+	}
+	return _u
+}
+
+// SetLevel sets the "level" field.
+func (_u *AuditLogUpdate) SetLevel(v string) *AuditLogUpdate {
+	_u.mutation.SetLevel(v)
+	return _u
+}
+
+// SetNillableLevel sets the "level" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableLevel(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetLevel(*v)
+	}
+	return _u
+}
+
+// SetService sets the "service" field.
+func (_u *AuditLogUpdate) SetService(v string) *AuditLogUpdate {
+	_u.mutation.SetService(v)
+	return _u
+}
+
+// SetNillableService sets the "service" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableService(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetService(*v)
+	}
+	return _u
+}
+
+// SetMethod sets the "method" field.
+func (_u *AuditLogUpdate) SetMethod(v string) *AuditLogUpdate {
+	_u.mutation.SetMethod(v)
+	return _u
+}
+
+// SetNillableMethod sets the "method" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableMethod(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetMethod(*v)
+	}
+	return _u
+}
+
+// SetURL sets the "url" field.
+func (_u *AuditLogUpdate) SetURL(v string) *AuditLogUpdate {
+	_u.mutation.SetURL(v)
+	return _u
+}
+
+// SetNillableURL sets the "url" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableURL(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetURL(*v)
+	}
+	return _u
+}
+
+// SetIP sets the "ip" field.
+func (_u *AuditLogUpdate) SetIP(v string) *AuditLogUpdate {
+	_u.mutation.SetIP(v)
+	return _u
+}
+
+// SetNillableIP sets the "ip" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableIP(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetIP(*v)
+	}
+	return _u
+}
+
+// SetStatusCode sets the "status_code" field.
+func (_u *AuditLogUpdate) SetStatusCode(v int) *AuditLogUpdate {
+	_u.mutation.ResetStatusCode()
+	_u.mutation.SetStatusCode(v)
+	return _u
+}
+
+// SetNillableStatusCode sets the "status_code" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableStatusCode(v *int) *AuditLogUpdate {
+	if v != nil {
+		_u.SetStatusCode(*v)
+	}
+	return _u
+}
+
+// AddStatusCode adds value to the "status_code" field.
+func (_u *AuditLogUpdate) AddStatusCode(v int) *AuditLogUpdate {
+	_u.mutation.AddStatusCode(v)
+	return _u
+}
+
+// SetTakeUpTime sets the "take_up_time" field.
+func (_u *AuditLogUpdate) SetTakeUpTime(v int64) *AuditLogUpdate {
+	_u.mutation.ResetTakeUpTime()
+	_u.mutation.SetTakeUpTime(v)
+	return _u
+}
+
+// SetNillableTakeUpTime sets the "take_up_time" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableTakeUpTime(v *int64) *AuditLogUpdate {
+	if v != nil {
+		_u.SetTakeUpTime(*v)
+	}
+	return _u
+}
+
+// AddTakeUpTime adds value to the "take_up_time" field.
+func (_u *AuditLogUpdate) AddTakeUpTime(v int64) *AuditLogUpdate {
+	_u.mutation.AddTakeUpTime(v)
+	return _u
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (_u *AuditLogUpdate) SetUserAgent(v string) *AuditLogUpdate {
+	_u.mutation.SetUserAgent(v)
+	return _u
+}
+
+// SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableUserAgent(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetUserAgent(*v)
+	}
+	return _u
+}
+
+// SetTraceID sets the "trace_id" field.
+func (_u *AuditLogUpdate) SetTraceID(v string) *AuditLogUpdate {
+	_u.mutation.SetTraceID(v)
+	return _u
+}
+
+// SetNillableTraceID sets the "trace_id" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableTraceID(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetTraceID(*v)
+	}
+	return _u
+}
+
+// SetMessage sets the "message" field.
+func (_u *AuditLogUpdate) SetMessage(v string) *AuditLogUpdate {
+	_u.mutation.SetMessage(v)
+	return _u
+}
+
+// SetNillableMessage sets the "message" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableMessage(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetMessage(*v)
+	}
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AuditLogUpdate) SetMetadata(v map[string]interface{}) *AuditLogUpdate {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *AuditLogUpdate) ClearMetadata() *AuditLogUpdate {
+	_u.mutation.ClearMetadata()
+	return _u
+}
+
 // Mutation returns the AuditLogMutation object of the builder.
 func (_u *AuditLogUpdate) Mutation() *AuditLogMutation {
 	return _u.mutation
@@ -59,7 +295,60 @@ func (_u *AuditLogUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *AuditLogUpdate) check() error {
+	if v, ok := _u.mutation.Username(); ok {
+		if err := auditlog.UsernameValidator(v); err != nil {
+			return &ValidationError{Name: "username", err: fmt.Errorf(`ent: validator failed for field "AuditLog.username": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LogType(); ok {
+		if err := auditlog.LogTypeValidator(v); err != nil {
+			return &ValidationError{Name: "log_type", err: fmt.Errorf(`ent: validator failed for field "AuditLog.log_type": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Level(); ok {
+		if err := auditlog.LevelValidator(v); err != nil {
+			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "AuditLog.level": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Service(); ok {
+		if err := auditlog.ServiceValidator(v); err != nil {
+			return &ValidationError{Name: "service", err: fmt.Errorf(`ent: validator failed for field "AuditLog.service": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Method(); ok {
+		if err := auditlog.MethodValidator(v); err != nil {
+			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "AuditLog.method": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.URL(); ok {
+		if err := auditlog.URLValidator(v); err != nil {
+			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AuditLog.url": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.IP(); ok {
+		if err := auditlog.IPValidator(v); err != nil {
+			return &ValidationError{Name: "ip", err: fmt.Errorf(`ent: validator failed for field "AuditLog.ip": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.UserAgent(); ok {
+		if err := auditlog.UserAgentValidator(v); err != nil {
+			return &ValidationError{Name: "user_agent", err: fmt.Errorf(`ent: validator failed for field "AuditLog.user_agent": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TraceID(); ok {
+		if err := auditlog.TraceIDValidator(v); err != nil {
+			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "AuditLog.trace_id": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *AuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(auditlog.Table, auditlog.Columns, sqlgraph.NewFieldSpec(auditlog.FieldID, field.TypeInt64))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -68,35 +357,65 @@ func (_u *AuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if _u.mutation.UserIDCleared() {
-		_spec.ClearField(auditlog.FieldUserID, field.TypeInt64)
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(auditlog.FieldTenantID, field.TypeInt64, value)
 	}
-	if _u.mutation.ResourceIDCleared() {
-		_spec.ClearField(auditlog.FieldResourceID, field.TypeInt64)
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(auditlog.FieldTenantID, field.TypeInt64, value)
 	}
-	if _u.mutation.ResourceNameCleared() {
-		_spec.ClearField(auditlog.FieldResourceName, field.TypeString)
+	if value, ok := _u.mutation.UserID(); ok {
+		_spec.SetField(auditlog.FieldUserID, field.TypeInt64, value)
 	}
-	if _u.mutation.DetailsCleared() {
-		_spec.ClearField(auditlog.FieldDetails, field.TypeString)
+	if value, ok := _u.mutation.AddedUserID(); ok {
+		_spec.AddField(auditlog.FieldUserID, field.TypeInt64, value)
 	}
-	if _u.mutation.OldValuesCleared() {
-		_spec.ClearField(auditlog.FieldOldValues, field.TypeString)
+	if value, ok := _u.mutation.Username(); ok {
+		_spec.SetField(auditlog.FieldUsername, field.TypeString, value)
 	}
-	if _u.mutation.NewValuesCleared() {
-		_spec.ClearField(auditlog.FieldNewValues, field.TypeString)
+	if value, ok := _u.mutation.LogType(); ok {
+		_spec.SetField(auditlog.FieldLogType, field.TypeString, value)
 	}
-	if _u.mutation.IPAddressCleared() {
-		_spec.ClearField(auditlog.FieldIPAddress, field.TypeString)
+	if value, ok := _u.mutation.Level(); ok {
+		_spec.SetField(auditlog.FieldLevel, field.TypeString, value)
 	}
-	if _u.mutation.UserAgentCleared() {
-		_spec.ClearField(auditlog.FieldUserAgent, field.TypeString)
+	if value, ok := _u.mutation.Service(); ok {
+		_spec.SetField(auditlog.FieldService, field.TypeString, value)
 	}
-	if _u.mutation.RequestIDCleared() {
-		_spec.ClearField(auditlog.FieldRequestID, field.TypeString)
+	if value, ok := _u.mutation.Method(); ok {
+		_spec.SetField(auditlog.FieldMethod, field.TypeString, value)
 	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(auditlog.FieldErrorMessage, field.TypeString)
+	if value, ok := _u.mutation.URL(); ok {
+		_spec.SetField(auditlog.FieldURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.IP(); ok {
+		_spec.SetField(auditlog.FieldIP, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.StatusCode(); ok {
+		_spec.SetField(auditlog.FieldStatusCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedStatusCode(); ok {
+		_spec.AddField(auditlog.FieldStatusCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.TakeUpTime(); ok {
+		_spec.SetField(auditlog.FieldTakeUpTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTakeUpTime(); ok {
+		_spec.AddField(auditlog.FieldTakeUpTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.UserAgent(); ok {
+		_spec.SetField(auditlog.FieldUserAgent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TraceID(); ok {
+		_spec.SetField(auditlog.FieldTraceID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Message(); ok {
+		_spec.SetField(auditlog.FieldMessage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(auditlog.FieldMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(auditlog.FieldMetadata, field.TypeJSON)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -116,6 +435,242 @@ type AuditLogUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *AuditLogMutation
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (_u *AuditLogUpdateOne) SetTenantID(v int64) *AuditLogUpdateOne {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableTenantID(v *int64) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *AuditLogUpdateOne) AddTenantID(v int64) *AuditLogUpdateOne {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetUserID sets the "user_id" field.
+func (_u *AuditLogUpdateOne) SetUserID(v int64) *AuditLogUpdateOne {
+	_u.mutation.ResetUserID()
+	_u.mutation.SetUserID(v)
+	return _u
+}
+
+// SetNillableUserID sets the "user_id" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableUserID(v *int64) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetUserID(*v)
+	}
+	return _u
+}
+
+// AddUserID adds value to the "user_id" field.
+func (_u *AuditLogUpdateOne) AddUserID(v int64) *AuditLogUpdateOne {
+	_u.mutation.AddUserID(v)
+	return _u
+}
+
+// SetUsername sets the "username" field.
+func (_u *AuditLogUpdateOne) SetUsername(v string) *AuditLogUpdateOne {
+	_u.mutation.SetUsername(v)
+	return _u
+}
+
+// SetNillableUsername sets the "username" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableUsername(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetUsername(*v)
+	}
+	return _u
+}
+
+// SetLogType sets the "log_type" field.
+func (_u *AuditLogUpdateOne) SetLogType(v string) *AuditLogUpdateOne {
+	_u.mutation.SetLogType(v)
+	return _u
+}
+
+// SetNillableLogType sets the "log_type" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableLogType(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetLogType(*v)
+	}
+	return _u
+}
+
+// SetLevel sets the "level" field.
+func (_u *AuditLogUpdateOne) SetLevel(v string) *AuditLogUpdateOne {
+	_u.mutation.SetLevel(v)
+	return _u
+}
+
+// SetNillableLevel sets the "level" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableLevel(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetLevel(*v)
+	}
+	return _u
+}
+
+// SetService sets the "service" field.
+func (_u *AuditLogUpdateOne) SetService(v string) *AuditLogUpdateOne {
+	_u.mutation.SetService(v)
+	return _u
+}
+
+// SetNillableService sets the "service" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableService(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetService(*v)
+	}
+	return _u
+}
+
+// SetMethod sets the "method" field.
+func (_u *AuditLogUpdateOne) SetMethod(v string) *AuditLogUpdateOne {
+	_u.mutation.SetMethod(v)
+	return _u
+}
+
+// SetNillableMethod sets the "method" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableMethod(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetMethod(*v)
+	}
+	return _u
+}
+
+// SetURL sets the "url" field.
+func (_u *AuditLogUpdateOne) SetURL(v string) *AuditLogUpdateOne {
+	_u.mutation.SetURL(v)
+	return _u
+}
+
+// SetNillableURL sets the "url" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableURL(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetURL(*v)
+	}
+	return _u
+}
+
+// SetIP sets the "ip" field.
+func (_u *AuditLogUpdateOne) SetIP(v string) *AuditLogUpdateOne {
+	_u.mutation.SetIP(v)
+	return _u
+}
+
+// SetNillableIP sets the "ip" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableIP(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetIP(*v)
+	}
+	return _u
+}
+
+// SetStatusCode sets the "status_code" field.
+func (_u *AuditLogUpdateOne) SetStatusCode(v int) *AuditLogUpdateOne {
+	_u.mutation.ResetStatusCode()
+	_u.mutation.SetStatusCode(v)
+	return _u
+}
+
+// SetNillableStatusCode sets the "status_code" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableStatusCode(v *int) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetStatusCode(*v)
+	}
+	return _u
+}
+
+// AddStatusCode adds value to the "status_code" field.
+func (_u *AuditLogUpdateOne) AddStatusCode(v int) *AuditLogUpdateOne {
+	_u.mutation.AddStatusCode(v)
+	return _u
+}
+
+// SetTakeUpTime sets the "take_up_time" field.
+func (_u *AuditLogUpdateOne) SetTakeUpTime(v int64) *AuditLogUpdateOne {
+	_u.mutation.ResetTakeUpTime()
+	_u.mutation.SetTakeUpTime(v)
+	return _u
+}
+
+// SetNillableTakeUpTime sets the "take_up_time" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableTakeUpTime(v *int64) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetTakeUpTime(*v)
+	}
+	return _u
+}
+
+// AddTakeUpTime adds value to the "take_up_time" field.
+func (_u *AuditLogUpdateOne) AddTakeUpTime(v int64) *AuditLogUpdateOne {
+	_u.mutation.AddTakeUpTime(v)
+	return _u
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (_u *AuditLogUpdateOne) SetUserAgent(v string) *AuditLogUpdateOne {
+	_u.mutation.SetUserAgent(v)
+	return _u
+}
+
+// SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableUserAgent(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetUserAgent(*v)
+	}
+	return _u
+}
+
+// SetTraceID sets the "trace_id" field.
+func (_u *AuditLogUpdateOne) SetTraceID(v string) *AuditLogUpdateOne {
+	_u.mutation.SetTraceID(v)
+	return _u
+}
+
+// SetNillableTraceID sets the "trace_id" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableTraceID(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetTraceID(*v)
+	}
+	return _u
+}
+
+// SetMessage sets the "message" field.
+func (_u *AuditLogUpdateOne) SetMessage(v string) *AuditLogUpdateOne {
+	_u.mutation.SetMessage(v)
+	return _u
+}
+
+// SetNillableMessage sets the "message" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableMessage(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetMessage(*v)
+	}
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AuditLogUpdateOne) SetMetadata(v map[string]interface{}) *AuditLogUpdateOne {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *AuditLogUpdateOne) ClearMetadata() *AuditLogUpdateOne {
+	_u.mutation.ClearMetadata()
+	return _u
 }
 
 // Mutation returns the AuditLogMutation object of the builder.
@@ -163,7 +718,60 @@ func (_u *AuditLogUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *AuditLogUpdateOne) check() error {
+	if v, ok := _u.mutation.Username(); ok {
+		if err := auditlog.UsernameValidator(v); err != nil {
+			return &ValidationError{Name: "username", err: fmt.Errorf(`ent: validator failed for field "AuditLog.username": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LogType(); ok {
+		if err := auditlog.LogTypeValidator(v); err != nil {
+			return &ValidationError{Name: "log_type", err: fmt.Errorf(`ent: validator failed for field "AuditLog.log_type": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Level(); ok {
+		if err := auditlog.LevelValidator(v); err != nil {
+			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "AuditLog.level": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Service(); ok {
+		if err := auditlog.ServiceValidator(v); err != nil {
+			return &ValidationError{Name: "service", err: fmt.Errorf(`ent: validator failed for field "AuditLog.service": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Method(); ok {
+		if err := auditlog.MethodValidator(v); err != nil {
+			return &ValidationError{Name: "method", err: fmt.Errorf(`ent: validator failed for field "AuditLog.method": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.URL(); ok {
+		if err := auditlog.URLValidator(v); err != nil {
+			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AuditLog.url": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.IP(); ok {
+		if err := auditlog.IPValidator(v); err != nil {
+			return &ValidationError{Name: "ip", err: fmt.Errorf(`ent: validator failed for field "AuditLog.ip": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.UserAgent(); ok {
+		if err := auditlog.UserAgentValidator(v); err != nil {
+			return &ValidationError{Name: "user_agent", err: fmt.Errorf(`ent: validator failed for field "AuditLog.user_agent": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TraceID(); ok {
+		if err := auditlog.TraceIDValidator(v); err != nil {
+			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "AuditLog.trace_id": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *AuditLogUpdateOne) sqlSave(ctx context.Context) (_node *AuditLog, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(auditlog.Table, auditlog.Columns, sqlgraph.NewFieldSpec(auditlog.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -189,35 +797,65 @@ func (_u *AuditLogUpdateOne) sqlSave(ctx context.Context) (_node *AuditLog, err 
 			}
 		}
 	}
-	if _u.mutation.UserIDCleared() {
-		_spec.ClearField(auditlog.FieldUserID, field.TypeInt64)
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(auditlog.FieldTenantID, field.TypeInt64, value)
 	}
-	if _u.mutation.ResourceIDCleared() {
-		_spec.ClearField(auditlog.FieldResourceID, field.TypeInt64)
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(auditlog.FieldTenantID, field.TypeInt64, value)
 	}
-	if _u.mutation.ResourceNameCleared() {
-		_spec.ClearField(auditlog.FieldResourceName, field.TypeString)
+	if value, ok := _u.mutation.UserID(); ok {
+		_spec.SetField(auditlog.FieldUserID, field.TypeInt64, value)
 	}
-	if _u.mutation.DetailsCleared() {
-		_spec.ClearField(auditlog.FieldDetails, field.TypeString)
+	if value, ok := _u.mutation.AddedUserID(); ok {
+		_spec.AddField(auditlog.FieldUserID, field.TypeInt64, value)
 	}
-	if _u.mutation.OldValuesCleared() {
-		_spec.ClearField(auditlog.FieldOldValues, field.TypeString)
+	if value, ok := _u.mutation.Username(); ok {
+		_spec.SetField(auditlog.FieldUsername, field.TypeString, value)
 	}
-	if _u.mutation.NewValuesCleared() {
-		_spec.ClearField(auditlog.FieldNewValues, field.TypeString)
+	if value, ok := _u.mutation.LogType(); ok {
+		_spec.SetField(auditlog.FieldLogType, field.TypeString, value)
 	}
-	if _u.mutation.IPAddressCleared() {
-		_spec.ClearField(auditlog.FieldIPAddress, field.TypeString)
+	if value, ok := _u.mutation.Level(); ok {
+		_spec.SetField(auditlog.FieldLevel, field.TypeString, value)
 	}
-	if _u.mutation.UserAgentCleared() {
-		_spec.ClearField(auditlog.FieldUserAgent, field.TypeString)
+	if value, ok := _u.mutation.Service(); ok {
+		_spec.SetField(auditlog.FieldService, field.TypeString, value)
 	}
-	if _u.mutation.RequestIDCleared() {
-		_spec.ClearField(auditlog.FieldRequestID, field.TypeString)
+	if value, ok := _u.mutation.Method(); ok {
+		_spec.SetField(auditlog.FieldMethod, field.TypeString, value)
 	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(auditlog.FieldErrorMessage, field.TypeString)
+	if value, ok := _u.mutation.URL(); ok {
+		_spec.SetField(auditlog.FieldURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.IP(); ok {
+		_spec.SetField(auditlog.FieldIP, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.StatusCode(); ok {
+		_spec.SetField(auditlog.FieldStatusCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedStatusCode(); ok {
+		_spec.AddField(auditlog.FieldStatusCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.TakeUpTime(); ok {
+		_spec.SetField(auditlog.FieldTakeUpTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTakeUpTime(); ok {
+		_spec.AddField(auditlog.FieldTakeUpTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.UserAgent(); ok {
+		_spec.SetField(auditlog.FieldUserAgent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TraceID(); ok {
+		_spec.SetField(auditlog.FieldTraceID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Message(); ok {
+		_spec.SetField(auditlog.FieldMessage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(auditlog.FieldMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(auditlog.FieldMetadata, field.TypeJSON)
 	}
 	_node = &AuditLog{config: _u.config}
 	_spec.Assign = _node.assignValues

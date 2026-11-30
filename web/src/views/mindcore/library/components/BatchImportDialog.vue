@@ -2,8 +2,8 @@
   <Dialog :open="open" @update:open="$emit('update:open', $event)">
     <DialogContent class="sm:max-w-[640px]">
       <DialogHeader>
-        <DialogTitle>批量导入工具</DialogTitle>
-        <DialogDescription>从 OpenAPI 3.0 JSON 批量导入工具</DialogDescription>
+        <DialogTitle>批量同步工具契约</DialogTitle>
+        <DialogDescription>从 OpenAPI 3.0 JSON 导入工具。</DialogDescription>
       </DialogHeader>
 
       <div class="grid gap-4 py-2">
@@ -25,13 +25,13 @@
             class="hidden"
             @change="handleFileChange"
           />
-          <span class="text-xs text-muted-foreground">或直接在下方粘贴 JSON 内容</span>
+          <span class="text-xs text-muted-foreground">或直接在下方粘贴 OpenAPI JSON 契约</span>
         </div>
 
         <!-- JSON 输入区域 -->
         <Textarea
           v-model="jsonText"
-          placeholder="请粘贴 OpenAPI 3.0 JSON..."
+          placeholder="请粘贴 OpenAPI 3.0 JSON 契约..."
           rows="8"
           class="font-mono text-xs"
         />
@@ -46,7 +46,7 @@
         <div v-if="previewTools.length > 0" class="space-y-2">
           <div class="flex items-center justify-between">
             <Label class="text-sm font-medium">
-              预览 (共 {{ previewTools.length }} 个工具)
+              待创建工具（{{ previewTools.length }} 个）
             </Label>
             <Button variant="ghost" size="sm" @click="clearPreview">
               清除
@@ -59,7 +59,7 @@
                 :key="index"
                 class="flex items-start gap-3 px-3 py-2"
               >
-                <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-purple-100 text-purple-600">
+                <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">
                   <Wrench class="h-3 w-3" />
                 </div>
                 <div class="min-w-0 flex-1">
@@ -93,7 +93,7 @@
           :disabled="previewTools.length === 0"
           @click="handleImport"
         >
-          确认导入
+          创建工具
         </LoadingButton>
       </DialogFooter>
     </DialogContent>
@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
+import { storeToRefs } from 'pinia';
 import { toast } from 'vue-sonner';
 import {
   AlertCircle,
@@ -122,7 +123,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { CreateAPI, type Tool } from '@/api/mindcore/v1/plugin';
+import { BatchCreateAPI, type Tool } from '@/api/mindcore/v1/plugin';
+import { useUserStore } from '@/store/modules/user';
 
 interface PreviewTool {
   name: string;
@@ -147,6 +149,8 @@ const previewTools = ref<PreviewTool[]>([]);
 const parsing = ref(false);
 const importing = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+const userStore = useUserStore();
+const { currentTenantId } = storeToRefs(userStore);
 
 function triggerFileUpload() {
   fileInput.value?.click();
@@ -251,53 +255,38 @@ async function handleImport() {
   if (previewTools.value.length === 0) return;
 
   importing.value = true;
-  const createdTools: Tool[] = [];
-  const errors: string[] = [];
 
   try {
-    for (const tool of previewTools.value) {
-      try {
-        const res = await CreateAPI({
-          plugin_id: props.pluginId,
-          name: tool.name,
-          desc: tool.desc || undefined,
-          path: tool.path,
-        });
-        if (res?.api_id) {
-          createdTools.push({
-            id: res.api_id,
-            plugin_id: props.pluginId,
-            name: tool.name,
-            desc: tool.desc,
-            path: tool.path,
-            method: 1,
-            request_params: [],
-            response_params: [],
-            online_status: 0,
-            debug_status: 0,
-            run_mode: 0,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-        }
-      } catch (err) {
-        console.error('创建工具失败:', tool.name, err);
-        errors.push(tool.name);
-      }
-    }
+    const res = await BatchCreateAPI({
+      plugin_id: props.pluginId,
+      ai_plugin: '{}',
+      openapi: jsonText.value.trim(),
+      tenant_id: currentTenantId.value || 0,
+      replace_same_paths: false,
+    });
+
+    const createdTools = res?.paths_created || [];
+    const duplicatedTools = res?.paths_duplicated || [];
 
     if (createdTools.length > 0) {
-      toast.success(`成功导入 ${createdTools.length} 个工具`);
+      if (duplicatedTools.length > 0) {
+        toast.success(`已创建 ${createdTools.length} 个工具，${duplicatedTools.length} 个路径已存在`);
+      } else {
+        toast.success(`已创建 ${createdTools.length} 个工具`);
+      }
       emit('success', createdTools);
       handleClose();
+      return;
     }
 
-    if (errors.length > 0) {
-      toast.error(`${errors.length} 个工具导入失败: ${errors.join(', ')}`);
+    if (duplicatedTools.length > 0) {
+      toast.error(`未创建：${duplicatedTools.length} 个路径已存在`);
+      return;
     }
+
+    toast.error('未创建任何工具，请检查 OpenAPI paths');
   } catch (error) {
-    console.error(error);
-    toast.error('导入过程中发生错误');
+    toast.error(error instanceof Error ? error.message : '创建工具过程中发生错误');
   } finally {
     importing.value = false;
   }

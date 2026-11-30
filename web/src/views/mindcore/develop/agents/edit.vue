@@ -1,66 +1,73 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, provide, watch } from 'vue';
-import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
-import { toast } from 'vue-sonner';
-import { type AgentFormModel, DEFAULT_PUBLISH_CONNECTOR_IDS } from '@/api/mindcore/v1/agent';
+import { defineAsyncComponent, ref, reactive, computed, onMounted, provide, watch } from "vue";
+import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
+import { toast } from "vue-sonner";
 import {
-  CheckDraftBotCommit,
-  CreateDraftBot,
-  DeleteDraftBot,
-  DuplicateDraftBot,
-  PublishDraftBot,
-  mapDraftBotToForm,
-  mapFormToDraftBot,
-} from '@/api/mindcore/v1/draftbot';
-import { GetDraftBotInfo, UpdateDraftBotInfo } from '@/api/mindcore/v1/playground';
-import ChatPreviewPanel from './components/ChatPreviewPanel.vue';
-import PublishDialog from './components/ide/PublishDialog.vue';
-import {
-  AgentIDELayout,
-  AgentCozeHeader,
-  PersonaColumn,
-  OrchestrationColumn,
-  MultiAgentCanvas,
-} from './components/ide';
+  CreateAgent,
+  GetAgent,
+  PublishAgent,
+  UnpublishAgent,
+  UpdateAgent,
+  mapAgentToForm,
+  type AgentFormModel,
+} from "@/api/mindcore/v1/agent";
+import { useMindcoreRequest } from "@/views/mindcore/shared/composables";
+import { useConfirm } from "@/composables/useConfirm";
 import {
   parseMultiAgentInfo,
   serializeMultiAgentInfo,
   type MultiAgentGraph,
-} from './components/ide/multiAgent/types';
-import { DEFAULT_PERSONA_TEMPLATE } from './components/ide/persona/personaDefaultTemplate';
+} from "./components/ide/multiAgent/types";
+import { DEFAULT_PERSONA_TEMPLATE } from "./components/ide/persona/personaDefaultTemplate";
 import {
   type AgentIDEMode,
   agentModeToBotMode,
   getAgentModeFromForm,
   setAgentModeInForm,
-} from './components/ide/agentMode';
+} from "./components/ide/agentMode";
+import { useOrchestrationPrefs } from "./components/ide/orchestration/useOrchestrationPrefs";
+import ChatPreviewPanel from "./components/ChatPreviewPanel.vue";
+import AgentIDELayout from "./components/ide/AgentIDELayout.vue";
 
 const route = useRoute();
 const router = useRouter();
+const confirmDialog = useConfirm();
+const AgentRuntimeHeader = defineAsyncComponent(
+  () => import("./components/ide/AgentRuntimeHeader.vue")
+);
+const PersonaColumn = defineAsyncComponent(() => import("./components/ide/PersonaColumn.vue"));
+const OrchestrationColumn = defineAsyncComponent(
+  () => import("./components/ide/OrchestrationColumn.vue")
+);
+const MultiAgentCanvas = defineAsyncComponent(
+  () => import("./components/ide/MultiAgentCanvas.vue")
+);
 
-const loading = ref(false);
 const saving = ref(false);
 const publishing = ref(false);
-const publishDialogOpen = ref(false);
-const agentId = ref('');
+const published = ref(false);
+const isDefault = ref(false);
+const agentId = ref("");
 const hasUnsavedChanges = ref(false);
 const lastAutoSaveAt = ref<Date | null>(null);
+const lastSaveError = ref("");
 const form = reactive<AgentFormModel>({
-  name: '',
-  description: '',
-  system_prompt: '',
-  model: '',
-  tools_config: '{}',
-  plugin_config: '[]',
-  database_config: '[]',
-  knowledge_config: '{}',
-  workflow_id: '',
-  avatar_uri: '',
-  opening_message: '',
-  suggested_questions_json: '[]',
+  name: "",
+  description: "",
+  system_prompt: "",
+  model: "",
+  ide_config: "{}",
+  plugin_config: "[]",
+  database_config: "[]",
+  knowledge_config: { bindings: [] },
+  workflow_bindings: "[]",
+  avatar_uri: "",
+  opening_message: "",
+  suggested_questions_json: "[]",
   status: 1,
-  bot_mode: 'single_agent',
-  multi_agent_info: '',
+  bot_ext_info: "",
+  bot_mode: "single_agent",
+  multi_agent_info: "",
 });
 
 const agentMode = computed({
@@ -68,10 +75,10 @@ const agentMode = computed({
   set: (mode: AgentIDEMode) => applyAgentMode(mode),
 });
 
-const isMultiAgentMode = computed(() => agentMode.value === 'multi_agent');
+const isMultiAgentMode = computed(() => agentMode.value === "multi_agent");
 
 const multiAgentGraph = computed<MultiAgentGraph>({
-  get: () => parseMultiAgentInfo(form.multi_agent_info, form.name, form.model),
+  get: () => parseMultiAgentInfo(form.multi_agent_info || "", form.name, form.model),
   set: (graph) => {
     form.multi_agent_info = serializeMultiAgentInfo(graph);
     checkFormChanges();
@@ -79,28 +86,26 @@ const multiAgentGraph = computed<MultiAgentGraph>({
 });
 
 const originalForm = reactive({ ...form });
+const agentIdRef = computed(() => agentId.value);
+const ideConfigRef = computed(() => form.ide_config);
+const orchestrationPrefs = useOrchestrationPrefs(agentIdRef, ideConfigRef);
 
-provide('agentForm', form);
-provide('agentActions', {
-  copy: () => handleCopy(),
-  delete: () => handleDelete(),
-  share: () => handleShare(),
-  export: () => handleExport(),
-});
-
+provide("agentForm", form);
+provide("agentId", agentIdRef);
+provide("orchestrationPrefs", orchestrationPrefs);
 const autoSaveLabel = computed(() => {
-  if (saving.value) return '正在保存…';
-  if (hasUnsavedChanges.value) return '有未保存的更改';
+  if (saving.value) return "正在保存…";
+  if (hasUnsavedChanges.value) return "有未保存的更改";
   if (lastAutoSaveAt.value) {
-    const t = lastAutoSaveAt.value.toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
+    const t = lastAutoSaveAt.value.toLocaleTimeString("zh-CN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
       hour12: false,
     });
-    return `草稿自动保存于${t}`;
+    return `已自动保存于${t}`;
   }
-  return '';
+  return "";
 });
 
 function checkFormChanges() {
@@ -114,22 +119,23 @@ function checkFormChanges() {
     form.suggested_questions_json !== originalForm.suggested_questions_json ||
     form.plugin_config !== originalForm.plugin_config ||
     form.database_config !== originalForm.database_config ||
-    form.knowledge_config !== originalForm.knowledge_config ||
-    form.workflow_id !== originalForm.workflow_id ||
-    form.tools_config !== originalForm.tools_config ||
+    JSON.stringify(form.knowledge_config) !== JSON.stringify(originalForm.knowledge_config) ||
+    form.workflow_bindings !== originalForm.workflow_bindings ||
+    form.ide_config !== originalForm.ide_config ||
+    form.bot_ext_info !== originalForm.bot_ext_info ||
     form.bot_mode !== originalForm.bot_mode ||
     form.multi_agent_info !== originalForm.multi_agent_info;
 }
 
 function applyAgentMode(mode: AgentIDEMode) {
-  form.tools_config = setAgentModeInForm(form.tools_config, mode);
+  form.ide_config = setAgentModeInForm(form.ide_config, mode);
   form.bot_mode = agentModeToBotMode(mode);
-  if (mode === 'single_chatflow' && !form.workflow_id) {
-    toast.info('请在「编排」中绑定对话流工作流');
-  } else if (mode === 'multi_agent') {
+  if (mode === "workflow_agent" && !hasEntryWorkflow(form.workflow_bindings)) {
+    toast.info("请在「能力编排」中绑定入口工作流");
+  } else if (mode === "multi_agent") {
     if (!form.multi_agent_info?.trim()) {
       form.multi_agent_info = serializeMultiAgentInfo(
-        parseMultiAgentInfo('', form.name, form.model),
+        parseMultiAgentInfo("", form.name, form.model)
       );
     }
   }
@@ -137,6 +143,12 @@ function applyAgentMode(mode: AgentIDEMode) {
 }
 
 watch(form, checkFormChanges, { deep: true });
+
+const {
+  loading,
+  data: agentInfo,
+  send: fetchAgent,
+} = useMindcoreRequest(() => GetAgent(agentId.value), { immediate: false });
 
 let autoSaveTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
@@ -150,202 +162,161 @@ watch(
       }
     }, 3000);
   },
-  { deep: true },
+  { deep: true }
 );
 
 async function loadAgent() {
   if (!agentId.value) return;
-  loading.value = true;
   try {
-    const res = await GetDraftBotInfo(agentId.value);
+    await fetchAgent();
+    const res = agentInfo.value;
     if (res) {
-      Object.assign(form, mapDraftBotToForm(res));
+      Object.assign(form, mapAgentToForm(res));
+      published.value = Boolean(res.published);
+      isDefault.value = Boolean(res.is_default);
       Object.assign(originalForm, form);
       hasUnsavedChanges.value = false;
-      if (getAgentModeFromForm(form) === 'multi_agent' && !form.multi_agent_info?.trim()) {
+      if (getAgentModeFromForm(form) === "multi_agent" && !form.multi_agent_info?.trim()) {
         form.multi_agent_info = serializeMultiAgentInfo(
-          parseMultiAgentInfo('', form.name, form.model),
+          parseMultiAgentInfo("", form.name, form.model)
         );
       }
     }
   } catch {
-    toast.error('加载智能体失败');
-  } finally {
-    loading.value = false;
+    toast.error("加载智能体失败");
   }
 }
 
-async function handleSave(silent = false) {
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : String((error as any)?.message || fallback);
+}
+
+async function handleSave(silent = false): Promise<boolean> {
+  lastSaveError.value = "";
   if (!form.name.trim()) {
-    if (!silent) toast.error('请输入智能体名称');
-    return;
+    lastSaveError.value = "请输入智能体名称";
+    if (!silent) toast.error("请输入智能体名称");
+    return false;
   }
   saving.value = true;
   try {
-    const folderId = route.query.folder_id ? Number(route.query.folder_id) : undefined;
-
     if (agentId.value) {
-      await UpdateDraftBotInfo(mapFormToDraftBot(agentId.value, form));
-      if (!silent) toast.success('保存成功');
+      await UpdateAgent(agentId.value, form);
+      if (!silent) toast.success("保存成功");
       hasUnsavedChanges.value = false;
       Object.assign(originalForm, form);
       lastAutoSaveAt.value = new Date();
+      return true;
     } else {
-      const res = await CreateDraftBot({
+      const res = await CreateAgent({
         name: form.name,
         description: form.description,
-        space_id: folderId,
+        system_prompt: form.system_prompt,
+        model: form.model,
+        ide_config: form.ide_config,
+        plugin_config: form.plugin_config,
+        database_config: form.database_config,
+        knowledge_config: form.knowledge_config,
+        workflow_bindings: form.workflow_bindings,
+        avatar_uri: form.avatar_uri,
+        opening_message: form.opening_message,
+        suggested_questions_json: form.suggested_questions_json,
+        bot_ext_info: form.bot_ext_info,
+        bot_mode: form.bot_mode,
+        multi_agent_info: form.multi_agent_info,
       });
-      if (res?.bot_id) {
-        agentId.value = String(res.bot_id);
-        await UpdateDraftBotInfo(mapFormToDraftBot(agentId.value, form));
-        if (!silent) toast.success('创建成功');
+      if (res?.id) {
+        agentId.value = String(res.id);
+        if (!silent) toast.success("创建成功");
         hasUnsavedChanges.value = false;
         Object.assign(originalForm, form);
         lastAutoSaveAt.value = new Date();
-        await router.replace({ path: '/mindcore/agents/edit', query: { id: agentId.value } });
+        await router.replace({ path: "/mindcore/agents/edit", query: { id: agentId.value } });
+        return true;
       }
+      lastSaveError.value = "创建智能体失败：服务没有返回智能体 ID";
+      if (!silent) toast.error(lastSaveError.value);
+      return false;
     }
   } catch (error: unknown) {
-    if (!silent) toast.error(error instanceof Error ? error.message : '保存失败');
+    lastSaveError.value = getErrorMessage(error, "保存失败");
+    if (!silent) toast.error(lastSaveError.value);
+    return false;
   } finally {
     saving.value = false;
   }
 }
 
-function openPublishDialog() {
-  if (!agentId.value) {
-    toast.error('请先保存智能体');
-    return;
-  }
-  publishDialogOpen.value = true;
-}
-
-async function handlePublish(connectorIds: number[] = DEFAULT_PUBLISH_CONNECTOR_IDS) {
-  if (!agentId.value) {
-    toast.error('请先保存智能体');
-    return;
-  }
-  if (hasUnsavedChanges.value) {
-    await handleSave(true);
-    if (hasUnsavedChanges.value) return;
-  }
-  publishing.value = true;
+function hasEntryWorkflow(raw: string) {
   try {
-    const check = await CheckDraftBotCommit(agentId.value);
-    if (check?.check_not_pass) {
-      const msg = check.not_pass_reason?.join('；') || '发布前检查未通过';
-      toast.error(msg);
-      return;
-    }
-    await PublishDraftBot(agentId.value, {
-      connector_ids: connectorIds.map(String),
-      change_log: '手动发布',
-    });
-    toast.success('发布成功');
-    form.status = 2;
-    publishDialogOpen.value = false;
-    hasUnsavedChanges.value = false;
-    Object.assign(originalForm, form);
-    lastAutoSaveAt.value = new Date();
-  } catch (error: unknown) {
-    toast.error(error instanceof Error ? error.message : '发布失败');
-  } finally {
-    publishing.value = false;
+    const bindings = JSON.parse(raw || "[]");
+    return Array.isArray(bindings) && bindings.some((item) => item?.role === "entry");
+  } catch {
+    return false;
   }
 }
 
-function handleShare() {
-  if (!agentId.value) {
-    toast.error('请先保存智能体');
-    return;
+async function handlePreviewBeforeRun() {
+  if (!hasUnsavedChanges.value) return true;
+  const ok = await handleSave(true);
+  if (!ok) {
+    toast.error(lastSaveError.value || "保存当前 Agent 配置失败，运行已取消");
+    return false;
   }
-  const url = `${window.location.origin}/chat/index?agent_id=${agentId.value}`;
-  navigator.clipboard.writeText(url).then(
-    () => toast.success('运行链接已复制到剪贴板'),
-    () => router.push({ path: '/chat/index', query: { agent_id: agentId.value } }),
-  );
-}
-
-async function handleExport() {
-  if (!agentId.value) {
-    toast.error('请先保存智能体');
-    return;
-  }
-  try {
-    const data = await GetDraftBotInfo(agentId.value);
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `agent-${agentId.value}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    toast.success('配置已导出');
-  } catch (e: unknown) {
-    toast.error(e instanceof Error ? e.message : '导出失败');
-  }
-}
-
-async function handleCopy() {
-  if (!agentId.value) {
-    toast.error('请先保存智能体');
-    return;
-  }
-  try {
-    const res = await DuplicateDraftBot(agentId.value, `${form.name} (副本)`);
-    if (res?.bot_id) {
-      toast.success('复制成功');
-      router.push({ path: '/mindcore/agents/edit', query: { id: String(res.bot_id) } });
-    }
-  } catch (error: unknown) {
-    toast.error(error instanceof Error ? error.message : '复制失败');
-  }
-}
-
-async function handleDelete() {
-  if (!agentId.value) return;
-  if (!confirm(`确定要删除智能体「${form.name}」吗？此操作不可恢复。`)) return;
-  try {
-    await DeleteDraftBot(agentId.value);
-    toast.success('删除成功');
-    router.push('/mindcore/develop');
-  } catch (error: unknown) {
-    toast.error(error instanceof Error ? error.message : '删除失败');
-  }
+  return !hasUnsavedChanges.value;
 }
 
 function handleBack() {
-  if (hasUnsavedChanges.value && !confirm('有未保存的更改，确定要离开吗？')) {
-    return;
-  }
-  router.push('/mindcore/develop');
+  void router.push("/mindcore/develop");
 }
 
-function handleEditBotInfo(data: { name: string; avatarUri: string }) {
+function handleEditAgentInfo(data: { name: string; avatarUri: string }) {
   form.name = data.name;
   form.avatar_uri = data.avatarUri;
   checkFormChanges();
 }
 
-onBeforeRouteLeave((to, from, next) => {
-  if (hasUnsavedChanges.value) {
-    if (confirm('有未保存的更改，确定要离开吗？')) {
-      next();
-    } else {
-      next(false);
+async function handlePublishToggle() {
+  if (publishing.value) return;
+  if (hasUnsavedChanges.value || !agentId.value) {
+    const saved = await handleSave(true);
+    if (!saved) {
+      toast.error(lastSaveError.value || "保存当前 Agent 配置失败，发布已取消");
+      return;
     }
-  } else {
-    next();
   }
+  publishing.value = true;
+  try {
+    const response = published.value
+      ? await UnpublishAgent(agentId.value)
+      : await PublishAgent(agentId.value);
+    published.value = Boolean(response.published);
+    isDefault.value = Boolean(response.is_default);
+    toast.success(published.value ? "已发布到应用中心" : "已从应用中心下架");
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, published.value ? "下架失败" : "发布失败"));
+  } finally {
+    publishing.value = false;
+  }
+}
+
+onBeforeRouteLeave(async () => {
+  if (!hasUnsavedChanges.value) return true;
+  return confirmDialog.show({
+    title: "离开 Agent 开发台",
+    content: "当前有未保存的更改，离开后这些更改将丢失。",
+    confirmText: "离开",
+    confirmVariant: "destructive",
+  });
 });
 
 onMounted(async () => {
-  agentId.value = (route.query.id as string) || '';
+  agentId.value = (route.query.id as string) || "";
   if (agentId.value) {
     await loadAgent();
     lastAutoSaveAt.value = new Date();
   } else if (!form.system_prompt.trim()) {
-    form.name = form.name.trim() || '未命名智能体';
+    form.name = form.name.trim() || "未命名智能体";
     form.system_prompt = DEFAULT_PERSONA_TEMPLATE;
     Object.assign(originalForm, form);
   }
@@ -354,26 +325,26 @@ onMounted(async () => {
 watch(
   () => route.query.id,
   async (id) => {
-    agentId.value = (id as string) || '';
+    agentId.value = (id as string) || "";
     if (agentId.value) await loadAgent();
-  },
+  }
 );
 </script>
 
 <template>
-  <div class="flex h-screen flex-col overflow-hidden bg-[#f5f6f8]">
-    <AgentCozeHeader
+  <div class="flex h-screen flex-col overflow-hidden bg-muted/30">
+    <AgentRuntimeHeader
       :name="form.name"
       :avatar-uri="form.avatar_uri"
       v-model:agent-mode="agentMode"
       :saving="saving"
+      :published="published"
+      :is-default="isDefault"
       :publishing="publishing"
       :auto-save-label="autoSaveLabel"
-      :agent-id="agentId"
       @back="handleBack"
-      @publish="openPublishDialog"
-      @edit="handleEditBotInfo"
-      @version-rolled-back="loadAgent"
+      @edit="handleEditAgentInfo"
+      @publish-toggle="handlePublishToggle"
     />
 
     <div v-if="loading" class="flex flex-1 items-center justify-center">
@@ -383,8 +354,9 @@ watch(
     <AgentIDELayout
       v-else
       :agent-id="agentId"
-      :chatflow-mode="agentMode === 'single_chatflow'"
+      :workflow-mode="agentMode === 'workflow_agent'"
       :multi-agent-mode="isMultiAgentMode"
+      :orchestration-prefs="orchestrationPrefs"
     >
       <template v-if="!isMultiAgentMode" #persona>
         <PersonaColumn :form="form" @update:form="Object.assign(form, $event)" />
@@ -395,22 +367,20 @@ watch(
       <template v-if="isMultiAgentMode" #canvas>
         <MultiAgentCanvas
           :graph="multiAgentGraph"
-          :bot-name="form.name"
+          :agent-name="form.name"
           :default-model="form.model"
-          :current-bot-id="agentId"
+          :current-agent-id="agentId"
           @update:graph="multiAgentGraph = $event"
         />
       </template>
       <template #preview>
-        <ChatPreviewPanel :agent-id="agentId" />
+        <ChatPreviewPanel
+          :agent-id="agentId"
+          :runtime-mode="agentMode"
+          :before-run="handlePreviewBeforeRun"
+          :saving="saving"
+        />
       </template>
     </AgentIDELayout>
-
-    <PublishDialog
-      v-model:open="publishDialogOpen"
-      :agent-id="agentId"
-      :loading="publishing"
-      @confirm="handlePublish"
-    />
   </div>
 </template>

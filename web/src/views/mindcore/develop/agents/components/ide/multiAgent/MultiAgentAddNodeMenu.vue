@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MULTI_AGENT_PALETTE, type MultiAgentPaletteItem } from './palette';
+import { Button } from '@/components/ui/button';
 
 defineProps<{
   open: boolean;
@@ -13,12 +14,12 @@ const emit = defineEmits<{
 <template>
   <div
     v-if="open"
-    class="pointer-events-auto w-[360px] overflow-hidden rounded-xl border border-[#e5e6eb] bg-white shadow-xl"
+    class="pointer-events-auto w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
   >
-    <div class="border-b border-[#f2f3f5] px-4 py-3 text-xs text-[#86909c]">
+    <div class="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
       将节点拖拽到画布中，或双击画布添加节点
     </div>
-    <div class="divide-y divide-[#f2f3f5]">
+    <div class="divide-y divide-slate-100">
       <div
         v-for="item in MULTI_AGENT_PALETTE"
         :key="item.type"
@@ -31,16 +32,17 @@ const emit = defineEmits<{
           <component :is="item.icon" class="size-5" />
         </div>
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-medium text-[#1d2129]">{{ item.title }}</div>
-          <div class="text-xs text-[#86909c]">{{ item.subtitle }}</div>
+          <div class="text-sm font-medium text-slate-950">{{ item.title }}</div>
+          <div class="text-xs text-slate-500">{{ item.subtitle }}</div>
         </div>
-        <button
-          type="button"
-          class="shrink-0 rounded-md px-3 py-1 text-sm text-[#3370ff] transition-colors hover:bg-[rgba(51,112,255,0.08)]"
+        <Button
+          variant="ghost"
+          size="sm"
+          class="h-auto shrink-0 px-3 py-1 text-blue-700 hover:bg-blue-50 hover:text-blue-700"
           @click.stop="emit('pick', item)"
         >
           {{ item.action === 'select' ? '选择' : '添加' }}
-        </button>
+        </Button>
       </div>
     </div>
   </div>

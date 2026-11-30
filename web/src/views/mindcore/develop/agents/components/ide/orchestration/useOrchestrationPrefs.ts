@@ -1,36 +1,36 @@
 import { ref, watch, type Ref } from 'vue';
 import {
-  parseToolsConfig,
-  type OrchestrationToolsConfig,
-} from './toolsConfig';
+  parseIDEConfig,
+  type OrchestrationIDEConfig,
+} from './ideConfig';
 
 const STORAGE_PREFIX = 'mindcore.agent.orch.';
 
 export function useOrchestrationPrefs(
   agentId: Ref<string>,
-  toolsConfig?: Ref<string>,
+  ideConfig?: Ref<string>,
 ) {
-  const prefs = ref<OrchestrationToolsConfig>(parseToolsConfig(''));
+  const prefs = ref<OrchestrationIDEConfig>(parseIDEConfig(''));
 
   function load() {
-    const fromForm = toolsConfig?.value?.trim();
+    const fromForm = ideConfig?.value?.trim();
     if (fromForm) {
-      prefs.value = parseToolsConfig(fromForm);
+      prefs.value = parseIDEConfig(fromForm);
       return;
     }
     if (!agentId.value) {
-      prefs.value = parseToolsConfig('');
+      prefs.value = parseIDEConfig('');
       return;
     }
     try {
       const raw = localStorage.getItem(STORAGE_PREFIX + agentId.value);
-      prefs.value = parseToolsConfig(raw || '');
+      prefs.value = parseIDEConfig(raw || '');
     } catch {
-      prefs.value = parseToolsConfig('');
+      prefs.value = parseIDEConfig('');
     }
   }
 
-  function patch(patch: Partial<OrchestrationToolsConfig>) {
+  function patch(patch: Partial<OrchestrationIDEConfig>) {
     prefs.value = { ...prefs.value, ...patch };
     const json = JSON.stringify(prefs.value);
     if (agentId.value) {
@@ -43,7 +43,7 @@ export function useOrchestrationPrefs(
     return json;
   }
 
-  watch([agentId, toolsConfig], load, { immediate: true });
+  watch([agentId, ideConfig], load, { immediate: true });
 
   return { prefs, patch, load };
 }

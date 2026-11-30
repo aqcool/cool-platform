@@ -22,10 +22,6 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
-	// FieldFolderID holds the string denoting the folder_id field in the database.
-	FieldFolderID = "folder_id"
-	// FieldAppID holds the string denoting the app_id field in the database.
-	FieldAppID = "app_id"
 	// FieldCreatorID holds the string denoting the creator_id field in the database.
 	FieldCreatorID = "creator_id"
 	// FieldName holds the string denoting the name field in the database.
@@ -36,84 +32,64 @@ const (
 	FieldSystemPrompt = "system_prompt"
 	// FieldModel holds the string denoting the model field in the database.
 	FieldModel = "model"
-	// FieldToolsConfig holds the string denoting the tools_config field in the database.
-	FieldToolsConfig = "tools_config"
-	// FieldPluginConfig holds the string denoting the plugin_config field in the database.
-	FieldPluginConfig = "plugin_config"
-	// FieldDatabaseConfig holds the string denoting the database_config field in the database.
-	FieldDatabaseConfig = "database_config"
-	// FieldKnowledgeConfig holds the string denoting the knowledge_config field in the database.
-	FieldKnowledgeConfig = "knowledge_config"
-	// FieldWorkflowID holds the string denoting the workflow_id field in the database.
-	FieldWorkflowID = "workflow_id"
+	// FieldModelConfig holds the string denoting the model_config field in the database.
+	FieldModelConfig = "model_config"
 	// FieldAvatarURI holds the string denoting the avatar_uri field in the database.
 	FieldAvatarURI = "avatar_uri"
 	// FieldOpeningMessage holds the string denoting the opening_message field in the database.
 	FieldOpeningMessage = "opening_message"
 	// FieldSuggestedQuestionsJSON holds the string denoting the suggested_questions_json field in the database.
 	FieldSuggestedQuestionsJSON = "suggested_questions_json"
-	// FieldCreateFrom holds the string denoting the create_from field in the database.
-	FieldCreateFrom = "create_from"
+	// FieldBotExtInfo holds the string denoting the bot_ext_info field in the database.
+	FieldBotExtInfo = "bot_ext_info"
+	// FieldKnowledgeConfig holds the string denoting the knowledge_config field in the database.
+	FieldKnowledgeConfig = "knowledge_config"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldPublishedVersion holds the string denoting the published_version field in the database.
-	FieldPublishedVersion = "published_version"
-	// EdgeVersions holds the string denoting the versions edge name in mutations.
-	EdgeVersions = "versions"
-	// EdgeToolDrafts holds the string denoting the tool_drafts edge name in mutations.
-	EdgeToolDrafts = "tool_drafts"
-	// EdgeToolVersions holds the string denoting the tool_versions edge name in mutations.
-	EdgeToolVersions = "tool_versions"
-	// EdgeDatabases holds the string denoting the databases edge name in mutations.
-	EdgeDatabases = "databases"
-	// EdgeShortcutCommands holds the string denoting the shortcut_commands edge name in mutations.
-	EdgeShortcutCommands = "shortcut_commands"
-	// EdgeRunRecords holds the string denoting the run_records edge name in mutations.
-	EdgeRunRecords = "run_records"
+	// FieldPublished holds the string denoting the published field in the database.
+	FieldPublished = "published"
+	// FieldPublishedAt holds the string denoting the published_at field in the database.
+	FieldPublishedAt = "published_at"
+	// FieldIsDefault holds the string denoting the is_default field in the database.
+	FieldIsDefault = "is_default"
+	// EdgeToolBindings holds the string denoting the tool_bindings edge name in mutations.
+	EdgeToolBindings = "tool_bindings"
+	// EdgeDatabaseBindings holds the string denoting the database_bindings edge name in mutations.
+	EdgeDatabaseBindings = "database_bindings"
+	// EdgeWorkflowBindings holds the string denoting the workflow_bindings edge name in mutations.
+	EdgeWorkflowBindings = "workflow_bindings"
+	// EdgeRuns holds the string denoting the runs edge name in mutations.
+	EdgeRuns = "runs"
 	// Table holds the table name of the agent in the database.
 	Table = "agent"
-	// VersionsTable is the table that holds the versions relation/edge.
-	VersionsTable = "single_agent_version"
-	// VersionsInverseTable is the table name for the SingleAgentVersion entity.
-	// It exists in this package in order to avoid circular dependency with the "singleagentversion" package.
-	VersionsInverseTable = "single_agent_version"
-	// VersionsColumn is the table column denoting the versions relation/edge.
-	VersionsColumn = "agent_id"
-	// ToolDraftsTable is the table that holds the tool_drafts relation/edge.
-	ToolDraftsTable = "agent_tool_draft"
-	// ToolDraftsInverseTable is the table name for the AgentToolDraft entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttooldraft" package.
-	ToolDraftsInverseTable = "agent_tool_draft"
-	// ToolDraftsColumn is the table column denoting the tool_drafts relation/edge.
-	ToolDraftsColumn = "agent_id"
-	// ToolVersionsTable is the table that holds the tool_versions relation/edge.
-	ToolVersionsTable = "agent_tool_version"
-	// ToolVersionsInverseTable is the table name for the AgentToolVersion entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttoolversion" package.
-	ToolVersionsInverseTable = "agent_tool_version"
-	// ToolVersionsColumn is the table column denoting the tool_versions relation/edge.
-	ToolVersionsColumn = "agent_id"
-	// DatabasesTable is the table that holds the databases relation/edge.
-	DatabasesTable = "agent_to_database"
-	// DatabasesInverseTable is the table name for the AgentToDatabase entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttodatabase" package.
-	DatabasesInverseTable = "agent_to_database"
-	// DatabasesColumn is the table column denoting the databases relation/edge.
-	DatabasesColumn = "agent_id"
-	// ShortcutCommandsTable is the table that holds the shortcut_commands relation/edge.
-	ShortcutCommandsTable = "shortcut_command"
-	// ShortcutCommandsInverseTable is the table name for the ShortcutCommand entity.
-	// It exists in this package in order to avoid circular dependency with the "shortcutcommand" package.
-	ShortcutCommandsInverseTable = "shortcut_command"
-	// ShortcutCommandsColumn is the table column denoting the shortcut_commands relation/edge.
-	ShortcutCommandsColumn = "agent_id"
-	// RunRecordsTable is the table that holds the run_records relation/edge.
-	RunRecordsTable = "run_record"
-	// RunRecordsInverseTable is the table name for the RunRecord entity.
-	// It exists in this package in order to avoid circular dependency with the "runrecord" package.
-	RunRecordsInverseTable = "run_record"
-	// RunRecordsColumn is the table column denoting the run_records relation/edge.
-	RunRecordsColumn = "agent_id"
+	// ToolBindingsTable is the table that holds the tool_bindings relation/edge.
+	ToolBindingsTable = "agent_tool"
+	// ToolBindingsInverseTable is the table name for the AgentTool entity.
+	// It exists in this package in order to avoid circular dependency with the "agenttool" package.
+	ToolBindingsInverseTable = "agent_tool"
+	// ToolBindingsColumn is the table column denoting the tool_bindings relation/edge.
+	ToolBindingsColumn = "agent_id"
+	// DatabaseBindingsTable is the table that holds the database_bindings relation/edge.
+	DatabaseBindingsTable = "agent_database"
+	// DatabaseBindingsInverseTable is the table name for the AgentDatabase entity.
+	// It exists in this package in order to avoid circular dependency with the "agentdatabase" package.
+	DatabaseBindingsInverseTable = "agent_database"
+	// DatabaseBindingsColumn is the table column denoting the database_bindings relation/edge.
+	DatabaseBindingsColumn = "agent_id"
+	// WorkflowBindingsTable is the table that holds the workflow_bindings relation/edge.
+	WorkflowBindingsTable = "agent_workflow"
+	// WorkflowBindingsInverseTable is the table name for the AgentWorkflow entity.
+	// It exists in this package in order to avoid circular dependency with the "agentworkflow" package.
+	WorkflowBindingsInverseTable = "agent_workflow"
+	// WorkflowBindingsColumn is the table column denoting the workflow_bindings relation/edge.
+	WorkflowBindingsColumn = "agent_id"
+	// RunsTable is the table that holds the runs relation/edge.
+	RunsTable = "agent_run"
+	// RunsInverseTable is the table name for the AgentRun entity.
+	// It exists in this package in order to avoid circular dependency with the "agentrun" package.
+	RunsInverseTable = "agent_run"
+	// RunsColumn is the table column denoting the runs relation/edge.
+	RunsColumn = "agent_runs"
 )
 
 // Columns holds all SQL columns for agent fields.
@@ -123,24 +99,21 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTenantID,
 	FieldDeletedAt,
-	FieldFolderID,
-	FieldAppID,
 	FieldCreatorID,
 	FieldName,
 	FieldDescription,
 	FieldSystemPrompt,
 	FieldModel,
-	FieldToolsConfig,
-	FieldPluginConfig,
-	FieldDatabaseConfig,
-	FieldKnowledgeConfig,
-	FieldWorkflowID,
+	FieldModelConfig,
 	FieldAvatarURI,
 	FieldOpeningMessage,
 	FieldSuggestedQuestionsJSON,
-	FieldCreateFrom,
+	FieldBotExtInfo,
+	FieldKnowledgeConfig,
 	FieldStatus,
-	FieldPublishedVersion,
+	FieldPublished,
+	FieldPublishedAt,
+	FieldIsDefault,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -170,26 +143,24 @@ var (
 	DefaultSystemPrompt string
 	// DefaultModel holds the default value on creation for the "model" field.
 	DefaultModel string
-	// DefaultToolsConfig holds the default value on creation for the "tools_config" field.
-	DefaultToolsConfig string
-	// DefaultPluginConfig holds the default value on creation for the "plugin_config" field.
-	DefaultPluginConfig string
-	// DefaultDatabaseConfig holds the default value on creation for the "database_config" field.
-	DefaultDatabaseConfig string
-	// DefaultKnowledgeConfig holds the default value on creation for the "knowledge_config" field.
-	DefaultKnowledgeConfig string
+	// DefaultModelConfig holds the default value on creation for the "model_config" field.
+	DefaultModelConfig string
 	// DefaultAvatarURI holds the default value on creation for the "avatar_uri" field.
 	DefaultAvatarURI string
 	// DefaultOpeningMessage holds the default value on creation for the "opening_message" field.
 	DefaultOpeningMessage string
 	// DefaultSuggestedQuestionsJSON holds the default value on creation for the "suggested_questions_json" field.
 	DefaultSuggestedQuestionsJSON string
-	// DefaultCreateFrom holds the default value on creation for the "create_from" field.
-	DefaultCreateFrom string
+	// DefaultBotExtInfo holds the default value on creation for the "bot_ext_info" field.
+	DefaultBotExtInfo string
+	// DefaultKnowledgeConfig holds the default value on creation for the "knowledge_config" field.
+	DefaultKnowledgeConfig []map[string]interface{}
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus int
-	// DefaultPublishedVersion holds the default value on creation for the "published_version" field.
-	DefaultPublishedVersion int32
+	// DefaultPublished holds the default value on creation for the "published" field.
+	DefaultPublished bool
+	// DefaultIsDefault holds the default value on creation for the "is_default" field.
+	DefaultIsDefault bool
 )
 
 // OrderOption defines the ordering options for the Agent queries.
@@ -220,16 +191,6 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
 }
 
-// ByFolderID orders the results by the folder_id field.
-func ByFolderID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldFolderID, opts...).ToFunc()
-}
-
-// ByAppID orders the results by the app_id field.
-func ByAppID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAppID, opts...).ToFunc()
-}
-
 // ByCreatorID orders the results by the creator_id field.
 func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
@@ -255,29 +216,9 @@ func ByModel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldModel, opts...).ToFunc()
 }
 
-// ByToolsConfig orders the results by the tools_config field.
-func ByToolsConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldToolsConfig, opts...).ToFunc()
-}
-
-// ByPluginConfig orders the results by the plugin_config field.
-func ByPluginConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPluginConfig, opts...).ToFunc()
-}
-
-// ByDatabaseConfig orders the results by the database_config field.
-func ByDatabaseConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDatabaseConfig, opts...).ToFunc()
-}
-
-// ByKnowledgeConfig orders the results by the knowledge_config field.
-func ByKnowledgeConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldKnowledgeConfig, opts...).ToFunc()
-}
-
-// ByWorkflowID orders the results by the workflow_id field.
-func ByWorkflowID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldWorkflowID, opts...).ToFunc()
+// ByModelConfig orders the results by the model_config field.
+func ByModelConfig(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldModelConfig, opts...).ToFunc()
 }
 
 // ByAvatarURI orders the results by the avatar_uri field.
@@ -295,9 +236,9 @@ func BySuggestedQuestionsJSON(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSuggestedQuestionsJSON, opts...).ToFunc()
 }
 
-// ByCreateFrom orders the results by the create_from field.
-func ByCreateFrom(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCreateFrom, opts...).ToFunc()
+// ByBotExtInfo orders the results by the bot_ext_info field.
+func ByBotExtInfo(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBotExtInfo, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.
@@ -305,133 +246,101 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByPublishedVersion orders the results by the published_version field.
-func ByPublishedVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedVersion, opts...).ToFunc()
+// ByPublished orders the results by the published field.
+func ByPublished(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPublished, opts...).ToFunc()
 }
 
-// ByVersionsCount orders the results by versions count.
-func ByVersionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByPublishedAt orders the results by the published_at field.
+func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
+}
+
+// ByIsDefault orders the results by the is_default field.
+func ByIsDefault(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsDefault, opts...).ToFunc()
+}
+
+// ByToolBindingsCount orders the results by tool_bindings count.
+func ByToolBindingsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newVersionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newToolBindingsStep(), opts...)
 	}
 }
 
-// ByVersions orders the results by versions terms.
-func ByVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByToolBindings orders the results by tool_bindings terms.
+func ByToolBindings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newToolBindingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByToolDraftsCount orders the results by tool_drafts count.
-func ByToolDraftsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByDatabaseBindingsCount orders the results by database_bindings count.
+func ByDatabaseBindingsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newToolDraftsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newDatabaseBindingsStep(), opts...)
 	}
 }
 
-// ByToolDrafts orders the results by tool_drafts terms.
-func ByToolDrafts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByDatabaseBindings orders the results by database_bindings terms.
+func ByDatabaseBindings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newToolDraftsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newDatabaseBindingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByToolVersionsCount orders the results by tool_versions count.
-func ByToolVersionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByWorkflowBindingsCount orders the results by workflow_bindings count.
+func ByWorkflowBindingsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newToolVersionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newWorkflowBindingsStep(), opts...)
 	}
 }
 
-// ByToolVersions orders the results by tool_versions terms.
-func ByToolVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByWorkflowBindings orders the results by workflow_bindings terms.
+func ByWorkflowBindings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newToolVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newWorkflowBindingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByDatabasesCount orders the results by databases count.
-func ByDatabasesCount(opts ...sql.OrderTermOption) OrderOption {
+// ByRunsCount orders the results by runs count.
+func ByRunsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newDatabasesStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newRunsStep(), opts...)
 	}
 }
 
-// ByDatabases orders the results by databases terms.
-func ByDatabases(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByRuns orders the results by runs terms.
+func ByRuns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newDatabasesStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newRunsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByShortcutCommandsCount orders the results by shortcut_commands count.
-func ByShortcutCommandsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newShortcutCommandsStep(), opts...)
-	}
-}
-
-// ByShortcutCommands orders the results by shortcut_commands terms.
-func ByShortcutCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newShortcutCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByRunRecordsCount orders the results by run_records count.
-func ByRunRecordsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRunRecordsStep(), opts...)
-	}
-}
-
-// ByRunRecords orders the results by run_records terms.
-func ByRunRecords(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRunRecordsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-func newVersionsStep() *sqlgraph.Step {
+func newToolBindingsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(VersionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+		sqlgraph.To(ToolBindingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ToolBindingsTable, ToolBindingsColumn),
 	)
 }
-func newToolDraftsStep() *sqlgraph.Step {
+func newDatabaseBindingsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ToolDraftsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ToolDraftsTable, ToolDraftsColumn),
+		sqlgraph.To(DatabaseBindingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DatabaseBindingsTable, DatabaseBindingsColumn),
 	)
 }
-func newToolVersionsStep() *sqlgraph.Step {
+func newWorkflowBindingsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ToolVersionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ToolVersionsTable, ToolVersionsColumn),
+		sqlgraph.To(WorkflowBindingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, WorkflowBindingsTable, WorkflowBindingsColumn),
 	)
 }
-func newDatabasesStep() *sqlgraph.Step {
+func newRunsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(DatabasesInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, DatabasesTable, DatabasesColumn),
-	)
-}
-func newShortcutCommandsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ShortcutCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ShortcutCommandsTable, ShortcutCommandsColumn),
-	)
-}
-func newRunRecordsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RunRecordsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RunRecordsTable, RunRecordsColumn),
+		sqlgraph.To(RunsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RunsTable, RunsColumn),
 	)
 }

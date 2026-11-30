@@ -29,6 +29,33 @@ Authorization: Bearer {token}
 
 ---
 
+### 获取配置值（简化接口）
+
+按当前租户上下文读取单个配置键的有效值；若配置值为空则回退到配置的 `default_value`，配置不存在且传入 `default` 参数时返回 `default`（`type` 为 `string`）。
+
+```http
+GET /v1/configuration/value?key={key}&default={default}
+Authorization: Bearer {token}
+```
+
+**请求参数**:
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `key` | string | 是 | 配置键 |
+| `default` | string | 否 | 配置不存在或值为空时的回退默认值 |
+
+**响应**:
+
+```json
+{
+  "value": "Cool Platform",
+  "type": "string"
+}
+```
+
+---
+
 ### 按分组查询配置
 
 ```http
@@ -140,6 +167,20 @@ Content-Type: application/json
 
 ## 数据模型
 
+### 密码策略配置
+
+密码策略使用 `security` 分组，支持以下配置键：
+
+| 配置键 | 默认值 | 有效范围 | 说明 |
+|------|------|------|------|
+| `security.password_min_length` | 8 | 6–128 | 密码最小字符数 |
+| `security.password_require_special` | false | true / false | 是否要求标点或符号字符 |
+| `security.password_history_count` | 5 | 0–24 | 禁止复用的近期密码数量，0 表示关闭 |
+| `security.password_max_age_days` | 90 | 0–3650 | 密码有效期，0 表示关闭到期提醒 |
+| `security.password_reminder_days` | 14 | 0–365 | 到期前提醒天数；超过有效期时按有效期计算 |
+
+密码有效期为提醒策略，不会阻断登录。
+
 ### Configuration
 
 | 字段 | 类型 | 说明 |
@@ -167,4 +208,4 @@ Content-Type: application/json
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

@@ -19,6 +19,7 @@ type Account struct {
 func (Account) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "account"},
+		schema.Comment("账户表"),
 	}
 }
 
@@ -55,10 +56,7 @@ func (Account) Fields() []ent.Field {
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Comment("修改时间"),
 		// Admin fields
 		field.String("name").Default("").Comment("名称"),
-		field.Enum("access").
-			Values("platform_admin", "tenant_admin", "user").
-			Default("user").
-			Comment("权限级别"),
+		field.Bool("is_super").Default(false).Comment("是否平台超级用户"),
 	}
 }
 

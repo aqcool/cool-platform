@@ -6,14 +6,9 @@ import { setupStore } from '@/store';
 import { setupDirectives } from '@/plugins';
 
 import i18n from '@/locale/index';
-import 'go-captcha-vue/dist/style.css';
-import GoCaptcha from 'go-captcha-vue';
 
 async function bootstrap() {
   const app = createApp(App);
-
-  // 注册行为验证码组件库
-  app.use(GoCaptcha);
 
   // 国际化
   app.use(i18n);
@@ -28,11 +23,15 @@ async function bootstrap() {
   setupStore(app);
 
   // 挂载路由
-  await setupRouter(app);
+  setupRouter(app);
 
-  // 路由准备就绪后挂载APP实例
-  await router.isReady();
-  app.mount('#app', true);
+  app.mount('#app');
+
+  void router.isReady().catch((error) => {
+    console.error('[router] initial navigation failed', error);
+  });
 }
 
-void bootstrap();
+void bootstrap().catch((error) => {
+  console.error('[app] bootstrap failed', error);
+});

@@ -74,11 +74,7 @@
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部</SelectItem>
-              <SelectItem
-                v-for="item in httpApiCodeOptions"
-                :key="item.value"
-                :value="item.value"
-              >
+              <SelectItem v-for="item in httpApiCodeOptions" :key="item.value" :value="item.value">
                 {{ item.label }}
               </SelectItem>
             </SelectContent>
@@ -86,12 +82,8 @@
         </div>
 
         <div class="flex gap-2">
-          <Button type="button" size="sm" @click="handleSearch">
-            搜索
-          </Button>
-          <Button type="button" variant="outline" size="sm" @click="handleReset">
-            重置
-          </Button>
+          <Button type="button" size="sm" @click="handleSearch"> 搜索 </Button>
+          <Button type="button" variant="outline" size="sm" @click="handleReset"> 重置 </Button>
         </div>
       </div>
 
@@ -113,37 +105,38 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { usePagination } from 'alova/client';
-import { getLogList } from '@/api/core/v1/log';
-import { columns, State, createActionColumn } from './model';
-import { useRouter } from 'vue-router';
-import { Search, RotateCcw } from 'lucide-vue-next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable } from '@/components/ui/data-table';
-import ComplexAccountPicker from '@/components/complex-account-picker/index.vue';
-import { useDictStore } from '@/store/modules/dict';
+import { computed, reactive, ref } from 'vue';
+import { usePagination } from 'alova/client';
+import { getLogList, normalizeAccessLog } from '@/api/core/v1/log';
+import { columns, State, createActionColumn } from './model';
+import { useRouter } from 'vue-router';
 
-const dict = useDictStore();
+import ComplexAccountPicker from '@/components/complex-account-picker/index.vue';
+import { httpMethodOptions } from '@/enums/httpEnum';
+
 const router = useRouter();
 
-const httpMethodOptions = computed(() => dict.getOption('HTTPMethod').value as any[]);
-const httpHandlerTimeOptions = computed(() => dict.getOption('HTTPHandlerTime').value as any[]);
-const httpApiCodeOptions = computed(() => dict.getOption('HTTPApiCode').value as any[]);
+const httpHandlerTimeOptions = [50, 200, 500, 1000].map((ms) => ({
+  value: String(ms),
+  label: `${ms}ms 以上`,
+}));
+const httpApiCodeOptions = [
+  { value: '200', label: '200 成功' },
+  { value: '400', label: '400 参数错误' },
+  { value: '401', label: '401 未认证' },
+  { value: '403', label: '403 无权限' },
+  { value: '404', label: '404 未找到' },
+  { value: '500', label: '500 服务异常' },
+];
 
 const searchForm = reactive({
   reqId: '',
-  complexMemberId: null,
+  complexMemberId: undefined as unknown[] | undefined,
   url: '',
   keyword: '',
   ip: '',
@@ -169,9 +162,10 @@ const {
       ...currentParams.value,
     }),
   {
-    data: (res) => res.list || [],
-    total: (res) => Number(res.totalCount || 0),
-    initialData: { list: [], totalCount: 0 },
+    data: (res) =>
+      (res.items || []).map((item) => Object.assign(new State(), normalizeAccessLog(item))),
+    total: (res) => Number(res.total || 0),
+    initialData: { items: [], total: 0 },
     initialPage: 1,
     initialPageSize: 10,
     watchingStates: [currentParams],
@@ -209,7 +203,7 @@ function handleSearch() {
 function handleReset() {
   Object.assign(searchForm, {
     reqId: '',
-    complexMemberId: null,
+    complexMemberId: undefined as unknown[] | undefined,
     url: '',
     keyword: '',
     ip: '',
@@ -228,10 +222,6 @@ function handlePageSizeChange(size: number) {
   pageSize.value = size;
   page.value = 1;
 }
-
-onMounted(() => {
-  dict.loadOptions(['HTTPMethod', 'HTTPHandlerTime', 'HTTPApiCode']);
-});
 </script>
 
 <style lang="less" scoped></style>

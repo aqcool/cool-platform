@@ -2,45 +2,48 @@ package data
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/conf"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent"
-
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/migrate"
 	"github.com/google/wire"
 	_ "github.com/lib/pq"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
-// ProviderSet is data providers.
 var ProviderSet = wire.NewSet(
 	NewData,
 	NewEntClient,
+	NewRedisClient,
+	NewAuthorizationService,
 	NewS3Client,
 	NewS3ClientManager,
+	NewCoreConfigClient,
 	NewFileRepo,
-	NewTenantStorageConfigRepo,
 	ProviderBucketManager,
 	ProviderLifecycle,
+	wire.Bind(new(filebiz.S3ClientManager), new(*S3ClientManager)),
 )
 
-// Data .
 type Data struct {
 	db  *ent.Client
 	s3  *S3Client
-	log *log.Helper
+	log *slog.Logger
 }
 
 // NewData .
-func NewData(db *ent.Client, s3Client *S3Client, logger log.Logger) (*Data, func(), error) {
-	l := log.NewHelper(log.With(logger, "module", "data/storage"))
+func NewData(db *ent.Client, s3Client *S3Client, logger *slog.Logger) (*Data, func(), error) {
+	l := logger.With("module", "data/storage")
 
 	cleanup := func() {
 		l.Info("closing the data resources")
 		if err := db.Close(); err != nil {
-			l.Errorf("failed to close ent client: %v", err)
+			l.Error(fmt.Sprintf("failed to close ent client: %v", err))
 		}
 	}
 
@@ -52,8 +55,8 @@ func NewData(db *ent.Client, s3Client *S3Client, logger log.Logger) (*Data, func
 }
 
 // NewEntClient creates ent client.
-func NewEntClient(c *conf.Data, logger log.Logger) (*ent.Client, error) {
-	l := log.NewHelper(log.With(logger, "module", "data/ent"))
+func NewEntClient(c *conf.Data, logger *slog.Logger) (*ent.Client, error) {
+	l := logger.With("module", "data/ent")
 
 	// Initialize idgen from environment variable
 	workerID := int64(1)
@@ -73,25 +76,18 @@ func NewEntClient(c *conf.Data, logger log.Logger) (*ent.Client, error) {
 		opts...,
 	)
 	if err != nil {
-		l.Errorf("failed opening connection to database: %v", err)
+		l.Error(fmt.Sprintf("failed opening connection to database: %v", err))
 		return nil, err
 	}
 
 	// Run the auto migration tool.
-	if err := client.Schema.Create(context.Background()); err != nil {
-		l.Errorf("failed creating schema resources: %v", err)
+	if err := client.Schema.Create(context.Background(), migrate.WithDropIndex(true)); err != nil {
+		l.Error(fmt.Sprintf("failed creating schema resources: %v", err))
 		return nil, err
 	}
 
+	// 挂载租户读写隔离兜底拦截器
+	attachTenantGuard(client)
+
 	return client, nil
-}
-
-// GetS3Client 返回 S3 客户端
-func (d *Data) GetS3Client() *S3Client {
-	return d.s3
-}
-
-// GetEntClient 返回 ENT 客户端
-func (d *Data) GetEntClient() *ent.Client {
-	return d.db
 }

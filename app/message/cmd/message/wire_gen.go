@@ -7,14 +7,15 @@
 package main
 
 import (
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	"github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
+	"github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/conf"
 	"github.com/aqcool/cool-platform/app/message/internal/data"
 	"github.com/aqcool/cool-platform/app/message/internal/server"
 	"github.com/aqcool/cool-platform/app/message/internal/service"
 	"github.com/aqcool/cool-platform/pkg/config"
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/go-kratos/kratos/v3"
+	"log/slog"
 )
 
 import (
@@ -24,43 +25,59 @@ import (
 // Injectors from wire.go:
 
 // wireApp init kratos application.
-func wireApp(configServer *config.Server, confData *conf.Data, email *conf.Email, sms *conf.SMS, centrifugo *conf.Centrifugo, asynq *conf.Asynq, auth *conf.Auth, hatchet *conf.Hatchet, logger log.Logger) (*kratos.App, func(), error) {
+func wireApp(configServer *config.Server, confData *conf.Data, email *conf.Email, sms *conf.SMS, socketIO *conf.SocketIO, hatchet *conf.Hatchet, logger *slog.Logger) (*kratos.App, func(), error) {
 	dataData, cleanup, err := data.NewData(confData, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	notificationRepo := data.NewNotificationRepo(dataData, logger)
-	notificationUsecase := biz.NewNotificationUsecase(notificationRepo, logger)
-	notificationService := service.NewNotificationService(notificationUsecase, logger)
+	manager := server.NewEmailManager(email, logger)
+	smsManager := server.NewSMSManager(sms, logger)
+	sendLogRepo := data.NewSendLogRepo(dataData, logger)
 	templateRepo := data.NewTemplateRepo(dataData, logger)
-	templateUsecase := biz.NewTemplateUsecase(templateRepo, logger)
-	templateService := service.NewTemplateService(templateUsecase, logger)
-	emailUsecase := biz.NewEmailUsecase(logger)
-	emailService := service.NewEmailService(emailUsecase, logger)
-	smsUsecase := biz.NewSMSUsecase(logger)
+	templateUsecase := delivery.NewTemplateUsecase(templateRepo, logger)
 	verificationCodeRepo := data.NewVerificationCodeRepo(dataData, logger)
-	verificationUsecase := biz.NewVerificationUsecase(verificationCodeRepo, logger)
-	smsService := service.NewSMSService(smsUsecase, verificationUsecase, logger)
 	imConversationRepo := data.NewImConversationRepo(dataData, logger)
 	imMessageRepo := data.NewImMessageRepo(dataData, logger)
 	imParticipantRepo := data.NewImParticipantRepo(dataData, logger)
-	client := server.NewCentrifugoClient(centrifugo, logger)
-	tokenGenerator := server.NewCentrifugoTokenGenerator(centrifugo)
-	imUsecase := biz.NewImUsecase(imConversationRepo, imMessageRepo, imParticipantRepo, client, tokenGenerator, logger)
+	imUsecase := im.NewImUsecase(imConversationRepo, imMessageRepo, imParticipantRepo, logger)
 	imFileRepo := data.NewIMFileRepo(dataData, logger)
 	imPresenceRepo := data.NewIMPresenceRepo(dataData, logger)
 	imEnhancementRepo := data.NewIMEnhancementRepo(dataData, logger)
-	imEnhancementUsecase := biz.NewIMEnhancementUsecase(imFileRepo, imPresenceRepo, imEnhancementRepo, imMessageRepo, imParticipantRepo, imConversationRepo, client, logger)
+	imEnhancementUsecase := im.NewIMEnhancementUsecase(imFileRepo, imPresenceRepo, imEnhancementRepo, imMessageRepo, imParticipantRepo, imConversationRepo, logger)
+	socketioServer, err := server.NewSocketIOServer(socketIO, confData, imUsecase, imEnhancementUsecase, logger)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	deliveryWorker := delivery.NewDeliveryWorker(manager, smsManager, sendLogRepo, templateUsecase, verificationCodeRepo, socketioServer, logger)
+	hatchetRuntime, err := server.NewHatchetRuntime(hatchet, deliveryWorker, logger)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	taskDispatcher := server.NewTaskDispatcher(hatchetRuntime)
+	notificationUsecase := delivery.NewNotificationUsecase(notificationRepo, taskDispatcher, logger)
+	notificationService := service.NewNotificationService(notificationUsecase, logger)
+	templateService := service.NewTemplateService(templateUsecase, logger)
+	emailUsecase := delivery.NewEmailUsecase(sendLogRepo, taskDispatcher, logger)
+	emailService := service.NewEmailService(emailUsecase, logger)
+	smsUsecase := delivery.NewSMSUsecase(sendLogRepo, taskDispatcher, logger)
+	verificationUsecase := delivery.NewVerificationUsecase(verificationCodeRepo, taskDispatcher, logger)
+	smsService := service.NewSMSService(smsUsecase, verificationUsecase, logger)
 	imService := service.NewImService(imUsecase, imEnhancementUsecase, logger)
-	grpcServer := server.NewGRPCServer(configServer, notificationService, templateService, emailService, smsService, imService, logger)
-	proxyUsecase := biz.NewProxyUsecase(imConversationRepo, imMessageRepo, imParticipantRepo, logger)
-	httpServer := server.NewHTTPServer(configServer, notificationService, templateService, emailService, smsService, imService, proxyUsecase, logger)
-	manager := server.NewEmailManager(email, logger)
-	smsManager := server.NewSMSManager(sms, logger)
-	taskServer := server.NewAsynqServer(asynq, manager, smsManager, client, logger)
-	taskServerWrapper := server.NewTaskServerWrapper(taskServer)
-	app := newApp(logger, grpcServer, httpServer, taskServerWrapper)
+	client := data.NewRedisClient(confData)
+	authzService, cleanup2, err := data.NewAuthorizationService(confData, client, logger)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	policyResolver := service.NewAuthorizationPolicy(authzService)
+	httpServer := server.NewHTTPServer(configServer, notificationService, templateService, emailService, smsService, imService, authzService, policyResolver, logger)
+	socketIOServerWrapper := server.NewSocketIOServerWrapper(socketioServer)
+	app := newApp(logger, httpServer, hatchetRuntime, socketIOServerWrapper, notificationUsecase)
 	return app, func() {
+		cleanup2()
 		cleanup()
 	}, nil
 }

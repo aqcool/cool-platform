@@ -5,60 +5,87 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/execute"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/runtime"
 )
 
-// TextProcessorExecutor concatenates or splits text (Coze TextProcessor subset).
+// TextProcessorExecutor applies text transformations inside the workflow runtime.
 type TextProcessorExecutor struct{}
 
-func (TextProcessorExecutor) Execute(ctx context.Context, node *graph.Node, execCtx *execute.Context, deps *Deps) (*Result, error) {
-	op := execute.DataString(node.Data, "operation")
+func (TextProcessorExecutor) ExecuteTyped(_ context.Context, node *graph.Node, invocation TypedInvocation, _ *Deps) (*TypedExecutionResult, error) {
+	op := workflowruntime.DataString(node.Data, "operation")
 	if op == "" {
 		op = "concat"
 	}
-	outVar := execute.DataString(node.Data, "output_variable")
-	if outVar == "" {
-		return nil, fmt.Errorf("text_processor node %s missing output_variable", node.ID)
-	}
-
+	var value any
 	switch op {
-	case "concat", "join":
-		tpl := execute.DataString(node.Data, "template")
-		if tpl == "" {
-			parts := make([]string, 0)
-			if names, ok := node.Data["input_variables"].([]any); ok {
-				for _, item := range names {
-					name := fmt.Sprint(item)
-					if name != "" {
-						parts = append(parts, execCtx.GetString(name))
-					}
-				}
-			}
-			sep := execute.DataString(node.Data, "separator")
-			if sep == "" {
-				sep = "\n"
-			}
-			execCtx.Set(outVar, strings.Join(parts, sep))
-		} else {
-			execCtx.Set(outVar, execCtx.Substitute(tpl))
+	case "concat", "join", "template":
+		template := workflowruntime.DataString(node.Data, "template")
+		if template != "" {
+			// The bridge already rendered structured template segments directly
+			// from typed State; no variable namespace lookup is needed here.
+			value = template
+			break
 		}
+		if op == "template" {
+			return nil, fmt.Errorf("text_processor node %s template is empty", node.ID)
+		}
+		inputs := invocation.Inputs["input_variables"]
+		if len(inputs) == 0 {
+			return nil, fmt.Errorf("text_processor node %s has no resolved text inputs", node.ID)
+		}
+		parts := make([]string, 0, len(inputs))
+		for _, input := range inputs {
+			parts = append(parts, typedString(input.Value))
+		}
+		separator := workflowruntime.DataString(node.Data, "separator")
+		if separator == "" {
+			separator = "\n"
+		}
+		value = strings.Join(parts, separator)
 	case "split":
-		srcVar := execute.DataString(node.Data, "input_variable")
-		if srcVar == "" {
-			if names, ok := node.Data["input_variables"].([]any); ok && len(names) > 0 {
-				srcVar = fmt.Sprint(names[0])
-			}
+		input, err := typedSingleInput(invocation, "input_variable")
+		if err != nil {
+			return nil, fmt.Errorf("text_processor node %s: %w", node.ID, err)
 		}
-		text := execCtx.GetString(srcVar)
-		sep := execute.DataString(node.Data, "separator")
-		if sep == "" {
-			sep = "\n"
+		separator := workflowruntime.DataString(node.Data, "separator")
+		if separator == "" {
+			separator = "\n"
 		}
-		parts := strings.Split(text, sep)
-		execCtx.Set(outVar, parts)
+		value = strings.Split(typedString(input.Value), separator)
+	case "replace":
+		input, err := typedSingleInput(invocation, "input_variable")
+		if err != nil {
+			return nil, fmt.Errorf("text_processor node %s: %w", node.ID, err)
+		}
+		search := workflowruntime.DataString(node.Data, "search")
+		if search == "" {
+			return nil, fmt.Errorf("text_processor node %s replace requires search", node.ID)
+		}
+		value = strings.ReplaceAll(
+			typedString(input.Value),
+			search,
+			workflowruntime.DataString(node.Data, "replacement"),
+		)
 	default:
 		return nil, fmt.Errorf("text_processor node %s unsupported operation %q", node.ID, op)
 	}
-	return &Result{}, nil
+	outputs, err := typedOutput(invocation, 0, value)
+	if err != nil {
+		return nil, fmt.Errorf("text_processor node %s: %w", node.ID, err)
+	}
+	return &TypedExecutionResult{Result: &Result{}, PortValues: outputs}, nil
+}
+
+func firstTextInputVariable(data map[string]any) string {
+	if value := workflowruntime.DataString(data, "input_variable"); value != "" {
+		return value
+	}
+	if names, ok := data["input_variables"].([]any); ok && len(names) > 0 {
+		return fmt.Sprint(names[0])
+	}
+	if names, ok := data["input_variables"].([]string); ok && len(names) > 0 {
+		return names[0]
+	}
+	return ""
 }

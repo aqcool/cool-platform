@@ -1,67 +1,106 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ref } from 'vue';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface LogEntry {
-  id: number
-  timestamp: string
-  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
-  message: string
-  source: string
+  id: number;
+  timestamp: string;
+  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
+  message: string;
+  source: string;
 }
 
-const selectedLevel = ref<string>('ALL')
-const searchQuery = ref('')
+const selectedLevel = ref<string>('ALL');
+const searchQuery = ref('');
 
 const logs: LogEntry[] = [
-  { id: 1, timestamp: '2026-05-08 09:25:30', level: 'INFO', message: '用户 admin 登录成功', source: 'auth-service' },
-  { id: 2, timestamp: '2026-05-08 09:25:28', level: 'WARN', message: 'API 请求响应时间过长: /api/v1/chat/completions (2.3s)', source: 'api-gateway' },
-  { id: 3, timestamp: '2026-05-08 09:25:25', level: 'ERROR', message: '数据库连接池已满，等待释放连接', source: 'db-pool' },
-  { id: 4, timestamp: '2026-05-08 09:25:20', level: 'INFO', message: '工作流执行完成: workflow-12345', source: 'workflow-engine' },
-  { id: 5, timestamp: '2026-05-08 09:25:15', level: 'DEBUG', message: '缓存命中: user:session:abc123', source: 'cache-service' },
-  { id: 6, timestamp: '2026-05-08 09:25:10', level: 'INFO', message: '知识库检索完成: kb-001, 耗时 890ms', source: 'knowledge-service' },
-  { id: 7, timestamp: '2026-05-08 09:25:05', level: 'WARN', message: '内存使用率超过 80%', source: 'system-monitor' },
-  { id: 8, timestamp: '2026-05-08 09:25:00', level: 'INFO', message: '定时任务执行: 清理过期会话', source: 'scheduler' },
-]
+  {
+    id: 1,
+    timestamp: '2026-05-08 09:25:30',
+    level: 'INFO',
+    message: '用户 admin 登录成功',
+    source: 'auth-service',
+  },
+  {
+    id: 2,
+    timestamp: '2026-05-08 09:25:28',
+    level: 'WARN',
+    message: 'API 请求响应时间过长: /api/v1/chat/completions (2.3s)',
+    source: 'api-gateway',
+  },
+  {
+    id: 3,
+    timestamp: '2026-05-08 09:25:25',
+    level: 'ERROR',
+    message: '数据库连接池已满，等待释放连接',
+    source: 'db-pool',
+  },
+  {
+    id: 4,
+    timestamp: '2026-05-08 09:25:20',
+    level: 'INFO',
+    message: '工作流执行完成: workflow-12345',
+    source: 'workflow-engine',
+  },
+  {
+    id: 5,
+    timestamp: '2026-05-08 09:25:15',
+    level: 'DEBUG',
+    message: '缓存命中: user:session:abc123',
+    source: 'cache-service',
+  },
+  {
+    id: 6,
+    timestamp: '2026-05-08 09:25:10',
+    level: 'INFO',
+    message: '知识库检索完成: kb-001, 耗时 890ms',
+    source: 'knowledge-service',
+  },
+  {
+    id: 7,
+    timestamp: '2026-05-08 09:25:05',
+    level: 'WARN',
+    message: '内存使用率超过 80%',
+    source: 'system-monitor',
+  },
+  {
+    id: 8,
+    timestamp: '2026-05-08 09:25:00',
+    level: 'INFO',
+    message: '定时任务执行: 清理过期会话',
+    source: 'scheduler',
+  },
+];
 
-const levels = ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG']
+const levels = ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG'];
 
-function getLevelColor(level: LogEntry['level']) {
-  const colors = {
-    INFO: 'bg-blue-500',
-    WARN: 'bg-yellow-500',
-    ERROR: 'bg-red-500',
-    DEBUG: 'bg-gray-500',
-  }
-  return colors[level]
-}
-
-function getLevelVariant(level: LogEntry['level']): 'default' | 'secondary' | 'destructive' | 'outline' {
+function getLevelVariant(
+  level: LogEntry['level']
+): 'default' | 'secondary' | 'destructive' | 'outline' {
   const variants = {
     INFO: 'default' as const,
     WARN: 'outline' as const,
     ERROR: 'destructive' as const,
     DEBUG: 'secondary' as const,
-  }
-  return variants[level]
+  };
+  return variants[level];
 }
 
 const filteredLogs = computed(() => {
-  let result = logs
+  let result = logs;
   if (selectedLevel.value !== 'ALL') {
-    result = result.filter(log => log.level === selectedLevel.value)
+    result = result.filter((log) => log.level === selectedLevel.value);
   }
   if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    result = result.filter(log => 
-      log.message.toLowerCase().includes(query) ||
-      log.source.toLowerCase().includes(query)
-    )
+    const query = searchQuery.value.toLowerCase();
+    result = result.filter(
+      (log) => log.message.toLowerCase().includes(query) || log.source.toLowerCase().includes(query)
+    );
   }
-  return result
-})
+  return result;
+});
 </script>
 
 <template>

@@ -2,26 +2,26 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
-	v1 "github.com/aqcool/cool-platform/api/message/v1"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/message/v1"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 )
 
 type SMSService struct {
 	v1.UnimplementedSMSServiceServer
 
-	uc  *biz.SMSUsecase
-	vuc *biz.VerificationUsecase
-	log *log.Helper
+	uc  *deliverybiz.SMSUsecase
+	vuc *deliverybiz.VerificationUsecase
+	log *slog.Logger
 }
 
 // NewSMSService creates a new SMSService.
-func NewSMSService(uc *biz.SMSUsecase, vuc *biz.VerificationUsecase, logger log.Logger) *SMSService {
+func NewSMSService(uc *deliverybiz.SMSUsecase, vuc *deliverybiz.VerificationUsecase, logger *slog.Logger) *SMSService {
 	return &SMSService{
 		uc:  uc,
 		vuc: vuc,
-		log: log.NewHelper(logger),
+		log: logger,
 	}
 }
 

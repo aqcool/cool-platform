@@ -21,8 +21,8 @@ const navItems = [
     key: 8,
   },
   {
-    name: '预览配置',
-    key: 10,
+    name: '安全设置',
+    key: 9,
   },
 ] as const;
 

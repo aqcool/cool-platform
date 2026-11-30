@@ -46,7 +46,8 @@ go test ./...
 cd web
 pnpm install
 pnpm lint
-pnpm test
+pnpm typecheck
+pnpm build
 ```
 
 ### 4. 提交代码

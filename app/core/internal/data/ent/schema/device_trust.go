@@ -19,6 +19,7 @@ type DeviceTrust struct {
 func (DeviceTrust) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "device_trust"},
+		schema.Comment("设备信任表"),
 	}
 }
 

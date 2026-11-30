@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { cloneDeep } from 'lodash-es';
 import { getDeptTree } from '@/api/core/v1/dept';
-import type { ApiIdInput } from '@/api/shared/types';
+import type { ApiIdInput } from '@/types/api'
 
 export class State {
   public id: ApiIdInput = 0;

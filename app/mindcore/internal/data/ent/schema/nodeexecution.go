@@ -8,7 +8,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // NodeExecution holds the schema definition for the NodeExecution entity.
@@ -20,6 +20,7 @@ type NodeExecution struct {
 func (NodeExecution) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "node_execution"},
+		schema.Comment("节点执行表"),
 	}
 }
 
@@ -36,6 +37,9 @@ func (NodeExecution) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("节点执行ID"),
 		field.Int64("execute_id").Comment("工作流执行ID"),
+		field.String("execution_key").Default("").MaxLen(512).Comment("图任务幂等键"),
+		field.String("invocation_id").Default("").Optional().MaxLen(255).Comment("trpc graph invocation ID"),
+		field.Int("graph_step").Default(0).Comment("trpc graph superstep"),
 		field.String("node_id").Comment("节点Key"),
 		field.String("node_name").Comment("节点名称"),
 		field.String("node_type").Comment("节点类型"),
@@ -71,6 +75,9 @@ func (NodeExecution) Edges() []ent.Edge {
 func (NodeExecution) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("tenant_id", "execute_id"),
+		index.Fields("tenant_id", "execute_id", "execution_key").
+			Unique().
+			Annotations(entsql.IndexWhere("execution_key <> ''")),
 		index.Fields("node_id"),
 		index.Fields("status"),
 	}

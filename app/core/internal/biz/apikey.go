@@ -2,24 +2,27 @@ package biz
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	"github.com/go-kratos/kratos/v2/errors"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/go-kratos/kratos/v3/errors"
+	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // APIKeyRepo API Key 仓库接口
 type APIKeyRepo interface {
 	Create(ctx context.Context, key *ent.Apikey) (*ent.Apikey, string, error)
-	Update(ctx context.Context, key *ent.Apikey) (*ent.Apikey, error)
-	Delete(ctx context.Context, id int64) error
-	FindByID(ctx context.Context, id int64) (*ent.Apikey, error)
+	Update(ctx context.Context, tenantID int64, key *ent.Apikey) (*ent.Apikey, error)
+	Delete(ctx context.Context, tenantID, id int64) error
+	FindByID(ctx context.Context, tenantID, id int64) (*ent.Apikey, error)
 	FindByKey(ctx context.Context, key string) (*ent.Apikey, error)
-	List(ctx context.Context, tenantID int64, page, pageSize int) ([]*ent.Apikey, int, error)
-	RecordUsage(ctx context.Context, id int64) error
-	RegenerateSecret(ctx context.Context, id int64) (string, error)
-	LoadByKey(ctx context.Context, key string) (*ent.Apikey, error)
+	List(ctx context.Context, tenantID int64, opts ...ListOption) ([]*ent.Apikey, int, error)
+	RegenerateSecret(ctx context.Context, tenantID, id int64) (string, error)
+	SyncSessions(ctx context.Context) (int, error)
 }
 
 // IsAPIKeyExpired 检查 API Key 是否过期
@@ -35,96 +38,229 @@ func IsAPIKeyEnabled(key *ent.Apikey) bool {
 // APIKeyUsecase API Key 业务逻辑
 type APIKeyUsecase struct {
 	repo   APIKeyRepo
-	logger *log.Helper
+	logger *slog.Logger
 }
 
 // NewAPIKeyUsecase 创建 API Key 业务逻辑
-func NewAPIKeyUsecase(repo APIKeyRepo, logger log.Logger) *APIKeyUsecase {
+func NewAPIKeyUsecase(repo APIKeyRepo, logger *slog.Logger) *APIKeyUsecase {
 	return &APIKeyUsecase{
 		repo:   repo,
-		logger: log.NewHelper(logger),
+		logger: logger,
 	}
 }
 
-// Create 创建 API Key
-func (uc *APIKeyUsecase) Create(ctx context.Context, key *ent.Apikey) (*ent.Apikey, string, error) {
+// CreateAPIKey 创建 API Key
+func (uc *APIKeyUsecase) CreateAPIKey(ctx context.Context, req *v1.CreateAPIKeyRequest) (*v1.CreateAPIKeyResponse, error) {
+	if err := authn.ValidateScopes(req.Scopes); err != nil {
+		return nil, errors.BadRequest("APIKEY_INVALID_SCOPE", "API Key 权限范围格式无效")
+	}
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	// 构建 ent 模型
+	key := &ent.Apikey{
+		TenantID:       claims.TenantID,
+		Name:           req.Name,
+		Scopes:         req.Scopes,
+		RateLimit:      int(req.RateLimit),
+		AllowedIps:     req.AllowedIps,
+		AllowedOrigins: req.AllowedOrigins,
+	}
+
+	// 转换过期时间
+	if req.ExpiresAt != nil {
+		expiresAt := req.ExpiresAt.AsTime()
+		key.ExpiresAt = &expiresAt
+	}
+
 	// 设置默认值
 	if key.RateLimit <= 0 {
 		key.RateLimit = 100
 	}
+	key.Status = 1 // 默认启用
 
-	key.Status = 1 // 默认启
-	return uc.repo.Create(ctx, key)
-}
-
-// Update 更新 API Key
-func (uc *APIKeyUsecase) Update(ctx context.Context, key *ent.Apikey) (*ent.Apikey, error) {
-	// 验证 API Key 是否存在
-	existing, err := uc.repo.FindByID(ctx, key.ID)
+	created, secret, err := uc.repo.Create(ctx, key)
 	if err != nil {
 		return nil, err
 	}
 
-	// 验证租户 ID 是否匹配
-	if existing.TenantID != key.TenantID {
-		return nil, errors.Forbidden("APIKEY_TENANT_MISMATCH", "tenant id mismatch")
-	}
-	return uc.repo.Update(ctx, key)
+	return &v1.CreateAPIKeyResponse{
+		ApiKey: convertAPIKeyToProto(created),
+		Secret: secret,
+	}, nil
 }
 
-// Delete 删除 API Key
-func (uc *APIKeyUsecase) Delete(ctx context.Context, id int64) error {
-	return uc.repo.Delete(ctx, id)
+// GetAPIKey 获取 API Key
+func (uc *APIKeyUsecase) GetAPIKey(ctx context.Context, req *v1.GetAPIKeyRequest) (*v1.APIKey, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	key, err := uc.repo.FindByID(ctx, claims.TenantID, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return convertAPIKeyToProto(key), nil
 }
 
-// Get 获取 API Key
-func (uc *APIKeyUsecase) Get(ctx context.Context, id int64) (*ent.Apikey, error) {
-	return uc.repo.FindByID(ctx, id)
+// ListAPIKeys 列出 API Key
+func (uc *APIKeyUsecase) ListAPIKeys(ctx context.Context, req *v1.ListAPIKeysRequest) (*v1.ListAPIKeysResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	keys, total, err := uc.repo.List(ctx, claims.TenantID, ListPage(req.Page), ListPageSize(req.PageSize))
+	if err != nil {
+		return nil, err
+	}
+
+	protoKeys := make([]*v1.APIKey, len(keys))
+	for i, key := range keys {
+		protoKeys[i] = convertAPIKeyToProto(key)
+	}
+
+	return &v1.ListAPIKeysResponse{
+		Items: protoKeys,
+		Total: int32(total),
+	}, nil
 }
 
-// List 列出 API Key
-func (uc *APIKeyUsecase) List(ctx context.Context, tenantID int64, page, pageSize int) ([]*ent.Apikey, int, error) {
-	if page <= 0 {
-		page = 1
+// UpdateAPIKey 更新 API Key
+func (uc *APIKeyUsecase) UpdateAPIKey(ctx context.Context, req *v1.UpdateAPIKeyRequest) (*v1.APIKey, error) {
+	if err := authn.ValidateScopes(req.Scopes); err != nil {
+		return nil, errors.BadRequest("APIKEY_INVALID_SCOPE", "API Key 权限范围格式无效")
 	}
-	if pageSize <= 0 {
-		pageSize = 20
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	// 验证 API Key 是否存在
+	existing, err := uc.repo.FindByID(ctx, claims.TenantID, req.Id)
+	if err != nil {
+		return nil, err
 	}
 
-	return uc.repo.List(ctx, tenantID, page, pageSize)
+	// 构建 ent 模型
+	key := &ent.Apikey{
+		ID:             req.Id,
+		TenantID:       existing.TenantID,
+		Name:           req.Name,
+		Scopes:         req.Scopes,
+		RateLimit:      int(req.RateLimit),
+		AllowedIps:     req.AllowedIps,
+		AllowedOrigins: req.AllowedOrigins,
+		Status:         int(req.Status),
+	}
+
+	// 转换过期时间
+	if req.ExpiresAt != nil {
+		expiresAt := req.ExpiresAt.AsTime()
+		key.ExpiresAt = &expiresAt
+	}
+
+	updated, err := uc.repo.Update(ctx, claims.TenantID, key)
+	if err != nil {
+		return nil, err
+	}
+
+	return convertAPIKeyToProto(updated), nil
+}
+
+// DeleteAPIKey 删除 API Key
+func (uc *APIKeyUsecase) DeleteAPIKey(ctx context.Context, req *v1.DeleteAPIKeyRequest) (*emptypb.Empty, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	err := uc.repo.Delete(ctx, claims.TenantID, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
 }
 
 // RegenerateSecret 重新生成 Secret
-func (uc *APIKeyUsecase) RegenerateSecret(ctx context.Context, id int64) (string, error) {
-	return uc.repo.RegenerateSecret(ctx, id)
-}
-
-// Validate 验证 API Key（内部使用）
-func (uc *APIKeyUsecase) Validate(ctx context.Context, key string) (*ent.Apikey, error) {
-	apiKey, err := uc.repo.FindByKey(ctx, key)
+func (uc *APIKeyUsecase) RegenerateSecret(ctx context.Context, req *v1.RegenerateSecretRequest) (*v1.RegenerateSecretResponse, error) {
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	secret, err := uc.repo.RegenerateSecret(ctx, claims.TenantID, req.Id)
 	if err != nil {
 		return nil, err
+	}
+	return &v1.RegenerateSecretResponse{
+		Secret: secret,
+	}, nil
+}
+
+// ValidateAPIKey 验证 API Key（内部使用）
+func (uc *APIKeyUsecase) ValidateAPIKey(ctx context.Context, req *v1.ValidateAPIKeyRequest) (*v1.ValidateAPIKeyResponse, error) {
+	apiKey, err := uc.repo.FindByKey(ctx, req.Key)
+	if err != nil {
+		return &v1.ValidateAPIKeyResponse{
+			Valid: false,
+			Error: err.Error(),
+		}, nil
 	}
 
 	// 验证状态
 	if !IsAPIKeyEnabled(apiKey) {
-		return nil, ErrAPIKeyDisabled
+		return &v1.ValidateAPIKeyResponse{
+			Valid: false,
+			Error: ErrAPIKeyDisabled.Error(),
+		}, nil
 	}
 
 	// 验证过期时间
 	if IsAPIKeyExpired(apiKey) {
-		return nil, ErrAPIKeyExpired
+		return &v1.ValidateAPIKeyResponse{
+			Valid: false,
+			Error: ErrAPIKeyExpired.Error(),
+		}, nil
 	}
 
-	return apiKey, nil
+	return &v1.ValidateAPIKeyResponse{
+		Valid:    true,
+		TenantId: apiKey.TenantID,
+		Scopes:   apiKey.Scopes,
+	}, nil
 }
 
-// RecordUsage 记录使用
-func (uc *APIKeyUsecase) RecordUsage(ctx context.Context, id int64) error {
-	return uc.repo.RecordUsage(ctx, id)
+// SyncRuntimeSessions 在服务启动前同步 Gateway 所需的 API Key Session。
+func (uc *APIKeyUsecase) SyncRuntimeSessions(ctx context.Context) error {
+	count, err := uc.repo.SyncSessions(ctx)
+	if err != nil {
+		return err
+	}
+	uc.logger.Info("API key runtime sessions synchronized", "count", count)
+	return nil
 }
 
-// LoadByKey 加载 API Key（用于中间件）
-func (uc *APIKeyUsecase) LoadByKey(ctx context.Context, key string) (*ent.Apikey, error) {
-	return uc.repo.LoadByKey(ctx, key)
+// convertAPIKeyToProto 转换为 Proto 消息
+func convertAPIKeyToProto(key *ent.Apikey) *v1.APIKey {
+	proto := &v1.APIKey{
+		Id:             key.ID,
+		TenantId:       key.TenantID,
+		Key:            key.Key,
+		Name:           key.Name,
+		Scopes:         key.Scopes,
+		RateLimit:      int32(key.RateLimit),
+		AllowedIps:     key.AllowedIps,
+		AllowedOrigins: key.AllowedOrigins,
+		Status:         int32(key.Status),
+		CreatedAt:      timestamppb.New(key.CreatedAt),
+		UpdatedAt:      timestamppb.New(key.UpdatedAt),
+	}
+
+	if key.LastUsedAt != nil {
+		proto.LastUsedAt = timestamppb.New(*key.LastUsedAt)
+	}
+
+	if key.ExpiresAt != nil {
+		proto.ExpiresAt = timestamppb.New(*key.ExpiresAt)
+	}
+
+	return proto
 }

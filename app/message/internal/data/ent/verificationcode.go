@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/verificationcode"
 )
 
-// VerificationCode is the model entity for the VerificationCode schema.
+// 验证码表
 type VerificationCode struct {
 	config `json:"-"`
 	// ID of the ent.

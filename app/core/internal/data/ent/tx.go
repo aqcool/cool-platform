@@ -16,36 +16,22 @@ type Tx struct {
 	Account *AccountClient
 	// AccountPost is the client for interacting with the AccountPost builders.
 	AccountPost *AccountPostClient
-	// ActionExecutionLog is the client for interacting with the ActionExecutionLog builders.
-	ActionExecutionLog *ActionExecutionLogClient
 	// Apikey is the client for interacting with the Apikey builders.
 	Apikey *ApikeyClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
-	// AuthAction is the client for interacting with the AuthAction builders.
-	AuthAction *AuthActionClient
-	// Blacklist is the client for interacting with the Blacklist builders.
-	Blacklist *BlacklistClient
+	// Certificate is the client for interacting with the Certificate builders.
+	Certificate *CertificateClient
 	// Configuration is the client for interacting with the Configuration builders.
 	Configuration *ConfigurationClient
 	// Dept is the client for interacting with the Dept builders.
 	Dept *DeptClient
 	// DeviceTrust is the client for interacting with the DeviceTrust builders.
 	DeviceTrust *DeviceTrustClient
-	// DictData is the client for interacting with the DictData builders.
-	DictData *DictDataClient
-	// DictType is the client for interacting with the DictType builders.
-	DictType *DictTypeClient
-	// Key is the client for interacting with the Key builders.
-	Key *KeyClient
 	// LockoutPolicy is the client for interacting with the LockoutPolicy builders.
 	LockoutPolicy *LockoutPolicyClient
 	// LoginSession is the client for interacting with the LoginSession builders.
 	LoginSession *LoginSessionClient
-	// Menu is the client for interacting with the Menu builders.
-	Menu *MenuClient
-	// MfaPolicy is the client for interacting with the MfaPolicy builders.
-	MfaPolicy *MfaPolicyClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
 	OAuthClient *OAuthClientClient
 	// OAuthConsent is the client for interacting with the OAuthConsent builders.
@@ -64,10 +50,6 @@ type Tx struct {
 	Post *PostClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
-	// SAMLBinding is the client for interacting with the SAMLBinding builders.
-	SAMLBinding *SAMLBindingClient
-	// SAMLProvider is the client for interacting with the SAMLProvider builders.
-	SAMLProvider *SAMLProviderClient
 	// SessionEvent is the client for interacting with the SessionEvent builders.
 	SessionEvent *SessionEventClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -211,21 +193,14 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountPost = NewAccountPostClient(tx.config)
-	tx.ActionExecutionLog = NewActionExecutionLogClient(tx.config)
 	tx.Apikey = NewApikeyClient(tx.config)
 	tx.AuditLog = NewAuditLogClient(tx.config)
-	tx.AuthAction = NewAuthActionClient(tx.config)
-	tx.Blacklist = NewBlacklistClient(tx.config)
+	tx.Certificate = NewCertificateClient(tx.config)
 	tx.Configuration = NewConfigurationClient(tx.config)
 	tx.Dept = NewDeptClient(tx.config)
 	tx.DeviceTrust = NewDeviceTrustClient(tx.config)
-	tx.DictData = NewDictDataClient(tx.config)
-	tx.DictType = NewDictTypeClient(tx.config)
-	tx.Key = NewKeyClient(tx.config)
 	tx.LockoutPolicy = NewLockoutPolicyClient(tx.config)
 	tx.LoginSession = NewLoginSessionClient(tx.config)
-	tx.Menu = NewMenuClient(tx.config)
-	tx.MfaPolicy = NewMfaPolicyClient(tx.config)
 	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.OAuthConsent = NewOAuthConsentClient(tx.config)
 	tx.OAuthProvider = NewOAuthProviderClient(tx.config)
@@ -235,8 +210,6 @@ func (tx *Tx) init() {
 	tx.PermissionGroup = NewPermissionGroupClient(tx.config)
 	tx.Post = NewPostClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
-	tx.SAMLBinding = NewSAMLBindingClient(tx.config)
-	tx.SAMLProvider = NewSAMLProviderClient(tx.config)
 	tx.SessionEvent = NewSessionEventClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
 	tx.TwoFactorConfig = NewTwoFactorConfigClient(tx.config)

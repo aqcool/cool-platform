@@ -1,12 +1,10 @@
 <script setup lang="ts">
 /**
- * 批量导入数据弹窗
- * 对标 coze-studio 的 BatchImportModal
- * 支持测试数据导入、线上数据导入（带 connector 选择）
+ * 批量写入运行数据弹窗
  */
 import { computed, shallowRef } from 'vue';
 import { toast } from 'vue-sonner';
-import { Upload, FileText, Loader2, Check, X } from 'lucide-vue-next';
+import { Upload, FileText, Loader2, Check } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,23 +16,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CONNECTOR_OPTIONS } from '../../constants/database-field';
-import type { DatabaseField, DatabaseRecord } from '@/api/mindcore/v1/database';
+import { UpdateDatabaseRecords, type DatabaseField, type DatabaseRecord } from '@/api/mindcore/v1/database';
 
 interface Props {
   open: boolean;
   databaseId: string;
-  tableType: 'draft' | 'online';
   tableFields: DatabaseField[];
-  connectorId?: string;
 }
 
 const props = defineProps<Props>();
@@ -49,16 +37,89 @@ const loading = shallowRef(false);
 const step = shallowRef<'upload' | 'preview'>('upload');
 const fileName = shallowRef('');
 const fileData = shallowRef<Record<string, string>[]>([]);
-const selectedConnector = shallowRef(props.connectorId || '');
 const previewData = shallowRef<DatabaseRecord[]>([]);
 
-const showConnectorSelect = computed(() => props.tableType === 'online');
-const canSubmit = computed(() => fileData.value.length > 0 && (!showConnectorSelect.value || selectedConnector.value));
+const canSubmit = computed(() => previewData.value.length > 0);
 const previewRows = computed(() => previewData.value.slice(0, 5));
+const importFields = computed(() => props.tableFields.filter((field) => !field.is_system_field));
+
+function normalizeKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, '_');
+}
+
+function splitCsvLine(line: string) {
+  const cells: string[] = [];
+  let current = '';
+  let quoted = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    const next = line[i + 1];
+    if (char === '"' && quoted && next === '"') {
+      current += '"';
+      i += 1;
+      continue;
+    }
+    if (char === '"') {
+      quoted = !quoted;
+      continue;
+    }
+    if (char === ',' && !quoted) {
+      cells.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseCsv(text: string) {
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = splitCsvLine(lines[0]);
+  return lines.slice(1).map((line) => {
+    const cells = splitCsvLine(line);
+    return Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? '']));
+  });
+}
+
+function parseJson(text: string) {
+  const parsed = JSON.parse(text);
+  if (Array.isArray(parsed)) return parsed;
+  if (Array.isArray(parsed?.items)) return parsed.items;
+  if (Array.isArray(parsed?.records)) return parsed.records;
+  throw new Error('JSON 必须是数组，或包含 items/records 数组');
+}
+
+function mapRowsToRecords(rows: Array<Record<string, unknown>>) {
+  const fields = importFields.value;
+  const fieldLookup = new Map<string, DatabaseField>();
+  fields.forEach((field) => {
+    fieldLookup.set(normalizeKey(field.name), field);
+    if (field.desc) fieldLookup.set(normalizeKey(field.desc), field);
+  });
+
+  return rows
+    .map((row, index) => {
+      const values: Record<string, string> = {};
+      Object.entries(row || {}).forEach(([key, value]) => {
+        const field = fieldLookup.get(normalizeKey(key));
+        if (!field) return;
+        values[field.name] = value == null ? '' : String(value);
+      });
+      return { id: `preview_${index}`, values };
+    })
+    .filter((record) => Object.keys(record.values).length > 0);
+}
 
 /**
  * 处理文件上传
- * TODO: 接入 xlsx 库解析 Excel/CSV
  */
 async function handleFileUpload(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -77,25 +138,19 @@ async function handleFileUpload(event: Event) {
   fileName.value = file.name;
   
   try {
-    // TODO: 使用 xlsx 库解析文件
-    // 模拟解析结果
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // 模拟数据
-    fileData.value = [
-      { name: '三体', section: '第一章', note: '宇宙很大' },
-      { name: '人类简史', section: '第二章', note: '历史有趣' },
-      { name: '深度工作', section: '第三章', note: '专注重要' },
-    ];
-    
-    // 转换为 DatabaseRecord 格式
-    previewData.value = fileData.value.map((row, i) => ({
-      id: `preview_${i}`,
-      values: row,
-    }));
-    
+    const text = await file.text();
+    const rawRows = file.name.endsWith('.json') || file.type === 'application/json'
+      ? parseJson(text)
+      : parseCsv(text);
+    fileData.value = rawRows.map((row: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, value == null ? '' : String(value)]))
+    );
+    previewData.value = mapRowsToRecords(rawRows);
+    if (previewData.value.length === 0) {
+      throw new Error('文件字段未匹配当前数据资产字段');
+    }
     step.value = 'preview';
-    toast.success('文件已解析');
+    toast.success('数据文件已解析');
   } catch (error: any) {
     toast.error(`解析失败: ${error.message || '未知错误'}`);
     fileName.value = '';
@@ -105,28 +160,25 @@ async function handleFileUpload(event: Event) {
 }
 
 /**
- * 提交导入
+ * 提交写入
  */
 async function handleSubmit() {
   if (!canSubmit.value) {
-    toast.warning('请上传文件并选择平台来源');
+    toast.warning('请上传待写入的数据文件');
     return;
   }
   
   loading.value = true;
   try {
-    // TODO: 调用后端 API 导入数据
-    // await UpdateDatabaseRecords(props.databaseId, {
-    //   record_data_add: previewData.value,
-    // });
+    await UpdateDatabaseRecords(props.databaseId, {
+      record_data_add: previewData.value.map((row) => ({ values: row.values })),
+    });
     
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    toast.success(`已导入 ${previewData.value.length} 条记录`);
+    toast.success(`已写入 ${previewData.value.length} 条运行数据`);
     emit('complete');
     handleClose();
   } catch (error: any) {
-    toast.error(`导入失败: ${error.message || '未知错误'}`);
+    toast.error(`写入失败: ${error.message || '未知错误'}`);
   } finally {
     loading.value = false;
   }
@@ -153,7 +205,7 @@ function resetUpload() {
     <DialogContent class="w-[600px] max-w-[calc(100vw-48px)]">
       <DialogHeader>
         <DialogTitle class="text-lg">
-          {{ tableType === 'draft' ? '导入测试数据' : '导入线上数据' }}
+          批量写入运行数据
         </DialogTitle>
       </DialogHeader>
       
@@ -164,8 +216,8 @@ function resetUpload() {
         </div>
         
         <div class="text-center">
-          <h3 class="text-base font-semibold">上传数据文件</h3>
-          <p class="text-sm text-muted-foreground">支持 CSV、JSON 格式</p>
+          <h3 class="text-base font-semibold">上传待写入文件</h3>
+          <p class="text-sm text-muted-foreground">支持 CSV、JSON</p>
         </div>
         
         <div class="w-full max-w-sm">
@@ -194,44 +246,26 @@ function resetUpload() {
             <span class="text-xs text-muted-foreground">({{ fileData.length }} 条记录)</span>
           </div>
           <Button variant="ghost" size="sm" class="h-7 text-xs" @click="resetUpload">
-            重新上传
+            重新选择
           </Button>
         </div>
         
         <Separator />
         
-        <!-- Connector Select (线上数据) -->
-        <div v-if="showConnectorSelect" class="space-y-1.5">
-          <Label class="text-xs">平台来源 <span class="text-red-500">*</span></Label>
-          <Select v-model="selectedConnector">
-            <SelectTrigger class="h-9">
-              <SelectValue placeholder="选择平台来源" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="opt in CONNECTOR_OPTIONS" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p class="text-xs text-muted-foreground">线上数据需标记来源平台</p>
-        </div>
-        
-        <Separator />
-        
         <div class="space-y-2">
-          <h4 class="text-sm font-semibold">数据预览（前 5 条）</h4>
+          <h4 class="text-sm font-semibold">写入预览（前 5 条）</h4>
           <div class="rounded-lg border overflow-auto max-h-48">
             <Table>
               <TableHeader>
                 <TableRow class="bg-gray-50">
-                  <TableHead v-for="field in tableFields" :key="field.id || field.name" class="text-xs font-medium">
+                  <TableHead v-for="field in importFields" :key="field.id || field.name" class="text-xs font-medium">
                     {{ field.desc || field.name }}
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow v-for="(row, i) in previewRows" :key="i">
-                  <TableCell v-for="field in tableFields" :key="field.id || field.name" class="text-xs">
+                  <TableCell v-for="field in importFields" :key="field.id || field.name" class="text-xs">
                     {{ row.values[field.name] || '-' }}
                   </TableCell>
                 </TableRow>
@@ -254,7 +288,7 @@ function resetUpload() {
         >
           <Loader2 v-if="loading" class="size-3.5 animate-spin" />
           <Check v-else class="size-3.5" />
-          <span>确认导入</span>
+          <span>确认写入</span>
         </Button>
       </DialogFooter>
     </DialogContent>

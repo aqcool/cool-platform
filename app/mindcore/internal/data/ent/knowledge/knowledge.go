@@ -3,9 +3,11 @@
 package knowledge
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 )
 
 const (
@@ -23,28 +25,42 @@ const (
 	FieldDeletedAt = "deleted_at"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
-	// FieldDescription holds the string denoting the description field in the database.
-	FieldDescription = "description"
+	// FieldType holds the string denoting the type field in the database.
+	FieldType = "type"
 	// FieldOwnerID holds the string denoting the owner_id field in the database.
 	FieldOwnerID = "owner_id"
-	// FieldAppID holds the string denoting the app_id field in the database.
-	FieldAppID = "app_id"
 	// FieldCreatorID holds the string denoting the creator_id field in the database.
 	FieldCreatorID = "creator_id"
-	// FieldFormatType holds the string denoting the format_type field in the database.
-	FieldFormatType = "format_type"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldIconURI holds the string denoting the icon_uri field in the database.
 	FieldIconURI = "icon_uri"
-	// FieldEmbeddingModel holds the string denoting the embedding_model field in the database.
-	FieldEmbeddingModel = "embedding_model"
-	// FieldSummaryModel holds the string denoting the summary_model field in the database.
-	FieldSummaryModel = "summary_model"
-	// FieldExtraConfig holds the string denoting the extra_config field in the database.
-	FieldExtraConfig = "extra_config"
+	// FieldProcessingConfig holds the string denoting the processing_config field in the database.
+	FieldProcessingConfig = "processing_config"
+	// FieldModelBindings holds the string denoting the model_bindings field in the database.
+	FieldModelBindings = "model_bindings"
+	// FieldMetadataSchema holds the string denoting the metadata_schema field in the database.
+	FieldMetadataSchema = "metadata_schema"
+	// EdgeItems holds the string denoting the items edge name in mutations.
+	EdgeItems = "items"
+	// EdgeChunks holds the string denoting the chunks edge name in mutations.
+	EdgeChunks = "chunks"
 	// Table holds the table name of the knowledge in the database.
 	Table = "knowledge"
+	// ItemsTable is the table that holds the items relation/edge.
+	ItemsTable = "knowledge_item"
+	// ItemsInverseTable is the table name for the KnowledgeItem entity.
+	// It exists in this package in order to avoid circular dependency with the "knowledgeitem" package.
+	ItemsInverseTable = "knowledge_item"
+	// ItemsColumn is the table column denoting the items relation/edge.
+	ItemsColumn = "knowledge_id"
+	// ChunksTable is the table that holds the chunks relation/edge.
+	ChunksTable = "chunk"
+	// ChunksInverseTable is the table name for the Chunk entity.
+	// It exists in this package in order to avoid circular dependency with the "chunk" package.
+	ChunksInverseTable = "chunk"
+	// ChunksColumn is the table column denoting the chunks relation/edge.
+	ChunksColumn = "knowledge_id"
 )
 
 // Columns holds all SQL columns for knowledge fields.
@@ -55,16 +71,14 @@ var Columns = []string{
 	FieldTenantID,
 	FieldDeletedAt,
 	FieldName,
-	FieldDescription,
+	FieldType,
 	FieldOwnerID,
-	FieldAppID,
 	FieldCreatorID,
-	FieldFormatType,
 	FieldStatus,
 	FieldIconURI,
-	FieldEmbeddingModel,
-	FieldSummaryModel,
-	FieldExtraConfig,
+	FieldProcessingConfig,
+	FieldModelBindings,
+	FieldMetadataSchema,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -86,25 +100,72 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultDescription holds the default value on creation for the "description" field.
-	DefaultDescription string
 	// DefaultOwnerID holds the default value on creation for the "owner_id" field.
 	DefaultOwnerID int64
-	// DefaultAppID holds the default value on creation for the "app_id" field.
-	DefaultAppID int64
 	// DefaultCreatorID holds the default value on creation for the "creator_id" field.
 	DefaultCreatorID int64
-	// DefaultFormatType holds the default value on creation for the "format_type" field.
-	DefaultFormatType int32
-	// DefaultStatus holds the default value on creation for the "status" field.
-	DefaultStatus int32
 	// DefaultIconURI holds the default value on creation for the "icon_uri" field.
 	DefaultIconURI string
-	// DefaultEmbeddingModel holds the default value on creation for the "embedding_model" field.
-	DefaultEmbeddingModel string
-	// DefaultSummaryModel holds the default value on creation for the "summary_model" field.
-	DefaultSummaryModel string
+	// DefaultProcessingConfig holds the default value on creation for the "processing_config" field.
+	DefaultProcessingConfig map[string]interface{}
+	// DefaultModelBindings holds the default value on creation for the "model_bindings" field.
+	DefaultModelBindings map[string]interface{}
+	// DefaultMetadataSchema holds the default value on creation for the "metadata_schema" field.
+	DefaultMetadataSchema []map[string]interface{}
 )
+
+// Type defines the type for the "type" enum field.
+type Type string
+
+// TypeCorpus is the default value of the Type enum.
+const DefaultType = TypeCorpus
+
+// Type values.
+const (
+	TypeCorpus Type = "corpus"
+	TypeFaq    Type = "faq"
+	TypeWiki   Type = "wiki"
+)
+
+func (_type Type) String() string {
+	return string(_type)
+}
+
+// TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
+func TypeValidator(_type Type) error {
+	switch _type {
+	case TypeCorpus, TypeFaq, TypeWiki:
+		return nil
+	default:
+		return fmt.Errorf("knowledge: invalid enum value for type field: %q", _type)
+	}
+}
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// StatusActive is the default value of the Status enum.
+const DefaultStatus = StatusActive
+
+// Status values.
+const (
+	StatusActive   Status = "active"
+	StatusDisabled Status = "disabled"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusActive, StatusDisabled:
+		return nil
+	default:
+		return fmt.Errorf("knowledge: invalid enum value for status field: %q", s)
+	}
+}
 
 // OrderOption defines the ordering options for the Knowledge queries.
 type OrderOption func(*sql.Selector)
@@ -139,9 +200,9 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
 }
 
-// ByDescription orders the results by the description field.
-func ByDescription(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+// ByType orders the results by the type field.
+func ByType(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldType, opts...).ToFunc()
 }
 
 // ByOwnerID orders the results by the owner_id field.
@@ -149,19 +210,9 @@ func ByOwnerID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOwnerID, opts...).ToFunc()
 }
 
-// ByAppID orders the results by the app_id field.
-func ByAppID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAppID, opts...).ToFunc()
-}
-
 // ByCreatorID orders the results by the creator_id field.
 func ByCreatorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatorID, opts...).ToFunc()
-}
-
-// ByFormatType orders the results by the format_type field.
-func ByFormatType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldFormatType, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.
@@ -174,17 +225,44 @@ func ByIconURI(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIconURI, opts...).ToFunc()
 }
 
-// ByEmbeddingModel orders the results by the embedding_model field.
-func ByEmbeddingModel(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldEmbeddingModel, opts...).ToFunc()
+// ByItemsCount orders the results by items count.
+func ByItemsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newItemsStep(), opts...)
+	}
 }
 
-// BySummaryModel orders the results by the summary_model field.
-func BySummaryModel(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSummaryModel, opts...).ToFunc()
+// ByItems orders the results by items terms.
+func ByItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
 }
 
-// ByExtraConfig orders the results by the extra_config field.
-func ByExtraConfig(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldExtraConfig, opts...).ToFunc()
+// ByChunksCount orders the results by chunks count.
+func ByChunksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newChunksStep(), opts...)
+	}
+}
+
+// ByChunks orders the results by chunks terms.
+func ByChunks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChunksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newItemsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ItemsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+	)
+}
+func newChunksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChunksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ChunksTable, ChunksColumn),
+	)
 }

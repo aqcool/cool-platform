@@ -1,6 +1,6 @@
 /** 多 Agent 编排图，序列化在 agent.multi_agent_info JSON 中 */
 
-export type MultiAgentNodeType = 'start' | 'agent' | 'global_jump' | 'bot_ref';
+export type MultiAgentNodeType = 'start' | 'agent' | 'global_jump' | 'agent_ref';
 
 export interface MultiAgentPosition {
   x: number;
@@ -20,22 +20,19 @@ export interface MultiAgentAgentNode {
   model?: string;
   /** 适用场景 */
   description?: string;
-  /** Agent 提示词 */
+  /** 运行指令 */
   prompt?: string;
-  suggest_enabled?: boolean;
-  suggest_custom_prompt?: boolean;
-  suggest_prompt?: string;
   skills?: MultiAgentAgentSkill[];
 }
 
-export interface MultiAgentBotRefNode {
+export interface MultiAgentRefNode {
   id: string;
-  type: 'bot_ref';
+  type: 'agent_ref';
   name: string;
   position: MultiAgentPosition;
-  ref_bot_id: string;
-  ref_bot_name?: string;
-  ref_bot_avatar?: string;
+  ref_agent_id: string;
+  ref_agent_name?: string;
+  ref_agent_avatar?: string;
 }
 
 export interface MultiAgentGlobalJumpNode {
@@ -43,14 +40,14 @@ export interface MultiAgentGlobalJumpNode {
   type: 'global_jump';
   name: string;
   position: MultiAgentPosition;
-  /** 跳转条件描述 / Prompt */
+  /** 路由条件描述 */
   prompt?: string;
   target_agent_id?: string;
 }
 
 export type MultiAgentGraphNode =
   | MultiAgentAgentNode
-  | MultiAgentBotRefNode
+  | MultiAgentRefNode
   | MultiAgentGlobalJumpNode;
 
 export interface MultiAgentEdge {
@@ -61,8 +58,6 @@ export interface MultiAgentEdge {
 
 export interface MultiAgentGraph {
   version: 1;
-  /** 兼容旧字段 */
-  agents?: MultiAgentAgentNode[];
   nodes: MultiAgentGraphNode[];
   edges: MultiAgentEdge[];
   zoom?: number;
@@ -72,9 +67,9 @@ export const MULTI_AGENT_GLOBAL_JUMP_LIMIT = 5;
 
 export const START_NODE_ID = 'start';
 
-export function createDefaultMultiAgentGraph(botName: string, model?: string): MultiAgentGraph {
+export function createDefaultMultiAgentGraph(agentName: string, model?: string): MultiAgentGraph {
   const agentId = `agent_${Date.now()}`;
-  const agent = createAgentNode(botName || 'Agent', model);
+  const agent = createAgentNode(agentName || 'Agent', model);
   agent.id = agentId;
   return {
     version: 1,
@@ -84,16 +79,12 @@ export function createDefaultMultiAgentGraph(botName: string, model?: string): M
   };
 }
 
-export function parseMultiAgentInfo(raw: string, botName = '', model = ''): MultiAgentGraph {
-  if (!raw?.trim()) return createDefaultMultiAgentGraph(botName, model);
+export function parseMultiAgentInfo(raw: string, agentName = '', model = ''): MultiAgentGraph {
+  if (!raw?.trim()) return createDefaultMultiAgentGraph(agentName, model);
   try {
     const parsed = JSON.parse(raw);
     if (parsed?.version === 1) {
-      const nodes: MultiAgentGraphNode[] = Array.isArray(parsed.nodes)
-        ? parsed.nodes
-        : Array.isArray(parsed.agents)
-          ? parsed.agents
-          : [];
+      const nodes: MultiAgentGraphNode[] = Array.isArray(parsed.nodes) ? parsed.nodes : [];
       return {
         version: 1,
         nodes,
@@ -102,9 +93,9 @@ export function parseMultiAgentInfo(raw: string, botName = '', model = ''): Mult
       };
     }
   } catch {
-    /* legacy */
+    // Invalid JSON starts a new graph.
   }
-  return createDefaultMultiAgentGraph(botName, model);
+  return createDefaultMultiAgentGraph(agentName, model);
 }
 
 export function serializeMultiAgentInfo(graph: MultiAgentGraph): string {
@@ -116,9 +107,6 @@ export function serializeMultiAgentInfo(graph: MultiAgentGraph): string {
   });
 }
 
-export const DEFAULT_SUGGEST_PROMPT = `- 问题应该与你最后一轮的回复紧密相关，可以引发进一步的讨论。
-- 问题不要与上下文已经提问或者回答过的内容重复。`;
-
 export function createAgentNode(name: string, model?: string): MultiAgentAgentNode {
   return {
     id: `agent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -128,26 +116,23 @@ export function createAgentNode(name: string, model?: string): MultiAgentAgentNo
     model: model || '',
     description: '',
     prompt: '',
-    suggest_enabled: true,
-    suggest_custom_prompt: true,
-    suggest_prompt: DEFAULT_SUGGEST_PROMPT,
     skills: [],
   };
 }
 
-export function createBotRefNode(
-  refBotId: string,
-  refBotName: string,
-  refBotAvatar?: string,
-): MultiAgentBotRefNode {
+export function createAgentRefNode(
+  refAgentId: string,
+  refAgentName: string,
+  refAgentAvatar?: string,
+): MultiAgentRefNode {
   return {
-    id: `bot_ref_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    type: 'bot_ref',
-    name: refBotName,
+    id: `agent_ref_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    type: 'agent_ref',
+    name: refAgentName,
     position: { x: 280, y: 120 + Math.random() * 80 },
-    ref_bot_id: refBotId,
-    ref_bot_name: refBotName,
-    ref_bot_avatar: refBotAvatar,
+    ref_agent_id: refAgentId,
+    ref_agent_name: refAgentName,
+    ref_agent_avatar: refAgentAvatar,
   };
 }
 
@@ -155,7 +140,7 @@ export function createGlobalJumpNode(index: number): MultiAgentGlobalJumpNode {
   return {
     id: `global_jump_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     type: 'global_jump',
-    name: `全局跳转条件 ${index}`,
+    name: `全局路由条件 ${index}`,
     position: { x: 280, y: 120 + Math.random() * 80 },
     prompt: '',
   };

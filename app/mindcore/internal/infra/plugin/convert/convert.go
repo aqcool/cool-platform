@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/plugin/openapi"
+	"github.com/aqcool/cool-platform/pkg/security"
 	"github.com/getkin/kin-openapi/openapi2"
 	"github.com/getkin/kin-openapi/openapi2conv"
 	"github.com/getkin/kin-openapi/openapi3"
@@ -120,11 +120,19 @@ func isHTTPURL(s string) bool {
 func fetchURLText(ctx context.Context, rawURL string) (string, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
+	allowPrivate := security.DefaultAllowPrivateOutbound()
+	if err := security.ValidateOutboundURL(reqCtx, rawURL, allowPrivate); err != nil {
+		return "", err
+	}
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return "", err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	client := security.NewOutboundHTTPClientWithOptions(security.OutboundOptions{
+		AllowPrivate: allowPrivate,
+		Timeout:      20 * time.Second,
+	})
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -132,7 +140,7 @@ func fetchURLText(ctx context.Context, rawURL string) (string, error) {
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("fetch %s: HTTP %d", rawURL, resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	body, err := security.ReadBodyWithLimit(resp.Body, security.DefaultMaxOutboundBodyBytes)
 	if err != nil {
 		return "", err
 	}

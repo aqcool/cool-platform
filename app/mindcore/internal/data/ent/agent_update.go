@@ -10,15 +10,14 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttodatabase"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentdatabase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/runrecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/shortcutcommand"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentversion"
 )
 
 // AgentUpdate is the builder for updating Agent entities.
@@ -78,60 +77,6 @@ func (_u *AgentUpdate) SetNillableDeletedAt(v *time.Time) *AgentUpdate {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *AgentUpdate) ClearDeletedAt() *AgentUpdate {
 	_u.mutation.ClearDeletedAt()
-	return _u
-}
-
-// SetFolderID sets the "folder_id" field.
-func (_u *AgentUpdate) SetFolderID(v int64) *AgentUpdate {
-	_u.mutation.ResetFolderID()
-	_u.mutation.SetFolderID(v)
-	return _u
-}
-
-// SetNillableFolderID sets the "folder_id" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableFolderID(v *int64) *AgentUpdate {
-	if v != nil {
-		_u.SetFolderID(*v)
-	}
-	return _u
-}
-
-// AddFolderID adds value to the "folder_id" field.
-func (_u *AgentUpdate) AddFolderID(v int64) *AgentUpdate {
-	_u.mutation.AddFolderID(v)
-	return _u
-}
-
-// ClearFolderID clears the value of the "folder_id" field.
-func (_u *AgentUpdate) ClearFolderID() *AgentUpdate {
-	_u.mutation.ClearFolderID()
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *AgentUpdate) SetAppID(v int64) *AgentUpdate {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableAppID(v *int64) *AgentUpdate {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *AgentUpdate) AddAppID(v int64) *AgentUpdate {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *AgentUpdate) ClearAppID() *AgentUpdate {
-	_u.mutation.ClearAppID()
 	return _u
 }
 
@@ -224,110 +169,23 @@ func (_u *AgentUpdate) SetNillableModel(v *string) *AgentUpdate {
 	return _u
 }
 
-// SetToolsConfig sets the "tools_config" field.
-func (_u *AgentUpdate) SetToolsConfig(v string) *AgentUpdate {
-	_u.mutation.SetToolsConfig(v)
+// SetModelConfig sets the "model_config" field.
+func (_u *AgentUpdate) SetModelConfig(v string) *AgentUpdate {
+	_u.mutation.SetModelConfig(v)
 	return _u
 }
 
-// SetNillableToolsConfig sets the "tools_config" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableToolsConfig(v *string) *AgentUpdate {
+// SetNillableModelConfig sets the "model_config" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableModelConfig(v *string) *AgentUpdate {
 	if v != nil {
-		_u.SetToolsConfig(*v)
+		_u.SetModelConfig(*v)
 	}
 	return _u
 }
 
-// ClearToolsConfig clears the value of the "tools_config" field.
-func (_u *AgentUpdate) ClearToolsConfig() *AgentUpdate {
-	_u.mutation.ClearToolsConfig()
-	return _u
-}
-
-// SetPluginConfig sets the "plugin_config" field.
-func (_u *AgentUpdate) SetPluginConfig(v string) *AgentUpdate {
-	_u.mutation.SetPluginConfig(v)
-	return _u
-}
-
-// SetNillablePluginConfig sets the "plugin_config" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillablePluginConfig(v *string) *AgentUpdate {
-	if v != nil {
-		_u.SetPluginConfig(*v)
-	}
-	return _u
-}
-
-// ClearPluginConfig clears the value of the "plugin_config" field.
-func (_u *AgentUpdate) ClearPluginConfig() *AgentUpdate {
-	_u.mutation.ClearPluginConfig()
-	return _u
-}
-
-// SetDatabaseConfig sets the "database_config" field.
-func (_u *AgentUpdate) SetDatabaseConfig(v string) *AgentUpdate {
-	_u.mutation.SetDatabaseConfig(v)
-	return _u
-}
-
-// SetNillableDatabaseConfig sets the "database_config" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableDatabaseConfig(v *string) *AgentUpdate {
-	if v != nil {
-		_u.SetDatabaseConfig(*v)
-	}
-	return _u
-}
-
-// ClearDatabaseConfig clears the value of the "database_config" field.
-func (_u *AgentUpdate) ClearDatabaseConfig() *AgentUpdate {
-	_u.mutation.ClearDatabaseConfig()
-	return _u
-}
-
-// SetKnowledgeConfig sets the "knowledge_config" field.
-func (_u *AgentUpdate) SetKnowledgeConfig(v string) *AgentUpdate {
-	_u.mutation.SetKnowledgeConfig(v)
-	return _u
-}
-
-// SetNillableKnowledgeConfig sets the "knowledge_config" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableKnowledgeConfig(v *string) *AgentUpdate {
-	if v != nil {
-		_u.SetKnowledgeConfig(*v)
-	}
-	return _u
-}
-
-// ClearKnowledgeConfig clears the value of the "knowledge_config" field.
-func (_u *AgentUpdate) ClearKnowledgeConfig() *AgentUpdate {
-	_u.mutation.ClearKnowledgeConfig()
-	return _u
-}
-
-// SetWorkflowID sets the "workflow_id" field.
-func (_u *AgentUpdate) SetWorkflowID(v int64) *AgentUpdate {
-	_u.mutation.ResetWorkflowID()
-	_u.mutation.SetWorkflowID(v)
-	return _u
-}
-
-// SetNillableWorkflowID sets the "workflow_id" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableWorkflowID(v *int64) *AgentUpdate {
-	if v != nil {
-		_u.SetWorkflowID(*v)
-	}
-	return _u
-}
-
-// AddWorkflowID adds value to the "workflow_id" field.
-func (_u *AgentUpdate) AddWorkflowID(v int64) *AgentUpdate {
-	_u.mutation.AddWorkflowID(v)
-	return _u
-}
-
-// ClearWorkflowID clears the value of the "workflow_id" field.
-func (_u *AgentUpdate) ClearWorkflowID() *AgentUpdate {
-	_u.mutation.ClearWorkflowID()
+// ClearModelConfig clears the value of the "model_config" field.
+func (_u *AgentUpdate) ClearModelConfig() *AgentUpdate {
+	_u.mutation.ClearModelConfig()
 	return _u
 }
 
@@ -391,17 +249,35 @@ func (_u *AgentUpdate) ClearSuggestedQuestionsJSON() *AgentUpdate {
 	return _u
 }
 
-// SetCreateFrom sets the "create_from" field.
-func (_u *AgentUpdate) SetCreateFrom(v string) *AgentUpdate {
-	_u.mutation.SetCreateFrom(v)
+// SetBotExtInfo sets the "bot_ext_info" field.
+func (_u *AgentUpdate) SetBotExtInfo(v string) *AgentUpdate {
+	_u.mutation.SetBotExtInfo(v)
 	return _u
 }
 
-// SetNillableCreateFrom sets the "create_from" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillableCreateFrom(v *string) *AgentUpdate {
+// SetNillableBotExtInfo sets the "bot_ext_info" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableBotExtInfo(v *string) *AgentUpdate {
 	if v != nil {
-		_u.SetCreateFrom(*v)
+		_u.SetBotExtInfo(*v)
 	}
+	return _u
+}
+
+// ClearBotExtInfo clears the value of the "bot_ext_info" field.
+func (_u *AgentUpdate) ClearBotExtInfo() *AgentUpdate {
+	_u.mutation.ClearBotExtInfo()
+	return _u
+}
+
+// SetKnowledgeConfig sets the "knowledge_config" field.
+func (_u *AgentUpdate) SetKnowledgeConfig(v []map[string]interface{}) *AgentUpdate {
+	_u.mutation.SetKnowledgeConfig(v)
+	return _u
+}
+
+// AppendKnowledgeConfig appends value to the "knowledge_config" field.
+func (_u *AgentUpdate) AppendKnowledgeConfig(v []map[string]interface{}) *AgentUpdate {
+	_u.mutation.AppendKnowledgeConfig(v)
 	return _u
 }
 
@@ -426,115 +302,112 @@ func (_u *AgentUpdate) AddStatus(v int) *AgentUpdate {
 	return _u
 }
 
-// SetPublishedVersion sets the "published_version" field.
-func (_u *AgentUpdate) SetPublishedVersion(v int32) *AgentUpdate {
-	_u.mutation.ResetPublishedVersion()
-	_u.mutation.SetPublishedVersion(v)
+// SetPublished sets the "published" field.
+func (_u *AgentUpdate) SetPublished(v bool) *AgentUpdate {
+	_u.mutation.SetPublished(v)
 	return _u
 }
 
-// SetNillablePublishedVersion sets the "published_version" field if the given value is not nil.
-func (_u *AgentUpdate) SetNillablePublishedVersion(v *int32) *AgentUpdate {
+// SetNillablePublished sets the "published" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillablePublished(v *bool) *AgentUpdate {
 	if v != nil {
-		_u.SetPublishedVersion(*v)
+		_u.SetPublished(*v)
 	}
 	return _u
 }
 
-// AddPublishedVersion adds value to the "published_version" field.
-func (_u *AgentUpdate) AddPublishedVersion(v int32) *AgentUpdate {
-	_u.mutation.AddPublishedVersion(v)
+// SetPublishedAt sets the "published_at" field.
+func (_u *AgentUpdate) SetPublishedAt(v time.Time) *AgentUpdate {
+	_u.mutation.SetPublishedAt(v)
 	return _u
 }
 
-// AddVersionIDs adds the "versions" edge to the SingleAgentVersion entity by IDs.
-func (_u *AgentUpdate) AddVersionIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddVersionIDs(ids...)
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillablePublishedAt(v *time.Time) *AgentUpdate {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
 	return _u
 }
 
-// AddVersions adds the "versions" edges to the SingleAgentVersion entity.
-func (_u *AgentUpdate) AddVersions(v ...*SingleAgentVersion) *AgentUpdate {
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *AgentUpdate) ClearPublishedAt() *AgentUpdate {
+	_u.mutation.ClearPublishedAt()
+	return _u
+}
+
+// SetIsDefault sets the "is_default" field.
+func (_u *AgentUpdate) SetIsDefault(v bool) *AgentUpdate {
+	_u.mutation.SetIsDefault(v)
+	return _u
+}
+
+// SetNillableIsDefault sets the "is_default" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableIsDefault(v *bool) *AgentUpdate {
+	if v != nil {
+		_u.SetIsDefault(*v)
+	}
+	return _u
+}
+
+// AddToolBindingIDs adds the "tool_bindings" edge to the AgentTool entity by IDs.
+func (_u *AgentUpdate) AddToolBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.AddToolBindingIDs(ids...)
+	return _u
+}
+
+// AddToolBindings adds the "tool_bindings" edges to the AgentTool entity.
+func (_u *AgentUpdate) AddToolBindings(v ...*AgentTool) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddVersionIDs(ids...)
+	return _u.AddToolBindingIDs(ids...)
 }
 
-// AddToolDraftIDs adds the "tool_drafts" edge to the AgentToolDraft entity by IDs.
-func (_u *AgentUpdate) AddToolDraftIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddToolDraftIDs(ids...)
+// AddDatabaseBindingIDs adds the "database_bindings" edge to the AgentDatabase entity by IDs.
+func (_u *AgentUpdate) AddDatabaseBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.AddDatabaseBindingIDs(ids...)
 	return _u
 }
 
-// AddToolDrafts adds the "tool_drafts" edges to the AgentToolDraft entity.
-func (_u *AgentUpdate) AddToolDrafts(v ...*AgentToolDraft) *AgentUpdate {
+// AddDatabaseBindings adds the "database_bindings" edges to the AgentDatabase entity.
+func (_u *AgentUpdate) AddDatabaseBindings(v ...*AgentDatabase) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddToolDraftIDs(ids...)
+	return _u.AddDatabaseBindingIDs(ids...)
 }
 
-// AddToolVersionIDs adds the "tool_versions" edge to the AgentToolVersion entity by IDs.
-func (_u *AgentUpdate) AddToolVersionIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddToolVersionIDs(ids...)
+// AddWorkflowBindingIDs adds the "workflow_bindings" edge to the AgentWorkflow entity by IDs.
+func (_u *AgentUpdate) AddWorkflowBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.AddWorkflowBindingIDs(ids...)
 	return _u
 }
 
-// AddToolVersions adds the "tool_versions" edges to the AgentToolVersion entity.
-func (_u *AgentUpdate) AddToolVersions(v ...*AgentToolVersion) *AgentUpdate {
+// AddWorkflowBindings adds the "workflow_bindings" edges to the AgentWorkflow entity.
+func (_u *AgentUpdate) AddWorkflowBindings(v ...*AgentWorkflow) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddToolVersionIDs(ids...)
+	return _u.AddWorkflowBindingIDs(ids...)
 }
 
-// AddDatabaseIDs adds the "databases" edge to the AgentToDatabase entity by IDs.
-func (_u *AgentUpdate) AddDatabaseIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddDatabaseIDs(ids...)
+// AddRunIDs adds the "runs" edge to the AgentRun entity by IDs.
+func (_u *AgentUpdate) AddRunIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// AddDatabases adds the "databases" edges to the AgentToDatabase entity.
-func (_u *AgentUpdate) AddDatabases(v ...*AgentToDatabase) *AgentUpdate {
+// AddRuns adds the "runs" edges to the AgentRun entity.
+func (_u *AgentUpdate) AddRuns(v ...*AgentRun) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddDatabaseIDs(ids...)
-}
-
-// AddShortcutCommandIDs adds the "shortcut_commands" edge to the ShortcutCommand entity by IDs.
-func (_u *AgentUpdate) AddShortcutCommandIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddShortcutCommandIDs(ids...)
-	return _u
-}
-
-// AddShortcutCommands adds the "shortcut_commands" edges to the ShortcutCommand entity.
-func (_u *AgentUpdate) AddShortcutCommands(v ...*ShortcutCommand) *AgentUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddShortcutCommandIDs(ids...)
-}
-
-// AddRunRecordIDs adds the "run_records" edge to the RunRecord entity by IDs.
-func (_u *AgentUpdate) AddRunRecordIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.AddRunRecordIDs(ids...)
-	return _u
-}
-
-// AddRunRecords adds the "run_records" edges to the RunRecord entity.
-func (_u *AgentUpdate) AddRunRecords(v ...*RunRecord) *AgentUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRunRecordIDs(ids...)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the AgentMutation object of the builder.
@@ -542,130 +415,88 @@ func (_u *AgentUpdate) Mutation() *AgentMutation {
 	return _u.mutation
 }
 
-// ClearVersions clears all "versions" edges to the SingleAgentVersion entity.
-func (_u *AgentUpdate) ClearVersions() *AgentUpdate {
-	_u.mutation.ClearVersions()
+// ClearToolBindings clears all "tool_bindings" edges to the AgentTool entity.
+func (_u *AgentUpdate) ClearToolBindings() *AgentUpdate {
+	_u.mutation.ClearToolBindings()
 	return _u
 }
 
-// RemoveVersionIDs removes the "versions" edge to SingleAgentVersion entities by IDs.
-func (_u *AgentUpdate) RemoveVersionIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveVersionIDs(ids...)
+// RemoveToolBindingIDs removes the "tool_bindings" edge to AgentTool entities by IDs.
+func (_u *AgentUpdate) RemoveToolBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.RemoveToolBindingIDs(ids...)
 	return _u
 }
 
-// RemoveVersions removes "versions" edges to SingleAgentVersion entities.
-func (_u *AgentUpdate) RemoveVersions(v ...*SingleAgentVersion) *AgentUpdate {
+// RemoveToolBindings removes "tool_bindings" edges to AgentTool entities.
+func (_u *AgentUpdate) RemoveToolBindings(v ...*AgentTool) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveVersionIDs(ids...)
+	return _u.RemoveToolBindingIDs(ids...)
 }
 
-// ClearToolDrafts clears all "tool_drafts" edges to the AgentToolDraft entity.
-func (_u *AgentUpdate) ClearToolDrafts() *AgentUpdate {
-	_u.mutation.ClearToolDrafts()
+// ClearDatabaseBindings clears all "database_bindings" edges to the AgentDatabase entity.
+func (_u *AgentUpdate) ClearDatabaseBindings() *AgentUpdate {
+	_u.mutation.ClearDatabaseBindings()
 	return _u
 }
 
-// RemoveToolDraftIDs removes the "tool_drafts" edge to AgentToolDraft entities by IDs.
-func (_u *AgentUpdate) RemoveToolDraftIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveToolDraftIDs(ids...)
+// RemoveDatabaseBindingIDs removes the "database_bindings" edge to AgentDatabase entities by IDs.
+func (_u *AgentUpdate) RemoveDatabaseBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.RemoveDatabaseBindingIDs(ids...)
 	return _u
 }
 
-// RemoveToolDrafts removes "tool_drafts" edges to AgentToolDraft entities.
-func (_u *AgentUpdate) RemoveToolDrafts(v ...*AgentToolDraft) *AgentUpdate {
+// RemoveDatabaseBindings removes "database_bindings" edges to AgentDatabase entities.
+func (_u *AgentUpdate) RemoveDatabaseBindings(v ...*AgentDatabase) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveToolDraftIDs(ids...)
+	return _u.RemoveDatabaseBindingIDs(ids...)
 }
 
-// ClearToolVersions clears all "tool_versions" edges to the AgentToolVersion entity.
-func (_u *AgentUpdate) ClearToolVersions() *AgentUpdate {
-	_u.mutation.ClearToolVersions()
+// ClearWorkflowBindings clears all "workflow_bindings" edges to the AgentWorkflow entity.
+func (_u *AgentUpdate) ClearWorkflowBindings() *AgentUpdate {
+	_u.mutation.ClearWorkflowBindings()
 	return _u
 }
 
-// RemoveToolVersionIDs removes the "tool_versions" edge to AgentToolVersion entities by IDs.
-func (_u *AgentUpdate) RemoveToolVersionIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveToolVersionIDs(ids...)
+// RemoveWorkflowBindingIDs removes the "workflow_bindings" edge to AgentWorkflow entities by IDs.
+func (_u *AgentUpdate) RemoveWorkflowBindingIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.RemoveWorkflowBindingIDs(ids...)
 	return _u
 }
 
-// RemoveToolVersions removes "tool_versions" edges to AgentToolVersion entities.
-func (_u *AgentUpdate) RemoveToolVersions(v ...*AgentToolVersion) *AgentUpdate {
+// RemoveWorkflowBindings removes "workflow_bindings" edges to AgentWorkflow entities.
+func (_u *AgentUpdate) RemoveWorkflowBindings(v ...*AgentWorkflow) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveToolVersionIDs(ids...)
+	return _u.RemoveWorkflowBindingIDs(ids...)
 }
 
-// ClearDatabases clears all "databases" edges to the AgentToDatabase entity.
-func (_u *AgentUpdate) ClearDatabases() *AgentUpdate {
-	_u.mutation.ClearDatabases()
+// ClearRuns clears all "runs" edges to the AgentRun entity.
+func (_u *AgentUpdate) ClearRuns() *AgentUpdate {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// RemoveDatabaseIDs removes the "databases" edge to AgentToDatabase entities by IDs.
-func (_u *AgentUpdate) RemoveDatabaseIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveDatabaseIDs(ids...)
+// RemoveRunIDs removes the "runs" edge to AgentRun entities by IDs.
+func (_u *AgentUpdate) RemoveRunIDs(ids ...int64) *AgentUpdate {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// RemoveDatabases removes "databases" edges to AgentToDatabase entities.
-func (_u *AgentUpdate) RemoveDatabases(v ...*AgentToDatabase) *AgentUpdate {
+// RemoveRuns removes "runs" edges to AgentRun entities.
+func (_u *AgentUpdate) RemoveRuns(v ...*AgentRun) *AgentUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveDatabaseIDs(ids...)
-}
-
-// ClearShortcutCommands clears all "shortcut_commands" edges to the ShortcutCommand entity.
-func (_u *AgentUpdate) ClearShortcutCommands() *AgentUpdate {
-	_u.mutation.ClearShortcutCommands()
-	return _u
-}
-
-// RemoveShortcutCommandIDs removes the "shortcut_commands" edge to ShortcutCommand entities by IDs.
-func (_u *AgentUpdate) RemoveShortcutCommandIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveShortcutCommandIDs(ids...)
-	return _u
-}
-
-// RemoveShortcutCommands removes "shortcut_commands" edges to ShortcutCommand entities.
-func (_u *AgentUpdate) RemoveShortcutCommands(v ...*ShortcutCommand) *AgentUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveShortcutCommandIDs(ids...)
-}
-
-// ClearRunRecords clears all "run_records" edges to the RunRecord entity.
-func (_u *AgentUpdate) ClearRunRecords() *AgentUpdate {
-	_u.mutation.ClearRunRecords()
-	return _u
-}
-
-// RemoveRunRecordIDs removes the "run_records" edge to RunRecord entities by IDs.
-func (_u *AgentUpdate) RemoveRunRecordIDs(ids ...int64) *AgentUpdate {
-	_u.mutation.RemoveRunRecordIDs(ids...)
-	return _u
-}
-
-// RemoveRunRecords removes "run_records" edges to RunRecord entities.
-func (_u *AgentUpdate) RemoveRunRecords(v ...*RunRecord) *AgentUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRunRecordIDs(ids...)
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -728,24 +559,6 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(agent.FieldDeletedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.FolderID(); ok {
-		_spec.SetField(agent.FieldFolderID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFolderID(); ok {
-		_spec.AddField(agent.FieldFolderID, field.TypeInt64, value)
-	}
-	if _u.mutation.FolderIDCleared() {
-		_spec.ClearField(agent.FieldFolderID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(agent.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(agent.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(agent.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(agent.FieldCreatorID, field.TypeInt64, value)
 	}
@@ -770,38 +583,11 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Model(); ok {
 		_spec.SetField(agent.FieldModel, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.ToolsConfig(); ok {
-		_spec.SetField(agent.FieldToolsConfig, field.TypeString, value)
+	if value, ok := _u.mutation.ModelConfig(); ok {
+		_spec.SetField(agent.FieldModelConfig, field.TypeString, value)
 	}
-	if _u.mutation.ToolsConfigCleared() {
-		_spec.ClearField(agent.FieldToolsConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.PluginConfig(); ok {
-		_spec.SetField(agent.FieldPluginConfig, field.TypeString, value)
-	}
-	if _u.mutation.PluginConfigCleared() {
-		_spec.ClearField(agent.FieldPluginConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.DatabaseConfig(); ok {
-		_spec.SetField(agent.FieldDatabaseConfig, field.TypeString, value)
-	}
-	if _u.mutation.DatabaseConfigCleared() {
-		_spec.ClearField(agent.FieldDatabaseConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.KnowledgeConfig(); ok {
-		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeString, value)
-	}
-	if _u.mutation.KnowledgeConfigCleared() {
-		_spec.ClearField(agent.FieldKnowledgeConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.WorkflowID(); ok {
-		_spec.SetField(agent.FieldWorkflowID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedWorkflowID(); ok {
-		_spec.AddField(agent.FieldWorkflowID, field.TypeInt64, value)
-	}
-	if _u.mutation.WorkflowIDCleared() {
-		_spec.ClearField(agent.FieldWorkflowID, field.TypeInt64)
+	if _u.mutation.ModelConfigCleared() {
+		_spec.ClearField(agent.FieldModelConfig, field.TypeString)
 	}
 	if value, ok := _u.mutation.AvatarURI(); ok {
 		_spec.SetField(agent.FieldAvatarURI, field.TypeString, value)
@@ -821,8 +607,19 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SuggestedQuestionsJSONCleared() {
 		_spec.ClearField(agent.FieldSuggestedQuestionsJSON, field.TypeString)
 	}
-	if value, ok := _u.mutation.CreateFrom(); ok {
-		_spec.SetField(agent.FieldCreateFrom, field.TypeString, value)
+	if value, ok := _u.mutation.BotExtInfo(); ok {
+		_spec.SetField(agent.FieldBotExtInfo, field.TypeString, value)
+	}
+	if _u.mutation.BotExtInfoCleared() {
+		_spec.ClearField(agent.FieldBotExtInfo, field.TypeString)
+	}
+	if value, ok := _u.mutation.KnowledgeConfig(); ok {
+		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedKnowledgeConfig(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, agent.FieldKnowledgeConfig, value)
+		})
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(agent.FieldStatus, field.TypeInt, value)
@@ -830,34 +627,40 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(agent.FieldStatus, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.PublishedVersion(); ok {
-		_spec.SetField(agent.FieldPublishedVersion, field.TypeInt32, value)
+	if value, ok := _u.mutation.Published(); ok {
+		_spec.SetField(agent.FieldPublished, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.AddedPublishedVersion(); ok {
-		_spec.AddField(agent.FieldPublishedVersion, field.TypeInt32, value)
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(agent.FieldPublishedAt, field.TypeTime, value)
 	}
-	if _u.mutation.VersionsCleared() {
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(agent.FieldPublishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsDefault(); ok {
+		_spec.SetField(agent.FieldIsDefault, field.TypeBool, value)
+	}
+	if _u.mutation.ToolBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
+	if nodes := _u.mutation.RemovedToolBindingsIDs(); len(nodes) > 0 && !_u.mutation.ToolBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -865,60 +668,15 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ToolBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ToolDraftsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedToolDraftsIDs(); len(nodes) > 0 && !_u.mutation.ToolDraftsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ToolDraftsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -926,28 +684,28 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ToolVersionsCleared() {
+	if _u.mutation.DatabaseBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedToolVersionsIDs(); len(nodes) > 0 && !_u.mutation.ToolVersionsCleared() {
+	if nodes := _u.mutation.RemovedDatabaseBindingsIDs(); len(nodes) > 0 && !_u.mutation.DatabaseBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -955,60 +713,15 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ToolVersionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.DatabaseBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DatabasesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedDatabasesIDs(); len(nodes) > 0 && !_u.mutation.DatabasesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DatabasesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1016,28 +729,28 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ShortcutCommandsCleared() {
+	if _u.mutation.WorkflowBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedShortcutCommandsIDs(); len(nodes) > 0 && !_u.mutation.ShortcutCommandsCleared() {
+	if nodes := _u.mutation.RemovedWorkflowBindingsIDs(); len(nodes) > 0 && !_u.mutation.WorkflowBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1045,15 +758,15 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ShortcutCommandsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.WorkflowBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1061,28 +774,28 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.RunRecordsCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedRunRecordsIDs(); len(nodes) > 0 && !_u.mutation.RunRecordsCleared() {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1090,15 +803,15 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RunRecordsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1170,60 +883,6 @@ func (_u *AgentUpdateOne) SetNillableDeletedAt(v *time.Time) *AgentUpdateOne {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *AgentUpdateOne) ClearDeletedAt() *AgentUpdateOne {
 	_u.mutation.ClearDeletedAt()
-	return _u
-}
-
-// SetFolderID sets the "folder_id" field.
-func (_u *AgentUpdateOne) SetFolderID(v int64) *AgentUpdateOne {
-	_u.mutation.ResetFolderID()
-	_u.mutation.SetFolderID(v)
-	return _u
-}
-
-// SetNillableFolderID sets the "folder_id" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableFolderID(v *int64) *AgentUpdateOne {
-	if v != nil {
-		_u.SetFolderID(*v)
-	}
-	return _u
-}
-
-// AddFolderID adds value to the "folder_id" field.
-func (_u *AgentUpdateOne) AddFolderID(v int64) *AgentUpdateOne {
-	_u.mutation.AddFolderID(v)
-	return _u
-}
-
-// ClearFolderID clears the value of the "folder_id" field.
-func (_u *AgentUpdateOne) ClearFolderID() *AgentUpdateOne {
-	_u.mutation.ClearFolderID()
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *AgentUpdateOne) SetAppID(v int64) *AgentUpdateOne {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableAppID(v *int64) *AgentUpdateOne {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *AgentUpdateOne) AddAppID(v int64) *AgentUpdateOne {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *AgentUpdateOne) ClearAppID() *AgentUpdateOne {
-	_u.mutation.ClearAppID()
 	return _u
 }
 
@@ -1316,110 +975,23 @@ func (_u *AgentUpdateOne) SetNillableModel(v *string) *AgentUpdateOne {
 	return _u
 }
 
-// SetToolsConfig sets the "tools_config" field.
-func (_u *AgentUpdateOne) SetToolsConfig(v string) *AgentUpdateOne {
-	_u.mutation.SetToolsConfig(v)
+// SetModelConfig sets the "model_config" field.
+func (_u *AgentUpdateOne) SetModelConfig(v string) *AgentUpdateOne {
+	_u.mutation.SetModelConfig(v)
 	return _u
 }
 
-// SetNillableToolsConfig sets the "tools_config" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableToolsConfig(v *string) *AgentUpdateOne {
+// SetNillableModelConfig sets the "model_config" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableModelConfig(v *string) *AgentUpdateOne {
 	if v != nil {
-		_u.SetToolsConfig(*v)
+		_u.SetModelConfig(*v)
 	}
 	return _u
 }
 
-// ClearToolsConfig clears the value of the "tools_config" field.
-func (_u *AgentUpdateOne) ClearToolsConfig() *AgentUpdateOne {
-	_u.mutation.ClearToolsConfig()
-	return _u
-}
-
-// SetPluginConfig sets the "plugin_config" field.
-func (_u *AgentUpdateOne) SetPluginConfig(v string) *AgentUpdateOne {
-	_u.mutation.SetPluginConfig(v)
-	return _u
-}
-
-// SetNillablePluginConfig sets the "plugin_config" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillablePluginConfig(v *string) *AgentUpdateOne {
-	if v != nil {
-		_u.SetPluginConfig(*v)
-	}
-	return _u
-}
-
-// ClearPluginConfig clears the value of the "plugin_config" field.
-func (_u *AgentUpdateOne) ClearPluginConfig() *AgentUpdateOne {
-	_u.mutation.ClearPluginConfig()
-	return _u
-}
-
-// SetDatabaseConfig sets the "database_config" field.
-func (_u *AgentUpdateOne) SetDatabaseConfig(v string) *AgentUpdateOne {
-	_u.mutation.SetDatabaseConfig(v)
-	return _u
-}
-
-// SetNillableDatabaseConfig sets the "database_config" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableDatabaseConfig(v *string) *AgentUpdateOne {
-	if v != nil {
-		_u.SetDatabaseConfig(*v)
-	}
-	return _u
-}
-
-// ClearDatabaseConfig clears the value of the "database_config" field.
-func (_u *AgentUpdateOne) ClearDatabaseConfig() *AgentUpdateOne {
-	_u.mutation.ClearDatabaseConfig()
-	return _u
-}
-
-// SetKnowledgeConfig sets the "knowledge_config" field.
-func (_u *AgentUpdateOne) SetKnowledgeConfig(v string) *AgentUpdateOne {
-	_u.mutation.SetKnowledgeConfig(v)
-	return _u
-}
-
-// SetNillableKnowledgeConfig sets the "knowledge_config" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableKnowledgeConfig(v *string) *AgentUpdateOne {
-	if v != nil {
-		_u.SetKnowledgeConfig(*v)
-	}
-	return _u
-}
-
-// ClearKnowledgeConfig clears the value of the "knowledge_config" field.
-func (_u *AgentUpdateOne) ClearKnowledgeConfig() *AgentUpdateOne {
-	_u.mutation.ClearKnowledgeConfig()
-	return _u
-}
-
-// SetWorkflowID sets the "workflow_id" field.
-func (_u *AgentUpdateOne) SetWorkflowID(v int64) *AgentUpdateOne {
-	_u.mutation.ResetWorkflowID()
-	_u.mutation.SetWorkflowID(v)
-	return _u
-}
-
-// SetNillableWorkflowID sets the "workflow_id" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableWorkflowID(v *int64) *AgentUpdateOne {
-	if v != nil {
-		_u.SetWorkflowID(*v)
-	}
-	return _u
-}
-
-// AddWorkflowID adds value to the "workflow_id" field.
-func (_u *AgentUpdateOne) AddWorkflowID(v int64) *AgentUpdateOne {
-	_u.mutation.AddWorkflowID(v)
-	return _u
-}
-
-// ClearWorkflowID clears the value of the "workflow_id" field.
-func (_u *AgentUpdateOne) ClearWorkflowID() *AgentUpdateOne {
-	_u.mutation.ClearWorkflowID()
+// ClearModelConfig clears the value of the "model_config" field.
+func (_u *AgentUpdateOne) ClearModelConfig() *AgentUpdateOne {
+	_u.mutation.ClearModelConfig()
 	return _u
 }
 
@@ -1483,17 +1055,35 @@ func (_u *AgentUpdateOne) ClearSuggestedQuestionsJSON() *AgentUpdateOne {
 	return _u
 }
 
-// SetCreateFrom sets the "create_from" field.
-func (_u *AgentUpdateOne) SetCreateFrom(v string) *AgentUpdateOne {
-	_u.mutation.SetCreateFrom(v)
+// SetBotExtInfo sets the "bot_ext_info" field.
+func (_u *AgentUpdateOne) SetBotExtInfo(v string) *AgentUpdateOne {
+	_u.mutation.SetBotExtInfo(v)
 	return _u
 }
 
-// SetNillableCreateFrom sets the "create_from" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableCreateFrom(v *string) *AgentUpdateOne {
+// SetNillableBotExtInfo sets the "bot_ext_info" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableBotExtInfo(v *string) *AgentUpdateOne {
 	if v != nil {
-		_u.SetCreateFrom(*v)
+		_u.SetBotExtInfo(*v)
 	}
+	return _u
+}
+
+// ClearBotExtInfo clears the value of the "bot_ext_info" field.
+func (_u *AgentUpdateOne) ClearBotExtInfo() *AgentUpdateOne {
+	_u.mutation.ClearBotExtInfo()
+	return _u
+}
+
+// SetKnowledgeConfig sets the "knowledge_config" field.
+func (_u *AgentUpdateOne) SetKnowledgeConfig(v []map[string]interface{}) *AgentUpdateOne {
+	_u.mutation.SetKnowledgeConfig(v)
+	return _u
+}
+
+// AppendKnowledgeConfig appends value to the "knowledge_config" field.
+func (_u *AgentUpdateOne) AppendKnowledgeConfig(v []map[string]interface{}) *AgentUpdateOne {
+	_u.mutation.AppendKnowledgeConfig(v)
 	return _u
 }
 
@@ -1518,115 +1108,112 @@ func (_u *AgentUpdateOne) AddStatus(v int) *AgentUpdateOne {
 	return _u
 }
 
-// SetPublishedVersion sets the "published_version" field.
-func (_u *AgentUpdateOne) SetPublishedVersion(v int32) *AgentUpdateOne {
-	_u.mutation.ResetPublishedVersion()
-	_u.mutation.SetPublishedVersion(v)
+// SetPublished sets the "published" field.
+func (_u *AgentUpdateOne) SetPublished(v bool) *AgentUpdateOne {
+	_u.mutation.SetPublished(v)
 	return _u
 }
 
-// SetNillablePublishedVersion sets the "published_version" field if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillablePublishedVersion(v *int32) *AgentUpdateOne {
+// SetNillablePublished sets the "published" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillablePublished(v *bool) *AgentUpdateOne {
 	if v != nil {
-		_u.SetPublishedVersion(*v)
+		_u.SetPublished(*v)
 	}
 	return _u
 }
 
-// AddPublishedVersion adds value to the "published_version" field.
-func (_u *AgentUpdateOne) AddPublishedVersion(v int32) *AgentUpdateOne {
-	_u.mutation.AddPublishedVersion(v)
+// SetPublishedAt sets the "published_at" field.
+func (_u *AgentUpdateOne) SetPublishedAt(v time.Time) *AgentUpdateOne {
+	_u.mutation.SetPublishedAt(v)
 	return _u
 }
 
-// AddVersionIDs adds the "versions" edge to the SingleAgentVersion entity by IDs.
-func (_u *AgentUpdateOne) AddVersionIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddVersionIDs(ids...)
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillablePublishedAt(v *time.Time) *AgentUpdateOne {
+	if v != nil {
+		_u.SetPublishedAt(*v)
+	}
 	return _u
 }
 
-// AddVersions adds the "versions" edges to the SingleAgentVersion entity.
-func (_u *AgentUpdateOne) AddVersions(v ...*SingleAgentVersion) *AgentUpdateOne {
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *AgentUpdateOne) ClearPublishedAt() *AgentUpdateOne {
+	_u.mutation.ClearPublishedAt()
+	return _u
+}
+
+// SetIsDefault sets the "is_default" field.
+func (_u *AgentUpdateOne) SetIsDefault(v bool) *AgentUpdateOne {
+	_u.mutation.SetIsDefault(v)
+	return _u
+}
+
+// SetNillableIsDefault sets the "is_default" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableIsDefault(v *bool) *AgentUpdateOne {
+	if v != nil {
+		_u.SetIsDefault(*v)
+	}
+	return _u
+}
+
+// AddToolBindingIDs adds the "tool_bindings" edge to the AgentTool entity by IDs.
+func (_u *AgentUpdateOne) AddToolBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.AddToolBindingIDs(ids...)
+	return _u
+}
+
+// AddToolBindings adds the "tool_bindings" edges to the AgentTool entity.
+func (_u *AgentUpdateOne) AddToolBindings(v ...*AgentTool) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddVersionIDs(ids...)
+	return _u.AddToolBindingIDs(ids...)
 }
 
-// AddToolDraftIDs adds the "tool_drafts" edge to the AgentToolDraft entity by IDs.
-func (_u *AgentUpdateOne) AddToolDraftIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddToolDraftIDs(ids...)
+// AddDatabaseBindingIDs adds the "database_bindings" edge to the AgentDatabase entity by IDs.
+func (_u *AgentUpdateOne) AddDatabaseBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.AddDatabaseBindingIDs(ids...)
 	return _u
 }
 
-// AddToolDrafts adds the "tool_drafts" edges to the AgentToolDraft entity.
-func (_u *AgentUpdateOne) AddToolDrafts(v ...*AgentToolDraft) *AgentUpdateOne {
+// AddDatabaseBindings adds the "database_bindings" edges to the AgentDatabase entity.
+func (_u *AgentUpdateOne) AddDatabaseBindings(v ...*AgentDatabase) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddToolDraftIDs(ids...)
+	return _u.AddDatabaseBindingIDs(ids...)
 }
 
-// AddToolVersionIDs adds the "tool_versions" edge to the AgentToolVersion entity by IDs.
-func (_u *AgentUpdateOne) AddToolVersionIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddToolVersionIDs(ids...)
+// AddWorkflowBindingIDs adds the "workflow_bindings" edge to the AgentWorkflow entity by IDs.
+func (_u *AgentUpdateOne) AddWorkflowBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.AddWorkflowBindingIDs(ids...)
 	return _u
 }
 
-// AddToolVersions adds the "tool_versions" edges to the AgentToolVersion entity.
-func (_u *AgentUpdateOne) AddToolVersions(v ...*AgentToolVersion) *AgentUpdateOne {
+// AddWorkflowBindings adds the "workflow_bindings" edges to the AgentWorkflow entity.
+func (_u *AgentUpdateOne) AddWorkflowBindings(v ...*AgentWorkflow) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddToolVersionIDs(ids...)
+	return _u.AddWorkflowBindingIDs(ids...)
 }
 
-// AddDatabaseIDs adds the "databases" edge to the AgentToDatabase entity by IDs.
-func (_u *AgentUpdateOne) AddDatabaseIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddDatabaseIDs(ids...)
+// AddRunIDs adds the "runs" edge to the AgentRun entity by IDs.
+func (_u *AgentUpdateOne) AddRunIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// AddDatabases adds the "databases" edges to the AgentToDatabase entity.
-func (_u *AgentUpdateOne) AddDatabases(v ...*AgentToDatabase) *AgentUpdateOne {
+// AddRuns adds the "runs" edges to the AgentRun entity.
+func (_u *AgentUpdateOne) AddRuns(v ...*AgentRun) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddDatabaseIDs(ids...)
-}
-
-// AddShortcutCommandIDs adds the "shortcut_commands" edge to the ShortcutCommand entity by IDs.
-func (_u *AgentUpdateOne) AddShortcutCommandIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddShortcutCommandIDs(ids...)
-	return _u
-}
-
-// AddShortcutCommands adds the "shortcut_commands" edges to the ShortcutCommand entity.
-func (_u *AgentUpdateOne) AddShortcutCommands(v ...*ShortcutCommand) *AgentUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddShortcutCommandIDs(ids...)
-}
-
-// AddRunRecordIDs adds the "run_records" edge to the RunRecord entity by IDs.
-func (_u *AgentUpdateOne) AddRunRecordIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.AddRunRecordIDs(ids...)
-	return _u
-}
-
-// AddRunRecords adds the "run_records" edges to the RunRecord entity.
-func (_u *AgentUpdateOne) AddRunRecords(v ...*RunRecord) *AgentUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRunRecordIDs(ids...)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the AgentMutation object of the builder.
@@ -1634,130 +1221,88 @@ func (_u *AgentUpdateOne) Mutation() *AgentMutation {
 	return _u.mutation
 }
 
-// ClearVersions clears all "versions" edges to the SingleAgentVersion entity.
-func (_u *AgentUpdateOne) ClearVersions() *AgentUpdateOne {
-	_u.mutation.ClearVersions()
+// ClearToolBindings clears all "tool_bindings" edges to the AgentTool entity.
+func (_u *AgentUpdateOne) ClearToolBindings() *AgentUpdateOne {
+	_u.mutation.ClearToolBindings()
 	return _u
 }
 
-// RemoveVersionIDs removes the "versions" edge to SingleAgentVersion entities by IDs.
-func (_u *AgentUpdateOne) RemoveVersionIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveVersionIDs(ids...)
+// RemoveToolBindingIDs removes the "tool_bindings" edge to AgentTool entities by IDs.
+func (_u *AgentUpdateOne) RemoveToolBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.RemoveToolBindingIDs(ids...)
 	return _u
 }
 
-// RemoveVersions removes "versions" edges to SingleAgentVersion entities.
-func (_u *AgentUpdateOne) RemoveVersions(v ...*SingleAgentVersion) *AgentUpdateOne {
+// RemoveToolBindings removes "tool_bindings" edges to AgentTool entities.
+func (_u *AgentUpdateOne) RemoveToolBindings(v ...*AgentTool) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveVersionIDs(ids...)
+	return _u.RemoveToolBindingIDs(ids...)
 }
 
-// ClearToolDrafts clears all "tool_drafts" edges to the AgentToolDraft entity.
-func (_u *AgentUpdateOne) ClearToolDrafts() *AgentUpdateOne {
-	_u.mutation.ClearToolDrafts()
+// ClearDatabaseBindings clears all "database_bindings" edges to the AgentDatabase entity.
+func (_u *AgentUpdateOne) ClearDatabaseBindings() *AgentUpdateOne {
+	_u.mutation.ClearDatabaseBindings()
 	return _u
 }
 
-// RemoveToolDraftIDs removes the "tool_drafts" edge to AgentToolDraft entities by IDs.
-func (_u *AgentUpdateOne) RemoveToolDraftIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveToolDraftIDs(ids...)
+// RemoveDatabaseBindingIDs removes the "database_bindings" edge to AgentDatabase entities by IDs.
+func (_u *AgentUpdateOne) RemoveDatabaseBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.RemoveDatabaseBindingIDs(ids...)
 	return _u
 }
 
-// RemoveToolDrafts removes "tool_drafts" edges to AgentToolDraft entities.
-func (_u *AgentUpdateOne) RemoveToolDrafts(v ...*AgentToolDraft) *AgentUpdateOne {
+// RemoveDatabaseBindings removes "database_bindings" edges to AgentDatabase entities.
+func (_u *AgentUpdateOne) RemoveDatabaseBindings(v ...*AgentDatabase) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveToolDraftIDs(ids...)
+	return _u.RemoveDatabaseBindingIDs(ids...)
 }
 
-// ClearToolVersions clears all "tool_versions" edges to the AgentToolVersion entity.
-func (_u *AgentUpdateOne) ClearToolVersions() *AgentUpdateOne {
-	_u.mutation.ClearToolVersions()
+// ClearWorkflowBindings clears all "workflow_bindings" edges to the AgentWorkflow entity.
+func (_u *AgentUpdateOne) ClearWorkflowBindings() *AgentUpdateOne {
+	_u.mutation.ClearWorkflowBindings()
 	return _u
 }
 
-// RemoveToolVersionIDs removes the "tool_versions" edge to AgentToolVersion entities by IDs.
-func (_u *AgentUpdateOne) RemoveToolVersionIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveToolVersionIDs(ids...)
+// RemoveWorkflowBindingIDs removes the "workflow_bindings" edge to AgentWorkflow entities by IDs.
+func (_u *AgentUpdateOne) RemoveWorkflowBindingIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.RemoveWorkflowBindingIDs(ids...)
 	return _u
 }
 
-// RemoveToolVersions removes "tool_versions" edges to AgentToolVersion entities.
-func (_u *AgentUpdateOne) RemoveToolVersions(v ...*AgentToolVersion) *AgentUpdateOne {
+// RemoveWorkflowBindings removes "workflow_bindings" edges to AgentWorkflow entities.
+func (_u *AgentUpdateOne) RemoveWorkflowBindings(v ...*AgentWorkflow) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveToolVersionIDs(ids...)
+	return _u.RemoveWorkflowBindingIDs(ids...)
 }
 
-// ClearDatabases clears all "databases" edges to the AgentToDatabase entity.
-func (_u *AgentUpdateOne) ClearDatabases() *AgentUpdateOne {
-	_u.mutation.ClearDatabases()
+// ClearRuns clears all "runs" edges to the AgentRun entity.
+func (_u *AgentUpdateOne) ClearRuns() *AgentUpdateOne {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// RemoveDatabaseIDs removes the "databases" edge to AgentToDatabase entities by IDs.
-func (_u *AgentUpdateOne) RemoveDatabaseIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveDatabaseIDs(ids...)
+// RemoveRunIDs removes the "runs" edge to AgentRun entities by IDs.
+func (_u *AgentUpdateOne) RemoveRunIDs(ids ...int64) *AgentUpdateOne {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// RemoveDatabases removes "databases" edges to AgentToDatabase entities.
-func (_u *AgentUpdateOne) RemoveDatabases(v ...*AgentToDatabase) *AgentUpdateOne {
+// RemoveRuns removes "runs" edges to AgentRun entities.
+func (_u *AgentUpdateOne) RemoveRuns(v ...*AgentRun) *AgentUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveDatabaseIDs(ids...)
-}
-
-// ClearShortcutCommands clears all "shortcut_commands" edges to the ShortcutCommand entity.
-func (_u *AgentUpdateOne) ClearShortcutCommands() *AgentUpdateOne {
-	_u.mutation.ClearShortcutCommands()
-	return _u
-}
-
-// RemoveShortcutCommandIDs removes the "shortcut_commands" edge to ShortcutCommand entities by IDs.
-func (_u *AgentUpdateOne) RemoveShortcutCommandIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveShortcutCommandIDs(ids...)
-	return _u
-}
-
-// RemoveShortcutCommands removes "shortcut_commands" edges to ShortcutCommand entities.
-func (_u *AgentUpdateOne) RemoveShortcutCommands(v ...*ShortcutCommand) *AgentUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveShortcutCommandIDs(ids...)
-}
-
-// ClearRunRecords clears all "run_records" edges to the RunRecord entity.
-func (_u *AgentUpdateOne) ClearRunRecords() *AgentUpdateOne {
-	_u.mutation.ClearRunRecords()
-	return _u
-}
-
-// RemoveRunRecordIDs removes the "run_records" edge to RunRecord entities by IDs.
-func (_u *AgentUpdateOne) RemoveRunRecordIDs(ids ...int64) *AgentUpdateOne {
-	_u.mutation.RemoveRunRecordIDs(ids...)
-	return _u
-}
-
-// RemoveRunRecords removes "run_records" edges to RunRecord entities.
-func (_u *AgentUpdateOne) RemoveRunRecords(v ...*RunRecord) *AgentUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRunRecordIDs(ids...)
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Where appends a list predicates to the AgentUpdate builder.
@@ -1850,24 +1395,6 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(agent.FieldDeletedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.FolderID(); ok {
-		_spec.SetField(agent.FieldFolderID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFolderID(); ok {
-		_spec.AddField(agent.FieldFolderID, field.TypeInt64, value)
-	}
-	if _u.mutation.FolderIDCleared() {
-		_spec.ClearField(agent.FieldFolderID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(agent.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(agent.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(agent.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(agent.FieldCreatorID, field.TypeInt64, value)
 	}
@@ -1892,38 +1419,11 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	if value, ok := _u.mutation.Model(); ok {
 		_spec.SetField(agent.FieldModel, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.ToolsConfig(); ok {
-		_spec.SetField(agent.FieldToolsConfig, field.TypeString, value)
+	if value, ok := _u.mutation.ModelConfig(); ok {
+		_spec.SetField(agent.FieldModelConfig, field.TypeString, value)
 	}
-	if _u.mutation.ToolsConfigCleared() {
-		_spec.ClearField(agent.FieldToolsConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.PluginConfig(); ok {
-		_spec.SetField(agent.FieldPluginConfig, field.TypeString, value)
-	}
-	if _u.mutation.PluginConfigCleared() {
-		_spec.ClearField(agent.FieldPluginConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.DatabaseConfig(); ok {
-		_spec.SetField(agent.FieldDatabaseConfig, field.TypeString, value)
-	}
-	if _u.mutation.DatabaseConfigCleared() {
-		_spec.ClearField(agent.FieldDatabaseConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.KnowledgeConfig(); ok {
-		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeString, value)
-	}
-	if _u.mutation.KnowledgeConfigCleared() {
-		_spec.ClearField(agent.FieldKnowledgeConfig, field.TypeString)
-	}
-	if value, ok := _u.mutation.WorkflowID(); ok {
-		_spec.SetField(agent.FieldWorkflowID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedWorkflowID(); ok {
-		_spec.AddField(agent.FieldWorkflowID, field.TypeInt64, value)
-	}
-	if _u.mutation.WorkflowIDCleared() {
-		_spec.ClearField(agent.FieldWorkflowID, field.TypeInt64)
+	if _u.mutation.ModelConfigCleared() {
+		_spec.ClearField(agent.FieldModelConfig, field.TypeString)
 	}
 	if value, ok := _u.mutation.AvatarURI(); ok {
 		_spec.SetField(agent.FieldAvatarURI, field.TypeString, value)
@@ -1943,8 +1443,19 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	if _u.mutation.SuggestedQuestionsJSONCleared() {
 		_spec.ClearField(agent.FieldSuggestedQuestionsJSON, field.TypeString)
 	}
-	if value, ok := _u.mutation.CreateFrom(); ok {
-		_spec.SetField(agent.FieldCreateFrom, field.TypeString, value)
+	if value, ok := _u.mutation.BotExtInfo(); ok {
+		_spec.SetField(agent.FieldBotExtInfo, field.TypeString, value)
+	}
+	if _u.mutation.BotExtInfoCleared() {
+		_spec.ClearField(agent.FieldBotExtInfo, field.TypeString)
+	}
+	if value, ok := _u.mutation.KnowledgeConfig(); ok {
+		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedKnowledgeConfig(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, agent.FieldKnowledgeConfig, value)
+		})
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(agent.FieldStatus, field.TypeInt, value)
@@ -1952,34 +1463,40 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(agent.FieldStatus, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.PublishedVersion(); ok {
-		_spec.SetField(agent.FieldPublishedVersion, field.TypeInt32, value)
+	if value, ok := _u.mutation.Published(); ok {
+		_spec.SetField(agent.FieldPublished, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.AddedPublishedVersion(); ok {
-		_spec.AddField(agent.FieldPublishedVersion, field.TypeInt32, value)
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(agent.FieldPublishedAt, field.TypeTime, value)
 	}
-	if _u.mutation.VersionsCleared() {
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(agent.FieldPublishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsDefault(); ok {
+		_spec.SetField(agent.FieldIsDefault, field.TypeBool, value)
+	}
+	if _u.mutation.ToolBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
+	if nodes := _u.mutation.RemovedToolBindingsIDs(); len(nodes) > 0 && !_u.mutation.ToolBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1987,60 +1504,15 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ToolBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ToolDraftsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedToolDraftsIDs(); len(nodes) > 0 && !_u.mutation.ToolDraftsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ToolDraftsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2048,28 +1520,28 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ToolVersionsCleared() {
+	if _u.mutation.DatabaseBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedToolVersionsIDs(); len(nodes) > 0 && !_u.mutation.ToolVersionsCleared() {
+	if nodes := _u.mutation.RemovedDatabaseBindingsIDs(); len(nodes) > 0 && !_u.mutation.DatabaseBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2077,60 +1549,15 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ToolVersionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.DatabaseBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DatabasesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedDatabasesIDs(); len(nodes) > 0 && !_u.mutation.DatabasesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DatabasesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2138,28 +1565,28 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ShortcutCommandsCleared() {
+	if _u.mutation.WorkflowBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedShortcutCommandsIDs(); len(nodes) > 0 && !_u.mutation.ShortcutCommandsCleared() {
+	if nodes := _u.mutation.RemovedWorkflowBindingsIDs(); len(nodes) > 0 && !_u.mutation.WorkflowBindingsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2167,15 +1594,15 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ShortcutCommandsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.WorkflowBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2183,28 +1610,28 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.RunRecordsCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedRunRecordsIDs(); len(nodes) > 0 && !_u.mutation.RunRecordsCleared() {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2212,15 +1639,15 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RunRecordsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

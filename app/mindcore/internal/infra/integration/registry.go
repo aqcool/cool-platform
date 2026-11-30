@@ -3,6 +3,7 @@ package integration
 import (
 	"fmt"
 	"sort"
+	"strings"
 )
 
 type Registry struct {
@@ -19,14 +20,23 @@ func NewRegistry(templates ...Template) *Registry {
 
 func (r *Registry) Register(template Template) error {
 	def := template.Definition()
-	if def.IntegrationType == "" || def.ProviderType == "" {
-		return fmt.Errorf("integration template requires integration_type and provider_type")
+	if def.Key == "" || def.ProviderKey == "" || len(def.Services) == 0 {
+		return fmt.Errorf("integration template requires key, provider_key and services")
 	}
-	key := TemplateKey(def.IntegrationType, def.ProviderType)
-	if _, ok := r.templates[key]; ok {
-		return fmt.Errorf("duplicate integration template: %s", key)
+	seenServices := make(map[ServiceType]struct{}, len(def.Services))
+	for _, service := range def.Services {
+		if _, valid := service.Type.Category(); !valid || (service.Discoverable && strings.TrimSpace(service.AdapterKey) == "") {
+			return fmt.Errorf("integration template %s has an invalid service definition", def.Key)
+		}
+		if _, exists := seenServices[service.Type]; exists {
+			return fmt.Errorf("integration template %s declares duplicate service %s", def.Key, service.Type)
+		}
+		seenServices[service.Type] = struct{}{}
 	}
-	r.templates[key] = template
+	if _, ok := r.templates[def.Key]; ok {
+		return fmt.Errorf("duplicate integration template: %s", def.Key)
+	}
+	r.templates[def.Key] = template
 	return nil
 }
 
@@ -36,52 +46,63 @@ func (r *Registry) MustRegister(template Template) {
 	}
 }
 
-func (r *Registry) Get(integrationType, providerType string) (Template, bool) {
-	template, ok := r.templates[TemplateKey(integrationType, providerType)]
+func (r *Registry) Get(key string) (Template, bool) {
+	template, ok := r.templates[key]
 	return template, ok
 }
 
-func (r *Registry) MustGet(integrationType, providerType string) (Template, error) {
-	template, ok := r.Get(integrationType, providerType)
+func (r *Registry) MustGet(key string) (Template, error) {
+	template, ok := r.Get(key)
 	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrTemplateNotFound, TemplateKey(integrationType, providerType))
+		return nil, fmt.Errorf("%w: %s", ErrTemplateNotFound, key)
 	}
 	return template, nil
 }
 
-func (r *Registry) List(category, integrationType string) []Template {
+func (r *Registry) List(keyword string, category CapabilityCategory) []Template {
+	return r.ListFiltered(keyword, category, nil)
+}
+
+func (r *Registry) ListFiltered(keyword string, category CapabilityCategory, serviceTypes []ServiceType) []Template {
+	keyword = strings.ToLower(strings.TrimSpace(keyword))
 	items := make([]Template, 0, len(r.templates))
 	for _, template := range r.templates {
 		def := template.Definition()
-		if category != "" && def.Category != category {
+		if keyword != "" && !strings.Contains(strings.ToLower(def.Name+" "+def.Description+" "+def.ProviderKey), keyword) {
 			continue
 		}
-		if integrationType != "" && def.IntegrationType != integrationType {
+		if category != "" && !containsCategory(def.ServiceCategories(), category) {
+			continue
+		}
+		if len(serviceTypes) > 0 && !supportsAnyService(def, serviceTypes) {
 			continue
 		}
 		items = append(items, template)
 	}
 	sort.Slice(items, func(i, j int) bool {
-		left := items[i].Definition()
-		right := items[j].Definition()
-		// 按 SortOrder 排序（数字越小越靠前）
+		left, right := items[i].Definition(), items[j].Definition()
 		if left.SortOrder != right.SortOrder {
 			return left.SortOrder < right.SortOrder
 		}
-		// 同 SortOrder 按 Category 字母排序
-		if left.Category != right.Category {
-			return left.Category < right.Category
-		}
-		// 同 Category 按 IntegrationType 字母排序
-		if left.IntegrationType != right.IntegrationType {
-			return left.IntegrationType < right.IntegrationType
-		}
-		// 最后按 ProviderType 排序
-		return left.ProviderType < right.ProviderType
+		return left.Name < right.Name
 	})
 	return items
 }
 
-func TemplateKey(integrationType, providerType string) string {
-	return integrationType + ":" + providerType
+func supportsAnyService(def Definition, serviceTypes []ServiceType) bool {
+	for _, serviceType := range serviceTypes {
+		if _, ok := def.Service(serviceType); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func containsCategory(categories []CapabilityCategory, category CapabilityCategory) bool {
+	for _, current := range categories {
+		if current == category {
+			return true
+		}
+	}
+	return false
 }

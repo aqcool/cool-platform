@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
 )
 
-// OAuthClient is the model entity for the OAuthClient schema.
+// OAuth客户端表
 type OAuthClient struct {
 	config `json:"-"`
 	// ID of the ent.

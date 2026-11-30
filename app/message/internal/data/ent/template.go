@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/template"
 )
 
-// Template is the model entity for the Template schema.
+// 消息模板表
 type Template struct {
 	config `json:"-"`
 	// ID of the ent.

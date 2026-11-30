@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/table';
 import { deletePermissionGroup, listPermissionGroups } from '@/api/core/v1/permission';
 import { useConfirm } from '@/composables/useConfirm';
-import type { PermissionGroup } from '@/api/shared/types/permission';
+import type { PermissionGroup } from '@/api/types/core/v1/permission';
 import EditGroup from './editGroup.vue';
 
 const confirm = useConfirm();

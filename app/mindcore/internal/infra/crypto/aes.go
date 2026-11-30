@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	ErrInvalidKeySize  = errors.New("encryption key must be 32 bytes")
+	ErrInvalidKeySize    = errors.New("encryption key must be 32 bytes")
 	ErrInvalidCiphertext = errors.New("invalid ciphertext format")
 	ErrDecryptionFailed  = errors.New("decryption failed")
 )

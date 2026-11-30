@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 // 类型定义
 interface TreeNode {
   [key: string]: any;
-  children?: TreeNode[];
+  children?: TreeNode[] | null;
 }
 
 interface Props {
@@ -268,82 +268,91 @@ const flatNodes = computed(() => {
 </script>
 
 <template>
-  <Popover v-model:open="open">
-    <PopoverTrigger as-child>
-      <Button
-        variant="outline"
-        role="combobox"
-        :aria-expanded="open"
-        :disabled="disabled"
-        :class="
-          cn(
-            'w-full justify-between font-normal',
-            !displayText && 'text-muted-foreground',
-            props.class
-          )
-        "
-      >
-        <span class="truncate">{{ displayText || placeholder }}</span>
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            v-if="clearable && selectedKeys.length > 0"
-            type="button"
-            class="rounded-sm opacity-70 hover:opacity-100 focus:outline-none"
-            @click="handleClear"
-          >
-            <X class="h-4 w-4" />
-          </button>
-          <ChevronDown class="h-4 w-4 opacity-50" />
-        </div>
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent class="w-[var(--reka-popover-trigger-width)] p-0" align="start">
-      <ScrollArea class="h-72">
-        <div class="p-1">
-          <div v-if="flatNodes.length === 0" class="py-6 text-center text-sm text-muted-foreground">
-            暂无数据
+  <div class="relative">
+    <Popover v-model:open="open">
+      <PopoverTrigger as-child>
+        <Button
+          variant="outline"
+          role="combobox"
+          :aria-expanded="open"
+          :disabled="disabled"
+          :class="
+            cn(
+              'w-full justify-between font-normal',
+              !displayText && 'text-muted-foreground',
+              clearable && selectedKeys.length > 0 && 'pr-14',
+              props.class
+            )
+          "
+        >
+          <span class="truncate">{{ displayText || placeholder }}</span>
+          <div class="flex shrink-0 items-center gap-1">
+            <ChevronDown class="h-4 w-4 opacity-50" />
           </div>
-          <div
-            v-for="node in flatNodes"
-            :key="node.key"
-            class="flex items-center gap-1 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground"
-            :class="{ 'bg-accent text-accent-foreground': node.selected && !isMultiple }"
-            @click="handleNodeClick(findNode(props.options, node.key)!)"
-          >
-            <!-- 展开/收起按钮 -->
-            <span
-              class="w-4 h-4 flex items-center justify-center shrink-0"
-              :style="{ marginLeft: `${node.depth * 16}px` }"
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent class="w-[var(--reka-popover-trigger-width)] p-0" align="start">
+        <ScrollArea class="h-72">
+          <div class="p-1">
+            <div
+              v-if="flatNodes.length === 0"
+              class="py-6 text-center text-sm text-muted-foreground"
             >
-              <button
-                v-if="node.hasChildren"
-                type="button"
-                class="rounded-sm hover:bg-muted"
-                @click.stop="toggleExpand(node.key)"
+              暂无数据
+            </div>
+            <div
+              v-for="node in flatNodes"
+              :key="node.key"
+              class="flex items-center gap-1 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground"
+              :class="{ 'bg-accent text-accent-foreground': node.selected && !isMultiple }"
+              @click="handleNodeClick(findNode(props.options, node.key)!)"
+            >
+              <!-- 展开/收起按钮 -->
+              <span
+                class="w-4 h-4 flex items-center justify-center shrink-0"
+                :style="{ marginLeft: `${node.depth * 16}px` }"
               >
-                <ChevronRight
-                  class="h-4 w-4 transition-transform"
-                  :class="{ 'rotate-90': node.expanded }"
-                />
-              </button>
-            </span>
-            <!-- 复选框 - 仅作为视觉展示，点击事件由父级统一处理 -->
-            <Checkbox
-              v-if="isMultiple"
-              :checked="node.selected"
-              class="shrink-0 pointer-events-none"
-            />
-            <!-- 单选勾选图标 -->
-            <Check
-              v-else
-              class="h-4 w-4 shrink-0 transition-opacity"
-              :class="node.selected ? 'opacity-100' : 'opacity-0'"
-            />
-            <!-- 标签 -->
-            <span class="truncate">{{ node.label }}</span>
+                <Button
+                  v-if="node.hasChildren"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="size-4 rounded-sm"
+                  @click.stop="toggleExpand(node.key)"
+                >
+                  <ChevronRight
+                    class="h-4 w-4 transition-transform"
+                    :class="{ 'rotate-90': node.expanded }"
+                  />
+                </Button>
+              </span>
+              <!-- 复选框 - 仅作为视觉展示，点击事件由父级统一处理 -->
+              <Checkbox
+                v-if="isMultiple"
+                :checked="node.selected"
+                class="shrink-0 pointer-events-none"
+              />
+              <!-- 单选勾选图标 -->
+              <Check
+                v-else
+                class="h-4 w-4 shrink-0 transition-opacity"
+                :class="node.selected ? 'opacity-100' : 'opacity-0'"
+              />
+              <!-- 标签 -->
+              <span class="truncate">{{ node.label }}</span>
+            </div>
           </div>
-        </div>
-      </ScrollArea>
-    </PopoverContent>
-  </Popover>
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+    <Button
+      v-if="clearable && selectedKeys.length > 0"
+      variant="ghost"
+      size="icon-sm"
+      class="absolute right-7 top-1/2 z-10 size-6 -translate-y-1/2 opacity-70 hover:opacity-100"
+      aria-label="清空选择"
+      @click.stop="handleClear"
+    >
+      <X />
+    </Button>
+  </div>
 </template>

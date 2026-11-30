@@ -4,12 +4,13 @@ import (
 	"errors"
 	"strings"
 
+	"log/slog"
+
 	"github.com/aqcool/cool-platform/app/gateway/config"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-var LOG = log.NewHelper(log.With(log.GetLogger(), "source", "middleware"))
+var LOG = slog.Default().With("source", "middleware")
 var globalRegistry = NewRegistry()
 var _failedMiddlewareCreate = prometheus.NewCounterVec(prometheus.CounterOpts{
 	Namespace: "go",
@@ -60,7 +61,7 @@ func (p *middlewareRegistry) Create(cfg *config.Middleware) (MiddlewareV2, error
 			instance, err := method(cfg)
 			if err != nil {
 				_failedMiddlewareCreate.WithLabelValues(cfg.Name, "true").Inc()
-				LOG.Errorw(log.DefaultMessageKey, "Failed to create required middleware", "reason", "create_required_middleware_failed", "name", cfg.Name, "error", err, "config", cfg)
+				LOG.Error("Failed to create required middleware", "reason", "create_required_middleware_failed", "name", cfg.Name, "error", err, "config", cfg)
 				return nil, err
 			}
 			return instance, nil
@@ -68,7 +69,7 @@ func (p *middlewareRegistry) Create(cfg *config.Middleware) (MiddlewareV2, error
 		instance, err := method(cfg)
 		if err != nil {
 			_failedMiddlewareCreate.WithLabelValues(cfg.Name, "false").Inc()
-			LOG.Errorw(log.DefaultMessageKey, "Failed to create optional middleware", "reason", "create_optional_middleware_failed", "name", cfg.Name, "error", err, "config", cfg)
+			LOG.Error("Failed to create optional middleware", "reason", "create_optional_middleware_failed", "name", cfg.Name, "error", err, "config", cfg)
 			return EmptyMiddleware, nil
 		}
 		return instance, nil

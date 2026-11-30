@@ -12,7 +12,9 @@ var (
 	// FileColumns holds the columns for the "file" table.
 	FileColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "type", Type: field.TypeString, Default: "file"},
 		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
 		{Name: "level", Type: field.TypeInt32, Default: 0},
@@ -28,8 +30,6 @@ var (
 		{Name: "biz_type", Type: field.TypeInt32, Default: 1},
 		{Name: "visibility", Type: field.TypeInt32, Default: 1},
 		{Name: "uploaded_by", Type: field.TypeInt64, Nullable: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
 	}
 	// FileTable holds the schema information for the "file" table.
 	FileTable = &schema.Table{
@@ -38,78 +38,50 @@ var (
 		PrimaryKey: []*schema.Column{FileColumns[0]},
 		Indexes: []*schema.Index{
 			{
+				Name:    "file_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileColumns[3]},
+			},
+			{
 				Name:    "file_tenant_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{FileColumns[1], FileColumns[3]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[5]},
 			},
 			{
 				Name:    "file_tenant_id_parent_id_type",
 				Unique:  false,
-				Columns: []*schema.Column{FileColumns[1], FileColumns[3], FileColumns[2]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[5], FileColumns[4]},
 			},
 			{
 				Name:    "file_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{FileColumns[1], FileColumns[13]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[15]},
 			},
 			{
 				Name:    "file_tenant_id_uploaded_by",
 				Unique:  false,
-				Columns: []*schema.Column{FileColumns[1], FileColumns[16]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[18]},
 			},
 			{
 				Name:    "file_tenant_id_parent_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{FileColumns[1], FileColumns[3], FileColumns[6]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[5], FileColumns[8]},
 			},
 			{
-				Name:    "file_sha256",
+				Name:    "file_tenant_id_biz_type_sha256",
 				Unique:  true,
-				Columns: []*schema.Column{FileColumns[12]},
-			},
-		},
-	}
-	// TenantStorageConfigColumns holds the columns for the "tenant_storage_config" table.
-	TenantStorageConfigColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64, Unique: true},
-		{Name: "endpoint", Type: field.TypeString, Nullable: true, Size: 255},
-		{Name: "access_key", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "secret_key", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "bucket", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "region", Type: field.TypeString, Nullable: true, Size: 50},
-		{Name: "use_ssl", Type: field.TypeBool, Default: false},
-		{Name: "upload_expire", Type: field.TypeInt32, Default: 3600},
-		{Name: "download_expire", Type: field.TypeInt32, Default: 3600},
-		{Name: "is_custom", Type: field.TypeBool, Default: false},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-	}
-	// TenantStorageConfigTable holds the schema information for the "tenant_storage_config" table.
-	TenantStorageConfigTable = &schema.Table{
-		Name:       "tenant_storage_config",
-		Columns:    TenantStorageConfigColumns,
-		PrimaryKey: []*schema.Column{TenantStorageConfigColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "tenantstorageconfig_tenant_id",
-				Unique:  true,
-				Columns: []*schema.Column{TenantStorageConfigColumns[1]},
+				Columns: []*schema.Column{FileColumns[3], FileColumns[16], FileColumns[14]},
 			},
 		},
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		FileTable,
-		TenantStorageConfigTable,
 	}
 )
 
 func init() {
 	FileTable.Annotation = &entsql.Annotation{
 		Table: "file",
-	}
-	TenantStorageConfigTable.Annotation = &entsql.Annotation{
-		Table: "tenant_storage_config",
 	}
 }

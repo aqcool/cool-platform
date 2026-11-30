@@ -174,6 +174,11 @@ func Name(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldName, v))
 }
 
+// IsSuper applies equality check predicate on the "is_super" field. It's identical to IsSuperEQ.
+func IsSuper(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldIsSuper, v))
+}
+
 // TenantIDEQ applies the EQ predicate on the "tenant_id" field.
 func TenantIDEQ(v int64) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldTenantID, v))
@@ -1409,24 +1414,14 @@ func NameContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldName, v))
 }
 
-// AccessEQ applies the EQ predicate on the "access" field.
-func AccessEQ(v Access) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldAccess, v))
+// IsSuperEQ applies the EQ predicate on the "is_super" field.
+func IsSuperEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldIsSuper, v))
 }
 
-// AccessNEQ applies the NEQ predicate on the "access" field.
-func AccessNEQ(v Access) predicate.Account {
-	return predicate.Account(sql.FieldNEQ(FieldAccess, v))
-}
-
-// AccessIn applies the In predicate on the "access" field.
-func AccessIn(vs ...Access) predicate.Account {
-	return predicate.Account(sql.FieldIn(FieldAccess, vs...))
-}
-
-// AccessNotIn applies the NotIn predicate on the "access" field.
-func AccessNotIn(vs ...Access) predicate.Account {
-	return predicate.Account(sql.FieldNotIn(FieldAccess, vs...))
+// IsSuperNEQ applies the NEQ predicate on the "is_super" field.
+func IsSuperNEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldIsSuper, v))
 }
 
 // And groups predicates with the AND operator between them.

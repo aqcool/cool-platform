@@ -1,6 +1,23 @@
-import { watch, onMounted } from 'vue';
+import { computed, watch, onMounted } from 'vue';
 import { useProjectSettingStore } from '@/store/modules/projectSetting';
 import { THEME_PRIMARY_COLORS, type Theme } from '@/settings/projectSetting';
+
+export function useDarkMode() {
+  const settingStore = useProjectSettingStore();
+
+  const isDark = computed(() => {
+    if (settingStore.darkTheme === null || settingStore.darkTheme === undefined) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return settingStore.darkTheme;
+  });
+
+  function toggleDarkMode() {
+    settingStore.setDarkTheme(!isDark.value);
+  }
+
+  return { isDark, toggleDarkMode };
+}
 
 /**
  * 应用 oklch 主题色到 CSS 变量

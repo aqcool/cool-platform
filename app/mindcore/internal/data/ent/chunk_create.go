@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
 )
 
 // ChunkCreate is the builder for creating a Chunk entity.
@@ -68,20 +70,48 @@ func (_c *ChunkCreate) SetKnowledgeID(v int64) *ChunkCreate {
 	return _c
 }
 
-// SetDocumentID sets the "document_id" field.
-func (_c *ChunkCreate) SetDocumentID(v int64) *ChunkCreate {
-	_c.mutation.SetDocumentID(v)
+// SetItemID sets the "item_id" field.
+func (_c *ChunkCreate) SetItemID(v int64) *ChunkCreate {
+	_c.mutation.SetItemID(v)
+	return _c
+}
+
+// SetParentID sets the "parent_id" field.
+func (_c *ChunkCreate) SetParentID(v int64) *ChunkCreate {
+	_c.mutation.SetParentID(v)
+	return _c
+}
+
+// SetNillableParentID sets the "parent_id" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableParentID(v *int64) *ChunkCreate {
+	if v != nil {
+		_c.SetParentID(*v)
+	}
+	return _c
+}
+
+// SetKind sets the "kind" field.
+func (_c *ChunkCreate) SetKind(v chunk.Kind) *ChunkCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableKind(v *chunk.Kind) *ChunkCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
 	return _c
 }
 
 // SetSequence sets the "sequence" field.
-func (_c *ChunkCreate) SetSequence(v float64) *ChunkCreate {
+func (_c *ChunkCreate) SetSequence(v int) *ChunkCreate {
 	_c.mutation.SetSequence(v)
 	return _c
 }
 
 // SetNillableSequence sets the "sequence" field if the given value is not nil.
-func (_c *ChunkCreate) SetNillableSequence(v *float64) *ChunkCreate {
+func (_c *ChunkCreate) SetNillableSequence(v *int) *ChunkCreate {
 	if v != nil {
 		_c.SetSequence(*v)
 	}
@@ -94,30 +124,118 @@ func (_c *ChunkCreate) SetContent(v string) *ChunkCreate {
 	return _c
 }
 
-// SetMetadataJSON sets the "metadata_json" field.
-func (_c *ChunkCreate) SetMetadataJSON(v string) *ChunkCreate {
-	_c.mutation.SetMetadataJSON(v)
+// SetEmbeddingContent sets the "embedding_content" field.
+func (_c *ChunkCreate) SetEmbeddingContent(v string) *ChunkCreate {
+	_c.mutation.SetEmbeddingContent(v)
 	return _c
 }
 
-// SetNillableMetadataJSON sets the "metadata_json" field if the given value is not nil.
-func (_c *ChunkCreate) SetNillableMetadataJSON(v *string) *ChunkCreate {
+// SetNillableEmbeddingContent sets the "embedding_content" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableEmbeddingContent(v *string) *ChunkCreate {
 	if v != nil {
-		_c.SetMetadataJSON(*v)
+		_c.SetEmbeddingContent(*v)
 	}
 	return _c
 }
 
-// SetEmbeddingStatus sets the "embedding_status" field.
-func (_c *ChunkCreate) SetEmbeddingStatus(v int32) *ChunkCreate {
-	_c.mutation.SetEmbeddingStatus(v)
+// SetTokenCount sets the "token_count" field.
+func (_c *ChunkCreate) SetTokenCount(v int) *ChunkCreate {
+	_c.mutation.SetTokenCount(v)
 	return _c
 }
 
-// SetNillableEmbeddingStatus sets the "embedding_status" field if the given value is not nil.
-func (_c *ChunkCreate) SetNillableEmbeddingStatus(v *int32) *ChunkCreate {
+// SetNillableTokenCount sets the "token_count" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableTokenCount(v *int) *ChunkCreate {
 	if v != nil {
-		_c.SetEmbeddingStatus(*v)
+		_c.SetTokenCount(*v)
+	}
+	return _c
+}
+
+// SetContentHash sets the "content_hash" field.
+func (_c *ChunkCreate) SetContentHash(v string) *ChunkCreate {
+	_c.mutation.SetContentHash(v)
+	return _c
+}
+
+// SetNillableContentHash sets the "content_hash" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableContentHash(v *string) *ChunkCreate {
+	if v != nil {
+		_c.SetContentHash(*v)
+	}
+	return _c
+}
+
+// SetLocator sets the "locator" field.
+func (_c *ChunkCreate) SetLocator(v map[string]interface{}) *ChunkCreate {
+	_c.mutation.SetLocator(v)
+	return _c
+}
+
+// SetTimelineStartMs sets the "timeline_start_ms" field.
+func (_c *ChunkCreate) SetTimelineStartMs(v int64) *ChunkCreate {
+	_c.mutation.SetTimelineStartMs(v)
+	return _c
+}
+
+// SetNillableTimelineStartMs sets the "timeline_start_ms" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableTimelineStartMs(v *int64) *ChunkCreate {
+	if v != nil {
+		_c.SetTimelineStartMs(*v)
+	}
+	return _c
+}
+
+// SetTimelineEndMs sets the "timeline_end_ms" field.
+func (_c *ChunkCreate) SetTimelineEndMs(v int64) *ChunkCreate {
+	_c.mutation.SetTimelineEndMs(v)
+	return _c
+}
+
+// SetNillableTimelineEndMs sets the "timeline_end_ms" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableTimelineEndMs(v *int64) *ChunkCreate {
+	if v != nil {
+		_c.SetTimelineEndMs(*v)
+	}
+	return _c
+}
+
+// SetMetadata sets the "metadata" field.
+func (_c *ChunkCreate) SetMetadata(v map[string]interface{}) *ChunkCreate {
+	_c.mutation.SetMetadata(v)
+	return _c
+}
+
+// SetArtifacts sets the "artifacts" field.
+func (_c *ChunkCreate) SetArtifacts(v []map[string]interface{}) *ChunkCreate {
+	_c.mutation.SetArtifacts(v)
+	return _c
+}
+
+// SetEnabled sets the "enabled" field.
+func (_c *ChunkCreate) SetEnabled(v bool) *ChunkCreate {
+	_c.mutation.SetEnabled(v)
+	return _c
+}
+
+// SetNillableEnabled sets the "enabled" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableEnabled(v *bool) *ChunkCreate {
+	if v != nil {
+		_c.SetEnabled(*v)
+	}
+	return _c
+}
+
+// SetStatus sets the "status" field.
+func (_c *ChunkCreate) SetStatus(v chunk.Status) *ChunkCreate {
+	_c.mutation.SetStatus(v)
+	return _c
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableStatus(v *chunk.Status) *ChunkCreate {
+	if v != nil {
+		_c.SetStatus(*v)
 	}
 	return _c
 }
@@ -136,20 +254,6 @@ func (_c *ChunkCreate) SetNillableCreatorID(v *int64) *ChunkCreate {
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *ChunkCreate) SetStatus(v int32) *ChunkCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ChunkCreate) SetNillableStatus(v *int32) *ChunkCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
 // SetFailReason sets the "fail_reason" field.
 func (_c *ChunkCreate) SetFailReason(v string) *ChunkCreate {
 	_c.mutation.SetFailReason(v)
@@ -164,16 +268,16 @@ func (_c *ChunkCreate) SetNillableFailReason(v *string) *ChunkCreate {
 	return _c
 }
 
-// SetHit sets the "hit" field.
-func (_c *ChunkCreate) SetHit(v int64) *ChunkCreate {
-	_c.mutation.SetHit(v)
+// SetHitCount sets the "hit_count" field.
+func (_c *ChunkCreate) SetHitCount(v int64) *ChunkCreate {
+	_c.mutation.SetHitCount(v)
 	return _c
 }
 
-// SetNillableHit sets the "hit" field if the given value is not nil.
-func (_c *ChunkCreate) SetNillableHit(v *int64) *ChunkCreate {
+// SetNillableHitCount sets the "hit_count" field if the given value is not nil.
+func (_c *ChunkCreate) SetNillableHitCount(v *int64) *ChunkCreate {
 	if v != nil {
-		_c.SetHit(*v)
+		_c.SetHitCount(*v)
 	}
 	return _c
 }
@@ -182,6 +286,36 @@ func (_c *ChunkCreate) SetNillableHit(v *int64) *ChunkCreate {
 func (_c *ChunkCreate) SetID(v int64) *ChunkCreate {
 	_c.mutation.SetID(v)
 	return _c
+}
+
+// SetKnowledge sets the "knowledge" edge to the Knowledge entity.
+func (_c *ChunkCreate) SetKnowledge(v *Knowledge) *ChunkCreate {
+	return _c.SetKnowledgeID(v.ID)
+}
+
+// SetItem sets the "item" edge to the KnowledgeItem entity.
+func (_c *ChunkCreate) SetItem(v *KnowledgeItem) *ChunkCreate {
+	return _c.SetItemID(v.ID)
+}
+
+// SetParent sets the "parent" edge to the Chunk entity.
+func (_c *ChunkCreate) SetParent(v *Chunk) *ChunkCreate {
+	return _c.SetParentID(v.ID)
+}
+
+// AddChildIDs adds the "children" edge to the Chunk entity by IDs.
+func (_c *ChunkCreate) AddChildIDs(ids ...int64) *ChunkCreate {
+	_c.mutation.AddChildIDs(ids...)
+	return _c
+}
+
+// AddChildren adds the "children" edges to the Chunk entity.
+func (_c *ChunkCreate) AddChildren(v ...*Chunk) *ChunkCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddChildIDs(ids...)
 }
 
 // Mutation returns the ChunkMutation object of the builder.
@@ -231,33 +365,57 @@ func (_c *ChunkCreate) defaults() {
 		v := chunk.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		v := chunk.DefaultKind
+		_c.mutation.SetKind(v)
+	}
 	if _, ok := _c.mutation.Sequence(); !ok {
 		v := chunk.DefaultSequence
 		_c.mutation.SetSequence(v)
 	}
-	if _, ok := _c.mutation.MetadataJSON(); !ok {
-		v := chunk.DefaultMetadataJSON
-		_c.mutation.SetMetadataJSON(v)
+	if _, ok := _c.mutation.EmbeddingContent(); !ok {
+		v := chunk.DefaultEmbeddingContent
+		_c.mutation.SetEmbeddingContent(v)
 	}
-	if _, ok := _c.mutation.EmbeddingStatus(); !ok {
-		v := chunk.DefaultEmbeddingStatus
-		_c.mutation.SetEmbeddingStatus(v)
+	if _, ok := _c.mutation.TokenCount(); !ok {
+		v := chunk.DefaultTokenCount
+		_c.mutation.SetTokenCount(v)
 	}
-	if _, ok := _c.mutation.CreatorID(); !ok {
-		v := chunk.DefaultCreatorID
-		_c.mutation.SetCreatorID(v)
+	if _, ok := _c.mutation.ContentHash(); !ok {
+		v := chunk.DefaultContentHash
+		_c.mutation.SetContentHash(v)
+	}
+	if _, ok := _c.mutation.Locator(); !ok {
+		v := chunk.DefaultLocator
+		_c.mutation.SetLocator(v)
+	}
+	if _, ok := _c.mutation.Metadata(); !ok {
+		v := chunk.DefaultMetadata
+		_c.mutation.SetMetadata(v)
+	}
+	if _, ok := _c.mutation.Artifacts(); !ok {
+		v := chunk.DefaultArtifacts
+		_c.mutation.SetArtifacts(v)
+	}
+	if _, ok := _c.mutation.Enabled(); !ok {
+		v := chunk.DefaultEnabled
+		_c.mutation.SetEnabled(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := chunk.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.CreatorID(); !ok {
+		v := chunk.DefaultCreatorID
+		_c.mutation.SetCreatorID(v)
+	}
 	if _, ok := _c.mutation.FailReason(); !ok {
 		v := chunk.DefaultFailReason
 		_c.mutation.SetFailReason(v)
 	}
-	if _, ok := _c.mutation.Hit(); !ok {
-		v := chunk.DefaultHit
-		_c.mutation.SetHit(v)
+	if _, ok := _c.mutation.HitCount(); !ok {
+		v := chunk.DefaultHitCount
+		_c.mutation.SetHitCount(v)
 	}
 }
 
@@ -275,8 +433,16 @@ func (_c *ChunkCreate) check() error {
 	if _, ok := _c.mutation.KnowledgeID(); !ok {
 		return &ValidationError{Name: "knowledge_id", err: errors.New(`ent: missing required field "Chunk.knowledge_id"`)}
 	}
-	if _, ok := _c.mutation.DocumentID(); !ok {
-		return &ValidationError{Name: "document_id", err: errors.New(`ent: missing required field "Chunk.document_id"`)}
+	if _, ok := _c.mutation.ItemID(); !ok {
+		return &ValidationError{Name: "item_id", err: errors.New(`ent: missing required field "Chunk.item_id"`)}
+	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Chunk.kind"`)}
+	}
+	if v, ok := _c.mutation.Kind(); ok {
+		if err := chunk.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Chunk.kind": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Sequence(); !ok {
 		return &ValidationError{Name: "sequence", err: errors.New(`ent: missing required field "Chunk.sequence"`)}
@@ -284,17 +450,40 @@ func (_c *ChunkCreate) check() error {
 	if _, ok := _c.mutation.Content(); !ok {
 		return &ValidationError{Name: "content", err: errors.New(`ent: missing required field "Chunk.content"`)}
 	}
-	if _, ok := _c.mutation.EmbeddingStatus(); !ok {
-		return &ValidationError{Name: "embedding_status", err: errors.New(`ent: missing required field "Chunk.embedding_status"`)}
+	if _, ok := _c.mutation.TokenCount(); !ok {
+		return &ValidationError{Name: "token_count", err: errors.New(`ent: missing required field "Chunk.token_count"`)}
 	}
-	if _, ok := _c.mutation.CreatorID(); !ok {
-		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Chunk.creator_id"`)}
+	if _, ok := _c.mutation.Locator(); !ok {
+		return &ValidationError{Name: "locator", err: errors.New(`ent: missing required field "Chunk.locator"`)}
+	}
+	if _, ok := _c.mutation.Metadata(); !ok {
+		return &ValidationError{Name: "metadata", err: errors.New(`ent: missing required field "Chunk.metadata"`)}
+	}
+	if _, ok := _c.mutation.Artifacts(); !ok {
+		return &ValidationError{Name: "artifacts", err: errors.New(`ent: missing required field "Chunk.artifacts"`)}
+	}
+	if _, ok := _c.mutation.Enabled(); !ok {
+		return &ValidationError{Name: "enabled", err: errors.New(`ent: missing required field "Chunk.enabled"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Chunk.status"`)}
 	}
-	if _, ok := _c.mutation.Hit(); !ok {
-		return &ValidationError{Name: "hit", err: errors.New(`ent: missing required field "Chunk.hit"`)}
+	if v, ok := _c.mutation.Status(); ok {
+		if err := chunk.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Chunk.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CreatorID(); !ok {
+		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Chunk.creator_id"`)}
+	}
+	if _, ok := _c.mutation.HitCount(); !ok {
+		return &ValidationError{Name: "hit_count", err: errors.New(`ent: missing required field "Chunk.hit_count"`)}
+	}
+	if len(_c.mutation.KnowledgeIDs()) == 0 {
+		return &ValidationError{Name: "knowledge", err: errors.New(`ent: missing required edge "Chunk.knowledge"`)}
+	}
+	if len(_c.mutation.ItemIDs()) == 0 {
+		return &ValidationError{Name: "item", err: errors.New(`ent: missing required edge "Chunk.item"`)}
 	}
 	return nil
 }
@@ -340,45 +529,136 @@ func (_c *ChunkCreate) createSpec() (*Chunk, *sqlgraph.CreateSpec) {
 		_spec.SetField(chunk.FieldTenantID, field.TypeInt64, value)
 		_node.TenantID = value
 	}
-	if value, ok := _c.mutation.KnowledgeID(); ok {
-		_spec.SetField(chunk.FieldKnowledgeID, field.TypeInt64, value)
-		_node.KnowledgeID = value
-	}
-	if value, ok := _c.mutation.DocumentID(); ok {
-		_spec.SetField(chunk.FieldDocumentID, field.TypeInt64, value)
-		_node.DocumentID = value
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(chunk.FieldKind, field.TypeEnum, value)
+		_node.Kind = value
 	}
 	if value, ok := _c.mutation.Sequence(); ok {
-		_spec.SetField(chunk.FieldSequence, field.TypeFloat64, value)
+		_spec.SetField(chunk.FieldSequence, field.TypeInt, value)
 		_node.Sequence = value
 	}
 	if value, ok := _c.mutation.Content(); ok {
 		_spec.SetField(chunk.FieldContent, field.TypeString, value)
 		_node.Content = value
 	}
-	if value, ok := _c.mutation.MetadataJSON(); ok {
-		_spec.SetField(chunk.FieldMetadataJSON, field.TypeString, value)
-		_node.MetadataJSON = value
+	if value, ok := _c.mutation.EmbeddingContent(); ok {
+		_spec.SetField(chunk.FieldEmbeddingContent, field.TypeString, value)
+		_node.EmbeddingContent = value
 	}
-	if value, ok := _c.mutation.EmbeddingStatus(); ok {
-		_spec.SetField(chunk.FieldEmbeddingStatus, field.TypeInt32, value)
-		_node.EmbeddingStatus = value
+	if value, ok := _c.mutation.TokenCount(); ok {
+		_spec.SetField(chunk.FieldTokenCount, field.TypeInt, value)
+		_node.TokenCount = value
+	}
+	if value, ok := _c.mutation.ContentHash(); ok {
+		_spec.SetField(chunk.FieldContentHash, field.TypeString, value)
+		_node.ContentHash = value
+	}
+	if value, ok := _c.mutation.Locator(); ok {
+		_spec.SetField(chunk.FieldLocator, field.TypeJSON, value)
+		_node.Locator = value
+	}
+	if value, ok := _c.mutation.TimelineStartMs(); ok {
+		_spec.SetField(chunk.FieldTimelineStartMs, field.TypeInt64, value)
+		_node.TimelineStartMs = &value
+	}
+	if value, ok := _c.mutation.TimelineEndMs(); ok {
+		_spec.SetField(chunk.FieldTimelineEndMs, field.TypeInt64, value)
+		_node.TimelineEndMs = &value
+	}
+	if value, ok := _c.mutation.Metadata(); ok {
+		_spec.SetField(chunk.FieldMetadata, field.TypeJSON, value)
+		_node.Metadata = value
+	}
+	if value, ok := _c.mutation.Artifacts(); ok {
+		_spec.SetField(chunk.FieldArtifacts, field.TypeJSON, value)
+		_node.Artifacts = value
+	}
+	if value, ok := _c.mutation.Enabled(); ok {
+		_spec.SetField(chunk.FieldEnabled, field.TypeBool, value)
+		_node.Enabled = value
+	}
+	if value, ok := _c.mutation.Status(); ok {
+		_spec.SetField(chunk.FieldStatus, field.TypeEnum, value)
+		_node.Status = value
 	}
 	if value, ok := _c.mutation.CreatorID(); ok {
 		_spec.SetField(chunk.FieldCreatorID, field.TypeInt64, value)
 		_node.CreatorID = value
 	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(chunk.FieldStatus, field.TypeInt32, value)
-		_node.Status = value
-	}
 	if value, ok := _c.mutation.FailReason(); ok {
 		_spec.SetField(chunk.FieldFailReason, field.TypeString, value)
 		_node.FailReason = value
 	}
-	if value, ok := _c.mutation.Hit(); ok {
-		_spec.SetField(chunk.FieldHit, field.TypeInt64, value)
-		_node.Hit = value
+	if value, ok := _c.mutation.HitCount(); ok {
+		_spec.SetField(chunk.FieldHitCount, field.TypeInt64, value)
+		_node.HitCount = value
+	}
+	if nodes := _c.mutation.KnowledgeIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chunk.KnowledgeTable,
+			Columns: []string{chunk.KnowledgeColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(knowledge.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.KnowledgeID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ItemIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chunk.ItemTable,
+			Columns: []string{chunk.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(knowledgeitem.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ItemID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ParentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   chunk.ParentTable,
+			Columns: []string{chunk.ParentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chunk.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ParentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChildrenIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   chunk.ChildrenTable,
+			Columns: []string{chunk.ChildrenColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chunk.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

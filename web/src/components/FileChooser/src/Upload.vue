@@ -20,9 +20,9 @@
           class="sr-only"
           @change="handleInputChange"
         />
-        <button
-          type="button"
-          class="group flex min-h-[176px] w-full flex-col items-center justify-center rounded-lg border border-dashed bg-card px-6 py-8 text-center shadow-xs transition-colors hover:border-primary/60 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        <Button
+          variant="outline"
+          class="group h-auto min-h-44 w-full flex-col whitespace-normal border-dashed bg-card px-6 py-8 text-center"
           :class="{ 'border-primary bg-muted/50': isDragging }"
           @click="openFilePicker"
           @dragenter.prevent="handleDragEnter"
@@ -35,7 +35,7 @@
           </span>
           <span class="text-sm font-medium text-foreground">拖拽{{ typeTag }}到这里，或点击选择</span>
           <span class="mt-1 text-sm text-muted-foreground">最多 {{ props.maxUpload }} 个文件，上传成功后自动回填</span>
-        </button>
+        </Button>
 
         <div class="rounded-lg border bg-card shadow-xs">
           <div
@@ -106,7 +106,6 @@ import {
 } from '@/components/ui/dialog';
 import { File as FileIcon, FileUp, Files, UploadCloud, X } from 'lucide-vue-next';
 import { useStorageUpload } from '@/composables/useStorageUpload';
-import { useAccessUrl } from '@/composables/useAccessUrl';
 import { Attachment, FileType, getFileType } from '@/components/FileChooser/src/model';
 
 export type FinishCallFn = (result: Attachment | null, success: boolean) => void;
@@ -138,7 +137,6 @@ const isDragging = ref(false);
 const typeTag = computed(() => {
   return getFileType(props.uploadType);
 });
-const { buildStorageUri } = useAccessUrl();
 
 // 使用 Storage 上传 Hook
 const { uploadFiles, uploadTasks, isUploading, clearTasks } = useStorageUpload({
@@ -150,7 +148,7 @@ const { uploadFiles, uploadTasks, isUploading, clearTasks } = useStorageUpload({
       const attachment: Attachment = {
         id: file.id,
         name: file.name,
-        url: buildStorageUri(file),
+        url: file.object_key,
         size: file.size,
         type: file.mime_type,
       } as any;
@@ -281,7 +279,6 @@ async function handleStartUpload() {
   try {
     await uploadFiles(files.map(file => file.data as File));
   } catch (error) {
-    console.error('上传失败:', error);
     toast.error('部分文件上传失败');
   } finally {
     uploading.value = false;

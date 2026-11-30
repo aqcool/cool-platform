@@ -28,8 +28,6 @@ const (
 	FieldName = "name"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldSubURL holds the string denoting the sub_url field in the database.
 	FieldSubURL = "sub_url"
 	// FieldMethod holds the string denoting the method field in the database.
@@ -42,8 +40,6 @@ const (
 	FieldOperation = "operation"
 	// FieldAPISchemaJSON holds the string denoting the api_schema_json field in the database.
 	FieldAPISchemaJSON = "api_schema_json"
-	// FieldOnlineStatus holds the string denoting the online_status field in the database.
-	FieldOnlineStatus = "online_status"
 	// FieldDebugStatus holds the string denoting the debug_status field in the database.
 	FieldDebugStatus = "debug_status"
 	// FieldActivatedStatus holds the string denoting the activated_status field in the database.
@@ -58,44 +54,26 @@ const (
 	FieldRunMode = "run_mode"
 	// FieldFunctionName holds the string denoting the function_name field in the database.
 	FieldFunctionName = "function_name"
-	// EdgeDrafts holds the string denoting the drafts edge name in mutations.
-	EdgeDrafts = "drafts"
-	// EdgeVersions holds the string denoting the versions edge name in mutations.
-	EdgeVersions = "versions"
-	// EdgeAgentDrafts holds the string denoting the agent_drafts edge name in mutations.
-	EdgeAgentDrafts = "agent_drafts"
-	// EdgeAgentVersions holds the string denoting the agent_versions edge name in mutations.
-	EdgeAgentVersions = "agent_versions"
+	// EdgePlugin holds the string denoting the plugin edge name in mutations.
+	EdgePlugin = "plugin"
+	// EdgeAgentBindings holds the string denoting the agent_bindings edge name in mutations.
+	EdgeAgentBindings = "agent_bindings"
 	// Table holds the table name of the tool in the database.
-	Table = "tools"
-	// DraftsTable is the table that holds the drafts relation/edge.
-	DraftsTable = "tool_draft"
-	// DraftsInverseTable is the table name for the ToolDraft entity.
-	// It exists in this package in order to avoid circular dependency with the "tooldraft" package.
-	DraftsInverseTable = "tool_draft"
-	// DraftsColumn is the table column denoting the drafts relation/edge.
-	DraftsColumn = "tool_id"
-	// VersionsTable is the table that holds the versions relation/edge.
-	VersionsTable = "tool_version"
-	// VersionsInverseTable is the table name for the ToolVersion entity.
-	// It exists in this package in order to avoid circular dependency with the "toolversion" package.
-	VersionsInverseTable = "tool_version"
-	// VersionsColumn is the table column denoting the versions relation/edge.
-	VersionsColumn = "tool_id"
-	// AgentDraftsTable is the table that holds the agent_drafts relation/edge.
-	AgentDraftsTable = "agent_tool_draft"
-	// AgentDraftsInverseTable is the table name for the AgentToolDraft entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttooldraft" package.
-	AgentDraftsInverseTable = "agent_tool_draft"
-	// AgentDraftsColumn is the table column denoting the agent_drafts relation/edge.
-	AgentDraftsColumn = "tool_id"
-	// AgentVersionsTable is the table that holds the agent_versions relation/edge.
-	AgentVersionsTable = "agent_tool_version"
-	// AgentVersionsInverseTable is the table name for the AgentToolVersion entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttoolversion" package.
-	AgentVersionsInverseTable = "agent_tool_version"
-	// AgentVersionsColumn is the table column denoting the agent_versions relation/edge.
-	AgentVersionsColumn = "tool_id"
+	Table = "tool"
+	// PluginTable is the table that holds the plugin relation/edge.
+	PluginTable = "tool"
+	// PluginInverseTable is the table name for the Plugin entity.
+	// It exists in this package in order to avoid circular dependency with the "plugin" package.
+	PluginInverseTable = "plugin"
+	// PluginColumn is the table column denoting the plugin relation/edge.
+	PluginColumn = "plugin_id"
+	// AgentBindingsTable is the table that holds the agent_bindings relation/edge.
+	AgentBindingsTable = "agent_tool"
+	// AgentBindingsInverseTable is the table name for the AgentTool entity.
+	// It exists in this package in order to avoid circular dependency with the "agenttool" package.
+	AgentBindingsInverseTable = "agent_tool"
+	// AgentBindingsColumn is the table column denoting the agent_bindings relation/edge.
+	AgentBindingsColumn = "tool_id"
 )
 
 // Columns holds all SQL columns for tool fields.
@@ -108,14 +86,12 @@ var Columns = []string{
 	FieldPluginID,
 	FieldName,
 	FieldDescription,
-	FieldVersion,
 	FieldSubURL,
 	FieldMethod,
 	FieldRequestParams,
 	FieldResponseParams,
 	FieldOperation,
 	FieldAPISchemaJSON,
-	FieldOnlineStatus,
 	FieldDebugStatus,
 	FieldActivatedStatus,
 	FieldStatus,
@@ -150,8 +126,6 @@ var (
 	DefaultMethod int32
 	// DefaultAPISchemaJSON holds the default value on creation for the "api_schema_json" field.
 	DefaultAPISchemaJSON string
-	// DefaultOnlineStatus holds the default value on creation for the "online_status" field.
-	DefaultOnlineStatus int32
 	// DefaultDebugStatus holds the default value on creation for the "debug_status" field.
 	DefaultDebugStatus int32
 	// DefaultActivatedStatus holds the default value on creation for the "activated_status" field.
@@ -207,11 +181,6 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
 }
 
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
 // BySubURL orders the results by the sub_url field.
 func BySubURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubURL, opts...).ToFunc()
@@ -225,11 +194,6 @@ func ByMethod(opts ...sql.OrderTermOption) OrderOption {
 // ByAPISchemaJSON orders the results by the api_schema_json field.
 func ByAPISchemaJSON(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAPISchemaJSON, opts...).ToFunc()
-}
-
-// ByOnlineStatus orders the results by the online_status field.
-func ByOnlineStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOnlineStatus, opts...).ToFunc()
 }
 
 // ByDebugStatus orders the results by the debug_status field.
@@ -262,86 +226,37 @@ func ByFunctionName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFunctionName, opts...).ToFunc()
 }
 
-// ByDraftsCount orders the results by drafts count.
-func ByDraftsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByPluginField orders the results by plugin field.
+func ByPluginField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newDraftsStep(), opts...)
+		sqlgraph.OrderByNeighborTerms(s, newPluginStep(), sql.OrderByField(field, opts...))
 	}
 }
 
-// ByDrafts orders the results by drafts terms.
-func ByDrafts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByAgentBindingsCount orders the results by agent_bindings count.
+func ByAgentBindingsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newDraftsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborsCount(s, newAgentBindingsStep(), opts...)
 	}
 }
 
-// ByVersionsCount orders the results by versions count.
-func ByVersionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByAgentBindings orders the results by agent_bindings terms.
+func ByAgentBindings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newVersionsStep(), opts...)
+		sqlgraph.OrderByNeighborTerms(s, newAgentBindingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByVersions orders the results by versions terms.
-func ByVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByAgentDraftsCount orders the results by agent_drafts count.
-func ByAgentDraftsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentDraftsStep(), opts...)
-	}
-}
-
-// ByAgentDrafts orders the results by agent_drafts terms.
-func ByAgentDrafts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentDraftsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByAgentVersionsCount orders the results by agent_versions count.
-func ByAgentVersionsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentVersionsStep(), opts...)
-	}
-}
-
-// ByAgentVersions orders the results by agent_versions terms.
-func ByAgentVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-func newDraftsStep() *sqlgraph.Step {
+func newPluginStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(DraftsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, DraftsTable, DraftsColumn),
+		sqlgraph.To(PluginInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, PluginTable, PluginColumn),
 	)
 }
-func newVersionsStep() *sqlgraph.Step {
+func newAgentBindingsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(VersionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
-	)
-}
-func newAgentDraftsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentDraftsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentDraftsTable, AgentDraftsColumn),
-	)
-}
-func newAgentVersionsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentVersionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentVersionsTable, AgentVersionsColumn),
+		sqlgraph.To(AgentBindingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AgentBindingsTable, AgentBindingsColumn),
 	)
 }

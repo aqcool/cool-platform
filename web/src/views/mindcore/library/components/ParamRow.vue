@@ -48,7 +48,7 @@ const open = ref(true);
 const depth = computed(() => props.depth || 0);
 const indentClass = computed(() => {
   if (depth.value === 0) return '';
-  return 'pl-4 border-l-2 border-purple-100';
+  return 'pl-4 border-l-2 border-border';
 });
 const canHaveSub = computed(() => {
   const t = props.param.type;

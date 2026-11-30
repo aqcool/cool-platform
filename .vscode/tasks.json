@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "prepare-mindcore-debug",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/.devcontainer/scripts/prepare-mindcore-debug.sh"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "wait-for-core",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/.devcontainer/scripts/wait-for-http.sh",
+        "core-http",
+        "http://127.0.0.1:8300/.well-known/jwks.json",
+        "120"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

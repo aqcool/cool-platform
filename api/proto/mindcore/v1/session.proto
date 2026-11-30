@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// Session is backed by trpc-agent-go session storage.
+message Session {
+  string id = 1;
+  string app_name = 2;
+  string user_id = 3;
+  string state_json = 4;
+  int32 event_count = 5;
+  repeated SessionEvent events = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message SessionEvent {
+  string id = 1;
+  string author = 2;
+  string invocation_id = 3;
+  string content_json = 4;
+  string raw_json = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message CreateSessionRequest {
+  string session_id = 1;
+  string state_json = 2;
+}
+
+message GetSessionRequest {
+  string session_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 event_offset = 2;
+  int32 event_limit = 3;
+}
+
+message ListSessionsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  bool only_meta = 3;
+}
+
+message ListSessionsResponse {
+  repeated Session items = 1;
+  int32 total = 2;
+}
+
+message DeleteSessionRequest {
+  string session_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteSessionResponse {
+  string session_id = 1;
+}
+
+service SessionService {
+  rpc CreateSession(CreateSessionRequest) returns (Session) {
+    option (google.api.http) = {
+      post: "/v1/session/create"
+      body: "*"
+    };
+  }
+
+  rpc GetSession(GetSessionRequest) returns (Session) {
+    option (google.api.http) = {
+      get: "/v1/session/detail"
+    };
+  }
+
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/session/list"
+    };
+  }
+
+  rpc DeleteSession(DeleteSessionRequest) returns (DeleteSessionResponse) {
+    option (google.api.http) = {
+      post: "/v1/session/delete"
+      body: "*"
+    };
+  }
+}

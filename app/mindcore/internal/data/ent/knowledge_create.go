@@ -10,7 +10,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
 )
 
 // KnowledgeCreate is the builder for creating a Knowledge entity.
@@ -82,16 +84,16 @@ func (_c *KnowledgeCreate) SetName(v string) *KnowledgeCreate {
 	return _c
 }
 
-// SetDescription sets the "description" field.
-func (_c *KnowledgeCreate) SetDescription(v string) *KnowledgeCreate {
-	_c.mutation.SetDescription(v)
+// SetType sets the "type" field.
+func (_c *KnowledgeCreate) SetType(v knowledge.Type) *KnowledgeCreate {
+	_c.mutation.SetType(v)
 	return _c
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableDescription(v *string) *KnowledgeCreate {
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_c *KnowledgeCreate) SetNillableType(v *knowledge.Type) *KnowledgeCreate {
 	if v != nil {
-		_c.SetDescription(*v)
+		_c.SetType(*v)
 	}
 	return _c
 }
@@ -110,20 +112,6 @@ func (_c *KnowledgeCreate) SetNillableOwnerID(v *int64) *KnowledgeCreate {
 	return _c
 }
 
-// SetAppID sets the "app_id" field.
-func (_c *KnowledgeCreate) SetAppID(v int64) *KnowledgeCreate {
-	_c.mutation.SetAppID(v)
-	return _c
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableAppID(v *int64) *KnowledgeCreate {
-	if v != nil {
-		_c.SetAppID(*v)
-	}
-	return _c
-}
-
 // SetCreatorID sets the "creator_id" field.
 func (_c *KnowledgeCreate) SetCreatorID(v int64) *KnowledgeCreate {
 	_c.mutation.SetCreatorID(v)
@@ -138,28 +126,14 @@ func (_c *KnowledgeCreate) SetNillableCreatorID(v *int64) *KnowledgeCreate {
 	return _c
 }
 
-// SetFormatType sets the "format_type" field.
-func (_c *KnowledgeCreate) SetFormatType(v int32) *KnowledgeCreate {
-	_c.mutation.SetFormatType(v)
-	return _c
-}
-
-// SetNillableFormatType sets the "format_type" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableFormatType(v *int32) *KnowledgeCreate {
-	if v != nil {
-		_c.SetFormatType(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
-func (_c *KnowledgeCreate) SetStatus(v int32) *KnowledgeCreate {
+func (_c *KnowledgeCreate) SetStatus(v knowledge.Status) *KnowledgeCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableStatus(v *int32) *KnowledgeCreate {
+func (_c *KnowledgeCreate) SetNillableStatus(v *knowledge.Status) *KnowledgeCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
@@ -180,45 +154,21 @@ func (_c *KnowledgeCreate) SetNillableIconURI(v *string) *KnowledgeCreate {
 	return _c
 }
 
-// SetEmbeddingModel sets the "embedding_model" field.
-func (_c *KnowledgeCreate) SetEmbeddingModel(v string) *KnowledgeCreate {
-	_c.mutation.SetEmbeddingModel(v)
+// SetProcessingConfig sets the "processing_config" field.
+func (_c *KnowledgeCreate) SetProcessingConfig(v map[string]interface{}) *KnowledgeCreate {
+	_c.mutation.SetProcessingConfig(v)
 	return _c
 }
 
-// SetNillableEmbeddingModel sets the "embedding_model" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableEmbeddingModel(v *string) *KnowledgeCreate {
-	if v != nil {
-		_c.SetEmbeddingModel(*v)
-	}
+// SetModelBindings sets the "model_bindings" field.
+func (_c *KnowledgeCreate) SetModelBindings(v map[string]interface{}) *KnowledgeCreate {
+	_c.mutation.SetModelBindings(v)
 	return _c
 }
 
-// SetSummaryModel sets the "summary_model" field.
-func (_c *KnowledgeCreate) SetSummaryModel(v string) *KnowledgeCreate {
-	_c.mutation.SetSummaryModel(v)
-	return _c
-}
-
-// SetNillableSummaryModel sets the "summary_model" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableSummaryModel(v *string) *KnowledgeCreate {
-	if v != nil {
-		_c.SetSummaryModel(*v)
-	}
-	return _c
-}
-
-// SetExtraConfig sets the "extra_config" field.
-func (_c *KnowledgeCreate) SetExtraConfig(v string) *KnowledgeCreate {
-	_c.mutation.SetExtraConfig(v)
-	return _c
-}
-
-// SetNillableExtraConfig sets the "extra_config" field if the given value is not nil.
-func (_c *KnowledgeCreate) SetNillableExtraConfig(v *string) *KnowledgeCreate {
-	if v != nil {
-		_c.SetExtraConfig(*v)
-	}
+// SetMetadataSchema sets the "metadata_schema" field.
+func (_c *KnowledgeCreate) SetMetadataSchema(v []map[string]interface{}) *KnowledgeCreate {
+	_c.mutation.SetMetadataSchema(v)
 	return _c
 }
 
@@ -226,6 +176,36 @@ func (_c *KnowledgeCreate) SetNillableExtraConfig(v *string) *KnowledgeCreate {
 func (_c *KnowledgeCreate) SetID(v int64) *KnowledgeCreate {
 	_c.mutation.SetID(v)
 	return _c
+}
+
+// AddItemIDs adds the "items" edge to the KnowledgeItem entity by IDs.
+func (_c *KnowledgeCreate) AddItemIDs(ids ...int64) *KnowledgeCreate {
+	_c.mutation.AddItemIDs(ids...)
+	return _c
+}
+
+// AddItems adds the "items" edges to the KnowledgeItem entity.
+func (_c *KnowledgeCreate) AddItems(v ...*KnowledgeItem) *KnowledgeCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddItemIDs(ids...)
+}
+
+// AddChunkIDs adds the "chunks" edge to the Chunk entity by IDs.
+func (_c *KnowledgeCreate) AddChunkIDs(ids ...int64) *KnowledgeCreate {
+	_c.mutation.AddChunkIDs(ids...)
+	return _c
+}
+
+// AddChunks adds the "chunks" edges to the Chunk entity.
+func (_c *KnowledgeCreate) AddChunks(v ...*Chunk) *KnowledgeCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddChunkIDs(ids...)
 }
 
 // Mutation returns the KnowledgeMutation object of the builder.
@@ -275,25 +255,17 @@ func (_c *KnowledgeCreate) defaults() {
 		v := knowledge.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
-	if _, ok := _c.mutation.Description(); !ok {
-		v := knowledge.DefaultDescription
-		_c.mutation.SetDescription(v)
+	if _, ok := _c.mutation.GetType(); !ok {
+		v := knowledge.DefaultType
+		_c.mutation.SetType(v)
 	}
 	if _, ok := _c.mutation.OwnerID(); !ok {
 		v := knowledge.DefaultOwnerID
 		_c.mutation.SetOwnerID(v)
 	}
-	if _, ok := _c.mutation.AppID(); !ok {
-		v := knowledge.DefaultAppID
-		_c.mutation.SetAppID(v)
-	}
 	if _, ok := _c.mutation.CreatorID(); !ok {
 		v := knowledge.DefaultCreatorID
 		_c.mutation.SetCreatorID(v)
-	}
-	if _, ok := _c.mutation.FormatType(); !ok {
-		v := knowledge.DefaultFormatType
-		_c.mutation.SetFormatType(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := knowledge.DefaultStatus
@@ -303,13 +275,17 @@ func (_c *KnowledgeCreate) defaults() {
 		v := knowledge.DefaultIconURI
 		_c.mutation.SetIconURI(v)
 	}
-	if _, ok := _c.mutation.EmbeddingModel(); !ok {
-		v := knowledge.DefaultEmbeddingModel
-		_c.mutation.SetEmbeddingModel(v)
+	if _, ok := _c.mutation.ProcessingConfig(); !ok {
+		v := knowledge.DefaultProcessingConfig
+		_c.mutation.SetProcessingConfig(v)
 	}
-	if _, ok := _c.mutation.SummaryModel(); !ok {
-		v := knowledge.DefaultSummaryModel
-		_c.mutation.SetSummaryModel(v)
+	if _, ok := _c.mutation.ModelBindings(); !ok {
+		v := knowledge.DefaultModelBindings
+		_c.mutation.SetModelBindings(v)
+	}
+	if _, ok := _c.mutation.MetadataSchema(); !ok {
+		v := knowledge.DefaultMetadataSchema
+		_c.mutation.SetMetadataSchema(v)
 	}
 }
 
@@ -327,17 +303,36 @@ func (_c *KnowledgeCreate) check() error {
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Knowledge.name"`)}
 	}
+	if _, ok := _c.mutation.GetType(); !ok {
+		return &ValidationError{Name: "type", err: errors.New(`ent: missing required field "Knowledge.type"`)}
+	}
+	if v, ok := _c.mutation.GetType(); ok {
+		if err := knowledge.TypeValidator(v); err != nil {
+			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Knowledge.type": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.OwnerID(); !ok {
 		return &ValidationError{Name: "owner_id", err: errors.New(`ent: missing required field "Knowledge.owner_id"`)}
 	}
 	if _, ok := _c.mutation.CreatorID(); !ok {
 		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Knowledge.creator_id"`)}
 	}
-	if _, ok := _c.mutation.FormatType(); !ok {
-		return &ValidationError{Name: "format_type", err: errors.New(`ent: missing required field "Knowledge.format_type"`)}
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Knowledge.status"`)}
+	}
+	if v, ok := _c.mutation.Status(); ok {
+		if err := knowledge.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Knowledge.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ProcessingConfig(); !ok {
+		return &ValidationError{Name: "processing_config", err: errors.New(`ent: missing required field "Knowledge.processing_config"`)}
+	}
+	if _, ok := _c.mutation.ModelBindings(); !ok {
+		return &ValidationError{Name: "model_bindings", err: errors.New(`ent: missing required field "Knowledge.model_bindings"`)}
+	}
+	if _, ok := _c.mutation.MetadataSchema(); !ok {
+		return &ValidationError{Name: "metadata_schema", err: errors.New(`ent: missing required field "Knowledge.metadata_schema"`)}
 	}
 	return nil
 }
@@ -391,45 +386,69 @@ func (_c *KnowledgeCreate) createSpec() (*Knowledge, *sqlgraph.CreateSpec) {
 		_spec.SetField(knowledge.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
-	if value, ok := _c.mutation.Description(); ok {
-		_spec.SetField(knowledge.FieldDescription, field.TypeString, value)
-		_node.Description = value
+	if value, ok := _c.mutation.GetType(); ok {
+		_spec.SetField(knowledge.FieldType, field.TypeEnum, value)
+		_node.Type = value
 	}
 	if value, ok := _c.mutation.OwnerID(); ok {
 		_spec.SetField(knowledge.FieldOwnerID, field.TypeInt64, value)
 		_node.OwnerID = value
 	}
-	if value, ok := _c.mutation.AppID(); ok {
-		_spec.SetField(knowledge.FieldAppID, field.TypeInt64, value)
-		_node.AppID = value
-	}
 	if value, ok := _c.mutation.CreatorID(); ok {
 		_spec.SetField(knowledge.FieldCreatorID, field.TypeInt64, value)
 		_node.CreatorID = value
 	}
-	if value, ok := _c.mutation.FormatType(); ok {
-		_spec.SetField(knowledge.FieldFormatType, field.TypeInt32, value)
-		_node.FormatType = value
-	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(knowledge.FieldStatus, field.TypeInt32, value)
+		_spec.SetField(knowledge.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.IconURI(); ok {
 		_spec.SetField(knowledge.FieldIconURI, field.TypeString, value)
 		_node.IconURI = value
 	}
-	if value, ok := _c.mutation.EmbeddingModel(); ok {
-		_spec.SetField(knowledge.FieldEmbeddingModel, field.TypeString, value)
-		_node.EmbeddingModel = value
+	if value, ok := _c.mutation.ProcessingConfig(); ok {
+		_spec.SetField(knowledge.FieldProcessingConfig, field.TypeJSON, value)
+		_node.ProcessingConfig = value
 	}
-	if value, ok := _c.mutation.SummaryModel(); ok {
-		_spec.SetField(knowledge.FieldSummaryModel, field.TypeString, value)
-		_node.SummaryModel = value
+	if value, ok := _c.mutation.ModelBindings(); ok {
+		_spec.SetField(knowledge.FieldModelBindings, field.TypeJSON, value)
+		_node.ModelBindings = value
 	}
-	if value, ok := _c.mutation.ExtraConfig(); ok {
-		_spec.SetField(knowledge.FieldExtraConfig, field.TypeString, value)
-		_node.ExtraConfig = value
+	if value, ok := _c.mutation.MetadataSchema(); ok {
+		_spec.SetField(knowledge.FieldMetadataSchema, field.TypeJSON, value)
+		_node.MetadataSchema = value
+	}
+	if nodes := _c.mutation.ItemsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   knowledge.ItemsTable,
+			Columns: []string{knowledge.ItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(knowledgeitem.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChunksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   knowledge.ChunksTable,
+			Columns: []string{knowledge.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(chunk.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

@@ -13,13 +13,14 @@ import (
 	"github.com/aqcool/cool-platform/app/storage/internal/service"
 	"github.com/aqcool/cool-platform/pkg/config"
 
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
+	"log/slog"
+
+	"github.com/go-kratos/kratos/v3"
 	"github.com/google/wire"
 )
 
 // wireApp init kratos application.
-func wireApp(*config.Server, *conf.Data, *conf.Storage, log.Logger) (*kratos.App, func(), error) {
+func wireApp(*config.Server, *conf.Data, *conf.Storage, *conf.Core, *slog.Logger) (*kratos.App, func(), error) {
 	panic(wire.Build(
 		server.ProviderSet,
 		data.ProviderSet,

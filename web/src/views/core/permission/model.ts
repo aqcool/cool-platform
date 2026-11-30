@@ -1,5 +1,5 @@
 import { cloneDeep } from 'lodash-es';
-import type { ApiIdInput } from '@/api/shared/types';
+import type { ApiIdInput } from '@/types/api'
 
 export class PermissionState {
   public id: ApiIdInput = 0;
@@ -73,11 +73,4 @@ export const permissionTypeOptions = [
   { value: 5, label: '其他' },
 ];
 
-/** HTTP 方法选项 */
-export const httpMethodOptions = [
-  { value: 'GET', label: 'GET' },
-  { value: 'POST', label: 'POST' },
-  { value: 'PUT', label: 'PUT' },
-  { value: 'DELETE', label: 'DELETE' },
-  { value: 'PATCH', label: 'PATCH' },
-];
+export { httpMethodOptions } from '@/enums/httpEnum';

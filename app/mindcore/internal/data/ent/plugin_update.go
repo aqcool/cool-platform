@@ -12,9 +12,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugindraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
 )
 
 // PluginUpdate is the builder for updating Plugin entities.
@@ -95,33 +94,6 @@ func (_u *PluginUpdate) SetNillableDeveloperID(v *int64) *PluginUpdate {
 // AddDeveloperID adds value to the "developer_id" field.
 func (_u *PluginUpdate) AddDeveloperID(v int64) *PluginUpdate {
 	_u.mutation.AddDeveloperID(v)
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *PluginUpdate) SetAppID(v int64) *PluginUpdate {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableAppID(v *int64) *PluginUpdate {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *PluginUpdate) AddAppID(v int64) *PluginUpdate {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *PluginUpdate) ClearAppID() *PluginUpdate {
-	_u.mutation.ClearAppID()
 	return _u
 }
 
@@ -258,86 +230,6 @@ func (_u *PluginUpdate) SetNillableStatus(v *int32) *PluginUpdate {
 // AddStatus adds value to the "status" field.
 func (_u *PluginUpdate) AddStatus(v int32) *PluginUpdate {
 	_u.mutation.AddStatus(v)
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *PluginUpdate) SetVersion(v string) *PluginUpdate {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableVersion(v *string) *PluginUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *PluginUpdate) ClearVersion() *PluginUpdate {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
-// SetVersionTs sets the "version_ts" field.
-func (_u *PluginUpdate) SetVersionTs(v string) *PluginUpdate {
-	_u.mutation.SetVersionTs(v)
-	return _u
-}
-
-// SetNillableVersionTs sets the "version_ts" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableVersionTs(v *string) *PluginUpdate {
-	if v != nil {
-		_u.SetVersionTs(*v)
-	}
-	return _u
-}
-
-// ClearVersionTs clears the value of the "version_ts" field.
-func (_u *PluginUpdate) ClearVersionTs() *PluginUpdate {
-	_u.mutation.ClearVersionTs()
-	return _u
-}
-
-// SetVersionName sets the "version_name" field.
-func (_u *PluginUpdate) SetVersionName(v string) *PluginUpdate {
-	_u.mutation.SetVersionName(v)
-	return _u
-}
-
-// SetNillableVersionName sets the "version_name" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableVersionName(v *string) *PluginUpdate {
-	if v != nil {
-		_u.SetVersionName(*v)
-	}
-	return _u
-}
-
-// ClearVersionName clears the value of the "version_name" field.
-func (_u *PluginUpdate) ClearVersionName() *PluginUpdate {
-	_u.mutation.ClearVersionName()
-	return _u
-}
-
-// SetVersionDesc sets the "version_desc" field.
-func (_u *PluginUpdate) SetVersionDesc(v string) *PluginUpdate {
-	_u.mutation.SetVersionDesc(v)
-	return _u
-}
-
-// SetNillableVersionDesc sets the "version_desc" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableVersionDesc(v *string) *PluginUpdate {
-	if v != nil {
-		_u.SetVersionDesc(*v)
-	}
-	return _u
-}
-
-// ClearVersionDesc clears the value of the "version_desc" field.
-func (_u *PluginUpdate) ClearVersionDesc() *PluginUpdate {
-	_u.mutation.ClearVersionDesc()
 	return _u
 }
 
@@ -508,82 +400,6 @@ func (_u *PluginUpdate) ClearOpenapiDoc() *PluginUpdate {
 	return _u
 }
 
-// SetCreationMethod sets the "creation_method" field.
-func (_u *PluginUpdate) SetCreationMethod(v int32) *PluginUpdate {
-	_u.mutation.ResetCreationMethod()
-	_u.mutation.SetCreationMethod(v)
-	return _u
-}
-
-// SetNillableCreationMethod sets the "creation_method" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableCreationMethod(v *int32) *PluginUpdate {
-	if v != nil {
-		_u.SetCreationMethod(*v)
-	}
-	return _u
-}
-
-// AddCreationMethod adds value to the "creation_method" field.
-func (_u *PluginUpdate) AddCreationMethod(v int32) *PluginUpdate {
-	_u.mutation.AddCreationMethod(v)
-	return _u
-}
-
-// SetIsOfficial sets the "is_official" field.
-func (_u *PluginUpdate) SetIsOfficial(v bool) *PluginUpdate {
-	_u.mutation.SetIsOfficial(v)
-	return _u
-}
-
-// SetNillableIsOfficial sets the "is_official" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableIsOfficial(v *bool) *PluginUpdate {
-	if v != nil {
-		_u.SetIsOfficial(*v)
-	}
-	return _u
-}
-
-// SetProjectID sets the "project_id" field.
-func (_u *PluginUpdate) SetProjectID(v string) *PluginUpdate {
-	_u.mutation.SetProjectID(v)
-	return _u
-}
-
-// SetNillableProjectID sets the "project_id" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableProjectID(v *string) *PluginUpdate {
-	if v != nil {
-		_u.SetProjectID(*v)
-	}
-	return _u
-}
-
-// ClearProjectID clears the value of the "project_id" field.
-func (_u *PluginUpdate) ClearProjectID() *PluginUpdate {
-	_u.mutation.ClearProjectID()
-	return _u
-}
-
-// SetProductStatus sets the "product_status" field.
-func (_u *PluginUpdate) SetProductStatus(v int32) *PluginUpdate {
-	_u.mutation.ResetProductStatus()
-	_u.mutation.SetProductStatus(v)
-	return _u
-}
-
-// SetNillableProductStatus sets the "product_status" field if the given value is not nil.
-func (_u *PluginUpdate) SetNillableProductStatus(v *int32) *PluginUpdate {
-	if v != nil {
-		_u.SetProductStatus(*v)
-	}
-	return _u
-}
-
-// AddProductStatus adds value to the "product_status" field.
-func (_u *PluginUpdate) AddProductStatus(v int32) *PluginUpdate {
-	_u.mutation.AddProductStatus(v)
-	return _u
-}
-
 // SetCommonParams sets the "common_params" field.
 func (_u *PluginUpdate) SetCommonParams(v map[string]interface{}) *PluginUpdate {
 	_u.mutation.SetCommonParams(v)
@@ -596,34 +412,19 @@ func (_u *PluginUpdate) ClearCommonParams() *PluginUpdate {
 	return _u
 }
 
-// AddDraftIDs adds the "drafts" edge to the PluginDraft entity by IDs.
-func (_u *PluginUpdate) AddDraftIDs(ids ...int64) *PluginUpdate {
-	_u.mutation.AddDraftIDs(ids...)
+// AddToolIDs adds the "tools" edge to the Tool entity by IDs.
+func (_u *PluginUpdate) AddToolIDs(ids ...int64) *PluginUpdate {
+	_u.mutation.AddToolIDs(ids...)
 	return _u
 }
 
-// AddDrafts adds the "drafts" edges to the PluginDraft entity.
-func (_u *PluginUpdate) AddDrafts(v ...*PluginDraft) *PluginUpdate {
+// AddTools adds the "tools" edges to the Tool entity.
+func (_u *PluginUpdate) AddTools(v ...*Tool) *PluginUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddDraftIDs(ids...)
-}
-
-// AddVersionIDs adds the "versions" edge to the PluginVersion entity by IDs.
-func (_u *PluginUpdate) AddVersionIDs(ids ...int64) *PluginUpdate {
-	_u.mutation.AddVersionIDs(ids...)
-	return _u
-}
-
-// AddVersions adds the "versions" edges to the PluginVersion entity.
-func (_u *PluginUpdate) AddVersions(v ...*PluginVersion) *PluginUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddVersionIDs(ids...)
+	return _u.AddToolIDs(ids...)
 }
 
 // Mutation returns the PluginMutation object of the builder.
@@ -631,46 +432,25 @@ func (_u *PluginUpdate) Mutation() *PluginMutation {
 	return _u.mutation
 }
 
-// ClearDrafts clears all "drafts" edges to the PluginDraft entity.
-func (_u *PluginUpdate) ClearDrafts() *PluginUpdate {
-	_u.mutation.ClearDrafts()
+// ClearTools clears all "tools" edges to the Tool entity.
+func (_u *PluginUpdate) ClearTools() *PluginUpdate {
+	_u.mutation.ClearTools()
 	return _u
 }
 
-// RemoveDraftIDs removes the "drafts" edge to PluginDraft entities by IDs.
-func (_u *PluginUpdate) RemoveDraftIDs(ids ...int64) *PluginUpdate {
-	_u.mutation.RemoveDraftIDs(ids...)
+// RemoveToolIDs removes the "tools" edge to Tool entities by IDs.
+func (_u *PluginUpdate) RemoveToolIDs(ids ...int64) *PluginUpdate {
+	_u.mutation.RemoveToolIDs(ids...)
 	return _u
 }
 
-// RemoveDrafts removes "drafts" edges to PluginDraft entities.
-func (_u *PluginUpdate) RemoveDrafts(v ...*PluginDraft) *PluginUpdate {
+// RemoveTools removes "tools" edges to Tool entities.
+func (_u *PluginUpdate) RemoveTools(v ...*Tool) *PluginUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveDraftIDs(ids...)
-}
-
-// ClearVersions clears all "versions" edges to the PluginVersion entity.
-func (_u *PluginUpdate) ClearVersions() *PluginUpdate {
-	_u.mutation.ClearVersions()
-	return _u
-}
-
-// RemoveVersionIDs removes the "versions" edge to PluginVersion entities by IDs.
-func (_u *PluginUpdate) RemoveVersionIDs(ids ...int64) *PluginUpdate {
-	_u.mutation.RemoveVersionIDs(ids...)
-	return _u
-}
-
-// RemoveVersions removes "versions" edges to PluginVersion entities.
-func (_u *PluginUpdate) RemoveVersions(v ...*PluginVersion) *PluginUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveVersionIDs(ids...)
+	return _u.RemoveToolIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -752,15 +532,6 @@ func (_u *PluginUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedDeveloperID(); ok {
 		_spec.AddField(plugin.FieldDeveloperID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(plugin.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(plugin.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(plugin.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(plugin.FieldName, field.TypeString, value)
 	}
@@ -799,30 +570,6 @@ func (_u *PluginUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(plugin.FieldStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(plugin.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(plugin.FieldVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionTs(); ok {
-		_spec.SetField(plugin.FieldVersionTs, field.TypeString, value)
-	}
-	if _u.mutation.VersionTsCleared() {
-		_spec.ClearField(plugin.FieldVersionTs, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionName(); ok {
-		_spec.SetField(plugin.FieldVersionName, field.TypeString, value)
-	}
-	if _u.mutation.VersionNameCleared() {
-		_spec.ClearField(plugin.FieldVersionName, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionDesc(); ok {
-		_spec.SetField(plugin.FieldVersionDesc, field.TypeString, value)
-	}
-	if _u.mutation.VersionDescCleared() {
-		_spec.ClearField(plugin.FieldVersionDesc, field.TypeString)
 	}
 	if value, ok := _u.mutation.AuthType(); ok {
 		_spec.SetField(plugin.FieldAuthType, field.TypeInt32, value)
@@ -878,55 +625,34 @@ func (_u *PluginUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.OpenapiDocCleared() {
 		_spec.ClearField(plugin.FieldOpenapiDoc, field.TypeJSON)
 	}
-	if value, ok := _u.mutation.CreationMethod(); ok {
-		_spec.SetField(plugin.FieldCreationMethod, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedCreationMethod(); ok {
-		_spec.AddField(plugin.FieldCreationMethod, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.IsOfficial(); ok {
-		_spec.SetField(plugin.FieldIsOfficial, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.ProjectID(); ok {
-		_spec.SetField(plugin.FieldProjectID, field.TypeString, value)
-	}
-	if _u.mutation.ProjectIDCleared() {
-		_spec.ClearField(plugin.FieldProjectID, field.TypeString)
-	}
-	if value, ok := _u.mutation.ProductStatus(); ok {
-		_spec.SetField(plugin.FieldProductStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedProductStatus(); ok {
-		_spec.AddField(plugin.FieldProductStatus, field.TypeInt32, value)
-	}
 	if value, ok := _u.mutation.CommonParams(); ok {
 		_spec.SetField(plugin.FieldCommonParams, field.TypeJSON, value)
 	}
 	if _u.mutation.CommonParamsCleared() {
 		_spec.ClearField(plugin.FieldCommonParams, field.TypeJSON)
 	}
-	if _u.mutation.DraftsCleared() {
+	if _u.mutation.ToolsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedDraftsIDs(); len(nodes) > 0 && !_u.mutation.DraftsCleared() {
+	if nodes := _u.mutation.RemovedToolsIDs(); len(nodes) > 0 && !_u.mutation.ToolsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -934,60 +660,15 @@ func (_u *PluginUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.DraftsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ToolsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.VersionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1080,33 +761,6 @@ func (_u *PluginUpdateOne) SetNillableDeveloperID(v *int64) *PluginUpdateOne {
 // AddDeveloperID adds value to the "developer_id" field.
 func (_u *PluginUpdateOne) AddDeveloperID(v int64) *PluginUpdateOne {
 	_u.mutation.AddDeveloperID(v)
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *PluginUpdateOne) SetAppID(v int64) *PluginUpdateOne {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableAppID(v *int64) *PluginUpdateOne {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *PluginUpdateOne) AddAppID(v int64) *PluginUpdateOne {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *PluginUpdateOne) ClearAppID() *PluginUpdateOne {
-	_u.mutation.ClearAppID()
 	return _u
 }
 
@@ -1243,86 +897,6 @@ func (_u *PluginUpdateOne) SetNillableStatus(v *int32) *PluginUpdateOne {
 // AddStatus adds value to the "status" field.
 func (_u *PluginUpdateOne) AddStatus(v int32) *PluginUpdateOne {
 	_u.mutation.AddStatus(v)
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *PluginUpdateOne) SetVersion(v string) *PluginUpdateOne {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableVersion(v *string) *PluginUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *PluginUpdateOne) ClearVersion() *PluginUpdateOne {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
-// SetVersionTs sets the "version_ts" field.
-func (_u *PluginUpdateOne) SetVersionTs(v string) *PluginUpdateOne {
-	_u.mutation.SetVersionTs(v)
-	return _u
-}
-
-// SetNillableVersionTs sets the "version_ts" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableVersionTs(v *string) *PluginUpdateOne {
-	if v != nil {
-		_u.SetVersionTs(*v)
-	}
-	return _u
-}
-
-// ClearVersionTs clears the value of the "version_ts" field.
-func (_u *PluginUpdateOne) ClearVersionTs() *PluginUpdateOne {
-	_u.mutation.ClearVersionTs()
-	return _u
-}
-
-// SetVersionName sets the "version_name" field.
-func (_u *PluginUpdateOne) SetVersionName(v string) *PluginUpdateOne {
-	_u.mutation.SetVersionName(v)
-	return _u
-}
-
-// SetNillableVersionName sets the "version_name" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableVersionName(v *string) *PluginUpdateOne {
-	if v != nil {
-		_u.SetVersionName(*v)
-	}
-	return _u
-}
-
-// ClearVersionName clears the value of the "version_name" field.
-func (_u *PluginUpdateOne) ClearVersionName() *PluginUpdateOne {
-	_u.mutation.ClearVersionName()
-	return _u
-}
-
-// SetVersionDesc sets the "version_desc" field.
-func (_u *PluginUpdateOne) SetVersionDesc(v string) *PluginUpdateOne {
-	_u.mutation.SetVersionDesc(v)
-	return _u
-}
-
-// SetNillableVersionDesc sets the "version_desc" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableVersionDesc(v *string) *PluginUpdateOne {
-	if v != nil {
-		_u.SetVersionDesc(*v)
-	}
-	return _u
-}
-
-// ClearVersionDesc clears the value of the "version_desc" field.
-func (_u *PluginUpdateOne) ClearVersionDesc() *PluginUpdateOne {
-	_u.mutation.ClearVersionDesc()
 	return _u
 }
 
@@ -1493,82 +1067,6 @@ func (_u *PluginUpdateOne) ClearOpenapiDoc() *PluginUpdateOne {
 	return _u
 }
 
-// SetCreationMethod sets the "creation_method" field.
-func (_u *PluginUpdateOne) SetCreationMethod(v int32) *PluginUpdateOne {
-	_u.mutation.ResetCreationMethod()
-	_u.mutation.SetCreationMethod(v)
-	return _u
-}
-
-// SetNillableCreationMethod sets the "creation_method" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableCreationMethod(v *int32) *PluginUpdateOne {
-	if v != nil {
-		_u.SetCreationMethod(*v)
-	}
-	return _u
-}
-
-// AddCreationMethod adds value to the "creation_method" field.
-func (_u *PluginUpdateOne) AddCreationMethod(v int32) *PluginUpdateOne {
-	_u.mutation.AddCreationMethod(v)
-	return _u
-}
-
-// SetIsOfficial sets the "is_official" field.
-func (_u *PluginUpdateOne) SetIsOfficial(v bool) *PluginUpdateOne {
-	_u.mutation.SetIsOfficial(v)
-	return _u
-}
-
-// SetNillableIsOfficial sets the "is_official" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableIsOfficial(v *bool) *PluginUpdateOne {
-	if v != nil {
-		_u.SetIsOfficial(*v)
-	}
-	return _u
-}
-
-// SetProjectID sets the "project_id" field.
-func (_u *PluginUpdateOne) SetProjectID(v string) *PluginUpdateOne {
-	_u.mutation.SetProjectID(v)
-	return _u
-}
-
-// SetNillableProjectID sets the "project_id" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableProjectID(v *string) *PluginUpdateOne {
-	if v != nil {
-		_u.SetProjectID(*v)
-	}
-	return _u
-}
-
-// ClearProjectID clears the value of the "project_id" field.
-func (_u *PluginUpdateOne) ClearProjectID() *PluginUpdateOne {
-	_u.mutation.ClearProjectID()
-	return _u
-}
-
-// SetProductStatus sets the "product_status" field.
-func (_u *PluginUpdateOne) SetProductStatus(v int32) *PluginUpdateOne {
-	_u.mutation.ResetProductStatus()
-	_u.mutation.SetProductStatus(v)
-	return _u
-}
-
-// SetNillableProductStatus sets the "product_status" field if the given value is not nil.
-func (_u *PluginUpdateOne) SetNillableProductStatus(v *int32) *PluginUpdateOne {
-	if v != nil {
-		_u.SetProductStatus(*v)
-	}
-	return _u
-}
-
-// AddProductStatus adds value to the "product_status" field.
-func (_u *PluginUpdateOne) AddProductStatus(v int32) *PluginUpdateOne {
-	_u.mutation.AddProductStatus(v)
-	return _u
-}
-
 // SetCommonParams sets the "common_params" field.
 func (_u *PluginUpdateOne) SetCommonParams(v map[string]interface{}) *PluginUpdateOne {
 	_u.mutation.SetCommonParams(v)
@@ -1581,34 +1079,19 @@ func (_u *PluginUpdateOne) ClearCommonParams() *PluginUpdateOne {
 	return _u
 }
 
-// AddDraftIDs adds the "drafts" edge to the PluginDraft entity by IDs.
-func (_u *PluginUpdateOne) AddDraftIDs(ids ...int64) *PluginUpdateOne {
-	_u.mutation.AddDraftIDs(ids...)
+// AddToolIDs adds the "tools" edge to the Tool entity by IDs.
+func (_u *PluginUpdateOne) AddToolIDs(ids ...int64) *PluginUpdateOne {
+	_u.mutation.AddToolIDs(ids...)
 	return _u
 }
 
-// AddDrafts adds the "drafts" edges to the PluginDraft entity.
-func (_u *PluginUpdateOne) AddDrafts(v ...*PluginDraft) *PluginUpdateOne {
+// AddTools adds the "tools" edges to the Tool entity.
+func (_u *PluginUpdateOne) AddTools(v ...*Tool) *PluginUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddDraftIDs(ids...)
-}
-
-// AddVersionIDs adds the "versions" edge to the PluginVersion entity by IDs.
-func (_u *PluginUpdateOne) AddVersionIDs(ids ...int64) *PluginUpdateOne {
-	_u.mutation.AddVersionIDs(ids...)
-	return _u
-}
-
-// AddVersions adds the "versions" edges to the PluginVersion entity.
-func (_u *PluginUpdateOne) AddVersions(v ...*PluginVersion) *PluginUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddVersionIDs(ids...)
+	return _u.AddToolIDs(ids...)
 }
 
 // Mutation returns the PluginMutation object of the builder.
@@ -1616,46 +1099,25 @@ func (_u *PluginUpdateOne) Mutation() *PluginMutation {
 	return _u.mutation
 }
 
-// ClearDrafts clears all "drafts" edges to the PluginDraft entity.
-func (_u *PluginUpdateOne) ClearDrafts() *PluginUpdateOne {
-	_u.mutation.ClearDrafts()
+// ClearTools clears all "tools" edges to the Tool entity.
+func (_u *PluginUpdateOne) ClearTools() *PluginUpdateOne {
+	_u.mutation.ClearTools()
 	return _u
 }
 
-// RemoveDraftIDs removes the "drafts" edge to PluginDraft entities by IDs.
-func (_u *PluginUpdateOne) RemoveDraftIDs(ids ...int64) *PluginUpdateOne {
-	_u.mutation.RemoveDraftIDs(ids...)
+// RemoveToolIDs removes the "tools" edge to Tool entities by IDs.
+func (_u *PluginUpdateOne) RemoveToolIDs(ids ...int64) *PluginUpdateOne {
+	_u.mutation.RemoveToolIDs(ids...)
 	return _u
 }
 
-// RemoveDrafts removes "drafts" edges to PluginDraft entities.
-func (_u *PluginUpdateOne) RemoveDrafts(v ...*PluginDraft) *PluginUpdateOne {
+// RemoveTools removes "tools" edges to Tool entities.
+func (_u *PluginUpdateOne) RemoveTools(v ...*Tool) *PluginUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveDraftIDs(ids...)
-}
-
-// ClearVersions clears all "versions" edges to the PluginVersion entity.
-func (_u *PluginUpdateOne) ClearVersions() *PluginUpdateOne {
-	_u.mutation.ClearVersions()
-	return _u
-}
-
-// RemoveVersionIDs removes the "versions" edge to PluginVersion entities by IDs.
-func (_u *PluginUpdateOne) RemoveVersionIDs(ids ...int64) *PluginUpdateOne {
-	_u.mutation.RemoveVersionIDs(ids...)
-	return _u
-}
-
-// RemoveVersions removes "versions" edges to PluginVersion entities.
-func (_u *PluginUpdateOne) RemoveVersions(v ...*PluginVersion) *PluginUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveVersionIDs(ids...)
+	return _u.RemoveToolIDs(ids...)
 }
 
 // Where appends a list predicates to the PluginUpdate builder.
@@ -1767,15 +1229,6 @@ func (_u *PluginUpdateOne) sqlSave(ctx context.Context) (_node *Plugin, err erro
 	if value, ok := _u.mutation.AddedDeveloperID(); ok {
 		_spec.AddField(plugin.FieldDeveloperID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(plugin.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(plugin.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(plugin.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(plugin.FieldName, field.TypeString, value)
 	}
@@ -1814,30 +1267,6 @@ func (_u *PluginUpdateOne) sqlSave(ctx context.Context) (_node *Plugin, err erro
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(plugin.FieldStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(plugin.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(plugin.FieldVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionTs(); ok {
-		_spec.SetField(plugin.FieldVersionTs, field.TypeString, value)
-	}
-	if _u.mutation.VersionTsCleared() {
-		_spec.ClearField(plugin.FieldVersionTs, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionName(); ok {
-		_spec.SetField(plugin.FieldVersionName, field.TypeString, value)
-	}
-	if _u.mutation.VersionNameCleared() {
-		_spec.ClearField(plugin.FieldVersionName, field.TypeString)
-	}
-	if value, ok := _u.mutation.VersionDesc(); ok {
-		_spec.SetField(plugin.FieldVersionDesc, field.TypeString, value)
-	}
-	if _u.mutation.VersionDescCleared() {
-		_spec.ClearField(plugin.FieldVersionDesc, field.TypeString)
 	}
 	if value, ok := _u.mutation.AuthType(); ok {
 		_spec.SetField(plugin.FieldAuthType, field.TypeInt32, value)
@@ -1893,55 +1322,34 @@ func (_u *PluginUpdateOne) sqlSave(ctx context.Context) (_node *Plugin, err erro
 	if _u.mutation.OpenapiDocCleared() {
 		_spec.ClearField(plugin.FieldOpenapiDoc, field.TypeJSON)
 	}
-	if value, ok := _u.mutation.CreationMethod(); ok {
-		_spec.SetField(plugin.FieldCreationMethod, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedCreationMethod(); ok {
-		_spec.AddField(plugin.FieldCreationMethod, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.IsOfficial(); ok {
-		_spec.SetField(plugin.FieldIsOfficial, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.ProjectID(); ok {
-		_spec.SetField(plugin.FieldProjectID, field.TypeString, value)
-	}
-	if _u.mutation.ProjectIDCleared() {
-		_spec.ClearField(plugin.FieldProjectID, field.TypeString)
-	}
-	if value, ok := _u.mutation.ProductStatus(); ok {
-		_spec.SetField(plugin.FieldProductStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedProductStatus(); ok {
-		_spec.AddField(plugin.FieldProductStatus, field.TypeInt32, value)
-	}
 	if value, ok := _u.mutation.CommonParams(); ok {
 		_spec.SetField(plugin.FieldCommonParams, field.TypeJSON, value)
 	}
 	if _u.mutation.CommonParamsCleared() {
 		_spec.ClearField(plugin.FieldCommonParams, field.TypeJSON)
 	}
-	if _u.mutation.DraftsCleared() {
+	if _u.mutation.ToolsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedDraftsIDs(); len(nodes) > 0 && !_u.mutation.DraftsCleared() {
+	if nodes := _u.mutation.RemovedToolsIDs(); len(nodes) > 0 && !_u.mutation.ToolsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1949,60 +1357,15 @@ func (_u *PluginUpdateOne) sqlSave(ctx context.Context) (_node *Plugin, err erro
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.DraftsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ToolsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.VersionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

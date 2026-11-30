@@ -19,6 +19,7 @@ type Dept struct {
 func (Dept) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "dept"},
+		schema.Comment("部门表"),
 	}
 }
 

@@ -2,24 +2,24 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imparticipant"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/impresence"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 type imPresenceRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
-func NewIMPresenceRepo(data *Data, logger log.Logger) biz.IMPresenceRepo {
+func NewIMPresenceRepo(data *Data, logger *slog.Logger) imbiz.IMPresenceRepo {
 	return &imPresenceRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -32,7 +32,7 @@ func (r *imPresenceRepo) Get(ctx context.Context, userID int64) (*ent.IMPresence
 			// Return offline status if not found
 			return &ent.IMPresence{
 				UserID: userID,
-				Status: string(biz.PresenceOffline),
+				Status: string(imbiz.PresenceOffline),
 			}, nil
 		}
 		return nil, err
@@ -118,11 +118,10 @@ func (r *imPresenceRepo) ListByConversation(ctx context.Context, conversationID 
 		if !found {
 			result[i] = &ent.IMPresence{
 				UserID: userID,
-				Status: string(biz.PresenceOffline),
+				Status: string(imbiz.PresenceOffline),
 			}
 		}
 	}
 
 	return result, nil
 }
-

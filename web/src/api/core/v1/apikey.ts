@@ -1,5 +1,5 @@
 import { coreAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
+import type { PageRequest } from '@/types/api';
 
 export interface APIKey {
   id: number;
@@ -50,7 +50,7 @@ export interface APIKeySet {
  * GET /v1/apikey/list
  */
 export function listAPIKeys(params?: PageRequest) {
-  return coreAlova.Get<APIKeySet>('/v1/apikey/list', { params });
+  return coreAlova.Get<APIKeySet>('/core/v1/apikey/list', { params });
 }
 
 /**
@@ -58,7 +58,7 @@ export function listAPIKeys(params?: PageRequest) {
  * GET /v1/apikey/detail
  */
 export function getAPIKey(id: number) {
-  return coreAlova.Get<APIKey>('/v1/apikey/detail', { params: { id } });
+  return coreAlova.Get<APIKey>('/core/v1/apikey/detail', { params: { id } });
 }
 
 /**
@@ -66,8 +66,7 @@ export function getAPIKey(id: number) {
  * POST /v1/apikey/create
  */
 export function createAPIKey(apikey: Partial<APIKey>) {
-  return coreAlova.Post<CreateAPIKeyResponse>('/v1/apikey/create', {
-    tenant_id: apikey.tenant_id,
+  return coreAlova.Post<CreateAPIKeyResponse>('/core/v1/apikey/create', {
     name: apikey.name,
     scopes: apikey.scopes,
     rate_limit: apikey.rate_limit,
@@ -82,7 +81,7 @@ export function createAPIKey(apikey: Partial<APIKey>) {
  * POST /v1/apikey/update
  */
 export function updateAPIKey(id: number, apikey: Partial<APIKey>) {
-  return coreAlova.Post<APIKey>('/v1/apikey/update', {
+  return coreAlova.Post<APIKey>('/core/v1/apikey/update', {
     id,
     name: apikey.name,
     scopes: apikey.scopes,
@@ -99,7 +98,7 @@ export function updateAPIKey(id: number, apikey: Partial<APIKey>) {
  * POST /v1/apikey/delete
  */
 export function deleteAPIKey(id: number) {
-  return coreAlova.Post<void>('/v1/apikey/delete', { id });
+  return coreAlova.Post<void>('/core/v1/apikey/delete', { id });
 }
 
 /**
@@ -107,7 +106,7 @@ export function deleteAPIKey(id: number) {
  * POST /v1/apikey/regenerate-secret
  */
 export function regenerateAPIKeySecret(id: number) {
-  return coreAlova.Post<RegenerateSecretResponse>('/v1/apikey/regenerate-secret', { id });
+  return coreAlova.Post<RegenerateSecretResponse>('/core/v1/apikey/regenerate-secret', { id });
 }
 
 /**
@@ -115,7 +114,7 @@ export function regenerateAPIKeySecret(id: number) {
  * POST /v1/apikey/validate
  */
 export function validateAPIKey(data: ValidateAPIKeyRequest) {
-  return coreAlova.Post<ValidateAPIKeyResponse>('/v1/apikey/validate', {
+  return coreAlova.Post<ValidateAPIKeyResponse>('/core/v1/apikey/validate', {
     key: data.key,
     secret: data.secret,
     required_scope: data.required_scope,

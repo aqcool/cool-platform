@@ -1,44 +1,33 @@
 package server
 
 import (
-	v1 "github.com/aqcool/cool-platform/api/core/v1"
-	"github.com/aqcool/cool-platform/app/core/internal/data"
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 	"github.com/aqcool/cool-platform/app/core/internal/service"
-	"github.com/aqcool/cool-platform/pkg/auth"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/authz"
-	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/utils"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
 	"github.com/aqcool/cool-platform/pkg/config"
+	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/grpc"
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
 // NewGRPCServer new a gRPC server.
 func NewGRPCServer(
 	c *config.Server,
-	dbKeyVerifier *data.DBKeyVerifierImpl,
-	authzClient *authz.Client,
+	authzService pkgAuthz.Service,
+	authzPolicy pkgAuthz.PolicyResolver,
 	account *service.AccountService,
-	authService *service.AuthService,
-	role *service.RoleService,
-	menu *service.MenuService,
 	dept *service.DeptService,
-	post *service.PostService,
 	configuration *service.ConfigurationService,
-	tenant *service.TenantService,
-	blacklist *service.BlacklistService,
-	permission *service.PermissionService,
+	apiKey *service.APIKeyService,
 ) (*grpc.Server, error) {
-	// 使用数据库密钥验证（用于直接调用）
-	authMiddleware := auth.GRPCMiddlewareWithDBKeyVerifier(dbKeyVerifier)
-
 	var opts = []grpc.ServerOption{
 		grpc.Middleware(
 			recovery.Recovery(),
-			authMiddleware,
-			authz.GRPCMiddleware(authzClient),
-			pkgMiddleware.HeaderAuthMiddleware(), // 从 Header 读取用户信息（由 Gateway 注入）
+			pkgMiddleware.TrustedIdentityMiddleware(), // 从可信服务传递的 Header 恢复身份
+			authzMiddleware.Server(authzService, authzPolicy),
 			utils.Middleware(),
 		),
 	}
@@ -53,14 +42,8 @@ func NewGRPCServer(
 	}
 	srv := grpc.NewServer(opts...)
 	v1.RegisterAccountServiceServer(srv, account)
-	v1.RegisterAuthServiceServer(srv, authService)
-	v1.RegisterRoleServiceServer(srv, role)
-	v1.RegisterMenuServiceServer(srv, menu)
 	v1.RegisterDeptServiceServer(srv, dept)
-	v1.RegisterPostServiceServer(srv, post)
 	v1.RegisterConfigurationServiceServer(srv, configuration)
-	v1.RegisterTenantServiceServer(srv, tenant)
-	v1.RegisterBlacklistServiceServer(srv, blacklist)
-	v1.RegisterPermissionServiceServer(srv, permission)
+	v1.RegisterAPIKeyServiceServer(srv, apiKey)
 	return srv, nil
 }

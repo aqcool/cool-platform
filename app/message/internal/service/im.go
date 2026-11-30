@@ -2,28 +2,32 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"time"
 
-	v1 "github.com/aqcool/cool-platform/api/message/v1"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
-
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/message/v1"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/aqcool/cool-platform/pkg/authz"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type ImService struct {
 	v1.UnimplementedImServiceServer
 
-	uc    *biz.ImUsecase
-	enh   *biz.IMEnhancementUsecase
-	log   *log.Helper
+	uc  *imbiz.ImUsecase
+	enh *imbiz.IMEnhancementUsecase
+	log *slog.Logger
 }
 
 // NewImService creates a new ImService.
-func NewImService(uc *biz.ImUsecase, enh *biz.IMEnhancementUsecase, logger log.Logger) *ImService {
+func NewImService(uc *imbiz.ImUsecase, enh *imbiz.IMEnhancementUsecase, logger *slog.Logger) *ImService {
 	return &ImService{
 		uc:  uc,
 		enh: enh,
-		log: log.NewHelper(logger),
+		log: logger,
 	}
 }
 
@@ -42,7 +46,7 @@ func (s *ImService) GetConversations(ctx context.Context, req *v1.GetConversatio
 	return s.uc.GetConversationsWithAuth(ctx, req)
 }
 
-// SendMessage is removed - messages are now sent via Centrifugo SDK publish + Publish Proxy.
+// SendMessage is removed - messages are now sent via Socket.IO events.
 // The default UnimplementedImServiceServer implementation returns "unimplemented" for this RPC.
 
 // GetHistory gets message history.
@@ -70,9 +74,49 @@ func (s *ImService) LeaveConversation(ctx context.Context, req *v1.LeaveConversa
 	return s.uc.LeaveConversationWithAuth(ctx, req)
 }
 
-// GenerateImToken generates an IM token.
+// GenerateImToken generates a short-lived token for Socket.IO connection authentication.
 func (s *ImService) GenerateImToken(ctx context.Context, req *v1.GenerateImTokenRequest) (*v1.GenerateImTokenResponse, error) {
-	return s.uc.GenerateImTokenWithAuth(ctx, req)
+	claims, ok := authn.FromContext(ctx)
+	if !ok || claims.SubjectType != authn.SubjectUser || claims.UserID <= 0 || claims.TenantID <= 0 {
+		return nil, authn.ErrUnauthorized
+	}
+	// 禁止用户代他人签发 IM 连接令牌
+	if req != nil && req.UserId > 0 && req.UserId != claims.UserID {
+		return nil, authz.ErrForbidden
+	}
+
+	const imTokenTTL = 5 * time.Minute
+	expiresAt := time.Now().Add(imTokenTTL)
+	if !claims.ExpiresAt.IsZero() && claims.ExpiresAt.Before(expiresAt) {
+		expiresAt = claims.ExpiresAt
+	}
+	ttl := time.Until(expiresAt)
+	if ttl <= 0 {
+		return nil, authn.ErrUnauthorized
+	}
+
+	tokenClaims := claims
+	tokenClaims.ExpiresAt = expiresAt
+	if tokenClaims.SubjectID == "" {
+		tokenClaims.SubjectID = strconv.FormatInt(claims.UserID, 10)
+	}
+	if tokenClaims.TokenID == "" {
+		tokenClaims.TokenID = fmt.Sprintf("im:%d:%d", claims.UserID, time.Now().UnixNano())
+	}
+
+	codec, err := authn.NewInternalTokenCodec(authn.ResolveInternalSecret(""), ttl)
+	if err != nil {
+		return nil, err
+	}
+	token, err := codec.Sign(tokenClaims)
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.GenerateImTokenResponse{
+		Token:     token,
+		ExpiresAt: expiresAt.Unix(),
+	}, nil
 }
 
 // GetPresence gets presence info.

@@ -11,9 +11,7 @@ export type RouteLocationRawEx = Omit<RouteLocationRaw, 'path'> & {
   path: PageEnum;
 };
 
-function handleError(e: Error) {
-  console.error(e);
-}
+function handleError(_e: Error) {}
 
 /**
  * 页面切换
@@ -29,10 +27,18 @@ export function useGo(_router?: Router) {
       return;
     }
     if (isString(opt)) {
-      isReplace ? replace(opt).catch(handleError) : push(opt).catch(handleError);
+      if (isReplace) {
+        replace(opt).catch(handleError);
+      } else {
+        push(opt).catch(handleError);
+      }
     } else {
       const o = opt as RouteLocationRaw;
-      isReplace ? replace(o).catch(handleError) : push(o).catch(handleError);
+      if (isReplace) {
+        replace(o).catch(handleError);
+      } else {
+        push(o).catch(handleError);
+      }
     }
   }
   return go;

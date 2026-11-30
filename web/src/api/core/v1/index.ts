@@ -18,6 +18,7 @@ export {
   // account
   getProfile,
   getAccess,
+  listContacts,
   listAccounts,
   getAccount,
   createAccount,
@@ -25,6 +26,7 @@ export {
   deleteAccount,
   assignRoles,
   getAccountRoles,
+  unlockAccount,
 } from './account';
 
 export {
@@ -35,6 +37,9 @@ export {
   refreshToken,
   listSessions,
   revokeSession,
+  listTrustedDevices,
+  removeTrustedDevice,
+  generateBackupCodes,
 } from './auth';
 
 export {
@@ -57,18 +62,10 @@ export {
   updateRole,
   deleteRole,
   moveRole,
-  assignMenus,
-  getRoleMenus,
+  getRoleUsers,
+  assignRoleToUser,
+  revokeRoleFromUser,
 } from './role';
-
-export {
-  // menu
-  listMenus,
-  getMenu,
-  createMenu,
-  updateMenu,
-  deleteMenu,
-} from './menu';
 
 export {
   // post (新版)
@@ -94,22 +91,6 @@ export {
 } from './configuration';
 
 export {
-  // dict (合并 dict-type 和 dict-data)
-  listDictTypes,
-  getDictType,
-  getDictTypeByType,
-  createDictType,
-  updateDictType,
-  deleteDictType,
-  listDictData,
-  getDictData,
-  createDictData,
-  updateDictData,
-  deleteDictData,
-  listDictDataByType,
-} from './dict';
-
-export {
   // apikey (新版)
   listAPIKeys,
   getAPIKey,
@@ -117,15 +98,6 @@ export {
   updateAPIKey,
   deleteAPIKey,
 } from './apikey';
-
-export {
-  // blacklist
-  listBlacklists,
-  getBlacklist,
-  createBlacklist,
-  updateBlacklist,
-  deleteBlacklist,
-} from './blacklist';
 
 export {
   // tenant
@@ -145,12 +117,26 @@ export {
   updateOAuthClient,
   deleteOAuthClient,
   regenerateOAuthClientSecret,
+  previewAuthorization,
+  decideAuthorization,
+  listOwnAuthorizations,
+  revokeOwnAuthorization,
+  listClientAuthorizations,
+  revokeClientAuthorization,
 } from './oauth-client';
+
+export {
+  // oauth provider
+  listOAuthProviderConfigs,
+  getOAuthProviderConfig,
+  createOAuthProvider,
+  updateOAuthProvider,
+  deleteOAuthProvider,
+  testOAuthProvider,
+} from './oauth-provider';
 
 // 待后端实现的 API - 已删除
 // member、monitor 服务后端未实现；模型服务已迁移到 @/api/mindcore/v1/model。
-
-export { getConsoleInfo } from './console';
 
 // monitor 服务后端未实现
 // export { OnlineList, Offline, NetOnlineList, NetOffline, NetOption, getMonitorTrends, getMonitorRunInfo } from './monitor';
@@ -167,19 +153,8 @@ export {
   VerifyActionCaptchaRotate,
 } from './site';
 
-export {
-  List as ListServeLog,
-  View as ViewServeLog,
-  Export as ExportServeLog,
-} from './serve-log';
+export { List as ListServeLog, View as ViewServeLog, Export as ExportServeLog } from './serve-log';
 
-export {
-  getLogList,
-  View as ViewLog,
-  viewLog,
-} from './log';
+export { getLogList, View as ViewLog, viewLog } from './log';
 
-export {
-  List as ListLoginLog,
-  Export as ExportLoginLog,
-} from './login-log';
+export { List as ListLoginLog, Export as ExportLoginLog } from './login-log';

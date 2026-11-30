@@ -3,171 +3,237 @@ package data
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
+	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolversion"
 	"github.com/go-kratos/aip-go/ents"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 type pluginRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
-func NewPluginRepo(data *Data, logger log.Logger) biz.PluginRepo {
-	return &pluginRepo{
-		data: data,
-		log:  log.NewHelper(logger),
+const pluginAuthTypeOAuth = 3
+
+func NewPluginRepo(data *Data, logger *slog.Logger) pluginbiz.PluginRepo {
+	return &pluginRepo{data: data, log: logger}
+}
+
+func (r *pluginRepo) encryptPluginSecrets(p *ent.Plugin) (authToken, oauthInfo, authConfigJSON string, err error) {
+	authToken, err = encryptSecretValue(p.AuthToken, r.data.encryptionKey)
+	if err != nil {
+		return "", "", "", fmt.Errorf("encrypt plugin auth_token: %w", err)
 	}
+	oauthInfo, err = encryptJSONSecrets(p.OauthInfo, r.data.encryptionKey)
+	if err != nil {
+		return "", "", "", fmt.Errorf("encrypt plugin oauth_info: %w", err)
+	}
+	authConfigJSON, err = encryptJSONSecrets(p.AuthConfigJSON, r.data.encryptionKey)
+	if err != nil {
+		return "", "", "", fmt.Errorf("encrypt plugin auth_config_json: %w", err)
+	}
+	return authToken, oauthInfo, authConfigJSON, nil
 }
 
-func (r *pluginRepo) Save(ctx context.Context, g *ent.Plugin) (*ent.Plugin, error) {
+func (r *pluginRepo) decryptPluginSecrets(p *ent.Plugin) (*ent.Plugin, error) {
+	if p == nil {
+		return nil, nil
+	}
+	authToken, err := decryptSecretValue(p.AuthToken, r.data.encryptionKey)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt plugin %d auth_token: %w", p.ID, err)
+	}
+	oauthInfo, err := decryptJSONSecrets(p.OauthInfo, r.data.encryptionKey)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt plugin %d oauth_info: %w", p.ID, err)
+	}
+	authConfigJSON, err := decryptJSONSecrets(p.AuthConfigJSON, r.data.encryptionKey)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt plugin %d auth_config_json: %w", p.ID, err)
+	}
+	p.AuthToken = authToken
+	p.OauthInfo = oauthInfo
+	p.AuthConfigJSON = authConfigJSON
+	return p, nil
+}
+
+func (r *pluginRepo) decryptPluginSlice(items []*ent.Plugin) ([]*ent.Plugin, error) {
+	for _, item := range items {
+		if _, err := r.decryptPluginSecrets(item); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
+}
+
+func (r *pluginRepo) Save(ctx context.Context, p *ent.Plugin) (*ent.Plugin, error) {
+	authToken, oauthInfo, authConfigJSON, err := r.encryptPluginSecrets(p)
+	if err != nil {
+		return nil, err
+	}
 	builder := r.data.db.Plugin.Create().
 		SetID(idgen.NextId()).
-		SetTenantID(g.TenantID).
-		SetDeveloperID(g.DeveloperID).
-		SetName(g.Name).
-		SetDescription(g.Description).
-		SetIconURI(g.IconURI).
-		SetVersion(g.Version)
-	if g.ServerURL != "" {
-		builder.SetServerURL(g.ServerURL)
+		SetTenantID(p.TenantID).
+		SetDeveloperID(p.DeveloperID).
+		SetName(p.Name).
+		SetDescription(p.Description).
+		SetIconURI(p.IconURI).
+		SetIconURL(p.IconURL).
+		SetServerURL(p.ServerURL).
+		SetPluginType(p.PluginType).
+		SetStatus(p.Status).
+		SetAuthType(p.AuthType).
+		SetAuthSubType(p.AuthSubType).
+		SetAuthLocation(p.AuthLocation).
+		SetAuthKey(p.AuthKey).
+		SetAuthToken(authToken).
+		SetOauthInfo(oauthInfo).
+		SetAuthConfigJSON(authConfigJSON)
+	if len(p.Manifest) > 0 {
+		builder.SetManifest(p.Manifest)
 	}
-	if g.PluginType > 0 {
-		builder.SetPluginType(g.PluginType)
+	if len(p.OpenapiDoc) > 0 {
+		builder.SetOpenapiDoc(p.OpenapiDoc)
 	}
-	if g.ProjectID != "" {
-		builder.SetProjectID(g.ProjectID)
+	if len(p.CommonParams) > 0 {
+		builder.SetCommonParams(p.CommonParams)
 	}
-	if g.Status > 0 {
-		builder.SetStatus(g.Status)
-	}
-	if g.AuthType > 0 {
-		builder.SetAuthType(g.AuthType)
-	}
-	if g.AuthSubType > 0 {
-		builder.SetAuthSubType(g.AuthSubType)
-	}
-	if g.AuthLocation > 0 {
-		builder.SetAuthLocation(g.AuthLocation)
-	}
-	if g.AuthKey != "" {
-		builder.SetAuthKey(g.AuthKey)
-	}
-	if g.AuthToken != "" {
-		builder.SetAuthToken(g.AuthToken)
-	}
-	if g.OauthInfo != "" {
-		builder.SetOauthInfo(g.OauthInfo)
-	}
-	if g.AuthConfigJSON != "" {
-		builder.SetAuthConfigJSON(g.AuthConfigJSON)
-	}
-	if len(g.Manifest) > 0 {
-		builder.SetManifest(g.Manifest)
-	}
-	if len(g.OpenapiDoc) > 0 {
-		builder.SetOpenapiDoc(g.OpenapiDoc)
-	}
-	po, err := builder.Save(ctx)
+	saved, err := builder.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return po, nil
+	return r.decryptPluginSecrets(saved)
 }
 
-func (r *pluginRepo) Update(ctx context.Context, g *ent.Plugin) (*ent.Plugin, error) {
-	builder := r.data.db.Plugin.UpdateOneID(g.ID).
-		SetName(g.Name).
-		SetDescription(g.Description).
-		SetIconURI(g.IconURI).
-		SetVersion(g.Version).
-		SetStatus(g.Status).
-		SetVersionTs(g.VersionTs).
-		SetVersionName(g.VersionName).
-		SetVersionDesc(g.VersionDesc)
-	if g.ServerURL != "" {
-		builder.SetServerURL(g.ServerURL)
-	}
-	if len(g.Manifest) > 0 {
-		builder.SetManifest(g.Manifest)
-	}
-	if len(g.OpenapiDoc) > 0 {
-		builder.SetOpenapiDoc(g.OpenapiDoc)
-	}
-	if g.AuthConfigJSON != "" {
-		builder.SetAuthConfigJSON(g.AuthConfigJSON)
-	} else {
-		builder.ClearAuthConfigJSON()
-	}
-	po, err := builder.Save(ctx)
+func (r *pluginRepo) Update(ctx context.Context, p *ent.Plugin) (*ent.Plugin, error) {
+	authToken, oauthInfo, authConfigJSON, err := r.encryptPluginSecrets(p)
 	if err != nil {
 		return nil, err
 	}
-	return po, nil
-}
-
-func (r *pluginRepo) FindByID(ctx context.Context, id int64) (*ent.Plugin, error) {
-	po, err := r.data.db.Plugin.Get(ctx, id)
+	builder := r.data.db.Plugin.UpdateOneID(p.ID).
+		Where(plugin.IDEQ(p.ID), plugin.StatusNEQ(3), plugin.DeletedAtIsNil()).
+		SetName(p.Name).
+		SetDescription(p.Description).
+		SetIconURI(p.IconURI).
+		SetIconURL(p.IconURL).
+		SetServerURL(p.ServerURL).
+		SetPluginType(p.PluginType).
+		SetStatus(p.Status).
+		SetAuthType(p.AuthType).
+		SetAuthSubType(p.AuthSubType).
+		SetAuthLocation(p.AuthLocation).
+		SetAuthKey(p.AuthKey).
+		SetAuthToken(authToken).
+		SetOauthInfo(oauthInfo).
+		SetAuthConfigJSON(authConfigJSON)
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(plugin.TenantIDEQ(tenantID))
+	}
+	if len(p.Manifest) > 0 {
+		builder.SetManifest(p.Manifest)
+	}
+	if len(p.OpenapiDoc) > 0 {
+		builder.SetOpenapiDoc(p.OpenapiDoc)
+	}
+	if len(p.CommonParams) > 0 {
+		builder.SetCommonParams(p.CommonParams)
+	}
+	po, err := builder.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrPluginNotFound
+			return nil, pluginbiz.ErrPluginNotFound
 		}
 		return nil, err
 	}
-	return po, nil
+	return r.decryptPluginSecrets(po)
 }
 
-func (r *pluginRepo) List(ctx context.Context, opts ...biz.ListOption) ([]*ent.Plugin, error) {
-	o := biz.ListOptions{Limit: 20}
+func (r *pluginRepo) FindByID(ctx context.Context, id int64) (*ent.Plugin, error) {
+	query := r.data.db.Plugin.Query().Where(plugin.IDEQ(id), plugin.StatusNEQ(3), plugin.DeletedAtIsNil())
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		query.Where(plugin.TenantIDEQ(tenantID))
+	}
+	p, err := query.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, pluginbiz.ErrPluginNotFound
+		}
+		return nil, err
+	}
+	return r.decryptPluginSecrets(p)
+}
+
+func (r *pluginRepo) List(ctx context.Context, opts ...querybiz.ListOption) ([]*ent.Plugin, int, error) {
+	o := querybiz.ListOptions{Limit: 20}
 	for _, opt := range opts {
 		opt(&o)
 	}
 
-	conditions := []predicate.Plugin{ents.ApplyFilter(o.Filter)}
+	conditions := []predicate.Plugin{ents.ApplyFilter(o.Filter), plugin.StatusNEQ(3), plugin.DeletedAtIsNil()}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 		conditions = append(conditions, plugin.TenantIDEQ(tenantID))
 	}
-
-	return r.data.db.Plugin.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-}
-
-func (r *pluginRepo) Count(ctx context.Context, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.Plugin{ents.ApplyFilter(opts.Filter)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, plugin.TenantIDEQ(tenantID))
+	if o.Name != "" {
+		conditions = append(conditions, plugin.NameContains(o.Name))
 	}
-	return r.data.db.Plugin.Query().Where(conditions...).Count(ctx)
+	if o.Status != nil {
+		conditions = append(conditions, plugin.StatusEQ(int32(*o.Status)))
+	}
+
+	query := r.data.db.Plugin.Query().Where(conditions...)
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err := query.Order(ents.ApplyOrderBy(o.OrderBy)).Offset(o.Offset).Limit(o.Limit).All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err = r.decryptPluginSlice(items)
+	return items, total, err
 }
 
 func (r *pluginRepo) Delete(ctx context.Context, id int64) error {
-	return r.data.db.Plugin.UpdateOneID(id).
+	builder := r.data.db.Plugin.UpdateOneID(id).
+		Where(plugin.IDEQ(id), plugin.StatusNEQ(3), plugin.DeletedAtIsNil()).
 		SetStatus(3).
-		SetDeletedAt(time.Now()).
-		Exec(ctx)
+		SetDeletedAt(time.Now())
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(plugin.TenantIDEQ(tenantID))
+	}
+	if err := builder.Exec(ctx); err != nil {
+		if ent.IsNotFound(err) {
+			return pluginbiz.ErrPluginNotFound
+		}
+		return err
+	}
+	return nil
 }
 
-func (r *pluginRepo) ListByDeveloperID(ctx context.Context, developerID int64, opts ...biz.ListOption) ([]*ent.Plugin, error) {
-	o := biz.ListOptions{Limit: 20}
+func (r *pluginRepo) ListByDeveloperID(ctx context.Context, developerID int64, opts ...querybiz.ListOption) ([]*ent.Plugin, int, error) {
+	opts = append(opts, func(o *querybiz.ListOptions) {
+		if o.Limit == 0 {
+			o.Limit = 20
+		}
+	})
+	o := querybiz.ListOptions{Limit: 20}
 	for _, opt := range opts {
 		opt(&o)
 	}
 
 	conditions := []predicate.Plugin{
 		plugin.DeveloperIDEQ(developerID),
+		plugin.StatusNEQ(3),
+		plugin.DeletedAtIsNil(),
 		ents.ApplyFilter(o.Filter),
 	}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
@@ -180,292 +246,231 @@ func (r *pluginRepo) ListByDeveloperID(ctx context.Context, developerID int64, o
 		conditions = append(conditions, plugin.StatusEQ(int32(*o.Status)))
 	}
 
-	return r.data.db.Plugin.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
+	query := r.data.db.Plugin.Query().Where(conditions...)
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err := query.Order(ents.ApplyOrderBy(o.OrderBy)).Offset(o.Offset).Limit(o.Limit).All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err = r.decryptPluginSlice(items)
+	return items, total, err
 }
 
-func (r *pluginRepo) CountByDeveloperID(ctx context.Context, developerID int64, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.Plugin{
-		plugin.DeveloperIDEQ(developerID),
-		ents.ApplyFilter(opts.Filter),
-	}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, plugin.TenantIDEQ(tenantID))
-	}
-	if opts.Name != "" {
-		conditions = append(conditions, plugin.NameContains(opts.Name))
-	}
-	if opts.Status != nil {
-		conditions = append(conditions, plugin.StatusEQ(int32(*opts.Status)))
-	}
-	return r.data.db.Plugin.Query().Where(conditions...).Count(ctx)
-}
-
-func (r *pluginRepo) SaveTool(ctx context.Context, g *ent.Tool) (*ent.Tool, error) {
+func (r *pluginRepo) SaveTool(ctx context.Context, t *ent.Tool) (*ent.Tool, error) {
 	builder := r.data.db.Tool.Create().
 		SetID(idgen.NextId()).
-		SetTenantID(g.TenantID).
-		SetPluginID(g.PluginID).
-		SetName(g.Name).
-		SetDescription(g.Description).
-		SetAPISchemaJSON(g.APISchemaJSON).
-		SetStatus(g.Status).
-		SetSubURL(g.SubURL).
-		SetMethod(g.Method)
-	if g.OnlineStatus > 0 {
-		builder.SetOnlineStatus(g.OnlineStatus)
+		SetTenantID(t.TenantID).
+		SetPluginID(t.PluginID).
+		SetName(t.Name).
+		SetDescription(t.Description).
+		SetSubURL(t.SubURL).
+		SetMethod(t.Method).
+		SetAPISchemaJSON(t.APISchemaJSON).
+		SetDebugStatus(t.DebugStatus).
+		SetActivatedStatus(t.ActivatedStatus).
+		SetStatus(t.Status).
+		SetAuthMode(t.AuthMode).
+		SetRunMode(t.RunMode).
+		SetFunctionName(t.FunctionName)
+	if len(t.RequestParams) > 0 {
+		builder.SetRequestParams(t.RequestParams)
 	}
-	po, err := builder.Save(ctx)
+	if len(t.ResponseParams) > 0 {
+		builder.SetResponseParams(t.ResponseParams)
+	}
+	if len(t.Operation) > 0 {
+		builder.SetOperation(t.Operation)
+	}
+	if len(t.DebugExample) > 0 {
+		builder.SetDebugExample(t.DebugExample)
+	}
+	return builder.Save(ctx)
+}
+
+func (r *pluginRepo) ListTools(ctx context.Context, pluginID int64, opts ...querybiz.ListOption) ([]*ent.Tool, int, error) {
+	o := querybiz.ListOptions{Limit: 100}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	conditions := []predicate.Tool{tool.PluginIDEQ(pluginID), tool.StatusNEQ(3), tool.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		conditions = append(conditions, tool.TenantIDEQ(tenantID))
+	}
+	query := r.data.db.Tool.Query().Where(conditions...)
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err := query.Order(ents.ApplyOrderBy(o.OrderBy)).Offset(o.Offset).Limit(o.Limit).All(ctx)
+	return items, total, err
+}
+
+func (r *pluginRepo) FindAgentBoundTool(ctx context.Context, agentID, pluginID int64, apiName string) (*ent.Tool, error) {
+	agentToolConditions := []predicate.AgentTool{agenttool.AgentIDEQ(agentID), agenttool.EnabledEQ(true)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		agentToolConditions = append(agentToolConditions, agenttool.TenantIDEQ(tenantID))
+	}
+	bindings, err := r.data.db.AgentTool.Query().
+		Where(agentToolConditions...).
+		All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return po, nil
-}
-
-func (r *pluginRepo) ListTools(ctx context.Context, pluginID int64, opts ...biz.ListOption) ([]*ent.Tool, error) {
-	pos, err := r.data.db.Tool.Query().Where(tool.PluginID(pluginID)).All(ctx)
-	if err != nil {
-		return nil, err
+	if len(bindings) == 0 {
+		return nil, pluginbiz.ErrToolNotFound
 	}
-	return pos, nil
-}
-
-func (r *pluginRepo) CountTools(ctx context.Context, pluginID int64, opts biz.ListOptions) (int, error) {
-	return r.data.db.Tool.Query().Where(tool.PluginID(pluginID)).Count(ctx)
-}
-
-func (r *pluginRepo) FindToolByID(ctx context.Context, id int64) (*ent.Tool, error) {
-	po, err := r.data.db.Tool.Get(ctx, id)
+	toolIDs := make([]int64, 0, len(bindings))
+	for _, binding := range bindings {
+		toolIDs = append(toolIDs, binding.ToolID)
+	}
+	conditions := []predicate.Tool{
+		tool.IDIn(toolIDs...),
+		tool.PluginIDEQ(pluginID),
+		tool.StatusNEQ(3),
+		tool.DeletedAtIsNil(),
+	}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		conditions = append(conditions, tool.TenantIDEQ(tenantID))
+	}
+	if apiName != "" {
+		conditions = append(conditions, tool.NameEqualFold(apiName))
+	}
+	po, err := r.data.db.Tool.Query().Where(conditions...).First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrToolNotFound
+			return nil, pluginbiz.ErrToolNotFound
 		}
 		return nil, err
 	}
 	return po, nil
 }
 
-func (r *pluginRepo) UpdateTool(ctx context.Context, g *ent.Tool) (*ent.Tool, error) {
-	po, err := r.data.db.Tool.UpdateOneID(g.ID).
-		SetName(g.Name).
-		SetDescription(g.Description).
-		SetAPISchemaJSON(g.APISchemaJSON).
-		SetStatus(g.Status).
-		SetSubURL(g.SubURL).
-		SetMethod(g.Method).
-		SetDebugStatus(g.DebugStatus).
-		Save(ctx)
+func (r *pluginRepo) ListOAuthPluginsByAgentID(ctx context.Context, agentID int64, opts ...querybiz.ListOption) ([]*ent.Plugin, error) {
+	agentToolConditions := []predicate.AgentTool{agenttool.AgentIDEQ(agentID), agenttool.EnabledEQ(true)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		agentToolConditions = append(agentToolConditions, agenttool.TenantIDEQ(tenantID))
+	}
+	bindings, err := r.data.db.AgentTool.Query().
+		Where(agentToolConditions...).
+		All(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if len(bindings) == 0 {
+		return nil, nil
+	}
+	toolIDs := make([]int64, 0, len(bindings))
+	for _, binding := range bindings {
+		toolIDs = append(toolIDs, binding.ToolID)
+	}
+	toolConditions := []predicate.Tool{tool.IDIn(toolIDs...), tool.StatusNEQ(3), tool.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		toolConditions = append(toolConditions, tool.TenantIDEQ(tenantID))
+	}
+	tools, err := r.data.db.Tool.Query().
+		Where(toolConditions...).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pluginIDs := make([]int64, 0, len(tools))
+	seen := map[int64]struct{}{}
+	for _, t := range tools {
+		if _, ok := seen[t.PluginID]; ok {
+			continue
+		}
+		seen[t.PluginID] = struct{}{}
+		pluginIDs = append(pluginIDs, t.PluginID)
+	}
+	if len(pluginIDs) == 0 {
+		return nil, nil
+	}
+	conditions := []predicate.Plugin{
+		plugin.IDIn(pluginIDs...),
+		plugin.AuthTypeEQ(pluginAuthTypeOAuth),
+		plugin.StatusNEQ(3),
+		plugin.DeletedAtIsNil(),
+	}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		conditions = append(conditions, plugin.TenantIDEQ(tenantID))
+	}
+	items, err := r.data.db.Plugin.Query().Where(conditions...).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return r.decryptPluginSlice(items)
+}
+
+func (r *pluginRepo) FindToolByID(ctx context.Context, id int64) (*ent.Tool, error) {
+	query := r.data.db.Tool.Query().Where(tool.IDEQ(id), tool.StatusNEQ(3), tool.DeletedAtIsNil())
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		query.Where(tool.TenantIDEQ(tenantID))
+	}
+	t, err := query.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, pluginbiz.ErrToolNotFound
+		}
+		return nil, err
+	}
+	return t, nil
+}
+
+func (r *pluginRepo) UpdateTool(ctx context.Context, t *ent.Tool) (*ent.Tool, error) {
+	builder := r.data.db.Tool.UpdateOneID(t.ID).
+		Where(tool.IDEQ(t.ID), tool.StatusNEQ(3), tool.DeletedAtIsNil()).
+		SetName(t.Name).
+		SetDescription(t.Description).
+		SetSubURL(t.SubURL).
+		SetMethod(t.Method).
+		SetAPISchemaJSON(t.APISchemaJSON).
+		SetDebugStatus(t.DebugStatus).
+		SetActivatedStatus(t.ActivatedStatus).
+		SetStatus(t.Status).
+		SetAuthMode(t.AuthMode).
+		SetRunMode(t.RunMode).
+		SetFunctionName(t.FunctionName)
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(tool.TenantIDEQ(tenantID))
+	}
+	if len(t.RequestParams) > 0 {
+		builder.SetRequestParams(t.RequestParams)
+	}
+	if len(t.ResponseParams) > 0 {
+		builder.SetResponseParams(t.ResponseParams)
+	}
+	if len(t.Operation) > 0 {
+		builder.SetOperation(t.Operation)
+	}
+	if len(t.DebugExample) > 0 {
+		builder.SetDebugExample(t.DebugExample)
+	}
+	po, err := builder.Save(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, pluginbiz.ErrToolNotFound
+		}
 		return nil, err
 	}
 	return po, nil
 }
 
 func (r *pluginRepo) DeleteTool(ctx context.Context, id int64) error {
-	return r.data.db.Tool.UpdateOneID(id).
-		SetDeletedAt(time.Now()).
-		Exec(ctx)
-}
-
-// PluginVersion methods
-
-func (r *pluginRepo) FindPluginVersionByID(ctx context.Context, id int64) (*ent.PluginVersion, error) {
-	po, err := r.data.db.PluginVersion.Get(ctx, id)
-	if err != nil {
+	builder := r.data.db.Tool.UpdateOneID(id).
+		Where(tool.IDEQ(id), tool.StatusNEQ(3), tool.DeletedAtIsNil()).
+		SetStatus(3).
+		SetDeletedAt(time.Now())
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(tool.TenantIDEQ(tenantID))
+	}
+	if err := builder.Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrPluginVersionNotFound
+			return pluginbiz.ErrToolNotFound
 		}
-		return nil, err
+		return err
 	}
-	return po, nil
-}
-
-func (r *pluginRepo) ListPluginVersionsByPluginID(ctx context.Context, pluginID int64, opts ...biz.ListOption) ([]*ent.PluginVersion, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
-	}
-	query := r.data.db.PluginVersion.Query().
-		Where(pluginversion.PluginIDEQ(pluginID)).
-		Order(ent.Desc(pluginversion.FieldCreatedAt)).
-		Offset(o.Offset).
-		Limit(o.Limit)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(pluginversion.TenantIDEQ(tenantID))
-	}
-	pos, err := query.All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return pos, nil
-}
-
-func (r *pluginRepo) CountPluginVersionsByPluginID(ctx context.Context, pluginID int64) (int, error) {
-	query := r.data.db.PluginVersion.Query().Where(pluginversion.PluginIDEQ(pluginID))
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(pluginversion.TenantIDEQ(tenantID))
-	}
-	return query.Count(ctx)
-}
-
-func (r *pluginRepo) CreatePluginVersion(ctx context.Context, v *ent.PluginVersion) (*ent.PluginVersion, error) {
-	plugin, err := r.FindByID(ctx, v.PluginID)
-	if err != nil {
-		return nil, err
-	}
-	manifest := v.ManifestJSON
-	if manifest == "" {
-		manifest = "{}"
-	}
-	openapi := v.OpenapiJSON
-	if openapi == "" {
-		openapi = "{}"
-	}
-	appID := int64(0)
-	if plugin.AppID != nil {
-		appID = *plugin.AppID
-	}
-	builder := r.data.db.PluginVersion.Create().
-		SetID(idgen.NextId()).
-		SetPluginID(v.PluginID).
-		SetDeveloperID(plugin.DeveloperID).
-		SetAppID(appID).
-		SetIconURI(plugin.IconURI).
-		SetServerURL(plugin.ServerURL).
-		SetPluginType(plugin.PluginType).
-		SetVersion(v.Version).
-		SetVersionDesc(v.VersionDesc).
-		SetManifestJSON(manifest).
-		SetOpenapiJSON(openapi).
-		SetChangeLog(v.ChangeLog)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		builder.SetTenantID(tenantID)
-	} else if plugin.TenantID > 0 {
-		builder.SetTenantID(plugin.TenantID)
-	}
-	if v.PublishedBy > 0 {
-		builder.SetPublishedBy(v.PublishedBy)
-	}
-	if v.PublishedAt != nil {
-		builder.SetPublishedAt(*v.PublishedAt)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *pluginRepo) GetPluginLatestVersionNumber(ctx context.Context, pluginID int64) (int, error) {
-	query := r.data.db.PluginVersion.Query().
-		Where(pluginversion.PluginIDEQ(pluginID)).
-		Order(ent.Desc(pluginversion.FieldVersion)).
-		Limit(1)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(pluginversion.TenantIDEQ(tenantID))
-	}
-	po, err := query.Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return 0, nil
-		}
-		return 0, err
-	}
-	return parseVersionNumber(po.Version), nil
-}
-
-// ToolVersion methods
-
-func (r *pluginRepo) FindToolVersionByID(ctx context.Context, id int64) (*ent.ToolVersion, error) {
-	po, err := r.data.db.ToolVersion.Get(ctx, id)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrToolVersionNotFound
-		}
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *pluginRepo) ListToolVersionsByToolID(ctx context.Context, toolID int64, opts ...biz.ListOption) ([]*ent.ToolVersion, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
-	}
-	query := r.data.db.ToolVersion.Query().
-		Where(toolversion.ToolIDEQ(toolID)).
-		Order(ent.Desc(toolversion.FieldCreatedAt)).
-		Offset(o.Offset).
-		Limit(o.Limit)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(toolversion.TenantIDEQ(tenantID))
-	}
-	pos, err := query.All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return pos, nil
-}
-
-func (r *pluginRepo) CountToolVersionsByToolID(ctx context.Context, toolID int64) (int, error) {
-	query := r.data.db.ToolVersion.Query().Where(toolversion.ToolIDEQ(toolID))
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(toolversion.TenantIDEQ(tenantID))
-	}
-	return query.Count(ctx)
-}
-
-func (r *pluginRepo) CreateToolVersion(ctx context.Context, v *ent.ToolVersion) (*ent.ToolVersion, error) {
-	builder := r.data.db.ToolVersion.Create().
-		SetID(idgen.NextId()).
-		SetToolID(v.ToolID).
-		SetVersion(v.Version).
-		SetConfigJSON(v.ConfigJSON).
-		SetChangeLog(v.ChangeLog)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		builder.SetTenantID(tenantID)
-	}
-	if v.PublishedBy > 0 {
-		builder.SetPublishedBy(v.PublishedBy)
-	}
-	if v.PublishedAt != nil {
-		builder.SetPublishedAt(*v.PublishedAt)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *pluginRepo) GetToolLatestVersionNumber(ctx context.Context, toolID int64) (int, error) {
-	query := r.data.db.ToolVersion.Query().
-		Where(toolversion.ToolIDEQ(toolID)).
-		Order(ent.Desc(toolversion.FieldVersion)).
-		Limit(1)
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		query = query.Where(toolversion.TenantIDEQ(tenantID))
-	}
-	po, err := query.Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return 0, nil
-		}
-		return 0, err
-	}
-	return parseVersionNumber(po.Version), nil
-}
-
-// parseVersionNumber parses version string (e.g., "v1") to int.
-func parseVersionNumber(version string) int {
-	if len(version) > 1 && version[0] == 'v' {
-		var num int
-		fmt.Sscanf(version[1:], "%d", &num)
-		return num
-	}
-	return 0
+	return nil
 }

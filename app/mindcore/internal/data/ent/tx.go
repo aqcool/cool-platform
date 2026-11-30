@@ -14,106 +14,80 @@ type Tx struct {
 	config
 	// Agent is the client for interacting with the Agent builders.
 	Agent *AgentClient
-	// AgentToDatabase is the client for interacting with the AgentToDatabase builders.
-	AgentToDatabase *AgentToDatabaseClient
-	// AgentToolDraft is the client for interacting with the AgentToolDraft builders.
-	AgentToolDraft *AgentToolDraftClient
-	// AgentToolVersion is the client for interacting with the AgentToolVersion builders.
-	AgentToolVersion *AgentToolVersionClient
-	// App is the client for interacting with the App builders.
-	App *AppClient
-	// AppConversationTemplateDraft is the client for interacting with the AppConversationTemplateDraft builders.
-	AppConversationTemplateDraft *AppConversationTemplateDraftClient
-	// AppConversationTemplateOnline is the client for interacting with the AppConversationTemplateOnline builders.
-	AppConversationTemplateOnline *AppConversationTemplateOnlineClient
-	// AppDynamicConversationDraft is the client for interacting with the AppDynamicConversationDraft builders.
-	AppDynamicConversationDraft *AppDynamicConversationDraftClient
-	// AppDynamicConversationOnline is the client for interacting with the AppDynamicConversationOnline builders.
-	AppDynamicConversationOnline *AppDynamicConversationOnlineClient
-	// AppReleaseRecord is the client for interacting with the AppReleaseRecord builders.
-	AppReleaseRecord *AppReleaseRecordClient
-	// AppStaticConversationDraft is the client for interacting with the AppStaticConversationDraft builders.
-	AppStaticConversationDraft *AppStaticConversationDraftClient
-	// AppStaticConversationOnline is the client for interacting with the AppStaticConversationOnline builders.
-	AppStaticConversationOnline *AppStaticConversationOnlineClient
-	// ChatFlowRoleConfig is the client for interacting with the ChatFlowRoleConfig builders.
-	ChatFlowRoleConfig *ChatFlowRoleConfigClient
-	// ChatflowRole is the client for interacting with the ChatflowRole builders.
-	ChatflowRole *ChatflowRoleClient
+	// AgentDatabase is the client for interacting with the AgentDatabase builders.
+	AgentDatabase *AgentDatabaseClient
+	// AgentRun is the client for interacting with the AgentRun builders.
+	AgentRun *AgentRunClient
+	// AgentTool is the client for interacting with the AgentTool builders.
+	AgentTool *AgentToolClient
+	// AgentWorkflow is the client for interacting with the AgentWorkflow builders.
+	AgentWorkflow *AgentWorkflowClient
+	// Artifact is the client for interacting with the Artifact builders.
+	Artifact *ArtifactClient
 	// Chunk is the client for interacting with the Chunk builders.
 	Chunk *ChunkClient
-	// ConnectorWorkflowVersion is the client for interacting with the ConnectorWorkflowVersion builders.
-	ConnectorWorkflowVersion *ConnectorWorkflowVersionClient
-	// Conversation is the client for interacting with the Conversation builders.
-	Conversation *ConversationClient
-	// DataCopyTask is the client for interacting with the DataCopyTask builders.
-	DataCopyTask *DataCopyTaskClient
-	// Database is the client for interacting with the Database builders.
-	Database *DatabaseClient
-	// Folder is the client for interacting with the Folder builders.
-	Folder *FolderClient
+	// Credential is the client for interacting with the Credential builders.
+	Credential *CredentialClient
+	// DatabaseField is the client for interacting with the DatabaseField builders.
+	DatabaseField *DatabaseFieldClient
+	// DatabaseQueryLog is the client for interacting with the DatabaseQueryLog builders.
+	DatabaseQueryLog *DatabaseQueryLogClient
+	// DatabaseRecord is the client for interacting with the DatabaseRecord builders.
+	DatabaseRecord *DatabaseRecordClient
+	// DatabaseSource is the client for interacting with the DatabaseSource builders.
+	DatabaseSource *DatabaseSourceClient
+	// DatabaseTable is the client for interacting with the DatabaseTable builders.
+	DatabaseTable *DatabaseTableClient
+	// EvaluationCase is the client for interacting with the EvaluationCase builders.
+	EvaluationCase *EvaluationCaseClient
+	// EvaluationRun is the client for interacting with the EvaluationRun builders.
+	EvaluationRun *EvaluationRunClient
+	// EvaluationSet is the client for interacting with the EvaluationSet builders.
+	EvaluationSet *EvaluationSetClient
+	// Favorite is the client for interacting with the Favorite builders.
+	Favorite *FavoriteClient
 	// Integration is the client for interacting with the Integration builders.
 	Integration *IntegrationClient
-	// IntegrationItem is the client for interacting with the IntegrationItem builders.
-	IntegrationItem *IntegrationItemClient
-	// KVEntries is the client for interacting with the KVEntries builders.
-	KVEntries *KVEntriesClient
+	// IntegrationCapability is the client for interacting with the IntegrationCapability builders.
+	IntegrationCapability *IntegrationCapabilityClient
+	// IntegrationUsage is the client for interacting with the IntegrationUsage builders.
+	IntegrationUsage *IntegrationUsageClient
 	// Knowledge is the client for interacting with the Knowledge builders.
 	Knowledge *KnowledgeClient
-	// KnowledgeDocument is the client for interacting with the KnowledgeDocument builders.
-	KnowledgeDocument *KnowledgeDocumentClient
-	// KnowledgeDocumentReview is the client for interacting with the KnowledgeDocumentReview builders.
-	KnowledgeDocumentReview *KnowledgeDocumentReviewClient
-	// MemoryVariable is the client for interacting with the MemoryVariable builders.
-	MemoryVariable *MemoryVariableClient
-	// MemoryVariableMeta is the client for interacting with the MemoryVariableMeta builders.
-	MemoryVariableMeta *MemoryVariableMetaClient
-	// Message is the client for interacting with the Message builders.
-	Message *MessageClient
+	// KnowledgeGraphEntity is the client for interacting with the KnowledgeGraphEntity builders.
+	KnowledgeGraphEntity *KnowledgeGraphEntityClient
+	// KnowledgeGraphEvidence is the client for interacting with the KnowledgeGraphEvidence builders.
+	KnowledgeGraphEvidence *KnowledgeGraphEvidenceClient
+	// KnowledgeGraphRelation is the client for interacting with the KnowledgeGraphRelation builders.
+	KnowledgeGraphRelation *KnowledgeGraphRelationClient
+	// KnowledgeItem is the client for interacting with the KnowledgeItem builders.
+	KnowledgeItem *KnowledgeItemClient
+	// KnowledgeVectorPoint is the client for interacting with the KnowledgeVectorPoint builders.
+	KnowledgeVectorPoint *KnowledgeVectorPointClient
 	// NodeExecution is the client for interacting with the NodeExecution builders.
 	NodeExecution *NodeExecutionClient
-	// OnlineDatabase is the client for interacting with the OnlineDatabase builders.
-	OnlineDatabase *OnlineDatabaseClient
 	// Plugin is the client for interacting with the Plugin builders.
 	Plugin *PluginClient
-	// PluginDraft is the client for interacting with the PluginDraft builders.
-	PluginDraft *PluginDraftClient
 	// PluginOAuthAuth is the client for interacting with the PluginOAuthAuth builders.
 	PluginOAuthAuth *PluginOAuthAuthClient
-	// PluginVersion is the client for interacting with the PluginVersion builders.
-	PluginVersion *PluginVersionClient
-	// Prompt is the client for interacting with the Prompt builders.
-	Prompt *PromptClient
-	// ResourceCopyTask is the client for interacting with the ResourceCopyTask builders.
-	ResourceCopyTask *ResourceCopyTaskClient
-	// RunRecord is the client for interacting with the RunRecord builders.
-	RunRecord *RunRecordClient
-	// ShortcutCommand is the client for interacting with the ShortcutCommand builders.
-	ShortcutCommand *ShortcutCommandClient
-	// SingleAgentPublish is the client for interacting with the SingleAgentPublish builders.
-	SingleAgentPublish *SingleAgentPublishClient
-	// SingleAgentVersion is the client for interacting with the SingleAgentVersion builders.
-	SingleAgentVersion *SingleAgentVersionClient
-	// Template is the client for interacting with the Template builders.
-	Template *TemplateClient
+	// PromptTemplate is the client for interacting with the PromptTemplate builders.
+	PromptTemplate *PromptTemplateClient
+	// Skill is the client for interacting with the Skill builders.
+	Skill *SkillClient
 	// Tool is the client for interacting with the Tool builders.
 	Tool *ToolClient
-	// ToolDraft is the client for interacting with the ToolDraft builders.
-	ToolDraft *ToolDraftClient
-	// ToolVersion is the client for interacting with the ToolVersion builders.
-	ToolVersion *ToolVersionClient
+	// ToolExecution is the client for interacting with the ToolExecution builders.
+	ToolExecution *ToolExecutionClient
 	// Workflow is the client for interacting with the Workflow builders.
 	Workflow *WorkflowClient
+	// WorkflowCheckpoint is the client for interacting with the WorkflowCheckpoint builders.
+	WorkflowCheckpoint *WorkflowCheckpointClient
 	// WorkflowExecution is the client for interacting with the WorkflowExecution builders.
 	WorkflowExecution *WorkflowExecutionClient
 	// WorkflowReference is the client for interacting with the WorkflowReference builders.
 	WorkflowReference *WorkflowReferenceClient
 	// WorkflowRunEvent is the client for interacting with the WorkflowRunEvent builders.
 	WorkflowRunEvent *WorkflowRunEventClient
-	// WorkflowSnapshot is the client for interacting with the WorkflowSnapshot builders.
-	WorkflowSnapshot *WorkflowSnapshotClient
-	// WorkflowVersion is the client for interacting with the WorkflowVersion builders.
-	WorkflowVersion *WorkflowVersionClient
 
 	// lazily loaded.
 	client     *Client
@@ -246,56 +220,43 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Agent = NewAgentClient(tx.config)
-	tx.AgentToDatabase = NewAgentToDatabaseClient(tx.config)
-	tx.AgentToolDraft = NewAgentToolDraftClient(tx.config)
-	tx.AgentToolVersion = NewAgentToolVersionClient(tx.config)
-	tx.App = NewAppClient(tx.config)
-	tx.AppConversationTemplateDraft = NewAppConversationTemplateDraftClient(tx.config)
-	tx.AppConversationTemplateOnline = NewAppConversationTemplateOnlineClient(tx.config)
-	tx.AppDynamicConversationDraft = NewAppDynamicConversationDraftClient(tx.config)
-	tx.AppDynamicConversationOnline = NewAppDynamicConversationOnlineClient(tx.config)
-	tx.AppReleaseRecord = NewAppReleaseRecordClient(tx.config)
-	tx.AppStaticConversationDraft = NewAppStaticConversationDraftClient(tx.config)
-	tx.AppStaticConversationOnline = NewAppStaticConversationOnlineClient(tx.config)
-	tx.ChatFlowRoleConfig = NewChatFlowRoleConfigClient(tx.config)
-	tx.ChatflowRole = NewChatflowRoleClient(tx.config)
+	tx.AgentDatabase = NewAgentDatabaseClient(tx.config)
+	tx.AgentRun = NewAgentRunClient(tx.config)
+	tx.AgentTool = NewAgentToolClient(tx.config)
+	tx.AgentWorkflow = NewAgentWorkflowClient(tx.config)
+	tx.Artifact = NewArtifactClient(tx.config)
 	tx.Chunk = NewChunkClient(tx.config)
-	tx.ConnectorWorkflowVersion = NewConnectorWorkflowVersionClient(tx.config)
-	tx.Conversation = NewConversationClient(tx.config)
-	tx.DataCopyTask = NewDataCopyTaskClient(tx.config)
-	tx.Database = NewDatabaseClient(tx.config)
-	tx.Folder = NewFolderClient(tx.config)
+	tx.Credential = NewCredentialClient(tx.config)
+	tx.DatabaseField = NewDatabaseFieldClient(tx.config)
+	tx.DatabaseQueryLog = NewDatabaseQueryLogClient(tx.config)
+	tx.DatabaseRecord = NewDatabaseRecordClient(tx.config)
+	tx.DatabaseSource = NewDatabaseSourceClient(tx.config)
+	tx.DatabaseTable = NewDatabaseTableClient(tx.config)
+	tx.EvaluationCase = NewEvaluationCaseClient(tx.config)
+	tx.EvaluationRun = NewEvaluationRunClient(tx.config)
+	tx.EvaluationSet = NewEvaluationSetClient(tx.config)
+	tx.Favorite = NewFavoriteClient(tx.config)
 	tx.Integration = NewIntegrationClient(tx.config)
-	tx.IntegrationItem = NewIntegrationItemClient(tx.config)
-	tx.KVEntries = NewKVEntriesClient(tx.config)
+	tx.IntegrationCapability = NewIntegrationCapabilityClient(tx.config)
+	tx.IntegrationUsage = NewIntegrationUsageClient(tx.config)
 	tx.Knowledge = NewKnowledgeClient(tx.config)
-	tx.KnowledgeDocument = NewKnowledgeDocumentClient(tx.config)
-	tx.KnowledgeDocumentReview = NewKnowledgeDocumentReviewClient(tx.config)
-	tx.MemoryVariable = NewMemoryVariableClient(tx.config)
-	tx.MemoryVariableMeta = NewMemoryVariableMetaClient(tx.config)
-	tx.Message = NewMessageClient(tx.config)
+	tx.KnowledgeGraphEntity = NewKnowledgeGraphEntityClient(tx.config)
+	tx.KnowledgeGraphEvidence = NewKnowledgeGraphEvidenceClient(tx.config)
+	tx.KnowledgeGraphRelation = NewKnowledgeGraphRelationClient(tx.config)
+	tx.KnowledgeItem = NewKnowledgeItemClient(tx.config)
+	tx.KnowledgeVectorPoint = NewKnowledgeVectorPointClient(tx.config)
 	tx.NodeExecution = NewNodeExecutionClient(tx.config)
-	tx.OnlineDatabase = NewOnlineDatabaseClient(tx.config)
 	tx.Plugin = NewPluginClient(tx.config)
-	tx.PluginDraft = NewPluginDraftClient(tx.config)
 	tx.PluginOAuthAuth = NewPluginOAuthAuthClient(tx.config)
-	tx.PluginVersion = NewPluginVersionClient(tx.config)
-	tx.Prompt = NewPromptClient(tx.config)
-	tx.ResourceCopyTask = NewResourceCopyTaskClient(tx.config)
-	tx.RunRecord = NewRunRecordClient(tx.config)
-	tx.ShortcutCommand = NewShortcutCommandClient(tx.config)
-	tx.SingleAgentPublish = NewSingleAgentPublishClient(tx.config)
-	tx.SingleAgentVersion = NewSingleAgentVersionClient(tx.config)
-	tx.Template = NewTemplateClient(tx.config)
+	tx.PromptTemplate = NewPromptTemplateClient(tx.config)
+	tx.Skill = NewSkillClient(tx.config)
 	tx.Tool = NewToolClient(tx.config)
-	tx.ToolDraft = NewToolDraftClient(tx.config)
-	tx.ToolVersion = NewToolVersionClient(tx.config)
+	tx.ToolExecution = NewToolExecutionClient(tx.config)
 	tx.Workflow = NewWorkflowClient(tx.config)
+	tx.WorkflowCheckpoint = NewWorkflowCheckpointClient(tx.config)
 	tx.WorkflowExecution = NewWorkflowExecutionClient(tx.config)
 	tx.WorkflowReference = NewWorkflowReferenceClient(tx.config)
 	tx.WorkflowRunEvent = NewWorkflowRunEventClient(tx.config)
-	tx.WorkflowSnapshot = NewWorkflowSnapshotClient(tx.config)
-	tx.WorkflowVersion = NewWorkflowVersionClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

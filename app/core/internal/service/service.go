@@ -4,9 +4,9 @@ import "github.com/google/wire"
 
 // ProviderSet is service providers.
 var ProviderSet = wire.NewSet(
+	NewAuthorizationPolicy,
 	NewAccountService,
 	NewRoleService,
-	NewMenuService,
 	NewDeptService,
 	NewPostService,
 	NewConfigurationService,
@@ -15,16 +15,8 @@ var ProviderSet = wire.NewSet(
 	NewOAuthService,
 	NewOIDCService,
 	NewAPIKeyService,
-	NewSAMLHandler,
-	NewSAMLService,
 	NewTenantService,
-	NewDictService,
-	NewBlacklistService,
 	NewCaptchaService,
 	NewPermissionService,
-	NewObservabilityService,
-	NewMfaPolicyService,
-	NewAuthActionService,
-	NewKeyRotationService,
-	NewAccountInfoRepoAdapter,
+	NewAuditService,
 )

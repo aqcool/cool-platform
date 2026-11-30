@@ -4,8 +4,8 @@
 .orig
 .swp
 .idea/
+.tmp/
 .settings/
-.vscode/
 bin/
 **/.DS_Store
 output/
@@ -16,16 +16,44 @@ logs/
 /docker/data/
 /docker/generated-configs/
 /docker/.env
+/docker/langfuse/.env
 .workbuddy/expert-history.json
 web/.playwright-cli/
 .codebuddy/plans/
+.codebuddy/teams/
 
-# Local deployment data and generated credentials
-/docker/.env
-/app/core/cmd/core/keys/*.pem
-/app/core/keys/*.pem
-/app/core/keys/jwt.pub
-/deploy/data/keys/
-/deploy/data/geoip/*.mmdb
+# Generated proto code
+api/gen/go/
+
+# Go compiled binaries
+/core
+/gateway
+/message
+/mindcore
+/storage
+app/*/bin/
+app/*/core
+/app/gateway/gateway
 /app/message/message
 /app/mindcore/mindcore
+/app/storage/storage
+__debug_bin*
+*.exe
+
+# Test binaries
+*.test
+*.out
+
+# Large data files
+*.mmdb
+*.wasm
+
+# Code analysis databases
+.codegraph/
+.codebuddy/memory/
+.omo/
+.tmp/
+.pnpm-store/
+
+# Database import files
+deploy/db-import/

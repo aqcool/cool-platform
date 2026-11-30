@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import { VisArea, VisAxis, VisLine, VisXYContainer } from '@unovis/vue'
+import { ArrowLeftRight, LayoutGrid, RefreshCw } from 'lucide-vue-next'
+import { VisAxis, VisLine, VisXYContainer } from '@unovis/vue'
 import type { ChartConfig } from '@/components/ui/chart'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   ChartContainer,
   ChartCrosshair,
@@ -16,6 +10,7 @@ import {
   ChartTooltipContent,
   componentToString,
 } from '@/components/ui/chart'
+import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -25,151 +20,85 @@ import {
 } from '@/components/ui/select'
 
 const chartData = [
-  { date: new Date('2026-04-01'), api_calls: 222, agent_calls: 150 },
-  { date: new Date('2026-04-02'), api_calls: 97, agent_calls: 180 },
-  { date: new Date('2026-04-03'), api_calls: 167, agent_calls: 120 },
-  { date: new Date('2026-04-04'), api_calls: 242, agent_calls: 260 },
-  { date: new Date('2026-04-05'), api_calls: 373, agent_calls: 290 },
-  { date: new Date('2026-04-06'), api_calls: 301, agent_calls: 340 },
-  { date: new Date('2026-04-07'), api_calls: 245, agent_calls: 180 },
-  { date: new Date('2026-04-08'), api_calls: 409, agent_calls: 320 },
-  { date: new Date('2026-04-09'), api_calls: 59, agent_calls: 110 },
-  { date: new Date('2026-04-10'), api_calls: 261, agent_calls: 190 },
-  { date: new Date('2026-04-11'), api_calls: 327, agent_calls: 350 },
-  { date: new Date('2026-04-12'), api_calls: 292, agent_calls: 210 },
-  { date: new Date('2026-04-13'), api_calls: 342, agent_calls: 380 },
-  { date: new Date('2026-04-14'), api_calls: 137, agent_calls: 220 },
-  { date: new Date('2026-04-15'), api_calls: 120, agent_calls: 170 },
-  { date: new Date('2026-04-16'), api_calls: 138, agent_calls: 190 },
-  { date: new Date('2026-04-17'), api_calls: 446, agent_calls: 360 },
-  { date: new Date('2026-04-18'), api_calls: 364, agent_calls: 410 },
-  { date: new Date('2026-04-19'), api_calls: 243, agent_calls: 180 },
-  { date: new Date('2026-04-20'), api_calls: 89, agent_calls: 150 },
-  { date: new Date('2026-04-21'), api_calls: 137, agent_calls: 200 },
-  { date: new Date('2026-04-22'), api_calls: 224, agent_calls: 170 },
-  { date: new Date('2026-04-23'), api_calls: 138, agent_calls: 230 },
-  { date: new Date('2026-04-24'), api_calls: 387, agent_calls: 290 },
-  { date: new Date('2026-04-25'), api_calls: 215, agent_calls: 250 },
-  { date: new Date('2026-04-26'), api_calls: 75, agent_calls: 130 },
-  { date: new Date('2026-04-27'), api_calls: 383, agent_calls: 420 },
-  { date: new Date('2026-04-28'), api_calls: 122, agent_calls: 180 },
-  { date: new Date('2026-04-29'), api_calls: 315, agent_calls: 240 },
-  { date: new Date('2026-04-30'), api_calls: 454, agent_calls: 380 },
-  { date: new Date('2026-05-01'), api_calls: 165, agent_calls: 220 },
-  { date: new Date('2026-05-02'), api_calls: 293, agent_calls: 310 },
-  { date: new Date('2026-05-03'), api_calls: 247, agent_calls: 190 },
-  { date: new Date('2026-05-04'), api_calls: 385, agent_calls: 420 },
-  { date: new Date('2026-05-05'), api_calls: 481, agent_calls: 390 },
-  { date: new Date('2026-05-06'), api_calls: 498, agent_calls: 520 },
-  { date: new Date('2026-05-07'), api_calls: 388, agent_calls: 300 },
+  { date: new Date('2026-03-01'), qwen: 410, deepseek: 310, wenxin: 320 },
+  { date: new Date('2026-03-02'), qwen: 380, deepseek: 295, wenxin: 305 },
+  { date: new Date('2026-03-03'), qwen: 420, deepseek: 330, wenxin: 315 },
+  { date: new Date('2026-03-04'), qwen: 395, deepseek: 300, wenxin: 290 },
+  { date: new Date('2026-03-05'), qwen: 430, deepseek: 340, wenxin: 325 },
+  { date: new Date('2026-03-06'), qwen: 410, deepseek: 310, wenxin: 320 },
 ]
-type Data = typeof chartData[number]
+type Data = (typeof chartData)[number]
 
 const chartConfig = {
-  api_calls: {
-    label: 'API调用',
-    color: 'var(--chart-1)',
+  qwen: {
+    label: '通义千问',
+    color: 'hsl(24 95% 53%)',
   },
-  agent_calls: {
-    label: '智能体调用',
-    color: 'var(--chart-2)',
+  deepseek: {
+    label: 'DeepSeek',
+    color: 'hsl(142 71% 45%)',
+  },
+  wenxin: {
+    label: '文心一言',
+    color: 'hsl(217 91% 60%)',
   },
 } satisfies ChartConfig
 
-const svgDefs = `
-  <linearGradient id="fillApiCalls" x1="0" y1="0" x2="0" y2="1">
-    <stop
-      offset="5%"
-      stop-color="var(--color-api_calls)"
-      stop-opacity="0.8"
-    />
-    <stop
-      offset="95%"
-      stop-color="var(--color-api_calls)"
-      stop-opacity="0.1"
-    />
-  </linearGradient>
-  <linearGradient id="fillAgentCalls" x1="0" y1="0" x2="0" y2="1">
-    <stop
-      offset="5%"
-      stop-color="var(--color-agent_calls)"
-      stop-opacity="0.8"
-    />
-    <stop
-      offset="95%"
-      stop-color="var(--color-agent_calls)"
-      stop-opacity="0.1"
-    />
-  </linearGradient>
-`
-
-const timeRange = ref('7d')
-const filterRange = computed(() => {
-  return chartData.filter((item) => {
-    const date = new Date(item.date)
-    const referenceDate = new Date('2026-05-07')
-    let daysToSubtract = 90
-    if (timeRange.value === '30d') {
-      daysToSubtract = 30
-    }
-    else if (timeRange.value === '7d') {
-      daysToSubtract = 7
-    }
-    const startDate = new Date(referenceDate)
-    startDate.setDate(startDate.getDate() - daysToSubtract)
-    return date >= startDate
-  })
-})
+const timeRange = ref('month')
 </script>
 
 <template>
-  <Card class="pt-0">
-    <CardHeader class="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
-      <div class="grid flex-1 gap-1">
-        <CardTitle>调用趋势</CardTitle>
-        <CardDescription>
-          显示平台调用量的趋势变化
-        </CardDescription>
+  <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border/50 bg-card shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+    <div class="flex items-start justify-between gap-3 border-b border-border/40 px-4 py-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-foreground">模型概览</p>
+        <div class="mt-0.5 flex items-baseline gap-1.5">
+          <span class="text-2xl font-bold leading-none tracking-tight">627K</span>
+          <span class="rounded bg-primary/10 px-1 py-0.5 text-[10px] font-semibold text-primary">+2.14%</span>
+        </div>
+        <p class="mt-0.5 text-[11px] text-muted-foreground">今日处理的 Token 数</p>
       </div>
-      <Select v-model="timeRange">
-        <SelectTrigger
-          class="hidden w-40 rounded-lg sm:ml-auto sm:flex"
-          aria-label="Select a value"
-        >
-          <SelectValue placeholder="Last 7 days" />
-        </SelectTrigger>
-        <SelectContent class="rounded-xl">
-          <SelectItem value="90d" class="rounded-lg">
-            Last 3 months
-          </SelectItem>
-          <SelectItem value="30d" class="rounded-lg">
-            Last 30 days
-          </SelectItem>
-          <SelectItem value="7d" class="rounded-lg">
-            Last 7 days
-          </SelectItem>
-        </SelectContent>
-      </Select>
-    </CardHeader>
-    <CardContent class="px-2 pt-4 sm:px-6 sm:pt-6">
-      <ChartContainer :config="chartConfig" class="aspect-auto h-full w-full" :cursor="false">
+
+      <div class="flex shrink-0 items-center gap-0.5">
+        <Button variant="ghost" size="icon" class="h-7 w-7 rounded-full bg-muted/50" aria-label="切换视图">
+          <ArrowLeftRight class="h-3 w-3" />
+        </Button>
+        <Button variant="ghost" size="icon" class="h-7 w-7 rounded-full bg-muted/50" aria-label="网格视图">
+          <LayoutGrid class="h-3 w-3" />
+        </Button>
+        <Button variant="ghost" size="icon" class="h-7 w-7 rounded-full bg-muted/50" aria-label="刷新">
+          <RefreshCw class="h-3 w-3" />
+        </Button>
+        <Select v-model="timeRange">
+          <SelectTrigger class="h-7 w-[4.75rem] rounded-md border-border/60 px-2 text-[11px]" aria-label="选择时间范围">
+            <SelectValue placeholder="本月" />
+          </SelectTrigger>
+          <SelectContent class="rounded-lg">
+            <SelectItem value="month" class="text-xs">本月</SelectItem>
+            <SelectItem value="week" class="text-xs">本周</SelectItem>
+            <SelectItem value="today" class="text-xs">今日</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col px-2 pb-3 pt-1 sm:px-4">
+      <ChartContainer
+        :config="chartConfig"
+        class="flex min-h-[200px] w-full flex-1 flex-col !aspect-auto !justify-start [&_[data-vis-xy-container]]:min-h-0 [&_[data-vis-xy-container]]:flex-1"
+        :cursor="false"
+      >
         <VisXYContainer
-          :data="filterRange"
-          :svg-defs="svgDefs"
-          :margin="{ left: -40 }"
-          :y-domain="[0, 600]"
+          :data="chartData"
+          :margin="{ left: -24, top: 8, right: 8, bottom: 0 }"
+          :y-domain="[250, 450]"
         >
-          <VisArea
-            :x="(d: Data) => d.date"
-            :y="[(d: Data) => d.agent_calls, (d: Data) => d.api_calls]"
-            :color="(_d: Data, i: number) => ['url(#fillAgentCalls)', 'url(#fillApiCalls)'][i]"
-            :opacity="0.6"
-          />
           <VisLine
             :x="(d: Data) => d.date"
-            :y="[(d: Data) => d.agent_calls, (d: Data) => d.api_calls]"
-            :color="(_d: Data, i: number) => [chartConfig.agent_calls.color, chartConfig.api_calls.color][i]"
-            :line-width="1"
+            :y="[(d: Data) => d.qwen, (d: Data) => d.deepseek, (d: Data) => d.wenxin]"
+            :color="(_d: Data, i: number) => [chartConfig.qwen.color, chartConfig.deepseek.color, chartConfig.wenxin.color][i]"
+            :line-width="2"
+            :curve-type="'basis'"
           />
           <VisAxis
             type="x"
@@ -178,36 +107,22 @@ const filterRange = computed(() => {
             :domain-line="false"
             :grid-line="false"
             :num-ticks="6"
-            :tick-format="(d: number, _index: number) => {
+            :tick-format="(d: number) => {
               const date = new Date(d)
-              return date.toLocaleDateString('zh-CN', {
-                month: 'short',
-                day: 'numeric',
-              })
+              return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
             }"
           />
-          <VisAxis
-            type="y"
-            :num-ticks="3"
-            :tick-line="false"
-            :domain-line="false"
-          />
+          <VisAxis type="y" :num-ticks="5" :tick-line="false" :domain-line="false" :grid-line="true" />
           <ChartTooltip />
           <ChartCrosshair
             :template="componentToString(chartConfig, ChartTooltipContent, {
-              labelFormatter: (d) => {
-                return new Date(d).toLocaleDateString('zh-CN', {
-                  month: 'short',
-                  day: 'numeric',
-                })
-              },
+              labelFormatter: (d) => new Date(d).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }),
             })"
-            :color="(_d: Data, i: number) => [chartConfig.agent_calls.color, chartConfig.api_calls.color][i % 2]"
+            :color="(_d: Data, i: number) => [chartConfig.qwen.color, chartConfig.deepseek.color, chartConfig.wenxin.color][i % 3]"
           />
         </VisXYContainer>
-
-        <ChartLegendContent />
+        <ChartLegendContent class="shrink-0 justify-center pt-1 text-[11px]" />
       </ChartContainer>
-    </CardContent>
-  </Card>
+    </div>
+  </div>
 </template>

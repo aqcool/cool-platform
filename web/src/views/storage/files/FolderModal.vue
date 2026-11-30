@@ -101,7 +101,6 @@ async function handleSubmit() {
     closeModal();
     emit('reload');
   } catch (e) {
-    console.error(e);
     toast.error('操作失败');
   } finally {
     loading.value = false;

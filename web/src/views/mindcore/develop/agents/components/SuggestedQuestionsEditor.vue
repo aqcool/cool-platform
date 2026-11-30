@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { X, Plus, HelpCircle } from 'lucide-vue-next';
+import { X, Plus } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -50,11 +50,6 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <div class="space-y-2">
-    <div class="flex items-center gap-1.5">
-      <HelpCircle class="size-3.5 text-gray-500" />
-      <label class="text-sm font-medium text-gray-700">推荐问题</label>
-    </div>
-
     <div v-if="questions.length > 0" class="flex flex-wrap gap-1.5">
       <span
         v-for="(q, idx) in questions"
@@ -62,23 +57,26 @@ function handleKeydown(e: KeyboardEvent) {
         class="group inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-600"
       >
         {{ q }}
-        <button
-          class="ml-0.5 rounded-full opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-200"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          class="ml-0.5 size-5 rounded-full opacity-0 group-hover:opacity-100"
+          :aria-label="`删除推荐问题：${q}`"
           @click="removeQuestion(idx)"
         >
-          <X class="size-3 text-gray-400" />
-        </button>
+          <X class="text-gray-400" />
+        </Button>
       </span>
     </div>
 
     <div class="flex gap-1.5">
       <Input
         v-model="newQuestion"
-        placeholder="输入推荐问题，回车添加"
+        placeholder="输入问题后回车"
         class="h-8 text-xs"
         @keydown="handleKeydown"
       />
-      <Button variant="ghost" size="icon" class="size-8 shrink-0" @click="addQuestion">
+      <Button variant="ghost" size="icon" class="size-8 shrink-0" aria-label="添加问题" @click="addQuestion">
         <Plus class="size-3.5 text-gray-400" />
       </Button>
     </div>

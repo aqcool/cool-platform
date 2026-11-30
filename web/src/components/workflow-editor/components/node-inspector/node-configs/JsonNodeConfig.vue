@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import WorkflowVariableInput from '@/components/workflow-editor/WorkflowVariableInput.vue';
+import type { WorkflowContextVariable } from '@/components/workflow-editor/context-variables';
 
-const props = defineProps<{ data: Record<string, unknown>; mode: 'stringify' | 'parse' }>();
+const props = defineProps<{
+  data: Record<string, unknown>;
+  mode: 'stringify' | 'parse';
+  contextVariables?: WorkflowContextVariable[];
+}>();
 const emit = defineEmits<{ (e: 'update', data: Record<string, unknown>): void }>();
 
-function updateField(field: string, value: string) {
-  emit('update', { ...props.data, [field]: value });
+function updateField(field: string, value: unknown) {
+  emit('update', { ...props.data, [field]: String(value ?? '') });
 }
 </script>
 
@@ -17,8 +23,11 @@ function updateField(field: string, value: string) {
     </p>
     <div class="space-y-2">
       <Label>输入变量</Label>
-      <Input
-        :model-value="(props.data.input_variable as string) || 'data'"
+      <WorkflowVariableInput
+        :model-value="(props.data.input_variable as string) || ''"
+        :options="contextVariables || []"
+        binding-key="input_variable"
+        placeholder="按 / 选择上游变量"
         @update:model-value="updateField('input_variable', $event)"
       />
     </div>

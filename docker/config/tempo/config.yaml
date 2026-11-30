@@ -1,0 +1,42 @@
+# Tempo 配置 - 本地文件系统存储
+# 存储链路追踪数据
+
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+ingester:
+  max_block_duration: 5m        # 5分钟后切分 block
+
+compactor:
+  compaction:
+    block_retention: 168h       # 链路保留 7 天（比日志短，节省空间）
+
+storage:
+  trace:
+    backend: local              # 本地文件系统
+    local:
+      path: /var/tempo/traces
+    wal:
+      path: /var/tempo/wal
+
+# 搜索配置
+querier:
+  max_concurrent_queries: 10
+
+query_frontend:
+  search:
+    duration_slo: 5s
+    throughput_bytes_slo: 1.073741824e+09
+
+# metrics_generator 已在 Tempo 2.6.0 中调整，默认配置即可

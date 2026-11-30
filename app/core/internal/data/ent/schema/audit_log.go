@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"time"
+
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
@@ -8,7 +10,7 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// AuditLog 审计日志
+// AuditLog 存储 HTTP 访问日志与服务告警/错误日志，作为未配置 Loki 时的默认持久化后端。
 type AuditLog struct {
 	ent.Schema
 }
@@ -16,74 +18,36 @@ type AuditLog struct {
 func (AuditLog) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "audit_logs"},
+		schema.Comment("审计与服务日志表"),
 	}
 }
 
 func (AuditLog) Fields() []ent.Field {
 	return []ent.Field{
-		// 主键
 		field.Int64("id").Unique().Immutable().Comment("日志ID"),
-
-		// 租户关联
-		field.Int64("tenant_id").Default(0).Immutable().Comment("租户ID"),
-
-		// 用户关联
-		field.Int64("user_id").Optional().Nillable().Immutable().Comment("用户ID"),
-
-		// 操作类型：create/update/delete/login/logout/etc
-		field.String("action").MaxLen(64).Immutable().Comment("操作类型"),
-
-		// 资源类型：account/role/permission/etc
-		field.String("resource_type").MaxLen(64).Immutable().Comment("资源类型"),
-
-		// 资源ID
-		field.Int64("resource_id").Optional().Nillable().Immutable().Comment("资源ID"),
-
-		// 资源名称（用于显示）
-		field.String("resource_name").MaxLen(256).Optional().Nillable().Immutable().Comment("资源名称"),
-
-		// 操作详情（JSON格式）
-		field.Text("details").Optional().Nillable().Immutable().Comment("操作详情(JSON)"),
-
-		// 变更前数据（JSON格式，用于 update 操作）
-		field.Text("old_values").Optional().Nillable().Immutable().Comment("变更前数据(JSON)"),
-
-		// 变更后数据（JSON格式，用于 update 操作）
-		field.Text("new_values").Optional().Nillable().Immutable().Comment("变更后数据(JSON)"),
-
-		// IP地址
-		field.String("ip_address").MaxLen(64).Optional().Nillable().Immutable().Comment("IP地址"),
-
-		// User-Agent
-		field.String("user_agent").MaxLen(512).Optional().Nillable().Immutable().Comment("User-Agent"),
-
-		// 请求ID（用于追踪）
-		field.String("request_id").MaxLen(64).Optional().Nillable().Immutable().Comment("请求ID"),
-
-		// 操作状态：success/failure
-		field.String("status").MaxLen(32).Default("success").Immutable().Comment("操作状态"),
-
-		// 错误信息
-		field.String("error_message").MaxLen(1024).Optional().Nillable().Immutable().Comment("错误信息"),
-
-		// 创建时间
-		field.Time("created_at").Immutable().Default(nil).Comment("创建时间"),
+		field.Int64("tenant_id").Default(0).Comment("租户ID"),
+		field.Int64("user_id").Default(0).Comment("操作人ID"),
+		field.String("username").MaxLen(128).Default("").Comment("操作人名称"),
+		field.String("log_type").MaxLen(32).Comment("日志类型: access_log / serve_log"),
+		field.String("level").MaxLen(16).Default("INFO").Comment("日志级别: INFO / WARN / ERROR"),
+		field.String("service").MaxLen(64).Default("core").Comment("服务名"),
+		field.String("method").MaxLen(16).Default("").Comment("HTTP方法"),
+		field.String("url").MaxLen(512).Default("").Comment("请求路径"),
+		field.String("ip").MaxLen(64).Default("").Comment("客户端IP"),
+		field.Int("status_code").Default(0).Comment("HTTP状态码"),
+		field.Int64("take_up_time").Default(0).Comment("耗时(毫秒)"),
+		field.String("user_agent").MaxLen(512).Default("").Comment("User-Agent"),
+		field.String("trace_id").MaxLen(64).Default("").Comment("链路ID"),
+		field.Text("message").Default("").Comment("日志消息内容"),
+		field.JSON("metadata", map[string]any{}).Optional().Comment("扩展元数据"),
+		field.Time("created_at").Default(time.Now).Immutable().Comment("记录时间"),
 	}
 }
 
 func (AuditLog) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户索引
-		index.Fields("tenant_id"),
-		// 用户索引
-		index.Fields("user_id"),
-		// 操作类型索引
-		index.Fields("action"),
-		// 资源类型索引
-		index.Fields("resource_type", "resource_id"),
-		// 时间索引（用于清理和查询）
-		index.Fields("created_at"),
-		// 状态索引
-		index.Fields("status", "created_at"),
+		index.Fields("log_type", "created_at"),
+		index.Fields("tenant_id", "log_type", "created_at"),
+		index.Fields("trace_id"),
 	}
 }

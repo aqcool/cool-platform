@@ -3,17 +3,17 @@ package service
 import (
 	"context"
 
-	pb "github.com/aqcool/cool-platform/api/mindcore/v1"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	pb "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
+	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type PluginService struct {
 	pb.UnimplementedPluginServer
-	uc *biz.PluginUsecase
+	uc *pluginbiz.PluginUsecase
 }
 
-func NewPluginService(uc *biz.PluginUsecase) *PluginService {
+func NewPluginService(uc *pluginbiz.PluginUsecase) *PluginService {
 	return &PluginService{uc: uc}
 }
 
@@ -47,10 +47,6 @@ func (s *PluginService) DeletePlugin(ctx context.Context, req *pb.DeletePluginRe
 
 func (s *PluginService) GetDevPluginList(ctx context.Context, req *pb.GetDevPluginListRequest) (*pb.GetDevPluginListResponse, error) {
 	return s.uc.GetDevPluginList(ctx, req)
-}
-
-func (s *PluginService) PublishPlugin(ctx context.Context, req *pb.PublishPluginRequest) (*pb.PublishPluginResponse, error) {
-	return s.uc.PublishPlugin(ctx, req)
 }
 
 func (s *PluginService) CreateAPI(ctx context.Context, req *pb.CreateAPIRequest) (*pb.CreateAPIResponse, error) {
@@ -127,54 +123,6 @@ func (s *PluginService) GetPluginOauthInfo(ctx context.Context, req *pb.GetPlugi
 
 func (s *PluginService) ConfirmPluginOauth(ctx context.Context, req *pb.ConfirmPluginOauthRequest) (*emptypb.Empty, error) {
 	return &emptypb.Empty{}, s.uc.ConfirmPluginOauth(ctx, req)
-}
-
-func (s *PluginService) GetBotDefaultParams(ctx context.Context, req *pb.GetBotDefaultParamsRequest) (*pb.GetBotDefaultParamsResponse, error) {
-	return s.uc.GetBotDefaultParams(ctx, req)
-}
-
-func (s *PluginService) UpdateBotDefaultParams(ctx context.Context, req *pb.UpdateBotDefaultParamsRequest) (*pb.UpdateBotDefaultParamsResponse, error) {
-	return s.uc.UpdateBotDefaultParams(ctx, req)
-}
-
-func (s *PluginService) GetQueriedOAuthPluginList(ctx context.Context, req *pb.GetQueriedOAuthPluginListRequest) (*pb.GetQueriedOAuthPluginListResponse, error) {
-	return s.uc.GetQueriedOAuthPluginList(ctx, req)
-}
-
-func (s *PluginService) CheckAndLockPluginEdit(ctx context.Context, req *pb.CheckAndLockPluginEditRequest) (*pb.CheckAndLockPluginEditResponse, error) {
-	return s.uc.CheckAndLockPluginEdit(ctx, req)
-}
-
-func (s *PluginService) UnlockPluginEdit(ctx context.Context, req *pb.UnlockPluginEditRequest) (*pb.UnlockPluginEditResponse, error) {
-	return s.uc.UnlockPluginEdit(ctx, req)
-}
-
-func (s *PluginService) GetPluginNextVersion(ctx context.Context, req *pb.GetPluginNextVersionRequest) (*pb.GetPluginNextVersionResponse, error) {
-	return s.uc.GetPluginNextVersion(ctx, req)
-}
-
-func (s *PluginService) CreatePluginVersion(ctx context.Context, req *pb.CreatePluginVersionRequest) (*emptypb.Empty, error) {
-	return &emptypb.Empty{}, s.uc.CreatePluginVersion(ctx, req)
-}
-
-func (s *PluginService) GetPluginVersion(ctx context.Context, req *pb.GetPluginVersionRequest) (*pb.PluginVersion, error) {
-	return s.uc.GetPluginVersion(ctx, req)
-}
-
-func (s *PluginService) ListPluginVersions(ctx context.Context, req *pb.ListPluginVersionsRequest) (*pb.ListPluginVersionsResponse, error) {
-	return s.uc.ListPluginVersions(ctx, req)
-}
-
-func (s *PluginService) CreateToolVersion(ctx context.Context, req *pb.CreateToolVersionRequest) (*emptypb.Empty, error) {
-	return &emptypb.Empty{}, s.uc.CreateToolVersion(ctx, req)
-}
-
-func (s *PluginService) GetToolVersion(ctx context.Context, req *pb.GetToolVersionRequest) (*pb.ToolVersion, error) {
-	return s.uc.GetToolVersion(ctx, req)
-}
-
-func (s *PluginService) ListToolVersions(ctx context.Context, req *pb.ListToolVersionsRequest) (*pb.ListToolVersionsResponse, error) {
-	return s.uc.ListToolVersions(ctx, req)
 }
 
 func (s *PluginService) Convert2OpenAPI(ctx context.Context, req *pb.Convert2OpenAPIRequest) (*pb.Convert2OpenAPIResponse, error) {

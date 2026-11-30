@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthtoken"
 )
 
-// OAuthToken is the model entity for the OAuthToken schema.
+// OAuth令牌表
 type OAuthToken struct {
 	config `json:"-"`
 	// ID of the ent.

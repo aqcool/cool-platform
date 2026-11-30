@@ -25,8 +25,6 @@ const (
 	FieldUserID = "user_id"
 	// FieldPluginID holds the string denoting the plugin_id field in the database.
 	FieldPluginID = "plugin_id"
-	// FieldIsDraft holds the string denoting the is_draft field in the database.
-	FieldIsDraft = "is_draft"
 	// FieldOauthConfig holds the string denoting the oauth_config field in the database.
 	FieldOauthConfig = "oauth_config"
 	// FieldAccessToken holds the string denoting the access_token field in the database.
@@ -52,7 +50,6 @@ var Columns = []string{
 	FieldDeletedAt,
 	FieldUserID,
 	FieldPluginID,
-	FieldIsDraft,
 	FieldOauthConfig,
 	FieldAccessToken,
 	FieldRefreshToken,
@@ -80,8 +77,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultIsDraft holds the default value on creation for the "is_draft" field.
-	DefaultIsDraft bool
+	// DefaultRefreshToken holds the default value on creation for the "refresh_token" field.
+	DefaultRefreshToken string
 )
 
 // OrderOption defines the ordering options for the PluginOAuthAuth queries.
@@ -120,11 +117,6 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByPluginID orders the results by the plugin_id field.
 func ByPluginID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPluginID, opts...).ToFunc()
-}
-
-// ByIsDraft orders the results by the is_draft field.
-func ByIsDraft(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIsDraft, opts...).ToFunc()
 }
 
 // ByAccessToken orders the results by the access_token field.

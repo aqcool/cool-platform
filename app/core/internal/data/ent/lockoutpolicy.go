@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
 )
 
-// LockoutPolicy is the model entity for the LockoutPolicy schema.
+// 锁定策略表
 type LockoutPolicy struct {
 	config `json:"-"`
 	// ID of the ent.

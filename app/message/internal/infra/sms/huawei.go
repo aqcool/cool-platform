@@ -1,4 +1,3 @@
-
 package sms
 
 import (
@@ -78,11 +77,11 @@ func (p *HuaweiProvider) sendSingle(ctx context.Context, phone, content, signNam
 
 	// Build request body
 	body := map[string]string{
-		"from":       p.config.Sender,
-		"to":         phone,
-		"templateId": "",
+		"from":          p.config.Sender,
+		"to":            phone,
+		"templateId":    "",
 		"templateParas": "[]",
-		"signature":  signName,
+		"signature":     signName,
 	}
 
 	// Note: For direct content, need to use different API

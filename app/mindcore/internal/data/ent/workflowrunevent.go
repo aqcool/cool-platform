@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowrunevent"
 )
 
-// WorkflowRunEvent is the model entity for the WorkflowRunEvent schema.
+// 工作流运行事件表
 type WorkflowRunEvent struct {
 	config `json:"-"`
 	// ID of the ent.

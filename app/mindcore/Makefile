@@ -1,57 +1,40 @@
 GOHOSTOS:=$(shell go env GOHOSTOS)
 GOPATH:=$(shell go env GOPATH)
 VERSION=$(shell git describe --tags --always)
-
-# Project root directory (relative to app/mindcore/)
-PROJECT_ROOT=../..
-
-ifeq ($(GOHOSTOS), windows)
-	#the `find.exe` is different from `find` in bash/shell.
-	#to see https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/find.
-	#changed to use git-bash.exe to run find cli or other cli friendly, caused of every developer has a Git.
-	#Git_Bash= $(subst cmd\,bin\bash.exe,$(dir $(shell where git)))
-	Git_Bash=$(subst \,/,$(subst cmd\,bin\bash.exe,$(dir $(shell where git))))
-	INTERNAL_PROTO_FILES=$(shell $(Git_Bash) -c "find internal -name *.proto")
-	API_PROTO_FILES=$(shell $(Git_Bash) -c "find $(PROJECT_ROOT)/api/mindcore -name *.proto")
-else
-	INTERNAL_PROTO_FILES=$(shell find internal -name *.proto)
-	API_PROTO_FILES=$(shell find $(PROJECT_ROOT)/api/mindcore -name *.proto)
-endif
+ANYDOC_GO_DIR=$(shell go list -m -f '{{.Dir}}' github.com/aqcool/anydoc-go)
+GOOS=$(shell go env GOOS)
+GOARCH=$(shell go env GOARCH)
+RUST_TARGET_darwin_amd64=x86_64-apple-darwin
+RUST_TARGET_darwin_arm64=aarch64-apple-darwin
+RUST_TARGET_linux_amd64=x86_64-unknown-linux-gnu
+RUST_TARGET_linux_arm64=aarch64-unknown-linux-gnu
+RUST_TARGET?=$(RUST_TARGET_$(GOOS)_$(GOARCH))
+ANYDOC_TARGET_DIR=$(CURDIR)/bin/anydoc-native
+ANYDOC_NATIVE_LIB_DIR=$(ANYDOC_TARGET_DIR)/$(RUST_TARGET)/release
 
 .PHONY: init
 # init env
 init:
-	go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-	go install github.com/go-kratos/kratos/cmd/kratos/v2@latest
-	go install github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v2@latest
-	go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
 	go install github.com/google/wire/cmd/wire@latest
-
-.PHONY: config
-# generate internal proto
-config:
-	protoc --proto_path=./internal \
-	       --proto_path=$(PROJECT_ROOT)/third_party \
- 	       --go_out=paths=source_relative:./internal \
-	       $(INTERNAL_PROTO_FILES)
+	go install github.com/bufbuild/buf/cmd/buf@latest
 
 .PHONY: api
 # generate api proto
 api:
-	@mkdir -p ./docs
-	protoc --proto_path=$(PROJECT_ROOT)/api \
-	       --proto_path=$(PROJECT_ROOT)/third_party \
- 	       --go_out=paths=source_relative:$(PROJECT_ROOT)/api \
- 	       --go-http_out=paths=source_relative:$(PROJECT_ROOT)/api \
- 	       --go-grpc_out=paths=source_relative:$(PROJECT_ROOT)/api \
-	       --openapi_out=fq_schema_naming=true,default_response=false:./docs \
-	       $(API_PROTO_FILES)
+	cd ../../api && buf generate && ruby scripts/filter_mindcore_openapi.rb
+
+.PHONY: anydoc-native print-anydoc-native-lib-dir
+# build the in-process anydoc-go native bridge
+anydoc-native:
+	CARGO_TARGET_DIR=$(ANYDOC_TARGET_DIR) cargo build --release --locked --target $(RUST_TARGET) --manifest-path $(ANYDOC_GO_DIR)/native/Cargo.toml
+
+print-anydoc-native-lib-dir:
+	@printf '%s\n' '$(ANYDOC_NATIVE_LIB_DIR)'
 
 .PHONY: build
 # build
-build:
-	mkdir -p bin/ && go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
+build: anydoc-native
+	mkdir -p bin/ && CGO_ENABLED=1 CGO_LDFLAGS="-L$(ANYDOC_NATIVE_LIB_DIR)" go build -ldflags "-X main.Version=$(VERSION)" -o ./bin/ ./...
 
 .PHONY: generate
 # generate
@@ -63,7 +46,6 @@ generate:
 # generate all
 all:
 	make api
-	make config
 	make generate
 
 # show help

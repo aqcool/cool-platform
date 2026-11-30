@@ -3,16 +3,16 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Loader2 } from 'lucide-vue-next'
 import { oauthBind, oauthLogin } from '@/api/core/v1/auth'
-import { useUserStore } from '@/store/modules/user'
+import { authorizeConsole } from '@/router/console-login'
 
 const route = useRoute()
 const router = useRouter()
-const userStore = useUserStore()
 
-const loading = ref(true)
-const error = ref('')
+const error = ref(String(route.meta.consoleLoginError || ''))
+const loading = ref(!error.value)
 
 onMounted(async () => {
+  if (error.value) return
   const provider = String(route.query.provider || '')
   const code = String(route.query.code || '')
   const state = String(route.query.state || '')
@@ -52,8 +52,7 @@ onMounted(async () => {
       return
     }
 
-    userStore.setToken(response.access_token)
-    router.replace('/')
+    await authorizeConsole(response.access_token)
   } catch (err: any) {
     error.value = err?.message || err?.error_description || '第三方登录失败'
     loading.value = false

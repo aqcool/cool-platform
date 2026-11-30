@@ -9,140 +9,107 @@ import (
 // Agent is the predicate function for agent builders.
 type Agent func(*sql.Selector)
 
-// AgentToDatabase is the predicate function for agenttodatabase builders.
-type AgentToDatabase func(*sql.Selector)
+// AgentDatabase is the predicate function for agentdatabase builders.
+type AgentDatabase func(*sql.Selector)
 
-// AgentToolDraft is the predicate function for agenttooldraft builders.
-type AgentToolDraft func(*sql.Selector)
+// AgentRun is the predicate function for agentrun builders.
+type AgentRun func(*sql.Selector)
 
-// AgentToolVersion is the predicate function for agenttoolversion builders.
-type AgentToolVersion func(*sql.Selector)
+// AgentTool is the predicate function for agenttool builders.
+type AgentTool func(*sql.Selector)
 
-// App is the predicate function for app builders.
-type App func(*sql.Selector)
+// AgentWorkflow is the predicate function for agentworkflow builders.
+type AgentWorkflow func(*sql.Selector)
 
-// AppConversationTemplateDraft is the predicate function for appconversationtemplatedraft builders.
-type AppConversationTemplateDraft func(*sql.Selector)
-
-// AppConversationTemplateOnline is the predicate function for appconversationtemplateonline builders.
-type AppConversationTemplateOnline func(*sql.Selector)
-
-// AppDynamicConversationDraft is the predicate function for appdynamicconversationdraft builders.
-type AppDynamicConversationDraft func(*sql.Selector)
-
-// AppDynamicConversationOnline is the predicate function for appdynamicconversationonline builders.
-type AppDynamicConversationOnline func(*sql.Selector)
-
-// AppReleaseRecord is the predicate function for appreleaserecord builders.
-type AppReleaseRecord func(*sql.Selector)
-
-// AppStaticConversationDraft is the predicate function for appstaticconversationdraft builders.
-type AppStaticConversationDraft func(*sql.Selector)
-
-// AppStaticConversationOnline is the predicate function for appstaticconversationonline builders.
-type AppStaticConversationOnline func(*sql.Selector)
-
-// ChatFlowRoleConfig is the predicate function for chatflowroleconfig builders.
-type ChatFlowRoleConfig func(*sql.Selector)
-
-// ChatflowRole is the predicate function for chatflowrole builders.
-type ChatflowRole func(*sql.Selector)
+// Artifact is the predicate function for artifact builders.
+type Artifact func(*sql.Selector)
 
 // Chunk is the predicate function for chunk builders.
 type Chunk func(*sql.Selector)
 
-// ConnectorWorkflowVersion is the predicate function for connectorworkflowversion builders.
-type ConnectorWorkflowVersion func(*sql.Selector)
+// Credential is the predicate function for credential builders.
+type Credential func(*sql.Selector)
 
-// Conversation is the predicate function for conversation builders.
-type Conversation func(*sql.Selector)
+// DatabaseField is the predicate function for databasefield builders.
+type DatabaseField func(*sql.Selector)
 
-// DataCopyTask is the predicate function for datacopytask builders.
-type DataCopyTask func(*sql.Selector)
+// DatabaseQueryLog is the predicate function for databasequerylog builders.
+type DatabaseQueryLog func(*sql.Selector)
 
-// Database is the predicate function for database builders.
-type Database func(*sql.Selector)
+// DatabaseRecord is the predicate function for databaserecord builders.
+type DatabaseRecord func(*sql.Selector)
 
-// Folder is the predicate function for folder builders.
-type Folder func(*sql.Selector)
+// DatabaseSource is the predicate function for databasesource builders.
+type DatabaseSource func(*sql.Selector)
+
+// DatabaseTable is the predicate function for databasetable builders.
+type DatabaseTable func(*sql.Selector)
+
+// EvaluationCase is the predicate function for evaluationcase builders.
+type EvaluationCase func(*sql.Selector)
+
+// EvaluationRun is the predicate function for evaluationrun builders.
+type EvaluationRun func(*sql.Selector)
+
+// EvaluationSet is the predicate function for evaluationset builders.
+type EvaluationSet func(*sql.Selector)
+
+// Favorite is the predicate function for favorite builders.
+type Favorite func(*sql.Selector)
 
 // Integration is the predicate function for integration builders.
 type Integration func(*sql.Selector)
 
-// IntegrationItem is the predicate function for integrationitem builders.
-type IntegrationItem func(*sql.Selector)
+// IntegrationCapability is the predicate function for integrationcapability builders.
+type IntegrationCapability func(*sql.Selector)
 
-// KVEntries is the predicate function for kventries builders.
-type KVEntries func(*sql.Selector)
+// IntegrationUsage is the predicate function for integrationusage builders.
+type IntegrationUsage func(*sql.Selector)
 
 // Knowledge is the predicate function for knowledge builders.
 type Knowledge func(*sql.Selector)
 
-// KnowledgeDocument is the predicate function for knowledgedocument builders.
-type KnowledgeDocument func(*sql.Selector)
+// KnowledgeGraphEntity is the predicate function for knowledgegraphentity builders.
+type KnowledgeGraphEntity func(*sql.Selector)
 
-// KnowledgeDocumentReview is the predicate function for knowledgedocumentreview builders.
-type KnowledgeDocumentReview func(*sql.Selector)
+// KnowledgeGraphEvidence is the predicate function for knowledgegraphevidence builders.
+type KnowledgeGraphEvidence func(*sql.Selector)
 
-// MemoryVariable is the predicate function for memoryvariable builders.
-type MemoryVariable func(*sql.Selector)
+// KnowledgeGraphRelation is the predicate function for knowledgegraphrelation builders.
+type KnowledgeGraphRelation func(*sql.Selector)
 
-// MemoryVariableMeta is the predicate function for memoryvariablemeta builders.
-type MemoryVariableMeta func(*sql.Selector)
+// KnowledgeItem is the predicate function for knowledgeitem builders.
+type KnowledgeItem func(*sql.Selector)
 
-// Message is the predicate function for message builders.
-type Message func(*sql.Selector)
+// KnowledgeVectorPoint is the predicate function for knowledgevectorpoint builders.
+type KnowledgeVectorPoint func(*sql.Selector)
 
 // NodeExecution is the predicate function for nodeexecution builders.
 type NodeExecution func(*sql.Selector)
 
-// OnlineDatabase is the predicate function for onlinedatabase builders.
-type OnlineDatabase func(*sql.Selector)
-
 // Plugin is the predicate function for plugin builders.
 type Plugin func(*sql.Selector)
-
-// PluginDraft is the predicate function for plugindraft builders.
-type PluginDraft func(*sql.Selector)
 
 // PluginOAuthAuth is the predicate function for pluginoauthauth builders.
 type PluginOAuthAuth func(*sql.Selector)
 
-// PluginVersion is the predicate function for pluginversion builders.
-type PluginVersion func(*sql.Selector)
+// PromptTemplate is the predicate function for prompttemplate builders.
+type PromptTemplate func(*sql.Selector)
 
-// Prompt is the predicate function for prompt builders.
-type Prompt func(*sql.Selector)
-
-// ResourceCopyTask is the predicate function for resourcecopytask builders.
-type ResourceCopyTask func(*sql.Selector)
-
-// RunRecord is the predicate function for runrecord builders.
-type RunRecord func(*sql.Selector)
-
-// ShortcutCommand is the predicate function for shortcutcommand builders.
-type ShortcutCommand func(*sql.Selector)
-
-// SingleAgentPublish is the predicate function for singleagentpublish builders.
-type SingleAgentPublish func(*sql.Selector)
-
-// SingleAgentVersion is the predicate function for singleagentversion builders.
-type SingleAgentVersion func(*sql.Selector)
-
-// Template is the predicate function for template builders.
-type Template func(*sql.Selector)
+// Skill is the predicate function for skill builders.
+type Skill func(*sql.Selector)
 
 // Tool is the predicate function for tool builders.
 type Tool func(*sql.Selector)
 
-// ToolDraft is the predicate function for tooldraft builders.
-type ToolDraft func(*sql.Selector)
-
-// ToolVersion is the predicate function for toolversion builders.
-type ToolVersion func(*sql.Selector)
+// ToolExecution is the predicate function for toolexecution builders.
+type ToolExecution func(*sql.Selector)
 
 // Workflow is the predicate function for workflow builders.
 type Workflow func(*sql.Selector)
+
+// WorkflowCheckpoint is the predicate function for workflowcheckpoint builders.
+type WorkflowCheckpoint func(*sql.Selector)
 
 // WorkflowExecution is the predicate function for workflowexecution builders.
 type WorkflowExecution func(*sql.Selector)
@@ -152,9 +119,3 @@ type WorkflowReference func(*sql.Selector)
 
 // WorkflowRunEvent is the predicate function for workflowrunevent builders.
 type WorkflowRunEvent func(*sql.Selector)
-
-// WorkflowSnapshot is the predicate function for workflowsnapshot builders.
-type WorkflowSnapshot func(*sql.Selector)
-
-// WorkflowVersion is the predicate function for workflowversion builders.
-type WorkflowVersion func(*sql.Selector)

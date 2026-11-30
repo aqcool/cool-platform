@@ -6,7 +6,10 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
-	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/aqcool/cool-platform/pkg/authn"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	"github.com/aqcool/cool-platform/pkg/middleware"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
@@ -93,6 +96,18 @@ func (r *oAuthClientRepo) Update(ctx context.Context, client *ent.OAuthClient) (
 
 // Delete 删除 OAuth 客户端
 func (r *oAuthClientRepo) Delete(ctx context.Context, id int64) error {
+	if claims, ok := authn.FromContext(ctx); ok && !claims.IsSuper && claims.TenantID > 0 {
+		affected, err := r.data.db.OAuthClient.Delete().
+			Where(oauthclient.IDEQ(id), oauthclient.TenantIDEQ(claims.TenantID)).
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if affected == 0 {
+			return errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "OAuth 客户端不存在")
+		}
+		return nil
+	}
 	return r.data.db.OAuthClient.DeleteOneID(id).Exec(ctx)
 }
 
@@ -101,22 +116,29 @@ func (r *oAuthClientRepo) FindByID(ctx context.Context, id int64) (*ent.OAuthCli
 	po, err := r.data.db.OAuthClient.Get(ctx, id)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "oauth client not found")
+			return nil, errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "OAuth 客户端不存在")
 		}
 		return nil, err
+	}
+	if claims, ok := authn.FromContext(ctx); ok && !claims.IsSuper && claims.TenantID > 0 && po.TenantID != claims.TenantID {
+		return nil, pkgAuthz.ErrForbidden
 	}
 	return po, nil
 }
 
 // FindByClientID 根据 ClientID 查询客户端
 func (r *oAuthClientRepo) FindByClientID(ctx context.Context, clientID string) (*ent.OAuthClient, error) {
-	po, err := r.data.db.OAuthClient.Query().
-		Where(oauthclient.ClientIDEQ(clientID)).
-		Only(ctx)
+	query := r.data.db.OAuthClient.Query().Where(oauthclient.ClientIDEQ(clientID))
+	if clientID == biz.WebConsoleClientID {
+		// 只有平台预置的控制台能被各租户共用；按 ID 和平台域同时限定查询。
+		ctx = middleware.SkipTenantScope(ctx)
+		query.Where(oauthclient.TenantIDEQ(0))
+	}
+	po, err := query.Only(ctx)
 
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "oauth client not found")
+			return nil, errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "OAuth 客户端不存在")
 		}
 		return nil, err
 	}
@@ -125,9 +147,17 @@ func (r *oAuthClientRepo) FindByClientID(ctx context.Context, clientID string) (
 }
 
 // List 列出客户端
-func (r *oAuthClientRepo) List(ctx context.Context, tenantID int64, page, pageSize int) ([]*ent.OAuthClient, int, error) {
-	query := r.data.db.OAuthClient.Query().
-		Where(oauthclient.TenantIDEQ(tenantID))
+func (r *oAuthClientRepo) List(ctx context.Context, tenantID int64, opts ...biz.ListOption) ([]*ent.OAuthClient, int, error) {
+	o := biz.ListOptions{}
+	for _, opt := range opts {
+		opt(&o)
+	}
+
+	scope := oauthclient.TenantIDEQ(tenantID)
+	if claims, ok := authn.FromContext(ctx); ok && claims.IsSuper {
+		scope = oauthclient.Or(scope, oauthclient.And(oauthclient.ClientIDEQ(biz.WebConsoleClientID), oauthclient.TenantIDEQ(0)))
+	}
+	query := r.data.db.OAuthClient.Query().Where(scope)
 
 	// 获取总数
 	total, err := query.Count(ctx)
@@ -137,8 +167,8 @@ func (r *oAuthClientRepo) List(ctx context.Context, tenantID int64, page, pageSi
 
 	// 分页查询
 	pos, err := query.
-		Offset((page - 1) * pageSize).
-		Limit(pageSize).
+		Offset(o.Offset).
+		Limit(o.Limit).
 		Order(ent.Desc(oauthclient.FieldCreatedAt)).
 		All(ctx)
 
@@ -157,9 +187,14 @@ func (r *oAuthClientRepo) List(ctx context.Context, tenantID int64, page, pageSi
 // RegenerateSecret 重新生成客户端密钥
 func (r *oAuthClientRepo) RegenerateSecret(ctx context.Context, id int64, hashedSecret string) error {
 	// 更新密钥（hashedSecret 已经是哈希后的值）
-	_, err := r.data.db.OAuthClient.UpdateOneID(id).
-		SetClientSecret(hashedSecret).
-		Save(ctx)
-
+	update := r.data.db.OAuthClient.UpdateOneID(id).
+		SetClientSecret(hashedSecret)
+	if claims, ok := authn.FromContext(ctx); ok && !claims.IsSuper && claims.TenantID > 0 {
+		update = update.Where(oauthclient.TenantIDEQ(claims.TenantID))
+	}
+	_, err := update.Save(ctx)
+	if ent.IsNotFound(err) {
+		return errors.NotFound("OAUTH_CLIENT_NOT_FOUND", "OAuth 客户端不存在")
+	}
 	return err
 }

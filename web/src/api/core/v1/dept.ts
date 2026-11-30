@@ -2,14 +2,15 @@
  * Dept API - 部门管理
  */
 import { coreAlova } from '@/api/shared/alova';
-import type { ApiIdInput, Dept, DeptSet, DeptTree, PageRequest } from '@/api/shared/types';
+import type { ApiIdInput, PageRequest } from '@/types/api';
+import type { Dept, ListDeptsResponse, DeptTree } from '@/api/types/core/v1/dept';
 
 /**
  * 部门列表
  * GET /v1/dept/list
  */
 export function listDepts(params?: PageRequest) {
-  return coreAlova.Get<DeptSet>('/v1/dept/list', { params });
+  return coreAlova.Get<ListDeptsResponse>('/core/v1/dept/list', { params });
 }
 
 /**
@@ -17,7 +18,7 @@ export function listDepts(params?: PageRequest) {
  * GET /v1/dept/detail
  */
 export function getDept(id: ApiIdInput) {
-  return coreAlova.Get<Dept>('/v1/dept/detail', { params: { id } });
+  return coreAlova.Get<Dept>('/core/v1/dept/detail', { params: { id } });
 }
 
 /**
@@ -25,7 +26,7 @@ export function getDept(id: ApiIdInput) {
  * GET /v1/dept/tree
  */
 export function getDeptTree(rootId?: ApiIdInput) {
-  return coreAlova.Get<DeptTree>('/v1/dept/tree', {
+  return coreAlova.Get<DeptTree>('/core/v1/dept/tree', {
     params: rootId ? { root_id: rootId } : undefined,
   });
 }
@@ -35,7 +36,7 @@ export function getDeptTree(rootId?: ApiIdInput) {
  * POST /v1/dept/create
  */
 export function createDept(dept: Partial<Dept>) {
-  return coreAlova.Post<Dept>('/v1/dept/create', {
+  return coreAlova.Post<Dept>('/core/v1/dept/create', {
     pid: dept.pid,
     name: dept.name,
     code: dept.code,
@@ -53,7 +54,7 @@ export function createDept(dept: Partial<Dept>) {
  * POST /v1/dept/update
  */
 export function updateDept(id: ApiIdInput, dept: Partial<Dept>) {
-  return coreAlova.Post<Dept>('/v1/dept/update', {
+  return coreAlova.Post<Dept>('/core/v1/dept/update', {
     id,
     pid: dept.pid,
     name: dept.name,
@@ -72,7 +73,7 @@ export function updateDept(id: ApiIdInput, dept: Partial<Dept>) {
  * POST /v1/dept/delete
  */
 export function deleteDept(id: ApiIdInput) {
-  return coreAlova.Post<void>('/v1/dept/delete', { id });
+  return coreAlova.Post<void>('/core/v1/dept/delete', { id });
 }
 
 /**
@@ -80,7 +81,7 @@ export function deleteDept(id: ApiIdInput) {
  * POST /v1/dept/move
  */
 export function moveDept(id: ApiIdInput, newParentId: ApiIdInput) {
-  return coreAlova.Post<Dept>('/v1/dept/move', {
+  return coreAlova.Post<Dept>('/core/v1/dept/move', {
     id,
     new_parent_id: newParentId,
   });

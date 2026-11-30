@@ -8,8 +8,6 @@ import {
   EllipsisVertical,
   Pencil,
   Plus,
-  RefreshCw,
-  Search,
   Trash2,
 } from 'lucide-vue-next';
 
@@ -154,7 +152,7 @@ function handleReset() {
 }
 
 function addTable() {
-  editRef.value?.openModal(null);
+  editRef.value?.openModal(newState(null));
 }
 
 function handleEdit(record: State) {
@@ -189,11 +187,15 @@ function goToPage(targetPage: number) {
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>使用方式：按接口要求在请求头中携带 APIKey（例如</span>
+            <span>使用方式：请求时同时携带</span>
             <Badge variant="secondary" class="font-mono text-xs">
-              Authorization: Bearer &lt;APIKey&gt;
+              X-API-Key: &lt;Key&gt;
             </Badge>
-            <span>）。</span>
+            <span>和</span>
+            <Badge variant="secondary" class="font-mono text-xs">
+              X-API-Secret: &lt;Secret&gt;
+            </Badge>
+            <span>。</span>
           </div>
         </div>
       </div>

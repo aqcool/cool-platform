@@ -20,7 +20,7 @@
             <div class="upload-card-item-info">
               <div class="img-box">
                 <template v-if="fileType === 'image'">
-                  <img :src="buildAccessUrl(item, { previewPrefix })" @error="errorImg($event)" alt="" />
+                  <img :src="getCachedUrl(item)" @error="errorImg($event)" alt="" />
                 </template>
                 <template v-else>
                   <Avatar :style="fileAvatarCSS">
@@ -31,20 +31,20 @@
               <div class="img-box-actions">
                 <template v-if="fileType === 'image'">
                   <Eye
-                    size="18px"
+                    :size="18"
                     class="mx-2 action-icon text-white cursor-pointer"
                     @click="handlePreview(item)"
                   />
                 </template>
                 <template v-else>
                   <Download
-                    size="18px"
+                    :size="18"
                     class="mx-2 action-icon text-white cursor-pointer"
                     @click="handleDownload(item)"
                   />
                 </template>
                 <Trash2
-                  size="18px"
+                  :size="18"
                   class="mx-2 action-icon text-white cursor-pointer"
                   @click="handleRemove(index)"
                 />
@@ -84,7 +84,7 @@
 
   <FileUpload
     ref="fileUploadRef"
-    :width="dialogWidth"
+    :width="`${dialogWidth}px`"
     :finish-call="handleFinishCall"
     :max-upload="20"
   />
@@ -123,12 +123,12 @@ import { cloneDeep } from 'lodash-es';
 import FileUpload from '@/components/FileChooser/src/Upload.vue';
 import Chooser from '@/components/FileChooser/src/Chooser.vue';
 import Preview from '@/components/FileChooser/src/Preview.vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { adaModalWidth, errorImg } from '@/utils/hotgo';
 import { getFileExt } from '@/utils/urlUtils';
 import { FileType, getFileType } from '@/components/FileChooser/src/model';
 import { isArrayString, isString } from '@/utils/is';
-import { useAccessUrl, usePreviewPrefix } from '@/composables/useAccessUrl';
+import { getDownloadUrl } from '@/api/storage';
 
 export interface Props {
   value: string | string[] | number | number[] | null;
@@ -155,11 +155,29 @@ const fileUploadRef = ref();
 const showModal = ref(false);
 const chooserRef = ref();
 const previewRef = ref();
-const { buildAccessUrl } = useAccessUrl();
-const { previewPrefix } = usePreviewPrefix();
 const showDeleteDialog = ref(false);
 const pendingDeleteIndex = ref<number | null>(null);
 const fileList = ref<string[]>([]);
+
+// URL 缓存（响应式，用于模板缩略图）
+const urlCache = reactive(new Map<string, string>());
+
+function getCachedUrl(objectKey: string): string {
+  return urlCache.get(objectKey) || '';
+}
+
+async function resolveUrl(objectKey: string): Promise<string> {
+  if (!objectKey) return '';
+  const cached = urlCache.get(objectKey);
+  if (cached) return cached;
+  try {
+    const res = await getDownloadUrl(objectKey);
+    urlCache.set(objectKey, res.download_url);
+    return res.download_url;
+  } catch {
+    return '';
+  }
+}
 const dialogWidth = computed(() => {
   return adaModalWidth(1080);
 });
@@ -184,13 +202,15 @@ const buttonText = computed(() => {
 });
 
 // 预览
-function handlePreview(url: string) {
-  previewRef.value.openPreview(buildAccessUrl(url, { previewPrefix: previewPrefix.value }));
+async function handlePreview(objectKey: string) {
+  const url = await resolveUrl(objectKey);
+  if (url) previewRef.value.openPreview(url);
 }
 
 // 下载
-function handleDownload(url: string) {
-  window.open(buildAccessUrl(url, { previewPrefix: previewPrefix.value }));
+async function handleDownload(objectKey: string) {
+  const url = await resolveUrl(objectKey);
+  if (url) window.open(url);
 }
 
 // 删除
@@ -226,6 +246,7 @@ function handleSelectFile(values: string[] | number[]) {
 
 function saveChange(data: string[] | number[]) {
   fileList.value = data.filter((item): item is string => typeof item === 'string');
+  resolveUrlsForList(fileList.value);
 }
 
 function handleUpload() {
@@ -250,107 +271,112 @@ watch(
     } else if (Array.isArray(val) || typeof val === 'number') {
       fileList.value = [];
     }
+    resolveUrlsForList(fileList.value);
   },
   { immediate: true }
 );
+
+function resolveUrlsForList(keys: string[]) {
+  keys.forEach((key) => resolveUrl(key));
+}
 </script>
 
 <style lang="less" scoped>
-  :deep(.file-chooser-dialog) {
-    width: min(1280px, calc(100vw - 32px));
-    max-width: none;
-  }
+:deep(.file-chooser-dialog) {
+  width: min(1280px, calc(100vw - 32px));
+  max-width: none;
+}
 
-  .upload {
+.upload {
+  width: 100%;
+  overflow: hidden;
+
+  &-card {
     width: 100%;
-    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
 
-    &-card {
-      width: 100%;
+    &-item {
+      margin: 0 8px 8px 0;
+      position: relative;
+      padding: 8px;
+      border: 1px solid #d9d9d9;
+      border-radius: 2px;
       display: flex;
-      flex-wrap: wrap;
+      justify-content: center;
+      flex-direction: column;
+      align-items: center;
 
-      &-item {
-        margin: 0 8px 8px 0;
-        position: relative;
-        padding: 8px;
-        border: 1px solid #d9d9d9;
-        border-radius: 2px;
-        display: flex;
-        justify-content: center;
-        flex-direction: column;
-        align-items: center;
+      &:hover {
+        border: 1px solid #1890ff;
 
-        &:hover {
-          border: 1px solid #1890ff;
+        .upload-card-item-info {
+          &::before {
+            opacity: 1;
+          }
 
-          .upload-card-item-info {
-            &::before {
-              opacity: 1;
-            }
-
-            .img-box-actions {
-              opacity: 1;
-            }
+          .img-box-actions {
+            opacity: 1;
           }
         }
+      }
 
-        &-info {
+      &-info {
+        position: relative;
+        height: 100%;
+        padding: 0;
+        overflow: hidden;
+
+        &::before {
+          position: absolute;
+          z-index: 1;
+          width: 100%;
+          height: 100%;
+          background-color: rgba(0, 0, 0, 0.5);
+          opacity: 0;
+          transition: all 0.3s;
+          content: ' ';
+        }
+
+        .img-box {
           position: relative;
           height: 100%;
           padding: 0;
           overflow: hidden;
+          display: flex;
+          justify-content: center;
+          align-items: center;
 
-          &::before {
-            position: absolute;
-            z-index: 1;
+          img {
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            opacity: 0;
-            transition: all 0.3s;
-            content: ' ';
+            object-fit: contain;
           }
+        }
 
-          .img-box {
-            position: relative;
-            height: 100%;
-            padding: 0;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+        .img-box-actions {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          z-index: 10;
+          white-space: nowrap;
+          transform: translate(-50%, -50%);
+          opacity: 0;
+          transition: all 0.3s;
+          display: flex;
+          align-items: center;
 
-            img {
-              width: 100%;
-              height: 100%;
-              object-fit: contain;
-            }
-          }
+          .action-icon {
+            color: rgba(255, 255, 255, 0.85);
 
-          .img-box-actions {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            z-index: 10;
-            white-space: nowrap;
-            transform: translate(-50%, -50%);
-            opacity: 0;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-
-            .action-icon {
-              color: rgba(255, 255, 255, 0.85);
-
-              &:hover {
-                cursor: pointer;
-                color: #fff;
-              }
+            &:hover {
+              cursor: pointer;
+              color: #fff;
             }
           }
         }
       }
     }
   }
+}
 </style>

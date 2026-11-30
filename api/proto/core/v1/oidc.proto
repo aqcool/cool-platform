@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+// ==================== Discovery ====================
+
+// DiscoveryResponse OIDC Discovery 文档 (RFC 8414)
+message DiscoveryResponse {
+  // 签发者标识
+  string issuer = 1;
+  // 授权端点
+  string authorization_endpoint = 2;
+  // Token 端点
+  string token_endpoint = 3;
+  // UserInfo 端点
+  string userinfo_endpoint = 4;
+  // JWKS 端点
+  string jwks_uri = 5;
+  // 支持的响应类型
+  repeated string response_types_supported = 6;
+  // 支持的主体类型
+  repeated string subject_types_supported = 7;
+  // 支持的 ID Token 签名算法
+  repeated string id_token_signing_alg_values_supported = 8;
+  // 支持的权限范围
+  repeated string scopes_supported = 9;
+  // 支持的 Token 端点认证方式
+  repeated string token_endpoint_auth_methods_supported = 10;
+  // 支持的 Claims
+  repeated string claims_supported = 11;
+}
+
+// ==================== JWKS ====================
+
+// JSONWebKey JSON Web Key (RFC 7517)
+message JSONWebKey {
+  // 密钥类型 (RSA/EC)
+  string kty = 1;
+  // 密钥 ID
+  string kid = 2;
+  // 算法 (RS256/ES256 等)
+  string alg = 3;
+  // 用途 (sig)
+  string use = 4;
+  // RSA 模数
+  string n = 5;
+  // RSA 指数
+  string e = 6;
+  // ECDSA X 坐标
+  string x = 7;
+  // ECDSA Y 坐标
+  string y = 8;
+  // ECDSA 曲线
+  string crv = 9;
+}
+
+// JWKSResponse JWKS 响应 (RFC 7517)
+message JWKSResponse {
+  // 公钥集合
+  repeated JSONWebKey keys = 1;
+}
+
+// ==================== UserInfo ====================
+
+// UserInfoResponse OIDC UserInfo 响应 (OIDC Core 1.0 §5.1)
+message UserInfoResponse {
+  // 主体（用户 ID）
+  string sub = 1;
+  // 名称
+  string name = 2;
+  // 首选用户名
+  string preferred_username = 3;
+  // 邮箱
+  string email = 4;
+  // 邮箱是否已验证
+  bool email_verified = 5;
+  // 手机号
+  string phone_number = 6;
+  // 手机号是否已验证
+  bool phone_number_verified = 7;
+  // 头像 URL
+  string picture = 8;
+}
+
+// ==================== End Session ====================
+
+// EndSessionRequest RP-Initiated Logout 请求 (OIDC RP-Initiated Logout 1.0 §2.1)
+message EndSessionRequest {
+  // ID Token 提示（用于标识用户会话）
+  string id_token_hint = 1;
+  // 登出后重定向地址
+  string post_logout_redirect_uri = 2;
+  // 状态参数（原样返回给重定向地址）
+  string state = 3;
+}
+
+// EndSessionResponse RP-Initiated Logout 响应
+message EndSessionResponse {
+  // 重定向地址（非空时客户端应执行重定向）
+  string redirect_url = 1;
+  // 用户 ID
+  int64 user_id = 2;
+  // 是否已登出（redirect_url 为空时此字段为 true）
+  bool logged_out = 3;
+}
+
+// ==================== Device Authorization ====================
+
+// DeviceAuthorizationRequest 设备授权请求 (RFC 8628 §3.1)
+message DeviceAuthorizationRequest {
+  // 必填。客户端 ID
+  string client_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // 可选。权限范围
+  string scope = 2;
+}
+
+// DeviceAuthorizationResponse 设备授权响应 (RFC 8628 §3.2)
+message DeviceAuthorizationResponse {
+  // 设备码（客户端用于轮询 Token 端点）
+  string device_code = 1;
+  // 用户码（用户在设备上输入）
+  string user_code = 2;
+  // 验证地址
+  string verification_uri = 3;
+  // 完整验证地址（含 user_code 参数）
+  string verification_uri_complete = 4;
+  // 过期时间（秒）
+  int32 expires_in = 5;
+  // 轮询间隔（秒）
+  int32 interval = 6;
+}
+
+// ==================== OIDC Service ====================
+
+// OIDCService OpenID Connect 协议服务
+service OIDCService {
+  // Discovery OIDC Discovery 端点 (RFC 8414)
+  rpc Discovery(google.protobuf.Empty) returns (DiscoveryResponse) {
+    option (google.api.http) = {
+      get: "/.well-known/openid-configuration"
+    };
+  }
+
+  // JWKS JSON Web Key Set 端点 (RFC 7517)
+  rpc JWKS(google.protobuf.Empty) returns (JWKSResponse) {
+    option (google.api.http) = {
+      get: "/.well-known/jwks.json"
+    };
+  }
+
+  // UserInfo 用户信息端点 (OIDC Core 1.0 §5.3)
+  // 通过 Authorization: Bearer <token> 头认证
+  rpc UserInfo(google.protobuf.Empty) returns (UserInfoResponse) {
+    option (google.api.http) = {
+      get: "/oauth/userinfo"
+    };
+  }
+
+  // EndSession RP-Initiated Logout 端点 (OIDC RP-Initiated Logout 1.0)
+  rpc EndSession(EndSessionRequest) returns (EndSessionResponse) {
+    option (google.api.http) = {
+      get: "/oauth/logout"
+    };
+  }
+
+  // DeviceAuthorization 设备授权端点 (RFC 8628)
+  rpc DeviceAuthorization(DeviceAuthorizationRequest) returns (DeviceAuthorizationResponse) {
+    option (google.api.http) = {
+      post: "/oauth/device_authorization"
+      body: "*"
+    };
+  }
+}

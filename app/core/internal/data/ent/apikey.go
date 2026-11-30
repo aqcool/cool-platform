@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
 )
 
-// Apikey is the model entity for the Apikey schema.
+// API密钥表
 type Apikey struct {
 	config `json:"-"`
 	// ID of the ent.

@@ -2,30 +2,27 @@ package data
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
-	"fmt"
 	"time"
+
+	"log/slog"
 
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthnchallenge"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthncredential"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/webauthn"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // WebAuthNCredentialRepo WebAuthN 凭证仓库
 type WebAuthNCredentialRepo struct {
 	data   *Data
-	logger *log.Helper
+	logger *slog.Logger
 }
 
 // NewWebAuthNCredentialRepo 创建 WebAuthN 凭证仓库
-func NewWebAuthNCredentialRepo(data *Data, logger log.Logger) *WebAuthNCredentialRepo {
+func NewWebAuthNCredentialRepo(data *Data, logger *slog.Logger) *WebAuthNCredentialRepo {
 	return &WebAuthNCredentialRepo{
 		data:   data,
-		logger: log.NewHelper(logger),
+		logger: logger,
 	}
 }
 
@@ -128,14 +125,14 @@ func (r *WebAuthNCredentialRepo) DeleteByUser(ctx context.Context, userID int64)
 // WebAuthNChallengeRepo WebAuthN 挑战仓库
 type WebAuthNChallengeRepo struct {
 	data   *Data
-	logger *log.Helper
+	logger *slog.Logger
 }
 
 // NewWebAuthNChallengeRepo 创建 WebAuthN 挑战仓库
-func NewWebAuthNChallengeRepo(data *Data, logger log.Logger) *WebAuthNChallengeRepo {
+func NewWebAuthNChallengeRepo(data *Data, logger *slog.Logger) *WebAuthNChallengeRepo {
 	return &WebAuthNChallengeRepo{
 		data:   data,
-		logger: log.NewHelper(logger),
+		logger: logger,
 	}
 }
 
@@ -198,68 +195,4 @@ func (r *WebAuthNChallengeRepo) DeleteExpired(ctx context.Context) (int, error) 
 			webauthnchallenge.StatusEQ("pending"),
 		).
 		Exec(ctx)
-}
-
-// ==================== 类型转换函数 ====================
-
-// CredentialToModel 转换 ent 凭证到 webauthn 模型
-func CredentialToModel(cred *ent.WebauthnCredential) *webauthn.Credential {
-	model := &webauthn.Credential{
-		ID:              cred.ID,
-		UserID:          cred.UserID,
-		CredentialID:    cred.CredentialID,
-		PublicKey:       cred.PublicKey,
-		SignCount:       cred.SignCount,
-		AAGUID:          cred.Aaguid,
-		CredentialType:  cred.CredentialType,
-		Transports:      cred.Transports,
-		Flags:           cred.Flags,
-		Status:          cred.Status,
-		LastUsedAt:      cred.LastUsedAt,
-		CreatedAt:       cred.CreatedAt,
-		UpdatedAt:       cred.UpdatedAt,
-	}
-	if cred.DisplayName != nil {
-		model.DisplayName = *cred.DisplayName
-	}
-	return model
-}
-
-// CredentialsToModels 批量转换
-func CredentialsToModels(creds []*ent.WebauthnCredential) []*webauthn.Credential {
-	result := make([]*webauthn.Credential, len(creds))
-	for i, c := range creds {
-		result[i] = CredentialToModel(c)
-	}
-	return result
-}
-
-// ParseAttestationResponse 解析认证器响应
-func ParseAttestationResponse(attestationObjectBase64 string) (*webauthn.AttestationResponse, error) {
-	data, err := base64.RawURLEncoding.DecodeString(attestationObjectBase64)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decode attestation object: %w", err)
-	}
-
-	var response webauthn.AttestationResponse
-	if err := json.Unmarshal(data, &response); err != nil {
-		return nil, fmt.Errorf("failed to parse attestation object: %w", err)
-	}
-
-	return &response, nil
-}
-
-// ParseClientData 解析客户端数据
-func ParseClientData(clientDataJSONBase64 string) (*webauthn.ClientData, error) {
-	data, err := base64.RawURLEncoding.DecodeString(clientDataJSONBase64)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decode client data: %w", err)
-	}
-
-	var clientData webauthn.ClientData
-	if err := json.Unmarshal(data, &clientData); err != nil {
-		return nil, fmt.Errorf("failed to parse client data: %w", err)
-	}
-
-	return &clientData, nil
 }

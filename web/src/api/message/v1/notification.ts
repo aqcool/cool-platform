@@ -1,5 +1,5 @@
 import { messageAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
+import type { PageRequest } from '@/types/api';
 
 export interface Notification {
   id: number;
@@ -25,7 +25,7 @@ export interface NotificationSet {
  * GET /v1/notification/list
  */
 export function listNotifications(params?: PageRequest & { is_read?: boolean }) {
-  return messageAlova.Get<NotificationSet>('/v1/notification/list', { params });
+  return messageAlova.Get<NotificationSet>('/message/v1/notification/list', { params });
 }
 
 /**
@@ -33,7 +33,7 @@ export function listNotifications(params?: PageRequest & { is_read?: boolean }) 
  * GET /v1/notification/detail
  */
 export function getNotification(id: number) {
-  return messageAlova.Get<Notification>('/v1/notification/detail', { params: { id } });
+  return messageAlova.Get<Notification>('/message/v1/notification/detail', { params: { id } });
 }
 
 /**
@@ -41,7 +41,7 @@ export function getNotification(id: number) {
  * POST /v1/notification/mark-read
  */
 export function markNotificationRead(id: number) {
-  return messageAlova.Post<Notification>('/v1/notification/mark-read', { id });
+  return messageAlova.Post<Notification>('/message/v1/notification/mark-read', { id });
 }
 
 /**
@@ -49,7 +49,7 @@ export function markNotificationRead(id: number) {
  * POST /v1/notification/mark-all-read
  */
 export function markAllNotificationsRead() {
-  return messageAlova.Post<void>('/v1/notification/mark-all-read', {});
+  return messageAlova.Post<void>('/message/v1/notification/mark-all-read', {});
 }
 
 /**
@@ -57,7 +57,7 @@ export function markAllNotificationsRead() {
  * POST /v1/notification/delete
  */
 export function deleteNotification(id: number) {
-  return messageAlova.Post<void>('/v1/notification/delete', { id });
+  return messageAlova.Post<void>('/message/v1/notification/delete', { id });
 }
 
 /**
@@ -65,40 +65,40 @@ export function deleteNotification(id: number) {
  * GET /v1/notification/unread-count
  */
 export function getUnreadCount() {
-  return messageAlova.Get<{ count: number }>('/v1/notification/unread-count');
+  return messageAlova.Get<{ count: number }>('/message/v1/notification/unread-count');
+}
+
+export interface CreateNotificationPayload {
+  receiver_id: number | string;
+  sender_id?: number | string;
+  type: number;
+  title: string;
+  content: string;
+  data?: string;
+  priority?: number;
+}
+
+export interface CreateBroadcastNotificationPayload {
+  receiver_ids: Array<number | string>;
+  type: number;
+  title: string;
+  content: string;
+  data?: string;
+  priority?: number;
 }
 
 /**
  * 创建通知
  * POST /v1/notification/create
  */
-export function createNotification(notification: Partial<Notification>) {
-  return messageAlova.Post<Notification>('/v1/notification/create', {
-    tenant_id: notification.tenant_id,
-    user_id: notification.user_id,
-    title: notification.title,
-    content: notification.content,
-    type: notification.type,
-    link: notification.link,
-    is_read: notification.is_read,
-    read_at: notification.read_at,
-  });
+export function createNotification(payload: CreateNotificationPayload) {
+  return messageAlova.Post<Notification>('/message/v1/notification/create', payload);
 }
 
 /**
- * 更新通知
- * POST /v1/notification/update
+ * 广播通知（批量创建）
+ * POST /v1/notification/broadcast
  */
-export function updateNotification(id: number, notification: Partial<Notification>) {
-  return messageAlova.Post<Notification>('/v1/notification/update', {
-    id,
-    tenant_id: notification.tenant_id,
-    user_id: notification.user_id,
-    title: notification.title,
-    content: notification.content,
-    type: notification.type,
-    link: notification.link,
-    is_read: notification.is_read,
-    read_at: notification.read_at,
-  });
+export function createBroadcastNotification(payload: CreateBroadcastNotificationPayload) {
+  return messageAlova.Post<NotificationSet>('/message/v1/notification/broadcast', payload);
 }

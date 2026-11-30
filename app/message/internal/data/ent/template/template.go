@@ -38,7 +38,7 @@ const (
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// Table holds the table name of the template in the database.
-	Table = "template"
+	Table = "message_template"
 )
 
 // Columns holds all SQL columns for template fields.

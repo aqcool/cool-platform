@@ -2,109 +2,85 @@ package adapter
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"strings"
+	"log/slog"
+	"time"
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
+	workflowbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/workflow"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/agent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
-
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 type workflowDatabaseProvider struct {
 	repo biz.DatabaseRepo
+	log  *slog.Logger
 }
 
-func (p *workflowDatabaseProvider) QueryRecords(ctx context.Context, databaseID int64, operation, filter string, limit int) ([]external.DatabaseRecord, error) {
-	db, err := p.repo.FindByID(ctx, databaseID)
+func (p *workflowDatabaseProvider) QueryRecords(ctx context.Context, databaseID int64, operation, filter string, limit int) (rows []external.DatabaseRecord, err error) {
+	audit := &biz.DatabaseQueryAudit{}
+	if meta, ok := workflow.RunMetadataFromContext(ctx); ok {
+		audit.ExecutionID = meta.RunID
+		audit.WorkflowID = meta.WorkflowID
+		audit.AgentID = meta.AgentID
+	}
+	records, _, err := biz.ExecuteDatabaseRuntimeOperation(ctx, p.repo, audit, databaseID, operation, filter, limit)
 	if err != nil {
 		return nil, err
 	}
-	records := biz.DecodeDatabaseRecords(db.RecordsJSON)
 	out := make([]external.DatabaseRecord, 0, len(records))
-	filter = strings.TrimSpace(strings.ToLower(filter))
-	for _, r := range records {
-		if filter != "" && !recordMatchesFilter(r, filter) {
+	for _, record := range records {
+		if record == nil {
 			continue
 		}
-		out = append(out, external.DatabaseRecord{ID: r.ID, Values: r.Values})
-		if len(out) >= limit {
-			break
-		}
+		out = append(out, external.DatabaseRecord{ID: record.ID, Values: record.Values})
 	}
-	switch strings.ToLower(operation) {
-	case "insert", "update", "delete":
-		return p.applyRecordMutation(ctx, databaseID, operation, parseWorkflowOpParams(filter, limit))
-	default:
-		return out, nil
-	}
-}
-
-func parseWorkflowOpParams(filter string, limit int) map[string]string {
-	// Workflow nodes pass structured params via filter JSON when present.
-	params := map[string]string{}
-	filter = strings.TrimSpace(filter)
-	if filter != "" && strings.HasPrefix(filter, "{") {
-		_ = json.Unmarshal([]byte(filter), &params)
-		return params
-	}
-	if filter != "" {
-		params["filter"] = filter
-	}
-	if limit > 0 {
-		params["limit"] = fmt.Sprintf("%d", limit)
-	}
-	return params
-}
-
-func recordMatchesFilter(r *biz.DatabaseRecord, filter string) bool {
-	for _, v := range r.Values {
-		if strings.Contains(strings.ToLower(v), filter) {
-			return true
-		}
-	}
-	return strings.Contains(strings.ToLower(r.ID), filter)
+	return out, nil
 }
 
 type subWorkflowRunner struct {
 	engine *workflow.Engine
-	repo   biz.WorkflowRepo
+	repo   workflowbiz.WorkflowRepo
 }
 
-func (r *subWorkflowRunner) RunSubWorkflow(ctx context.Context, workflowID int64, version int, inputJSON string) (string, error) {
-	def := ""
-	if version > 0 {
-		v, err := r.repo.FindVersionByWorkflowID(ctx, workflowID, version)
-		if err != nil {
-			return "", err
-		}
-		def = v.Canvas
-	} else {
-		v, err := r.repo.FindLatestVersion(ctx, workflowID)
-		if err != nil {
-			w, err2 := r.repo.FindByID(ctx, workflowID)
-			if err2 != nil {
-				return "", err
-			}
-			def = w.DraftDefinition
-		} else {
-			def = v.Canvas
-		}
+func (r *subWorkflowRunner) ResolveSubWorkflowDefinition(ctx context.Context, workflowID int64) (string, error) {
+	w, err := r.repo.FindByID(ctx, workflowID)
+	if err != nil {
+		return "", err
 	}
-	_, output, err := r.engine.RunWorkflow(ctx, workflowID, version, def, inputJSON, "sub_workflow", 0, 0)
+	if w == nil || w.Canvas == "" {
+		return "", fmt.Errorf("sub-workflow %d has no definition", workflowID)
+	}
+	return w.Canvas, nil
+}
+
+func (r *subWorkflowRunner) RunSubWorkflow(ctx context.Context, workflowID int64, inputJSON string) (string, error) {
+	definition, err := r.ResolveSubWorkflowDefinition(ctx, workflowID)
+	if err != nil {
+		return "", err
+	}
+	agentID := int64(0)
+	runtime := map[string]any(nil)
+	if parent, ok := external.WorkflowToolContextFromContext(ctx); ok {
+		agentID = parent.AgentID
+		runtime = parent.Runtime
+	}
+	_, output, err := r.engine.RunWorkflowWithContext(ctx, workflowID, definition, inputJSON, "agent_workflow_tool", agentID, runtime)
 	return output, err
 }
 
-func newWorkflowPluginProvider(repo biz.PluginRepo, exec PluginToolExecutor, logger log.Logger) external.Plugin {
-	return &workflowPluginProvider{repo: repo, exec: exec, log: log.NewHelper(logger)}
+func newWorkflowPluginProvider(repo pluginbiz.PluginRepo, exec pluginbiz.PluginToolExecutor, logger *slog.Logger) external.Plugin {
+	return &workflowPluginProvider{repo: repo, exec: exec, log: logger}
 }
 
 type workflowPluginProvider struct {
-	repo biz.PluginRepo
-	exec PluginToolExecutor
-	log  *log.Helper
+	repo     pluginbiz.PluginRepo
+	exec     pluginbiz.PluginToolExecutor
+	recorder agent.ToolRecorder
+	log      *slog.Logger
 }
 
 func (p *workflowPluginProvider) Invoke(ctx context.Context, pluginID, toolID int64, params map[string]string) (string, error) {
@@ -114,6 +90,9 @@ func (p *workflowPluginProvider) Invoke(ctx context.Context, pluginID, toolID in
 	plugin, err := p.repo.FindByID(ctx, pluginID)
 	if err != nil {
 		return "", err
+	}
+	if plugin.Status != 1 {
+		return "", fmt.Errorf("plugin %d is disabled for runtime calls", pluginID)
 	}
 	if toolID <= 0 {
 		return "", fmt.Errorf("plugin node requires tool_id")
@@ -125,7 +104,16 @@ func (p *workflowPluginProvider) Invoke(ctx context.Context, pluginID, toolID in
 	if tool.PluginID != pluginID {
 		return "", fmt.Errorf("tool %d does not belong to plugin %d", toolID, pluginID)
 	}
-	res, err := p.exec.ExecutePluginTool(ctx, plugin, tool, biz.ParametersMapToJSON(params))
+	if tool.Status != 1 {
+		return "", fmt.Errorf("tool %d is disabled for runtime calls", toolID)
+	}
+	if tool.ActivatedStatus != 0 {
+		return "", fmt.Errorf("tool %d is not activated for runtime calls", toolID)
+	}
+	requestJSON := pluginbiz.ParametersMapToJSON(params)
+	started := time.Now()
+	res, err := p.exec.ExecutePluginTool(ctx, plugin, tool, requestJSON)
+	p.recordToolExecution(ctx, plugin, tool, requestJSON, res, err, time.Since(started))
 	if err != nil {
 		return "", err
 	}
@@ -136,4 +124,44 @@ func (p *workflowPluginProvider) Invoke(ctx context.Context, pluginID, toolID in
 		return "", fmt.Errorf("plugin tool execution failed")
 	}
 	return res.Resp, nil
+}
+
+func (p *workflowPluginProvider) recordToolExecution(ctx context.Context, plugin *ent.Plugin, tool *ent.Tool, requestJSON string, res *pluginbiz.ExecuteToolResult, callErr error, duration time.Duration) {
+	if p == nil || p.recorder == nil || plugin == nil || tool == nil {
+		return
+	}
+	status := 1
+	errMsg := ""
+	responseJSON := "{}"
+	if res != nil {
+		if res.RawResp != "" && res.RawResp != "{}" {
+			responseJSON = res.RawResp
+		} else if res.Resp != "" {
+			responseJSON = res.Resp
+		}
+		if !res.Success {
+			status = 2
+			errMsg = res.Reason
+		}
+	}
+	if callErr != nil {
+		status = 2
+		errMsg = callErr.Error()
+	}
+	toolName := tool.FunctionName
+	if toolName == "" {
+		toolName = tool.Name
+	}
+	if _, err := p.recorder.RecordAgentToolCall(ctx, &agent.ToolCallRecord{
+		ToolName:     toolName,
+		PluginID:     plugin.ID,
+		ToolID:       tool.ID,
+		RequestJSON:  requestJSON,
+		ResponseJSON: responseJSON,
+		Status:       status,
+		ErrorMessage: errMsg,
+		DurationMs:   duration.Milliseconds(),
+	}); err != nil && p.log != nil {
+		p.log.Warn("record workflow plugin tool execution failed", "tool_id", tool.ID, "error", err)
+	}
 }

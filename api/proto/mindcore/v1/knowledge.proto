@@ -1,0 +1,412 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+// Knowledge owns ingestion configuration. Retrieval parameters are configured
+// on the Agent knowledge binding and are intentionally absent here.
+message Knowledge {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string type = 4;
+  string status = 5;
+  string icon_uri = 6;
+  KnowledgeProcessingConfig processing_config = 7;
+  KnowledgeModelBindings model_bindings = 8;
+  repeated KnowledgeMetadataField metadata_schema = 9;
+  int64 owner_id = 10;
+  int64 creator_id = 11;
+  int32 item_count = 12;
+  int32 chunk_count = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+message KnowledgeProcessingConfig {
+  bool parent_child = 1;
+  int32 chunk_size = 2;
+  int32 chunk_overlap = 3;
+  int32 parent_chunk_size = 4;
+  KnowledgeGraphConfig graph = 5;
+  KnowledgeMediaProcessingConfig media = 6;
+}
+
+// KnowledgeMediaProcessingConfig controls deterministic media preparation and
+// optional tenant-bound inference stages. Technical shards are never persisted
+// as knowledge chunks.
+message KnowledgeMediaProcessingConfig {
+  bool enabled = 1;
+  string language = 2;
+  bool diarization = 3;
+  int64 max_shard_duration_ms = 4;
+  int64 shard_overlap_ms = 5;
+  bool scene_detection = 6;
+  double scene_threshold = 7;
+  int32 max_keyframes_per_scene = 8;
+  bool vision_caption = 9;
+  bool audio_events = 10;
+  bool multimodal_index = 11;
+  int64 retrieval_window_ms = 12;
+}
+
+enum KnowledgeGraphPropertyType {
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_UNSPECIFIED = 0;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_STRING = 1;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_NUMBER = 2;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_INTEGER = 3;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_BOOLEAN = 4;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_DATE = 5;
+  KNOWLEDGE_GRAPH_PROPERTY_TYPE_DATETIME = 6;
+}
+
+message KnowledgeGraphPropertySchema {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  KnowledgeGraphPropertyType type = 3 [(google.api.field_behavior) = REQUIRED];
+  bool required = 4;
+  bool multiple = 5;
+  repeated string enum_values = 6;
+  string description = 7;
+}
+
+message KnowledgeGraphEntitySchema {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string description = 3;
+  repeated KnowledgeGraphPropertySchema properties = 4;
+}
+
+message KnowledgeGraphRelationSchema {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string description = 3;
+  repeated string source_entity_types = 4 [(google.api.field_behavior) = REQUIRED];
+  repeated string target_entity_types = 5 [(google.api.field_behavior) = REQUIRED];
+  bool directed = 6;
+  double prior_weight = 7;
+  repeated KnowledgeGraphPropertySchema properties = 8;
+}
+
+message KnowledgeGraphExtractionExample {
+  string text = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated google.protobuf.Struct entities = 2;
+  repeated google.protobuf.Struct relations = 3;
+}
+
+message KnowledgeGraphConfig {
+  bool enabled = 1;
+  repeated KnowledgeGraphEntitySchema entity_types = 2;
+  repeated KnowledgeGraphRelationSchema relation_types = 3;
+  string instructions = 4;
+  repeated KnowledgeGraphExtractionExample examples = 5;
+}
+
+message KnowledgeModelBindings {
+  reserved 6;
+  reserved "video";
+  string embedding = 1;
+  string vision = 2;
+  string asr = 3;
+  string ocr = 4;
+  string graph_extract = 5;
+  string document_parse = 7;
+  string audio_event = 8;
+  // A single embedding capability whose declared input modalities include
+  // text, audio and image. Video scenes are indexed from their audio ranges
+  // and generated contact-sheet images rather than a video-generation model.
+  string multimodal_embedding = 9;
+}
+
+message KnowledgeMetadataField {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string type = 3 [(google.api.field_behavior) = REQUIRED];
+  bool required = 4;
+  bool filterable = 5;
+  bool multiple = 6;
+  google.protobuf.Value default_value = 7;
+}
+
+message KnowledgeItem {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 knowledge_id = 3;
+  optional int64 parent_id = 4;
+  string kind = 5;
+  string title = 6;
+  string content = 7;
+  string slug = 8;
+  int32 sort_order = 9;
+  string source_uri = 10;
+  string object_key = 11;
+  string mime_type = 12;
+  int64 size_bytes = 13;
+  string content_hash = 14;
+  google.protobuf.Struct media_info = 15;
+  repeated google.protobuf.Struct artifacts = 16;
+  google.protobuf.Struct custom_metadata = 17;
+  repeated google.protobuf.Struct source_refs = 18;
+  string status = 19;
+  string hatchet_run_id = 20;
+  string fail_reason = 21;
+  int64 creator_id = 22;
+  int32 chunk_count = 23;
+  google.protobuf.Timestamp created_at = 24;
+  google.protobuf.Timestamp updated_at = 25;
+}
+
+// Chunk is the smallest knowledge unit. Vector indexes and graph entities are
+// stored in their dedicated databases and are referenced by this stable ID.
+message Chunk {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 knowledge_id = 3;
+  int64 item_id = 4;
+  optional int64 parent_id = 5;
+  string kind = 6;
+  int32 sequence = 7;
+  string content = 8;
+  string embedding_content = 9;
+  int32 token_count = 10;
+  string content_hash = 11;
+  google.protobuf.Struct locator = 12;
+  google.protobuf.Struct metadata = 13;
+  repeated google.protobuf.Struct artifacts = 14;
+  bool enabled = 15;
+  string status = 16;
+  string fail_reason = 17;
+  int64 hit_count = 18;
+  int64 creator_id = 19;
+  google.protobuf.Timestamp created_at = 20;
+  google.protobuf.Timestamp updated_at = 21;
+}
+
+message ListKnowledgesResponse {
+  repeated Knowledge items = 1;
+  int32 total = 2;
+}
+
+message ListKnowledgeItemsResponse {
+  repeated KnowledgeItem items = 1;
+  int32 total = 2;
+}
+
+message ListKnowledgeChunksResponse {
+  repeated Chunk items = 1;
+  int32 total = 2;
+}
+
+message CreateKnowledgeRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string type = 2 [(google.api.field_behavior) = REQUIRED];
+  string icon_uri = 3;
+  KnowledgeProcessingConfig processing_config = 4;
+  KnowledgeModelBindings model_bindings = 5;
+  repeated KnowledgeMetadataField metadata_schema = 6;
+}
+
+message GetKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string type = 3;
+  optional string status = 4;
+  optional string icon_uri = 5;
+  KnowledgeProcessingConfig processing_config = 6;
+  KnowledgeModelBindings model_bindings = 7;
+  repeated KnowledgeMetadataField metadata_schema = 8;
+  optional bool replace_metadata_schema = 9;
+}
+
+message ListKnowledgesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+  string keyword = 5;
+  string type = 6;
+  string status = 7;
+  bool mine_only = 8;
+}
+
+message DeleteKnowledgeRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreateKnowledgeItemRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional int64 parent_id = 2;
+  string kind = 3 [(google.api.field_behavior) = REQUIRED];
+  string title = 4 [(google.api.field_behavior) = REQUIRED];
+  string content = 5;
+  string slug = 6;
+  int32 sort_order = 7;
+  string source_uri = 8;
+  string mime_type = 9;
+  google.protobuf.Struct custom_metadata = 10;
+  repeated google.protobuf.Struct source_refs = 11;
+}
+
+message GetKnowledgeItemRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 item_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateKnowledgeItemRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 item_id = 2 [(google.api.field_behavior) = REQUIRED];
+  optional int64 parent_id = 3;
+  optional bool clear_parent = 4;
+  optional string title = 5;
+  optional string content = 6;
+  optional string slug = 7;
+  optional int32 sort_order = 8;
+  optional string source_uri = 9;
+  google.protobuf.Struct custom_metadata = 10;
+  repeated google.protobuf.Struct source_refs = 11;
+  optional bool replace_source_refs = 12;
+  optional string status = 13;
+}
+
+message ListKnowledgeItemsRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+  string filter = 4;
+  string order_by = 5;
+  string keyword = 6;
+  string kind = 7;
+  string status = 8;
+  optional int64 parent_id = 9;
+  optional bool root_only = 10;
+}
+
+message DeleteKnowledgeItemRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 item_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UploadKnowledgeItemRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string kind = 2 [(google.api.field_behavior) = REQUIRED];
+  string title = 3 [(google.api.field_behavior) = REQUIRED];
+  string mime_type = 4 [(google.api.field_behavior) = REQUIRED];
+  bytes content = 5 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Struct custom_metadata = 6;
+}
+
+message CreateKnowledgeChunkRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 item_id = 2 [(google.api.field_behavior) = REQUIRED];
+  optional int64 parent_id = 3;
+  string kind = 4;
+  int32 sequence = 5;
+  string content = 6 [(google.api.field_behavior) = REQUIRED];
+  string embedding_content = 7;
+  int32 token_count = 8;
+  google.protobuf.Struct locator = 9;
+  google.protobuf.Struct metadata = 10;
+  repeated google.protobuf.Struct artifacts = 11;
+  optional bool enabled = 12;
+}
+
+message GetKnowledgeChunkRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 chunk_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateKnowledgeChunkRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 chunk_id = 2 [(google.api.field_behavior) = REQUIRED];
+  optional int64 parent_id = 3;
+  optional bool clear_parent = 4;
+  optional string kind = 5;
+  optional int32 sequence = 6;
+  optional string content = 7;
+  optional string embedding_content = 8;
+  optional int32 token_count = 9;
+  google.protobuf.Struct locator = 10;
+  google.protobuf.Struct metadata = 11;
+  repeated google.protobuf.Struct artifacts = 12;
+  optional bool replace_artifacts = 13;
+  optional bool enabled = 14;
+  optional string status = 15;
+  optional string fail_reason = 16;
+}
+
+message ListKnowledgeChunksRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 item_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 3;
+  int32 page_size = 4;
+  string order_by = 5;
+  optional int64 parent_id = 6;
+  optional bool root_only = 7;
+}
+
+message DeleteKnowledgeChunkRequest {
+  int64 knowledge_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 chunk_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+service KnowledgeService {
+  rpc CreateKnowledge(CreateKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {post: "/v1/knowledge/create" body: "*"};
+  }
+  rpc GetKnowledge(GetKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {get: "/v1/knowledge/detail"};
+  }
+  rpc UpdateKnowledge(UpdateKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {post: "/v1/knowledge/update" body: "*"};
+  }
+  rpc ListKnowledges(ListKnowledgesRequest) returns (ListKnowledgesResponse) {
+    option (google.api.http) = {get: "/v1/knowledge/list"};
+  }
+  rpc DeleteKnowledge(DeleteKnowledgeRequest) returns (Knowledge) {
+    option (google.api.http) = {post: "/v1/knowledge/delete" body: "*"};
+  }
+
+  rpc CreateKnowledgeItem(CreateKnowledgeItemRequest) returns (KnowledgeItem) {
+    option (google.api.http) = {post: "/v1/knowledge/item/create" body: "*"};
+  }
+  rpc GetKnowledgeItem(GetKnowledgeItemRequest) returns (KnowledgeItem) {
+    option (google.api.http) = {get: "/v1/knowledge/item/detail"};
+  }
+  rpc UpdateKnowledgeItem(UpdateKnowledgeItemRequest) returns (KnowledgeItem) {
+    option (google.api.http) = {post: "/v1/knowledge/item/update" body: "*"};
+  }
+  rpc ListKnowledgeItems(ListKnowledgeItemsRequest) returns (ListKnowledgeItemsResponse) {
+    option (google.api.http) = {get: "/v1/knowledge/item/list"};
+  }
+  rpc DeleteKnowledgeItem(DeleteKnowledgeItemRequest) returns (KnowledgeItem) {
+    option (google.api.http) = {post: "/v1/knowledge/item/delete" body: "*"};
+  }
+  // HTTP multipart upload is registered manually at POST /v1/knowledge/item/upload.
+  rpc UploadKnowledgeItem(UploadKnowledgeItemRequest) returns (KnowledgeItem);
+
+  rpc CreateKnowledgeChunk(CreateKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {post: "/v1/knowledge/chunk/create" body: "*"};
+  }
+  rpc GetKnowledgeChunk(GetKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {get: "/v1/knowledge/chunk/detail"};
+  }
+  rpc UpdateKnowledgeChunk(UpdateKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {post: "/v1/knowledge/chunk/update" body: "*"};
+  }
+  rpc ListKnowledgeChunks(ListKnowledgeChunksRequest) returns (ListKnowledgeChunksResponse) {
+    option (google.api.http) = {get: "/v1/knowledge/chunk/list"};
+  }
+  rpc DeleteKnowledgeChunk(DeleteKnowledgeChunkRequest) returns (Chunk) {
+    option (google.api.http) = {post: "/v1/knowledge/chunk/delete" body: "*"};
+  }
+}

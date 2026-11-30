@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -12,16 +13,22 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 )
 
 // ChunkQuery is the builder for querying Chunk entities.
 type ChunkQuery struct {
 	config
-	ctx        *QueryContext
-	order      []chunk.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Chunk
+	ctx           *QueryContext
+	order         []chunk.OrderOption
+	inters        []Interceptor
+	predicates    []predicate.Chunk
+	withKnowledge *KnowledgeQuery
+	withItem      *KnowledgeItemQuery
+	withParent    *ChunkQuery
+	withChildren  *ChunkQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -56,6 +63,94 @@ func (_q *ChunkQuery) Unique(unique bool) *ChunkQuery {
 func (_q *ChunkQuery) Order(o ...chunk.OrderOption) *ChunkQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryKnowledge chains the current query on the "knowledge" edge.
+func (_q *ChunkQuery) QueryKnowledge() *KnowledgeQuery {
+	query := (&KnowledgeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chunk.Table, chunk.FieldID, selector),
+			sqlgraph.To(knowledge.Table, knowledge.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chunk.KnowledgeTable, chunk.KnowledgeColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryItem chains the current query on the "item" edge.
+func (_q *ChunkQuery) QueryItem() *KnowledgeItemQuery {
+	query := (&KnowledgeItemClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chunk.Table, chunk.FieldID, selector),
+			sqlgraph.To(knowledgeitem.Table, knowledgeitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chunk.ItemTable, chunk.ItemColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryParent chains the current query on the "parent" edge.
+func (_q *ChunkQuery) QueryParent() *ChunkQuery {
+	query := (&ChunkClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chunk.Table, chunk.FieldID, selector),
+			sqlgraph.To(chunk.Table, chunk.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, chunk.ParentTable, chunk.ParentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryChildren chains the current query on the "children" edge.
+func (_q *ChunkQuery) QueryChildren() *ChunkQuery {
+	query := (&ChunkClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(chunk.Table, chunk.FieldID, selector),
+			sqlgraph.To(chunk.Table, chunk.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, chunk.ChildrenTable, chunk.ChildrenColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first Chunk entity from the query.
@@ -245,15 +340,63 @@ func (_q *ChunkQuery) Clone() *ChunkQuery {
 		return nil
 	}
 	return &ChunkQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]chunk.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Chunk{}, _q.predicates...),
+		config:        _q.config,
+		ctx:           _q.ctx.Clone(),
+		order:         append([]chunk.OrderOption{}, _q.order...),
+		inters:        append([]Interceptor{}, _q.inters...),
+		predicates:    append([]predicate.Chunk{}, _q.predicates...),
+		withKnowledge: _q.withKnowledge.Clone(),
+		withItem:      _q.withItem.Clone(),
+		withParent:    _q.withParent.Clone(),
+		withChildren:  _q.withChildren.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithKnowledge tells the query-builder to eager-load the nodes that are connected to
+// the "knowledge" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ChunkQuery) WithKnowledge(opts ...func(*KnowledgeQuery)) *ChunkQuery {
+	query := (&KnowledgeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withKnowledge = query
+	return _q
+}
+
+// WithItem tells the query-builder to eager-load the nodes that are connected to
+// the "item" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ChunkQuery) WithItem(opts ...func(*KnowledgeItemQuery)) *ChunkQuery {
+	query := (&KnowledgeItemClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withItem = query
+	return _q
+}
+
+// WithParent tells the query-builder to eager-load the nodes that are connected to
+// the "parent" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ChunkQuery) WithParent(opts ...func(*ChunkQuery)) *ChunkQuery {
+	query := (&ChunkClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withParent = query
+	return _q
+}
+
+// WithChildren tells the query-builder to eager-load the nodes that are connected to
+// the "children" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ChunkQuery) WithChildren(opts ...func(*ChunkQuery)) *ChunkQuery {
+	query := (&ChunkClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withChildren = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -332,8 +475,14 @@ func (_q *ChunkQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *ChunkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chunk, error) {
 	var (
-		nodes = []*Chunk{}
-		_spec = _q.querySpec()
+		nodes       = []*Chunk{}
+		_spec       = _q.querySpec()
+		loadedTypes = [4]bool{
+			_q.withKnowledge != nil,
+			_q.withItem != nil,
+			_q.withParent != nil,
+			_q.withChildren != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Chunk).scanValues(nil, columns)
@@ -341,6 +490,7 @@ func (_q *ChunkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chunk,
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &Chunk{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -352,7 +502,156 @@ func (_q *ChunkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Chunk,
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withKnowledge; query != nil {
+		if err := _q.loadKnowledge(ctx, query, nodes, nil,
+			func(n *Chunk, e *Knowledge) { n.Edges.Knowledge = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withItem; query != nil {
+		if err := _q.loadItem(ctx, query, nodes, nil,
+			func(n *Chunk, e *KnowledgeItem) { n.Edges.Item = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withParent; query != nil {
+		if err := _q.loadParent(ctx, query, nodes, nil,
+			func(n *Chunk, e *Chunk) { n.Edges.Parent = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withChildren; query != nil {
+		if err := _q.loadChildren(ctx, query, nodes,
+			func(n *Chunk) { n.Edges.Children = []*Chunk{} },
+			func(n *Chunk, e *Chunk) { n.Edges.Children = append(n.Edges.Children, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *ChunkQuery) loadKnowledge(ctx context.Context, query *KnowledgeQuery, nodes []*Chunk, init func(*Chunk), assign func(*Chunk, *Knowledge)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Chunk)
+	for i := range nodes {
+		fk := nodes[i].KnowledgeID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(knowledge.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "knowledge_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ChunkQuery) loadItem(ctx context.Context, query *KnowledgeItemQuery, nodes []*Chunk, init func(*Chunk), assign func(*Chunk, *KnowledgeItem)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Chunk)
+	for i := range nodes {
+		fk := nodes[i].ItemID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(knowledgeitem.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "item_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ChunkQuery) loadParent(ctx context.Context, query *ChunkQuery, nodes []*Chunk, init func(*Chunk), assign func(*Chunk, *Chunk)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Chunk)
+	for i := range nodes {
+		if nodes[i].ParentID == nil {
+			continue
+		}
+		fk := *nodes[i].ParentID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(chunk.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "parent_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ChunkQuery) loadChildren(ctx context.Context, query *ChunkQuery, nodes []*Chunk, init func(*Chunk), assign func(*Chunk, *Chunk)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Chunk)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(chunk.FieldParentID)
+	}
+	query.Where(predicate.Chunk(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(chunk.ChildrenColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ParentID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "parent_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "parent_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
 }
 
 func (_q *ChunkQuery) sqlCount(ctx context.Context) (int, error) {
@@ -379,6 +678,15 @@ func (_q *ChunkQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != chunk.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withKnowledge != nil {
+			_spec.Node.AddColumnOnce(chunk.FieldKnowledgeID)
+		}
+		if _q.withItem != nil {
+			_spec.Node.AddColumnOnce(chunk.FieldItemID)
+		}
+		if _q.withParent != nil {
+			_spec.Node.AddColumnOnce(chunk.FieldParentID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

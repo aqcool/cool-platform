@@ -1,5 +1,5 @@
 import { messageAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
+import type { PageRequest } from '@/types/api';
 
 // ==================== 类型定义 ====================
 
@@ -157,7 +157,7 @@ export interface CreateConversationRequest {
   type: number;
   name?: string;
   avatar?: string;
-  participant_ids: number[];
+  participant_ids: Array<string | number>;
 }
 
 export interface GetConversationRequest {
@@ -261,7 +261,7 @@ export interface GetPresenceRequest {
  * POST /v1/conversation/create
  */
 export function createConversation(params: CreateConversationRequest) {
-  return messageAlova.Post<Conversation>('/v1/conversation/create', params);
+  return messageAlova.Post<Conversation>('/message/v1/conversation/create', params);
 }
 
 /**
@@ -269,7 +269,7 @@ export function createConversation(params: CreateConversationRequest) {
  * GET /v1/conversation/detail
  */
 export function getConversation(id: number) {
-  return messageAlova.Get<Conversation>('/v1/conversation/detail', { params: { id } });
+  return messageAlova.Get<Conversation>('/message/v1/conversation/detail', { params: { id } });
 }
 
 /**
@@ -277,7 +277,7 @@ export function getConversation(id: number) {
  * GET /v1/conversation/list
  */
 export function getConversations(params?: GetConversationsRequest) {
-  return messageAlova.Get<ConversationSet>('/v1/conversation/list', { params });
+  return messageAlova.Get<ConversationSet>('/message/v1/conversation/list', { params });
 }
 
 /**
@@ -285,7 +285,7 @@ export function getConversations(params?: GetConversationsRequest) {
  * GET /v1/message/list
  */
 export function getHistory(params: GetHistoryRequest) {
-  return messageAlova.Get<ImMessageSet>('/v1/message/list', { params });
+  return messageAlova.Get<ImMessageSet>('/message/v1/message/list', { params });
 }
 
 /**
@@ -293,7 +293,7 @@ export function getHistory(params: GetHistoryRequest) {
  * POST /v1/conversation/mark-read
  */
 export function markMessagesAsRead(params: MarkMessagesAsReadRequest) {
-  return messageAlova.Post<void>('/v1/conversation/mark-read', params);
+  return messageAlova.Post<void>('/message/v1/conversation/mark-read', params);
 }
 
 /**
@@ -301,7 +301,7 @@ export function markMessagesAsRead(params: MarkMessagesAsReadRequest) {
  * POST /v1/message/recall
  */
 export function recallMessage(params: RecallMessageRequest) {
-  return messageAlova.Post<ImMessage>('/v1/message/recall', params);
+  return messageAlova.Post<ImMessage>('/message/v1/message/recall', params);
 }
 
 /**
@@ -309,7 +309,7 @@ export function recallMessage(params: RecallMessageRequest) {
  * POST /v1/conversation/join
  */
 export function joinConversation(params: JoinConversationRequest) {
-  return messageAlova.Post<Conversation>('/v1/conversation/join', params);
+  return messageAlova.Post<Conversation>('/message/v1/conversation/join', params);
 }
 
 /**
@@ -317,7 +317,7 @@ export function joinConversation(params: JoinConversationRequest) {
  * POST /v1/conversation/leave
  */
 export function leaveConversation(params: LeaveConversationRequest) {
-  return messageAlova.Post<void>('/v1/conversation/leave', params);
+  return messageAlova.Post<void>('/message/v1/conversation/leave', params);
 }
 
 /**
@@ -325,7 +325,7 @@ export function leaveConversation(params: LeaveConversationRequest) {
  * POST /v1/im/token
  */
 export function generateImToken(userId?: number) {
-  return messageAlova.Post<GenerateImTokenResponse>('/v1/im/token', { user_id: userId });
+  return messageAlova.Post<GenerateImTokenResponse>('/message/v1/im/token', { user_id: userId });
 }
 
 /**
@@ -333,7 +333,7 @@ export function generateImToken(userId?: number) {
  * GET /v1/conversation/presence
  */
 export function getPresence(params: GetPresenceRequest) {
-  return messageAlova.Get<PresenceInfo[]>('/v1/conversation/presence', { params });
+  return messageAlova.Get<PresenceInfo[]>('/message/v1/conversation/presence', { params });
 }
 
 /**
@@ -350,7 +350,7 @@ export function sendTyping(params: SendTypingRequest) {
  * GET /v1/message/read-status
  */
 export function getMessageReadStatus(params: GetMessageReadStatusRequest) {
-  return messageAlova.Get<MessageReadStatus>('/v1/message/read-status', { params });
+  return messageAlova.Get<MessageReadStatus>('/message/v1/message/read-status', { params });
 }
 
 /**
@@ -358,7 +358,7 @@ export function getMessageReadStatus(params: GetMessageReadStatusRequest) {
  * GET /v1/message/search
  */
 export function searchMessages(params: SearchMessagesRequest) {
-  return messageAlova.Get<ImMessageSet>('/v1/message/search', { params });
+  return messageAlova.Get<ImMessageSet>('/message/v1/message/search', { params });
 }
 
 /**
@@ -366,7 +366,7 @@ export function searchMessages(params: SearchMessagesRequest) {
  * POST /v1/im-file/upload
  */
 export function createFileUpload(params: FileUploadRequest) {
-  return messageAlova.Post<FileUploadResponse>('/v1/im-file/upload', params);
+  return messageAlova.Post<FileUploadResponse>('/message/v1/im-file/upload', params);
 }
 
 /**
@@ -374,7 +374,7 @@ export function createFileUpload(params: FileUploadRequest) {
  * GET /v1/im-file/detail
  */
 export function getFileInfo(params: GetFileInfoRequest) {
-  return messageAlova.Get<FileInfo>('/v1/im-file/detail', { params });
+  return messageAlova.Get<FileInfo>('/message/v1/im-file/detail', { params });
 }
 
 /**
@@ -382,7 +382,7 @@ export function getFileInfo(params: GetFileInfoRequest) {
  * POST /v1/im-file/delete
  */
 export function deleteFile(params: DeleteFileRequest) {
-  return messageAlova.Post<void>('/v1/im-file/delete', params);
+  return messageAlova.Post<void>('/message/v1/im-file/delete', params);
 }
 
 /**
@@ -399,7 +399,7 @@ export function updateUserPresence(params: UpdatePresenceRequest) {
  * GET /v1/user/presence
  */
 export function getUserPresence(params: GetUserPresenceRequest) {
-  return messageAlova.Get<UserPresence>('/v1/user/presence', { params });
+  return messageAlova.Get<UserPresence>('/message/v1/user/presence', { params });
 }
 
 /**
@@ -407,7 +407,7 @@ export function getUserPresence(params: GetUserPresenceRequest) {
  * POST /v1/message/edit
  */
 export function editMessage(params: EditMessageRequest) {
-  return messageAlova.Post<ImMessage>('/v1/message/edit', params);
+  return messageAlova.Post<ImMessage>('/message/v1/message/edit', params);
 }
 
 /**
@@ -415,7 +415,7 @@ export function editMessage(params: EditMessageRequest) {
  * POST /v1/message/pin
  */
 export function pinMessage(params: PinMessageRequest) {
-  return messageAlova.Post<ImMessage>('/v1/message/pin', params);
+  return messageAlova.Post<ImMessage>('/message/v1/message/pin', params);
 }
 
 /**
@@ -423,5 +423,5 @@ export function pinMessage(params: PinMessageRequest) {
  * GET /v1/conversation/pinned
  */
 export function getPinnedMessages(params: GetPinnedMessagesRequest) {
-  return messageAlova.Get<ImMessage[]>('/v1/conversation/pinned', { params });
+  return messageAlova.Get<{ items?: ImMessage[] }>('/message/v1/conversation/pinned', { params });
 }

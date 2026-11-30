@@ -3,20 +3,22 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/credential"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integration"
 )
 
-// Integration is the model entity for the Integration schema.
+// 集成表
 type Integration struct {
 	config `json:"-"`
 	// ID of the ent.
-	// 集成实例ID
+	// 集成连接ID
 	ID int64 `json:"id,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
@@ -26,34 +28,36 @@ type Integration struct {
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 删除时间(软删除)
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// 分类
-	Category integration.Category `json:"category,omitempty"`
-	// 集成类型
-	IntegrationType integration.IntegrationType `json:"integration_type,omitempty"`
-	// 后端硬编码 Provider 类型
-	ProviderType integration.ProviderType `json:"provider_type,omitempty"`
-	// 同一 ProviderType 下的自定义区分键
+	// 创建者ID
+	CreatorID int64 `json:"creator_id,omitempty"`
+	// 凭据ID
+	CredentialID *int64 `json:"credential_id,omitempty"`
+	// 集成模板标识
+	TemplateKey string `json:"template_key,omitempty"`
+	// 服务商标识
 	ProviderKey string `json:"provider_key,omitempty"`
+	// 模板定义版本
+	DefinitionVersion int `json:"definition_version,omitempty"`
 	// 集成名称
 	Name string `json:"name,omitempty"`
 	// 集成描述
 	Description string `json:"description,omitempty"`
-	// 连接配置（非敏感，明文存储）
-	Config string `json:"config,omitempty"`
-	// 密钥配置（敏感，加密存储）
-	Secret string `json:"secret,omitempty"`
-	// 状态: 0未配置 1已配置 2已禁用 3连接错误
-	Status int `json:"status,omitempty"`
-	// 最近连接测试状态: 0未测试 1成功 2失败
-	LastTestStatus int `json:"last_test_status,omitempty"`
-	// 最近连接测试结果消息
-	LastTestMessage string `json:"last_test_message,omitempty"`
+	// 服务地址
+	Endpoint string `json:"endpoint,omitempty"`
+	// 区域
+	Region string `json:"region,omitempty"`
+	// 受Schema约束的非敏感配置
+	Config map[string]interface{} `json:"config,omitempty"`
+	// 集成状态
+	Status integration.Status `json:"status,omitempty"`
+	// 连接健康状态
+	HealthStatus integration.HealthStatus `json:"health_status,omitempty"`
 	// 最近连接测试时间
 	LastTestAt *time.Time `json:"last_test_at,omitempty"`
 	// 最近错误码
 	LastErrorCode string `json:"last_error_code,omitempty"`
-	// 扩展元数据 JSON
-	Metadata string `json:"metadata,omitempty"`
+	// 最近错误信息
+	LastErrorMessage string `json:"last_error_message,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the IntegrationQuery when eager-loading is set.
 	Edges        IntegrationEdges `json:"edges"`
@@ -62,20 +66,44 @@ type Integration struct {
 
 // IntegrationEdges holds the relations/edges for other nodes in the graph.
 type IntegrationEdges struct {
-	// 集成子项
-	Items []*IntegrationItem `json:"items,omitempty"`
+	// Credential holds the value of the credential edge.
+	Credential *Credential `json:"credential,omitempty"`
+	// 集成能力
+	Capabilities []*IntegrationCapability `json:"capabilities,omitempty"`
+	// 调用用量
+	Usage []*IntegrationUsage `json:"usage,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [3]bool
 }
 
-// ItemsOrErr returns the Items value or an error if the edge
-// was not loaded in eager-loading.
-func (e IntegrationEdges) ItemsOrErr() ([]*IntegrationItem, error) {
-	if e.loadedTypes[0] {
-		return e.Items, nil
+// CredentialOrErr returns the Credential value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e IntegrationEdges) CredentialOrErr() (*Credential, error) {
+	if e.Credential != nil {
+		return e.Credential, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: credential.Label}
 	}
-	return nil, &NotLoadedError{edge: "items"}
+	return nil, &NotLoadedError{edge: "credential"}
+}
+
+// CapabilitiesOrErr returns the Capabilities value or an error if the edge
+// was not loaded in eager-loading.
+func (e IntegrationEdges) CapabilitiesOrErr() ([]*IntegrationCapability, error) {
+	if e.loadedTypes[1] {
+		return e.Capabilities, nil
+	}
+	return nil, &NotLoadedError{edge: "capabilities"}
+}
+
+// UsageOrErr returns the Usage value or an error if the edge
+// was not loaded in eager-loading.
+func (e IntegrationEdges) UsageOrErr() ([]*IntegrationUsage, error) {
+	if e.loadedTypes[2] {
+		return e.Usage, nil
+	}
+	return nil, &NotLoadedError{edge: "usage"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -83,9 +111,11 @@ func (*Integration) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case integration.FieldID, integration.FieldTenantID, integration.FieldStatus, integration.FieldLastTestStatus:
+		case integration.FieldConfig:
+			values[i] = new([]byte)
+		case integration.FieldID, integration.FieldTenantID, integration.FieldCreatorID, integration.FieldCredentialID, integration.FieldDefinitionVersion:
 			values[i] = new(sql.NullInt64)
-		case integration.FieldCategory, integration.FieldIntegrationType, integration.FieldProviderType, integration.FieldProviderKey, integration.FieldName, integration.FieldDescription, integration.FieldConfig, integration.FieldSecret, integration.FieldLastTestMessage, integration.FieldLastErrorCode, integration.FieldMetadata:
+		case integration.FieldTemplateKey, integration.FieldProviderKey, integration.FieldName, integration.FieldDescription, integration.FieldEndpoint, integration.FieldRegion, integration.FieldStatus, integration.FieldHealthStatus, integration.FieldLastErrorCode, integration.FieldLastErrorMessage:
 			values[i] = new(sql.NullString)
 		case integration.FieldCreatedAt, integration.FieldUpdatedAt, integration.FieldDeletedAt, integration.FieldLastTestAt:
 			values[i] = new(sql.NullTime)
@@ -135,29 +165,36 @@ func (_m *Integration) assignValues(columns []string, values []any) error {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
 			}
-		case integration.FieldCategory:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field category", values[i])
+		case integration.FieldCreatorID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field creator_id", values[i])
 			} else if value.Valid {
-				_m.Category = integration.Category(value.String)
+				_m.CreatorID = value.Int64
 			}
-		case integration.FieldIntegrationType:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field integration_type", values[i])
+		case integration.FieldCredentialID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field credential_id", values[i])
 			} else if value.Valid {
-				_m.IntegrationType = integration.IntegrationType(value.String)
+				_m.CredentialID = new(int64)
+				*_m.CredentialID = value.Int64
 			}
-		case integration.FieldProviderType:
+		case integration.FieldTemplateKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field provider_type", values[i])
+				return fmt.Errorf("unexpected type %T for field template_key", values[i])
 			} else if value.Valid {
-				_m.ProviderType = integration.ProviderType(value.String)
+				_m.TemplateKey = value.String
 			}
 		case integration.FieldProviderKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field provider_key", values[i])
 			} else if value.Valid {
 				_m.ProviderKey = value.String
+			}
+		case integration.FieldDefinitionVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field definition_version", values[i])
+			} else if value.Valid {
+				_m.DefinitionVersion = int(value.Int64)
 			}
 		case integration.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -171,35 +208,37 @@ func (_m *Integration) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case integration.FieldConfig:
+		case integration.FieldEndpoint:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field config", values[i])
+				return fmt.Errorf("unexpected type %T for field endpoint", values[i])
 			} else if value.Valid {
-				_m.Config = value.String
+				_m.Endpoint = value.String
 			}
-		case integration.FieldSecret:
+		case integration.FieldRegion:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field secret", values[i])
+				return fmt.Errorf("unexpected type %T for field region", values[i])
 			} else if value.Valid {
-				_m.Secret = value.String
+				_m.Region = value.String
+			}
+		case integration.FieldConfig:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field config", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Config); err != nil {
+					return fmt.Errorf("unmarshal field config: %w", err)
+				}
 			}
 		case integration.FieldStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = int(value.Int64)
+				_m.Status = integration.Status(value.String)
 			}
-		case integration.FieldLastTestStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field last_test_status", values[i])
-			} else if value.Valid {
-				_m.LastTestStatus = int(value.Int64)
-			}
-		case integration.FieldLastTestMessage:
+		case integration.FieldHealthStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field last_test_message", values[i])
+				return fmt.Errorf("unexpected type %T for field health_status", values[i])
 			} else if value.Valid {
-				_m.LastTestMessage = value.String
+				_m.HealthStatus = integration.HealthStatus(value.String)
 			}
 		case integration.FieldLastTestAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -214,11 +253,11 @@ func (_m *Integration) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastErrorCode = value.String
 			}
-		case integration.FieldMetadata:
+		case integration.FieldLastErrorMessage:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+				return fmt.Errorf("unexpected type %T for field last_error_message", values[i])
 			} else if value.Valid {
-				_m.Metadata = value.String
+				_m.LastErrorMessage = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -233,9 +272,19 @@ func (_m *Integration) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryItems queries the "items" edge of the Integration entity.
-func (_m *Integration) QueryItems() *IntegrationItemQuery {
-	return NewIntegrationClient(_m.config).QueryItems(_m)
+// QueryCredential queries the "credential" edge of the Integration entity.
+func (_m *Integration) QueryCredential() *CredentialQuery {
+	return NewIntegrationClient(_m.config).QueryCredential(_m)
+}
+
+// QueryCapabilities queries the "capabilities" edge of the Integration entity.
+func (_m *Integration) QueryCapabilities() *IntegrationCapabilityQuery {
+	return NewIntegrationClient(_m.config).QueryCapabilities(_m)
+}
+
+// QueryUsage queries the "usage" edge of the Integration entity.
+func (_m *Integration) QueryUsage() *IntegrationUsageQuery {
+	return NewIntegrationClient(_m.config).QueryUsage(_m)
 }
 
 // Update returns a builder for updating this Integration.
@@ -275,17 +324,22 @@ func (_m *Integration) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("category=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Category))
+	builder.WriteString("creator_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
 	builder.WriteString(", ")
-	builder.WriteString("integration_type=")
-	builder.WriteString(fmt.Sprintf("%v", _m.IntegrationType))
+	if v := _m.CredentialID; v != nil {
+		builder.WriteString("credential_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
-	builder.WriteString("provider_type=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ProviderType))
+	builder.WriteString("template_key=")
+	builder.WriteString(_m.TemplateKey)
 	builder.WriteString(", ")
 	builder.WriteString("provider_key=")
 	builder.WriteString(_m.ProviderKey)
+	builder.WriteString(", ")
+	builder.WriteString("definition_version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DefinitionVersion))
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
@@ -293,20 +347,20 @@ func (_m *Integration) String() string {
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
-	builder.WriteString("config=")
-	builder.WriteString(_m.Config)
+	builder.WriteString("endpoint=")
+	builder.WriteString(_m.Endpoint)
 	builder.WriteString(", ")
-	builder.WriteString("secret=")
-	builder.WriteString(_m.Secret)
+	builder.WriteString("region=")
+	builder.WriteString(_m.Region)
+	builder.WriteString(", ")
+	builder.WriteString("config=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Config))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
-	builder.WriteString("last_test_status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.LastTestStatus))
-	builder.WriteString(", ")
-	builder.WriteString("last_test_message=")
-	builder.WriteString(_m.LastTestMessage)
+	builder.WriteString("health_status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HealthStatus))
 	builder.WriteString(", ")
 	if v := _m.LastTestAt; v != nil {
 		builder.WriteString("last_test_at=")
@@ -316,8 +370,8 @@ func (_m *Integration) String() string {
 	builder.WriteString("last_error_code=")
 	builder.WriteString(_m.LastErrorCode)
 	builder.WriteString(", ")
-	builder.WriteString("metadata=")
-	builder.WriteString(_m.Metadata)
+	builder.WriteString("last_error_message=")
+	builder.WriteString(_m.LastErrorMessage)
 	builder.WriteByte(')')
 	return builder.String()
 }

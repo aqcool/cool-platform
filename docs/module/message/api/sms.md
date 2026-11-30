@@ -11,6 +11,14 @@
 - 验证验证码
 - 查询短信发送状态
 
+### 通道支持状态
+
+| 通道 | 状态 | 说明 |
+|------|------|------|
+| 阿里云 SMS (`aliyun`) | 生产可用 | 基于官方 SDK（`dysmsapi-20170525/v3`），仅支持模板短信（`SendTemplate`），不支持无模板直发文本 |
+| 华为云 SMS (`huawei`) | 可用 | 通过 HTTP API + `SDK-HMAC-SHA256` 签名发送 |
+| 腾讯云 SMS (`tencent`) | 待实现 | 尚未实现 `TC3-HMAC-SHA256` 请求签名，调用显式返回 `ErrTencentProviderNotImplemented`，详见 [todo.md](../todo.md) |
+
 ## 接口列表
 
 ### 发送短信
@@ -236,4 +244,4 @@ curl -X POST http://localhost:8000/v1/sms/send-template \
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

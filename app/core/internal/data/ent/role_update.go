@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
 // RoleUpdate is the builder for updating Role entities.
@@ -229,6 +230,18 @@ func (_u *RoleUpdate) AddStatus(v int) *RoleUpdate {
 	return _u
 }
 
+// SetAccessPolicy sets the "access_policy" field.
+func (_u *RoleUpdate) SetAccessPolicy(v *authz.AccessPolicy) *RoleUpdate {
+	_u.mutation.SetAccessPolicy(v)
+	return _u
+}
+
+// ClearAccessPolicy clears the value of the "access_policy" field.
+func (_u *RoleUpdate) ClearAccessPolicy() *RoleUpdate {
+	_u.mutation.ClearAccessPolicy()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *RoleUpdate) SetUpdatedAt(v time.Time) *RoleUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -343,6 +356,12 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(role.FieldStatus, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AccessPolicy(); ok {
+		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
+	}
+	if _u.mutation.AccessPolicyCleared() {
+		_spec.ClearField(role.FieldAccessPolicy, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
@@ -567,6 +586,18 @@ func (_u *RoleUpdateOne) AddStatus(v int) *RoleUpdateOne {
 	return _u
 }
 
+// SetAccessPolicy sets the "access_policy" field.
+func (_u *RoleUpdateOne) SetAccessPolicy(v *authz.AccessPolicy) *RoleUpdateOne {
+	_u.mutation.SetAccessPolicy(v)
+	return _u
+}
+
+// ClearAccessPolicy clears the value of the "access_policy" field.
+func (_u *RoleUpdateOne) ClearAccessPolicy() *RoleUpdateOne {
+	_u.mutation.ClearAccessPolicy()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *RoleUpdateOne) SetUpdatedAt(v time.Time) *RoleUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -711,6 +742,12 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(role.FieldStatus, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AccessPolicy(); ok {
+		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
+	}
+	if _u.mutation.AccessPolicyCleared() {
+		_spec.ClearField(role.FieldAccessPolicy, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)

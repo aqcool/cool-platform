@@ -1,59 +1,39 @@
 <script setup lang="ts">
-import { computed, ref, inject, type ComputedRef, type Ref } from 'vue';
-import { toast } from 'vue-sonner';
+import { computed, ref, inject, onMounted, type ComputedRef, type Ref } from 'vue';
+import { SlidersHorizontal } from 'lucide-vue-next';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
 import PluginSection from '../PluginSection.vue';
 import WorkflowSection from '../WorkflowSection.vue';
 import KnowledgeSection from '../KnowledgeSection.vue';
 import DatabaseSection from '../DatabaseSection.vue';
 import SuggestedQuestionsEditor from '../SuggestedQuestionsEditor.vue';
-import MemoryPanel from '../MemoryPanel.vue';
-import ModelSettingsPanel from './ModelSettingsPanel.vue';
-import ChatflowConfigSection from './ChatflowConfigSection.vue';
 import PersonaPromptBlock from './persona/PersonaPromptBlock.vue';
-import KnowledgeSourceSelect from './KnowledgeSourceSelect.vue';
-import KnowledgeSettingsPanel from './KnowledgeSettingsPanel.vue';
 import OrchestrationGroup from './OrchestrationGroup.vue';
 import OrchestrationSettingRow from './OrchestrationSettingRow.vue';
 import { useOrchestrationPrefs } from './orchestration/useOrchestrationPrefs';
-import {
-  groupHasVisibleTool,
-  isToolVisible,
-} from './orchestration/orchestrationToolMenu';
-import {
-  resolveKnowledgeSource,
-  type KnowledgeSourceType,
-} from './orchestration/knowledgeSource';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ListSkills } from '@/api/mindcore/v1/skill';
+import { useMindcoreRequest } from '@/views/mindcore/shared/composables';
+import ModelSelector from '../ModelSelector.vue';
+import AgentRuntimeSettings from './runtime/AgentRuntimeSettings.vue';
+import type { AgentKnowledgeConfig } from '@/api/mindcore/v1/agent';
 
 const props = defineProps<{
   form: {
     name: string;
     system_prompt: string;
-    tools_config: string;
+    ide_config: string;
     plugin_config: string;
     database_config: string;
-    knowledge_config: string;
-    workflow_id: string;
+    knowledge_config: AgentKnowledgeConfig;
+    workflow_bindings: string;
     opening_message: string;
     suggested_questions_json: string;
     model: string;
+    bot_ext_info?: string;
   };
 }>();
 
@@ -61,102 +41,63 @@ const agentId = inject<ComputedRef<string>>('agentId');
 const injectedPrefs = inject<ReturnType<typeof useOrchestrationPrefs>>('orchestrationPrefs');
 
 const agentIdRef: Ref<string> = computed(() => agentId?.value ?? '');
-const fallbackPrefs = useOrchestrationPrefs(agentIdRef, computed(() => props.form.tools_config));
-const { prefs: toolsCfg, patch: patchToolsRaw } = injectedPrefs ?? fallbackPrefs;
+const fallbackPrefs = useOrchestrationPrefs(
+  agentIdRef,
+  computed(() => props.form.ide_config)
+);
+const { prefs: ideCfg, patch: patchIDERaw } = injectedPrefs ?? fallbackPrefs;
 
 const emit = defineEmits<{
   'update:form': [value: typeof props.form];
 }>();
 
-const pluginOpen = ref(true);
-const workflowOpen = ref(true);
-const textKnowledgeOpen = ref(true);
-const tableKnowledgeOpen = ref(true);
-const photoKnowledgeOpen = ref(true);
+const pluginOpen = ref(false);
+const skillOpen = ref(false);
+const workflowOpen = ref(false);
+const textKnowledgeOpen = ref(false);
 const databaseOpen = ref(false);
-const variableOpen = ref(false);
-const longTermOpen = ref(false);
 const openingOpen = ref(false);
-const suggestOpen = ref(true);
-const shortcutOpen = ref(false);
-const backgroundOpen = ref(false);
-const voiceOpen = ref(false);
-const userInputOpen = ref(false);
-const triggerOpen = ref(false);
+const suggestOpen = ref(false);
+const runtimeOpen = ref(true);
 
 const pluginSectionRef = ref<InstanceType<typeof PluginSection> | null>(null);
 const workflowSectionRef = ref<InstanceType<typeof WorkflowSection> | null>(null);
 const databaseSectionRef = ref<InstanceType<typeof DatabaseSection> | null>(null);
 const knowledgeSectionRef = ref<InstanceType<typeof KnowledgeSection> | null>(null);
-const memoryPanelRef = ref<InstanceType<typeof MemoryPanel> | null>(null);
 
-const pluginCount = computed(() => {
-  try {
-    const arr = JSON.parse(props.form.plugin_config || '[]');
-    return Array.isArray(arr) ? arr.length : 0;
-  } catch {
-    return 0;
-  }
-});
-
-const workflowBound = computed(() => !!props.form.workflow_id);
-
-const textKnowledgeCount = computed(() => {
-  try {
-    const parsed = JSON.parse(props.form.knowledge_config || '{}');
-    const ids = parsed.knowledge_base_ids ?? parsed.knowledge_ids ?? parsed.ids;
-    return Array.isArray(ids) ? ids.length : 0;
-  } catch {
-    return 0;
-  }
-});
-
-const knowledgeSource = computed(() =>
-  resolveKnowledgeSource(toolsCfg.value.knowledge_source),
+const { data: skillRes, send: loadSkills } = useMindcoreRequest(
+  () => ListSkills({ page_size: 100 }),
+  { initialData: { items: [], total: 0 } }
 );
-
-const knowledgeSwitchConfirmOpen = ref(false);
-const pendingKnowledgeSource = ref<KnowledgeSourceType>('coze');
-
-function onKnowledgeSourceSelect(next: KnowledgeSourceType) {
-  if (next === knowledgeSource.value) return;
-  if (textKnowledgeCount.value > 0) {
-    pendingKnowledgeSource.value = next;
-    knowledgeSwitchConfirmOpen.value = true;
-    return;
-  }
-  patchTools({ knowledge_source: next });
+function isActiveResource(item: { status?: number | string }) {
+  return (
+    item.status === 1 || item.status === '1' || item.status === 'ACTIVE' || item.status === 'active'
+  );
 }
+const managedSkills = computed(() => (skillRes.value?.items ?? []).filter(isActiveResource));
 
-function confirmKnowledgeSourceSwitch() {
-  patchTools({ knowledge_source: pendingKnowledgeSource.value });
-  updateKnowledgeConfig(JSON.stringify({ knowledge_base_ids: [] }));
-  knowledgeSwitchConfirmOpen.value = false;
-}
-
-const longTermMemory = computed({
-  get: () => !!toolsCfg.value.long_term_memory_enabled,
-  set: (on: boolean) => patchTools({ long_term_memory_enabled: on }),
+const skillNamesText = computed({
+  get: () => readSkillNames(props.form.bot_ext_info || '').join('\n'),
+  set: (value: string) => updateSkillNames(value),
 });
 
-const fileBoxEnabled = computed({
-  get: () => !!toolsCfg.value.file_box_enabled,
-  set: (on: boolean) => patchTools({ file_box_enabled: on }),
+function toggleManagedSkill(name: string) {
+  const selected = new Set(readSkillNames(props.form.bot_ext_info || ''));
+  if (selected.has(name)) selected.delete(name);
+  else selected.add(name);
+  updateSkillNames(Array.from(selected).join('\n'));
+}
+
+onMounted(() => {
+  void loadSkills();
 });
 
 const suggestEnabled = computed({
-  get: () => toolsCfg.value.suggest_questions_enabled !== false,
-  set: (on: boolean) => patchTools({ suggest_questions_enabled: on }),
+  get: () => ideCfg.value.suggest_questions_enabled !== false,
+  set: (on: boolean) => patchIDE({ suggest_questions_enabled: on }),
 });
 
-const isChatflowMode = computed(() => toolsCfg.value.agent_mode === 'single_chatflow');
-
-const isMultiAgentMode = computed(() => toolsCfg.value.agent_mode === 'multi_agent');
-
-const userInputMode = computed({
-  get: () => toolsCfg.value.user_input_mode ?? 'text',
-  set: (v: 'text' | 'voice') => patchTools({ user_input_mode: v }),
-});
+const isMultiAgentMode = computed(() => ideCfg.value.agent_mode === 'multi_agent');
 
 function updatePluginConfig(v: string) {
   emit('update:form', { ...props.form, plugin_config: v });
@@ -164,371 +105,180 @@ function updatePluginConfig(v: string) {
 function updateDatabaseConfig(v: string) {
   emit('update:form', { ...props.form, database_config: v });
 }
-function updateKnowledgeConfig(v: string) {
+function updateKnowledgeConfig(v: AgentKnowledgeConfig) {
   emit('update:form', { ...props.form, knowledge_config: v });
 }
 
-function stubFeature(name: string) {
-  toast.info(`${name}功能陆续开放`);
+function updateRuntimeConfig(v: string) {
+  emit('update:form', { ...props.form, bot_ext_info: v });
 }
 
-function patchTools(patch: Parameters<typeof patchToolsRaw>[0]) {
-  patchToolsRaw(patch);
-  emit('update:form', { ...props.form, tools_config: JSON.stringify(toolsCfg.value) });
+function readSkillNames(raw: string): string[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    const value = parsed?.skills ?? parsed?.skill_names ?? parsed?.skill_list;
+    if (Array.isArray(value)) {
+      return value
+        .map((item) => {
+          if (typeof item === 'string') return item;
+          return item?.name ?? item?.skill ?? item?.skill_name ?? item?.id ?? '';
+        })
+        .map((item) => String(item).trim())
+        .filter(Boolean);
+    }
+  } catch {
+    return raw
+      .split(/[\n,]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
 }
 
-function toolVisible(key: Parameters<typeof isToolVisible>[1]) {
-  return isToolVisible(toolsCfg.value, key);
+function readExtInfo(raw: string): Record<string, unknown> {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    return {};
+  }
+  return {};
 }
 
-function groupVisible(group: Parameters<typeof groupHasVisibleTool>[1]) {
-  return groupHasVisibleTool(toolsCfg.value, group);
+function updateSkillNames(value: string) {
+  const skills = value
+    .split(/[\n,]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const ext = readExtInfo(props.form.bot_ext_info || '');
+  if (skills.length > 0) {
+    ext.skills = skills;
+  } else {
+    delete ext.skills;
+  }
+  emit('update:form', {
+    ...props.form,
+    bot_ext_info: Object.keys(ext).length > 0 ? JSON.stringify(ext) : '',
+  });
+}
+
+function patchIDE(patch: Parameters<typeof patchIDERaw>[0]) {
+  patchIDERaw(patch);
+  emit('update:form', { ...props.form, ide_config: JSON.stringify(ideCfg.value) });
 }
 </script>
 
 <template>
   <div
     id="setting_area_scroll"
-    class="setting-area-scroll h-full flex-1 overflow-auto p-3"
-    :class="isChatflowMode || isMultiAgentMode ? 'px-7 py-4' : ''"
+    class="setting-area-scroll flex flex-col gap-5"
+    :class="isMultiAgentMode ? 'px-5 py-4' : ''"
   >
-    <!-- 对话流模式 -->
-    <template v-if="isChatflowMode">
-      <ChatflowConfigSection
-        :workflow-id="form.workflow_id"
-        @select="(id) => emit('update:form', { ...form, workflow_id: id })"
-        @clear="() => emit('update:form', { ...form, workflow_id: '' })"
+    <template v-if="isMultiAgentMode">
+      <PersonaPromptBlock
+        :model-value="form.system_prompt"
+        :agent-name="form.name"
+        @update:model-value="emit('update:form', { ...form, system_prompt: $event })"
       />
+    </template>
 
-      <div class="my-4 border-b border-[#e5e6eb]" />
+    <OrchestrationGroup title="模型" grouped>
+      <OrchestrationSettingRow v-model:open="runtimeOpen" variant="grouped" title="模型与策略">
+        <div class="flex flex-col gap-1.5">
+          <p class="text-xs font-medium text-muted-foreground">模型</p>
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <ModelSelector
+                :model-value="form.model"
+                variant="input"
+                @update:model-value="emit('update:form', { ...form, model: $event })"
+              />
+            </div>
 
-      <OrchestrationGroup v-if="groupVisible('memory')" title="记忆">
-        <OrchestrationSettingRow
-          v-if="toolVisible('variable')"
-          v-model:open="variableOpen"
-          title="变量"
-          show-add
-          @add="memoryPanelRef?.openAdd?.()"
-        >
-          <MemoryPanel ref="memoryPanelRef" :agent-id="agentId?.value || ''" />
-        </OrchestrationSettingRow>
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('database')"
-          v-model:open="databaseOpen"
-          title="数据库"
-          show-add
-          show-info
-          hint="以表格结构组织数据，可实现类似书签和图书管理等功能。"
-          @add="databaseSectionRef?.openDialog()"
-        >
-          <DatabaseSection
-            ref="databaseSectionRef"
-            :model-value="form.database_config"
-            @update:model-value="updateDatabaseConfig"
-          />
-        </OrchestrationSettingRow>
-      </OrchestrationGroup>
-
-      <OrchestrationGroup v-if="groupVisible('dialog')" title="对话体验">
-        <OrchestrationSettingRow
-          v-if="toolVisible('onboarding')"
-          v-model:open="openingOpen"
-          title="开场白"
-          show-auto
-        >
-          <Textarea
-            :model-value="form.opening_message"
-            placeholder="智能体与用户开始对话时的第一条消息"
-            class="min-h-20 resize-y border-[#e5e6eb] bg-white text-sm"
-            @update:model-value="emit('update:form', { ...form, opening_message: String($event) })"
-          />
-        </OrchestrationSettingRow>
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('background')"
-          v-model:open="backgroundOpen"
-          title="背景图片"
-          show-add
-          @add="stubFeature('背景图片')"
-        />
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('voice')"
-          v-model:open="voiceOpen"
-          title="音视频"
-          show-info
-          show-add
-          @add="stubFeature('音视频')"
-        />
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('userInput')"
-          v-model:open="userInputOpen"
-          title="用户输入方式"
-          show-info
-        >
-          <div class="space-y-2">
-            <p class="text-xs text-[#86909c]">默认用户输入方式</p>
-            <Select
-              :model-value="userInputMode"
-              @update:model-value="userInputMode = $event as 'text' | 'voice'"
-            >
-              <SelectTrigger class="h-8 w-full border-[#e5e6eb] bg-white text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="text">文字输入</SelectItem>
-                <SelectItem value="voice">语音输入</SelectItem>
-              </SelectContent>
-            </Select>
+            <Popover>
+              <PopoverTrigger as-child>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-lg"
+                  aria-label="模型参数"
+                  title="模型参数"
+                >
+                  <SlidersHorizontal data-icon="inline-start" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="right"
+                align="start"
+                :side-offset="12"
+                class="w-96 overflow-hidden p-0"
+              >
+                <div class="flex h-10 items-center border-b px-3.5">
+                  <h4 class="text-sm font-semibold">模型参数</h4>
+                </div>
+                <ScrollArea class="max-h-[min(70vh,560px)]">
+                  <div class="p-2.5">
+                    <AgentRuntimeSettings
+                      :bot-ext-info="form.bot_ext_info"
+                      @update:bot-ext-info="updateRuntimeConfig"
+                    />
+                  </div>
+                </ScrollArea>
+              </PopoverContent>
+            </Popover>
           </div>
-        </OrchestrationSettingRow>
-      </OrchestrationGroup>
-    </template>
-
-    <!-- 多 Agent 模式：左侧编排侧栏（画布在中间层） -->
-    <template v-else-if="isMultiAgentMode">
-      <div class="mb-4">
-        <p class="mb-2 text-sm font-semibold text-[#1d2129]">人设与回复逻辑</p>
-        <PersonaPromptBlock
-          class="min-h-[200px]"
-          :model-value="form.system_prompt"
-          :agent-name="form.name"
-          @update:model-value="emit('update:form', { ...form, system_prompt: $event })"
-        />
-      </div>
-
-      <OrchestrationGroup v-if="groupVisible('skill')" title="技能">
-        <OrchestrationSettingRow
-          v-model:open="triggerOpen"
-          title="触发器"
-          show-add
-          @add="stubFeature('触发器')"
-        />
-      </OrchestrationGroup>
-
-      <OrchestrationGroup v-if="groupVisible('memory')" title="记忆">
-        <OrchestrationSettingRow
-          v-if="toolVisible('variable')"
-          v-model:open="variableOpen"
-          title="变量"
-          show-add
-          @add="memoryPanelRef?.openAdd?.()"
-        >
-          <MemoryPanel ref="memoryPanelRef" :agent-id="agentId?.value || ''" />
-        </OrchestrationSettingRow>
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('database')"
-          v-model:open="databaseOpen"
-          title="数据库"
-          show-add
-          show-info
-          hint="以表格结构组织数据，可实现类似书签和图书管理等功能。"
-          @add="databaseSectionRef?.openDialog()"
-        >
-          <DatabaseSection
-            ref="databaseSectionRef"
-            :model-value="form.database_config"
-            @update:model-value="updateDatabaseConfig"
-          />
-        </OrchestrationSettingRow>
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('longTermMemory')"
-          v-model:open="longTermOpen"
-          title="长期记忆"
-          show-info
-          hint="开启后可总结聊天对话的内容，并用于更好的响应用户的消息。"
-        >
-          <template #trailing>
-            <Select
-              :model-value="longTermMemory ? 'on' : 'off'"
-              @update:model-value="longTermMemory = $event === 'on'"
-            >
-              <SelectTrigger class="h-7 w-16 border-0 bg-transparent text-xs shadow-none">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="on">开启</SelectItem>
-                <SelectItem value="off">关闭</SelectItem>
-              </SelectContent>
-            </Select>
-          </template>
-        </OrchestrationSettingRow>
-      </OrchestrationGroup>
-
-      <OrchestrationGroup v-if="groupVisible('dialog')" title="对话体验">
-        <OrchestrationSettingRow
-          v-if="toolVisible('onboarding')"
-          v-model:open="openingOpen"
-          title="开场白"
-          show-auto
-        >
-          <Textarea
-            :model-value="form.opening_message"
-            placeholder="智能体与用户开始对话时的第一条消息"
-            class="min-h-20 resize-y border-[#e5e6eb] bg-white text-sm"
-            @update:model-value="emit('update:form', { ...form, opening_message: String($event) })"
-          />
-        </OrchestrationSettingRow>
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('shortcut')"
-          v-model:open="shortcutOpen"
-          title="快捷指令"
-          show-info
-          show-add
-          @add="stubFeature('快捷指令')"
-        />
-
-        <OrchestrationSettingRow
-          v-if="toolVisible('background')"
-          v-model:open="backgroundOpen"
-          title="背景图片"
-          show-add
-          @add="stubFeature('背景图片')"
-        />
-      </OrchestrationGroup>
-    </template>
-
-    <!-- 自主规划模式 -->
-    <template v-else>
-    <!-- 模型设置 -->
-    <OrchestrationGroup title="模型设置">
-      <ModelSettingsPanel
-        :model="form.model"
-        :tools="toolsCfg"
-        @update:model="emit('update:form', { ...form, model: $event })"
-        @update:tools="patchTools"
-      />
+        </div>
+      </OrchestrationSettingRow>
     </OrchestrationGroup>
 
-    <!-- 技能 -->
-    <OrchestrationGroup v-if="groupVisible('skill')" title="技能" grouped>
+    <OrchestrationGroup title="能力" grouped>
+      <OrchestrationSettingRow v-model:open="workflowOpen" variant="grouped" title="工作流">
+        <WorkflowSection
+          ref="workflowSectionRef"
+          :workflow-bindings="form.workflow_bindings"
+          @update:workflow-bindings="
+            (value) => emit('update:form', { ...form, workflow_bindings: value })
+          "
+        />
+      </OrchestrationSettingRow>
+
       <OrchestrationSettingRow
-        v-if="toolVisible('plugin')"
         v-model:open="pluginOpen"
         variant="grouped"
-        title="插件"
+        title="插件工具"
         show-add
-        show-auto
-        :empty-content="pluginCount === 0"
-        hint="插件能够让智能体调用外部 API，例如搜索信息、浏览网页、生成图片等，扩展智能体的能力和使用场景。"
         @add="pluginSectionRef?.openDialog()"
       >
-        <p v-if="pluginCount > 0" class="mb-2 text-xs text-[#86909c]">
-          已绑定 {{ pluginCount }} 个插件
-        </p>
         <PluginSection
           ref="pluginSectionRef"
-          :class="pluginCount === 0 ? 'hidden' : ''"
           :model-value="form.plugin_config"
           @update:model-value="updatePluginConfig"
         />
       </OrchestrationSettingRow>
 
       <OrchestrationSettingRow
-        v-if="toolVisible('workflow')"
-        v-model:open="workflowOpen"
-        variant="grouped"
-        title="工作流"
-        show-add
-        :empty-content="!workflowBound"
-        hint="工作流支持通过可视化的方式，对插件、大语言模型、代码块等功能进行组合，从而实现复杂、稳定的业务流程编排，例如旅行规划、报告分析等。"
-        @add="workflowSectionRef?.openDialog()"
-      >
-        <p v-if="workflowBound" class="mb-2 text-xs text-[#86909c]">
-          已绑定工作流 #{{ form.workflow_id }}
-        </p>
-        <WorkflowSection
-          ref="workflowSectionRef"
-          :class="!workflowBound ? 'hidden' : ''"
-          :workflow-id="form.workflow_id"
-          @select="(id) => emit('update:form', { ...form, workflow_id: id })"
-          @clear="() => emit('update:form', { ...form, workflow_id: '' })"
-        />
-      </OrchestrationSettingRow>
-    </OrchestrationGroup>
-
-    <!-- 知识 -->
-    <OrchestrationGroup v-if="groupVisible('knowledge')" title="知识" grouped>
-      <template #actions>
-        <div class="flex items-center gap-1">
-          <KnowledgeSourceSelect
-            :model-value="knowledgeSource"
-            @select="onKnowledgeSourceSelect"
-          />
-
-          <KnowledgeSettingsPanel
-            :tools="toolsCfg"
-            :knowledge-source="knowledgeSource"
-            @update:tools="patchTools"
-          />
-        </div>
-      </template>
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('document')"
         v-model:open="textKnowledgeOpen"
         variant="grouped"
-        title="文本"
+        title="知识库"
         show-add
-        :empty-content="textKnowledgeCount === 0"
-        hint="将文档、URL、三方数据源上传为文本知识库后，用户发送消息时，智能体能够引用文本知识中的内容回答用户问题。"
         @add="knowledgeSectionRef?.openDialog()"
       >
         <KnowledgeSection
           ref="knowledgeSectionRef"
-          :class="textKnowledgeCount === 0 ? 'hidden' : ''"
           :model-value="form.knowledge_config"
           @update:model-value="updateKnowledgeConfig"
         />
       </OrchestrationSettingRow>
 
       <OrchestrationSettingRow
-        v-if="toolVisible('table')"
-        v-model:open="tableKnowledgeOpen"
-        variant="grouped"
-        title="表格"
-        show-add
-        empty-content
-        hint="用户上传表格后，支持按照表格的某列来匹配合适的行给智能体引用，同时也支持基于自然语言对数据库进行查询和计算。"
-        @add="stubFeature('表格知识库')"
-      />
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('photo')"
-        v-model:open="photoKnowledgeOpen"
-        variant="grouped"
-        title="照片"
-        show-add
-        empty-content
-        hint="照片上传到知识库后自动/手动添加语义描述，智能体可以基于照片的描述匹配到最合适的照片"
-        @add="stubFeature('照片知识库')"
-      />
-    </OrchestrationGroup>
-
-    <!-- 记忆 -->
-    <OrchestrationGroup v-if="groupVisible('memory')" title="记忆">
-      <OrchestrationSettingRow
-        v-if="toolVisible('variable')"
-        v-model:open="variableOpen"
-        title="变量"
-        show-add
-        @add="memoryPanelRef?.openAdd?.()"
-      >
-        <MemoryPanel ref="memoryPanelRef" :agent-id="agentId?.value || ''" />
-      </OrchestrationSettingRow>
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('database')"
         v-model:open="databaseOpen"
+        variant="grouped"
         title="数据库"
         show-add
-        show-info
-        hint="以表格结构组织数据，可实现类似书签和图书管理等功能。"
         @add="databaseSectionRef?.openDialog()"
       >
         <DatabaseSection
@@ -538,143 +288,62 @@ function groupVisible(group: Parameters<typeof groupHasVisibleTool>[1]) {
         />
       </OrchestrationSettingRow>
 
-      <OrchestrationSettingRow
-        v-if="toolVisible('longTermMemory')"
-        v-model:open="longTermOpen"
-        title="长期记忆"
-        show-info
-        hint="开启后可总结聊天对话的内容，并用于更好的响应用户的消息。"
-      >
-        <template #trailing>
-          <Select
-            :model-value="longTermMemory ? 'on' : 'off'"
-            @update:model-value="longTermMemory = $event === 'on'"
-          >
-            <SelectTrigger class="h-7 w-16 border-0 bg-transparent text-xs shadow-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="on">开启</SelectItem>
-              <SelectItem value="off">关闭</SelectItem>
-            </SelectContent>
-          </Select>
-        </template>
-        <p v-if="longTermMemory" class="text-xs text-[#86909c]">
-          长期记忆已开启，将在对话中自动召回相关摘要（需后端记忆服务支持）。
-        </p>
-      </OrchestrationSettingRow>
-
-      <OrchestrationSettingRow v-if="toolVisible('fileBox')" title="文件盒子" show-info>
-        <template #trailing>
-          <Select
-            :model-value="fileBoxEnabled ? 'on' : 'off'"
-            @update:model-value="fileBoxEnabled = $event === 'on'"
-          >
-            <SelectTrigger class="h-7 w-16 border-0 bg-transparent text-xs shadow-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="off">关闭</SelectItem>
-              <SelectItem value="on">开启</SelectItem>
-            </SelectContent>
-          </Select>
-        </template>
+      <OrchestrationSettingRow v-model:open="skillOpen" variant="grouped" title="技能">
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="skill in managedSkills"
+              :key="skill.id"
+              type="button"
+              class="rounded-md border px-3 py-1.5 text-xs transition-colors"
+              :class="
+                readSkillNames(form.bot_ext_info || '').includes(skill.name)
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border text-muted-foreground hover:bg-muted'
+              "
+              @click="toggleManagedSkill(skill.name)"
+            >
+              {{ skill.name }}
+            </button>
+            <span v-if="managedSkills.length === 0" class="text-xs text-muted-foreground"
+              >暂无技能</span
+            >
+          </div>
+          <p v-if="skillNamesText" class="text-xs text-muted-foreground">{{ skillNamesText }}</p>
+        </div>
       </OrchestrationSettingRow>
     </OrchestrationGroup>
 
-    <!-- 对话体验 -->
-    <OrchestrationGroup v-if="groupVisible('dialog')" title="对话体验">
-      <OrchestrationSettingRow
-        v-if="toolVisible('onboarding')"
-        v-model:open="openingOpen" title="开场白" show-auto>
+    <OrchestrationGroup title="对话">
+      <OrchestrationSettingRow v-model:open="openingOpen" title="开场白">
         <Textarea
           :model-value="form.opening_message"
-          placeholder="智能体与用户开始对话时的第一条消息"
-          class="min-h-20 resize-y border-[#e5e6eb] bg-white text-sm"
+          placeholder="输入开场白"
+          class="min-h-20 resize-y bg-background text-sm"
           @update:model-value="emit('update:form', { ...form, opening_message: String($event) })"
         />
       </OrchestrationSettingRow>
 
-      <OrchestrationSettingRow
-        v-if="toolVisible('suggest')"
-        v-model:open="suggestOpen" title="用户问题建议" show-auto>
+      <OrchestrationSettingRow v-model:open="suggestOpen" title="推荐问题">
         <template #trailing>
-          <Select
-            :model-value="suggestEnabled ? 'on' : 'off'"
-            @update:model-value="suggestEnabled = $event === 'on'"
-          >
-            <SelectTrigger class="h-7 w-16 border-0 bg-transparent text-xs shadow-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="on">开启</SelectItem>
-              <SelectItem value="off">关闭</SelectItem>
-            </SelectContent>
-          </Select>
+          <div class="flex shrink-0 items-center gap-2 px-1">
+            <span class="min-w-6 text-right text-xs text-muted-foreground">
+              {{ suggestEnabled ? '开启' : '关闭' }}
+            </span>
+            <Switch
+              :model-value="suggestEnabled"
+              aria-label="推荐问题"
+              @update:model-value="suggestEnabled = $event"
+            />
+          </div>
         </template>
         <SuggestedQuestionsEditor
           v-if="suggestEnabled"
           :model-value="form.suggested_questions_json"
           @update:model-value="(v) => emit('update:form', { ...form, suggested_questions_json: v })"
         />
-        <p v-else class="text-xs text-[#86909c]">已关闭用户问题建议</p>
+        <p v-else class="text-xs text-muted-foreground">已关闭</p>
       </OrchestrationSettingRow>
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('shortcut')"
-        v-model:open="shortcutOpen"
-        title="快捷指令"
-        show-info
-        show-add
-        @add="stubFeature('快捷指令')"
-      />
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('background')"
-        v-model:open="backgroundOpen"
-        title="背景图片"
-        show-add
-        @add="stubFeature('背景图片')"
-      />
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('voice')"
-        v-model:open="voiceOpen"
-        title="音视频"
-        show-info
-        show-add
-        @add="stubFeature('音视频')"
-      />
-
-      <OrchestrationSettingRow
-        v-if="toolVisible('userInput')"
-        v-model:open="userInputOpen"
-        title="用户输入方式"
-        show-info
-        @add="stubFeature('用户输入方式')"
-      />
     </OrchestrationGroup>
-    </template>
-
-    <AlertDialog v-model:open="knowledgeSwitchConfirmOpen">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>确认切换知识库吗？</AlertDialogTitle>
-          <AlertDialogDescription>
-            仅支持添加相同来源的知识库。切换后已添加的知识库将被移除。
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="confirmKnowledgeSourceSwitch">确认</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   </div>
 </template>
-
-<style scoped>
-.setting-area-scroll {
-  background-color: var(--coz-bg-plus, #fff);
-}
-</style>

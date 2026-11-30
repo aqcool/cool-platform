@@ -1,4 +1,3 @@
-
 package sms
 
 import (
@@ -25,8 +24,8 @@ type AliyunConfig struct {
 
 // AliyunProvider implements Provider using Aliyun SMS.
 type AliyunProvider struct {
-	config  AliyunConfig
-	client  *dysmsapi.Client
+	config   AliyunConfig
+	client   *dysmsapi.Client
 	signName string
 }
 

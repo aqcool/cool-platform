@@ -11,12 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agent"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttodatabase"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/runrecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/shortcutcommand"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/singleagentversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentdatabase"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentrun"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 )
 
 // AgentCreate is the builder for creating a Agent entity.
@@ -78,34 +76,6 @@ func (_c *AgentCreate) SetDeletedAt(v time.Time) *AgentCreate {
 func (_c *AgentCreate) SetNillableDeletedAt(v *time.Time) *AgentCreate {
 	if v != nil {
 		_c.SetDeletedAt(*v)
-	}
-	return _c
-}
-
-// SetFolderID sets the "folder_id" field.
-func (_c *AgentCreate) SetFolderID(v int64) *AgentCreate {
-	_c.mutation.SetFolderID(v)
-	return _c
-}
-
-// SetNillableFolderID sets the "folder_id" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableFolderID(v *int64) *AgentCreate {
-	if v != nil {
-		_c.SetFolderID(*v)
-	}
-	return _c
-}
-
-// SetAppID sets the "app_id" field.
-func (_c *AgentCreate) SetAppID(v int64) *AgentCreate {
-	_c.mutation.SetAppID(v)
-	return _c
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableAppID(v *int64) *AgentCreate {
-	if v != nil {
-		_c.SetAppID(*v)
 	}
 	return _c
 }
@@ -172,72 +142,16 @@ func (_c *AgentCreate) SetNillableModel(v *string) *AgentCreate {
 	return _c
 }
 
-// SetToolsConfig sets the "tools_config" field.
-func (_c *AgentCreate) SetToolsConfig(v string) *AgentCreate {
-	_c.mutation.SetToolsConfig(v)
+// SetModelConfig sets the "model_config" field.
+func (_c *AgentCreate) SetModelConfig(v string) *AgentCreate {
+	_c.mutation.SetModelConfig(v)
 	return _c
 }
 
-// SetNillableToolsConfig sets the "tools_config" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableToolsConfig(v *string) *AgentCreate {
+// SetNillableModelConfig sets the "model_config" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableModelConfig(v *string) *AgentCreate {
 	if v != nil {
-		_c.SetToolsConfig(*v)
-	}
-	return _c
-}
-
-// SetPluginConfig sets the "plugin_config" field.
-func (_c *AgentCreate) SetPluginConfig(v string) *AgentCreate {
-	_c.mutation.SetPluginConfig(v)
-	return _c
-}
-
-// SetNillablePluginConfig sets the "plugin_config" field if the given value is not nil.
-func (_c *AgentCreate) SetNillablePluginConfig(v *string) *AgentCreate {
-	if v != nil {
-		_c.SetPluginConfig(*v)
-	}
-	return _c
-}
-
-// SetDatabaseConfig sets the "database_config" field.
-func (_c *AgentCreate) SetDatabaseConfig(v string) *AgentCreate {
-	_c.mutation.SetDatabaseConfig(v)
-	return _c
-}
-
-// SetNillableDatabaseConfig sets the "database_config" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableDatabaseConfig(v *string) *AgentCreate {
-	if v != nil {
-		_c.SetDatabaseConfig(*v)
-	}
-	return _c
-}
-
-// SetKnowledgeConfig sets the "knowledge_config" field.
-func (_c *AgentCreate) SetKnowledgeConfig(v string) *AgentCreate {
-	_c.mutation.SetKnowledgeConfig(v)
-	return _c
-}
-
-// SetNillableKnowledgeConfig sets the "knowledge_config" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableKnowledgeConfig(v *string) *AgentCreate {
-	if v != nil {
-		_c.SetKnowledgeConfig(*v)
-	}
-	return _c
-}
-
-// SetWorkflowID sets the "workflow_id" field.
-func (_c *AgentCreate) SetWorkflowID(v int64) *AgentCreate {
-	_c.mutation.SetWorkflowID(v)
-	return _c
-}
-
-// SetNillableWorkflowID sets the "workflow_id" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableWorkflowID(v *int64) *AgentCreate {
-	if v != nil {
-		_c.SetWorkflowID(*v)
+		_c.SetModelConfig(*v)
 	}
 	return _c
 }
@@ -284,17 +198,23 @@ func (_c *AgentCreate) SetNillableSuggestedQuestionsJSON(v *string) *AgentCreate
 	return _c
 }
 
-// SetCreateFrom sets the "create_from" field.
-func (_c *AgentCreate) SetCreateFrom(v string) *AgentCreate {
-	_c.mutation.SetCreateFrom(v)
+// SetBotExtInfo sets the "bot_ext_info" field.
+func (_c *AgentCreate) SetBotExtInfo(v string) *AgentCreate {
+	_c.mutation.SetBotExtInfo(v)
 	return _c
 }
 
-// SetNillableCreateFrom sets the "create_from" field if the given value is not nil.
-func (_c *AgentCreate) SetNillableCreateFrom(v *string) *AgentCreate {
+// SetNillableBotExtInfo sets the "bot_ext_info" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableBotExtInfo(v *string) *AgentCreate {
 	if v != nil {
-		_c.SetCreateFrom(*v)
+		_c.SetBotExtInfo(*v)
 	}
+	return _c
+}
+
+// SetKnowledgeConfig sets the "knowledge_config" field.
+func (_c *AgentCreate) SetKnowledgeConfig(v []map[string]interface{}) *AgentCreate {
+	_c.mutation.SetKnowledgeConfig(v)
 	return _c
 }
 
@@ -312,16 +232,44 @@ func (_c *AgentCreate) SetNillableStatus(v *int) *AgentCreate {
 	return _c
 }
 
-// SetPublishedVersion sets the "published_version" field.
-func (_c *AgentCreate) SetPublishedVersion(v int32) *AgentCreate {
-	_c.mutation.SetPublishedVersion(v)
+// SetPublished sets the "published" field.
+func (_c *AgentCreate) SetPublished(v bool) *AgentCreate {
+	_c.mutation.SetPublished(v)
 	return _c
 }
 
-// SetNillablePublishedVersion sets the "published_version" field if the given value is not nil.
-func (_c *AgentCreate) SetNillablePublishedVersion(v *int32) *AgentCreate {
+// SetNillablePublished sets the "published" field if the given value is not nil.
+func (_c *AgentCreate) SetNillablePublished(v *bool) *AgentCreate {
 	if v != nil {
-		_c.SetPublishedVersion(*v)
+		_c.SetPublished(*v)
+	}
+	return _c
+}
+
+// SetPublishedAt sets the "published_at" field.
+func (_c *AgentCreate) SetPublishedAt(v time.Time) *AgentCreate {
+	_c.mutation.SetPublishedAt(v)
+	return _c
+}
+
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_c *AgentCreate) SetNillablePublishedAt(v *time.Time) *AgentCreate {
+	if v != nil {
+		_c.SetPublishedAt(*v)
+	}
+	return _c
+}
+
+// SetIsDefault sets the "is_default" field.
+func (_c *AgentCreate) SetIsDefault(v bool) *AgentCreate {
+	_c.mutation.SetIsDefault(v)
+	return _c
+}
+
+// SetNillableIsDefault sets the "is_default" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableIsDefault(v *bool) *AgentCreate {
+	if v != nil {
+		_c.SetIsDefault(*v)
 	}
 	return _c
 }
@@ -332,94 +280,64 @@ func (_c *AgentCreate) SetID(v int64) *AgentCreate {
 	return _c
 }
 
-// AddVersionIDs adds the "versions" edge to the SingleAgentVersion entity by IDs.
-func (_c *AgentCreate) AddVersionIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddVersionIDs(ids...)
+// AddToolBindingIDs adds the "tool_bindings" edge to the AgentTool entity by IDs.
+func (_c *AgentCreate) AddToolBindingIDs(ids ...int64) *AgentCreate {
+	_c.mutation.AddToolBindingIDs(ids...)
 	return _c
 }
 
-// AddVersions adds the "versions" edges to the SingleAgentVersion entity.
-func (_c *AgentCreate) AddVersions(v ...*SingleAgentVersion) *AgentCreate {
+// AddToolBindings adds the "tool_bindings" edges to the AgentTool entity.
+func (_c *AgentCreate) AddToolBindings(v ...*AgentTool) *AgentCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddVersionIDs(ids...)
+	return _c.AddToolBindingIDs(ids...)
 }
 
-// AddToolDraftIDs adds the "tool_drafts" edge to the AgentToolDraft entity by IDs.
-func (_c *AgentCreate) AddToolDraftIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddToolDraftIDs(ids...)
+// AddDatabaseBindingIDs adds the "database_bindings" edge to the AgentDatabase entity by IDs.
+func (_c *AgentCreate) AddDatabaseBindingIDs(ids ...int64) *AgentCreate {
+	_c.mutation.AddDatabaseBindingIDs(ids...)
 	return _c
 }
 
-// AddToolDrafts adds the "tool_drafts" edges to the AgentToolDraft entity.
-func (_c *AgentCreate) AddToolDrafts(v ...*AgentToolDraft) *AgentCreate {
+// AddDatabaseBindings adds the "database_bindings" edges to the AgentDatabase entity.
+func (_c *AgentCreate) AddDatabaseBindings(v ...*AgentDatabase) *AgentCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddToolDraftIDs(ids...)
+	return _c.AddDatabaseBindingIDs(ids...)
 }
 
-// AddToolVersionIDs adds the "tool_versions" edge to the AgentToolVersion entity by IDs.
-func (_c *AgentCreate) AddToolVersionIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddToolVersionIDs(ids...)
+// AddWorkflowBindingIDs adds the "workflow_bindings" edge to the AgentWorkflow entity by IDs.
+func (_c *AgentCreate) AddWorkflowBindingIDs(ids ...int64) *AgentCreate {
+	_c.mutation.AddWorkflowBindingIDs(ids...)
 	return _c
 }
 
-// AddToolVersions adds the "tool_versions" edges to the AgentToolVersion entity.
-func (_c *AgentCreate) AddToolVersions(v ...*AgentToolVersion) *AgentCreate {
+// AddWorkflowBindings adds the "workflow_bindings" edges to the AgentWorkflow entity.
+func (_c *AgentCreate) AddWorkflowBindings(v ...*AgentWorkflow) *AgentCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddToolVersionIDs(ids...)
+	return _c.AddWorkflowBindingIDs(ids...)
 }
 
-// AddDatabaseIDs adds the "databases" edge to the AgentToDatabase entity by IDs.
-func (_c *AgentCreate) AddDatabaseIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddDatabaseIDs(ids...)
+// AddRunIDs adds the "runs" edge to the AgentRun entity by IDs.
+func (_c *AgentCreate) AddRunIDs(ids ...int64) *AgentCreate {
+	_c.mutation.AddRunIDs(ids...)
 	return _c
 }
 
-// AddDatabases adds the "databases" edges to the AgentToDatabase entity.
-func (_c *AgentCreate) AddDatabases(v ...*AgentToDatabase) *AgentCreate {
+// AddRuns adds the "runs" edges to the AgentRun entity.
+func (_c *AgentCreate) AddRuns(v ...*AgentRun) *AgentCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddDatabaseIDs(ids...)
-}
-
-// AddShortcutCommandIDs adds the "shortcut_commands" edge to the ShortcutCommand entity by IDs.
-func (_c *AgentCreate) AddShortcutCommandIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddShortcutCommandIDs(ids...)
-	return _c
-}
-
-// AddShortcutCommands adds the "shortcut_commands" edges to the ShortcutCommand entity.
-func (_c *AgentCreate) AddShortcutCommands(v ...*ShortcutCommand) *AgentCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddShortcutCommandIDs(ids...)
-}
-
-// AddRunRecordIDs adds the "run_records" edge to the RunRecord entity by IDs.
-func (_c *AgentCreate) AddRunRecordIDs(ids ...int64) *AgentCreate {
-	_c.mutation.AddRunRecordIDs(ids...)
-	return _c
-}
-
-// AddRunRecords adds the "run_records" edges to the RunRecord entity.
-func (_c *AgentCreate) AddRunRecords(v ...*RunRecord) *AgentCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRunRecordIDs(ids...)
+	return _c.AddRunIDs(ids...)
 }
 
 // Mutation returns the AgentMutation object of the builder.
@@ -485,21 +403,9 @@ func (_c *AgentCreate) defaults() {
 		v := agent.DefaultModel
 		_c.mutation.SetModel(v)
 	}
-	if _, ok := _c.mutation.ToolsConfig(); !ok {
-		v := agent.DefaultToolsConfig
-		_c.mutation.SetToolsConfig(v)
-	}
-	if _, ok := _c.mutation.PluginConfig(); !ok {
-		v := agent.DefaultPluginConfig
-		_c.mutation.SetPluginConfig(v)
-	}
-	if _, ok := _c.mutation.DatabaseConfig(); !ok {
-		v := agent.DefaultDatabaseConfig
-		_c.mutation.SetDatabaseConfig(v)
-	}
-	if _, ok := _c.mutation.KnowledgeConfig(); !ok {
-		v := agent.DefaultKnowledgeConfig
-		_c.mutation.SetKnowledgeConfig(v)
+	if _, ok := _c.mutation.ModelConfig(); !ok {
+		v := agent.DefaultModelConfig
+		_c.mutation.SetModelConfig(v)
 	}
 	if _, ok := _c.mutation.AvatarURI(); !ok {
 		v := agent.DefaultAvatarURI
@@ -513,17 +419,25 @@ func (_c *AgentCreate) defaults() {
 		v := agent.DefaultSuggestedQuestionsJSON
 		_c.mutation.SetSuggestedQuestionsJSON(v)
 	}
-	if _, ok := _c.mutation.CreateFrom(); !ok {
-		v := agent.DefaultCreateFrom
-		_c.mutation.SetCreateFrom(v)
+	if _, ok := _c.mutation.BotExtInfo(); !ok {
+		v := agent.DefaultBotExtInfo
+		_c.mutation.SetBotExtInfo(v)
+	}
+	if _, ok := _c.mutation.KnowledgeConfig(); !ok {
+		v := agent.DefaultKnowledgeConfig
+		_c.mutation.SetKnowledgeConfig(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := agent.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	if _, ok := _c.mutation.PublishedVersion(); !ok {
-		v := agent.DefaultPublishedVersion
-		_c.mutation.SetPublishedVersion(v)
+	if _, ok := _c.mutation.Published(); !ok {
+		v := agent.DefaultPublished
+		_c.mutation.SetPublished(v)
+	}
+	if _, ok := _c.mutation.IsDefault(); !ok {
+		v := agent.DefaultIsDefault
+		_c.mutation.SetIsDefault(v)
 	}
 }
 
@@ -547,14 +461,17 @@ func (_c *AgentCreate) check() error {
 	if _, ok := _c.mutation.Model(); !ok {
 		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "Agent.model"`)}
 	}
-	if _, ok := _c.mutation.CreateFrom(); !ok {
-		return &ValidationError{Name: "create_from", err: errors.New(`ent: missing required field "Agent.create_from"`)}
+	if _, ok := _c.mutation.KnowledgeConfig(); !ok {
+		return &ValidationError{Name: "knowledge_config", err: errors.New(`ent: missing required field "Agent.knowledge_config"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Agent.status"`)}
 	}
-	if _, ok := _c.mutation.PublishedVersion(); !ok {
-		return &ValidationError{Name: "published_version", err: errors.New(`ent: missing required field "Agent.published_version"`)}
+	if _, ok := _c.mutation.Published(); !ok {
+		return &ValidationError{Name: "published", err: errors.New(`ent: missing required field "Agent.published"`)}
+	}
+	if _, ok := _c.mutation.IsDefault(); !ok {
+		return &ValidationError{Name: "is_default", err: errors.New(`ent: missing required field "Agent.is_default"`)}
 	}
 	return nil
 }
@@ -604,14 +521,6 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		_spec.SetField(agent.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
-	if value, ok := _c.mutation.FolderID(); ok {
-		_spec.SetField(agent.FieldFolderID, field.TypeInt64, value)
-		_node.FolderID = &value
-	}
-	if value, ok := _c.mutation.AppID(); ok {
-		_spec.SetField(agent.FieldAppID, field.TypeInt64, value)
-		_node.AppID = &value
-	}
 	if value, ok := _c.mutation.CreatorID(); ok {
 		_spec.SetField(agent.FieldCreatorID, field.TypeInt64, value)
 		_node.CreatorID = value
@@ -632,25 +541,9 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		_spec.SetField(agent.FieldModel, field.TypeString, value)
 		_node.Model = value
 	}
-	if value, ok := _c.mutation.ToolsConfig(); ok {
-		_spec.SetField(agent.FieldToolsConfig, field.TypeString, value)
-		_node.ToolsConfig = value
-	}
-	if value, ok := _c.mutation.PluginConfig(); ok {
-		_spec.SetField(agent.FieldPluginConfig, field.TypeString, value)
-		_node.PluginConfig = value
-	}
-	if value, ok := _c.mutation.DatabaseConfig(); ok {
-		_spec.SetField(agent.FieldDatabaseConfig, field.TypeString, value)
-		_node.DatabaseConfig = value
-	}
-	if value, ok := _c.mutation.KnowledgeConfig(); ok {
-		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeString, value)
-		_node.KnowledgeConfig = value
-	}
-	if value, ok := _c.mutation.WorkflowID(); ok {
-		_spec.SetField(agent.FieldWorkflowID, field.TypeInt64, value)
-		_node.WorkflowID = &value
+	if value, ok := _c.mutation.ModelConfig(); ok {
+		_spec.SetField(agent.FieldModelConfig, field.TypeString, value)
+		_node.ModelConfig = value
 	}
 	if value, ok := _c.mutation.AvatarURI(); ok {
 		_spec.SetField(agent.FieldAvatarURI, field.TypeString, value)
@@ -664,27 +557,39 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		_spec.SetField(agent.FieldSuggestedQuestionsJSON, field.TypeString, value)
 		_node.SuggestedQuestionsJSON = value
 	}
-	if value, ok := _c.mutation.CreateFrom(); ok {
-		_spec.SetField(agent.FieldCreateFrom, field.TypeString, value)
-		_node.CreateFrom = value
+	if value, ok := _c.mutation.BotExtInfo(); ok {
+		_spec.SetField(agent.FieldBotExtInfo, field.TypeString, value)
+		_node.BotExtInfo = value
+	}
+	if value, ok := _c.mutation.KnowledgeConfig(); ok {
+		_spec.SetField(agent.FieldKnowledgeConfig, field.TypeJSON, value)
+		_node.KnowledgeConfig = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(agent.FieldStatus, field.TypeInt, value)
 		_node.Status = value
 	}
-	if value, ok := _c.mutation.PublishedVersion(); ok {
-		_spec.SetField(agent.FieldPublishedVersion, field.TypeInt32, value)
-		_node.PublishedVersion = value
+	if value, ok := _c.mutation.Published(); ok {
+		_spec.SetField(agent.FieldPublished, field.TypeBool, value)
+		_node.Published = value
 	}
-	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
+	if value, ok := _c.mutation.PublishedAt(); ok {
+		_spec.SetField(agent.FieldPublishedAt, field.TypeTime, value)
+		_node.PublishedAt = &value
+	}
+	if value, ok := _c.mutation.IsDefault(); ok {
+		_spec.SetField(agent.FieldIsDefault, field.TypeBool, value)
+		_node.IsDefault = value
+	}
+	if nodes := _c.mutation.ToolBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.VersionsTable,
-			Columns: []string{agent.VersionsColumn},
+			Table:   agent.ToolBindingsTable,
+			Columns: []string{agent.ToolBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(singleagentversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -692,15 +597,15 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ToolDraftsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.DatabaseBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolDraftsTable,
-			Columns: []string{agent.ToolDraftsColumn},
+			Table:   agent.DatabaseBindingsTable,
+			Columns: []string{agent.DatabaseBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentdatabase.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -708,15 +613,15 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ToolVersionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.WorkflowBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.ToolVersionsTable,
-			Columns: []string{agent.ToolVersionsColumn},
+			Table:   agent.WorkflowBindingsTable,
+			Columns: []string{agent.WorkflowBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -724,47 +629,15 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.DatabasesIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   agent.DatabasesTable,
-			Columns: []string{agent.DatabasesColumn},
+			Table:   agent.RunsTable,
+			Columns: []string{agent.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttodatabase.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ShortcutCommandsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.ShortcutCommandsTable,
-			Columns: []string{agent.ShortcutCommandsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(shortcutcommand.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.RunRecordsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   agent.RunRecordsTable,
-			Columns: []string{agent.RunRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(runrecord.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agentrun.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

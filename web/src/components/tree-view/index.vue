@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed, ref, watch, type ShallowRef } from 'vue';
-import { ChevronRight, Search } from 'lucide-vue-next';
+import { computed, ref, watch } from 'vue';
+import { ChevronRight } from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Input } from '@/components/ui/input';
 
 // 类型定义
 interface TreeNode {
@@ -108,17 +107,6 @@ function getChildren(node: TreeNode): TreeNode[] | undefined {
 }
 
 // 查找节点
-function findNode(nodes: TreeNode[], key: string | number): TreeNode | null {
-  for (const node of nodes) {
-    if (getNodeKey(node) === key) return node;
-    const children = getChildren(node);
-    if (children?.length) {
-      const found = findNode(children, key);
-      if (found) return found;
-    }
-  }
-  return null;
-}
 
 // 获取所有后代节点
 function getDescendants(node: TreeNode): TreeNode[] {
@@ -134,26 +122,6 @@ function getDescendants(node: TreeNode): TreeNode[] {
 }
 
 // 获取所有祖先节点 key
-function getAncestorKeys(nodes: TreeNode[], targetKey: string | number): (string | number)[] {
-  const result: (string | number)[] = [];
-  function findAncestors(list: TreeNode[], ancestors: (string | number)[]): boolean {
-    for (const node of list) {
-      const key = getNodeKey(node);
-      if (key === targetKey) {
-        result.push(...ancestors);
-        return true;
-      }
-      const children = getChildren(node);
-      if (children?.length) {
-        const found = findAncestors(children, [...ancestors, key]);
-        if (found) return true;
-      }
-    }
-    return false;
-  }
-  findAncestors(nodes, []);
-  return result;
-}
 
 // 选中的 key 列表
 const selectedKeys = computed(() => props.modelValue || []);
@@ -376,7 +344,7 @@ defineExpose({
               v-if="checkable"
               :model-value="checkedMap.get(String(item.key)) || false"
               class="shrink-0"
-              @update:model-value="(checked) => handleCheckboxChange(item.node, checked)"
+              @update:model-value="(checked) => handleCheckboxChange(item.node, checked === true)"
               @click.stop
             />
             <!-- 标签 -->

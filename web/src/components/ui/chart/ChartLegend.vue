@@ -20,7 +20,7 @@ function keepStyling() {
   const selector = `.${BulletLegend.selectors.item}`;
   nextTick(() => {
     const elements = elRef.value?.querySelectorAll(selector);
-    const classes = buttonVariants({ variant: 'ghost', size: 'xs' }).split(' ');
+    const classes = buttonVariants({ variant: 'ghost', size: 'sm' }).split(' ');
 
     elements?.forEach((el) => el.classList.add(...classes, '!inline-flex', '!mr-2'));
   });
@@ -55,13 +55,12 @@ function onLegendItemClick(d: BulletLegendItemInterface, i: number) {
 
 <template>
   <div
-    ref="elRef" class="w-max" :style="{
+    ref="elRef"
+    class="w-max"
+    :style="{
       '--vis-legend-bullet-size': '16px',
     }"
   >
-    <VisBulletLegend
-      :items="items"
-      :on-legend-item-click="onLegendItemClick"
-    />
+    <VisBulletLegend :items="items" :on-legend-item-click="onLegendItemClick" />
   </div>
 </template>

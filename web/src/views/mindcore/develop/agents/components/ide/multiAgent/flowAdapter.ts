@@ -55,9 +55,9 @@ export function flowToGraph(
   zoom?: number,
 ): MultiAgentGraph {
   const nodes: MultiAgentGraphNode[] = flowNodes
-    .filter((n) => n.id !== START_NODE_ID && n.data.graphNode)
+    .filter((n) => n.id !== START_NODE_ID && n.data?.graphNode)
     .map((n) => ({
-      ...(n.data.graphNode as MultiAgentGraphNode),
+      ...(n.data?.graphNode as MultiAgentGraphNode),
       position: { x: n.position.x, y: n.position.y },
     }));
 

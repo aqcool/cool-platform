@@ -1,15 +1,16 @@
-
 package sms
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 )
+
+// ErrTencentProviderNotImplemented 表示腾讯云 SMS 尚未实现 TC3-HMAC-SHA256 请求签名。
+var ErrTencentProviderNotImplemented = errors.New("tencent sms provider is not implemented: missing TC3-HMAC-SHA256 signing")
 
 // TencentConfig is the Tencent SMS configuration.
 type TencentConfig struct {
@@ -43,7 +44,7 @@ func (p *TencentProvider) GetProviderName() string {
 
 // Send sends an SMS.
 func (p *TencentProvider) Send(ctx context.Context, sms *SMS) error {
-	return fmt.Errorf("direct content sending not supported, please use SendTemplate")
+	return ErrTencentProviderNotImplemented
 }
 
 // SendBatch sends multiple SMS.
@@ -58,56 +59,8 @@ func (p *TencentProvider) SendBatch(ctx context.Context, sms []*SMS) error {
 
 // SendTemplate sends a template SMS.
 func (p *TencentProvider) SendTemplate(ctx context.Context, phones []string, templateCode string, params map[string]string) error {
-	// Build request URL
-	host := fmt.Sprintf("sms.tencentcloudapi.com")
-	endpoint := fmt.Sprintf("https://%s", host)
-
-	// Build parameters
-	body := map[string]interface{}{
-		"SmsSdkAppId":   p.config.AppID,
-		"SignName":      p.signName,
-		"TemplateId":    templateCode,
-		"PhoneNumberSet": phones,
-	}
-
-	// Convert params to array format for Tencent
-	if len(params) > 0 {
-		templateParamSet := make([]string, 0, len(params))
-		for _, v := range params {
-			templateParamSet = append(templateParamSet, v)
-		}
-		body["TemplateParamSet"] = templateParamSet
-	}
-
-	jsonBody, err := json.Marshal(body)
-	if err != nil {
-		return fmt.Errorf("failed to marshal request: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, strings.NewReader(string(jsonBody)))
-	if err != nil {
-		return fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Host", host)
-	req.Header.Set("X-TC-Action", "SendSms")
-	req.Header.Set("X-TC-Version", "2021-01-11")
-	req.Header.Set("X-TC-Region", p.config.Region)
-
-	// Note: Full implementation requires proper signature calculation with TC3-HMAC-SHA256
-
-	resp, err := p.client.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		return fmt.Errorf("tencent API error: status %d", resp.StatusCode)
-	}
-
-	return nil
+	// 避免发出未签名的腾讯云 API 请求产生误导，待接入官方 SDK 或完成 TC3-HMAC-SHA256 签名后启用。
+	return ErrTencentProviderNotImplemented
 }
 
 // buildFormData builds the form data for Tencent API.

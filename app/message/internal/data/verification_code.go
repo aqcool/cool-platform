@@ -2,27 +2,27 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/verificationcode"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // verificationCodeRepo implements biz.VerificationCodeRepo.
 type verificationCodeRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewVerificationCodeRepo creates a new VerificationCodeRepo.
-func NewVerificationCodeRepo(data *Data, logger log.Logger) biz.VerificationCodeRepo {
+func NewVerificationCodeRepo(data *Data, logger *slog.Logger) deliverybiz.VerificationCodeRepo {
 	return &verificationCodeRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -58,7 +58,7 @@ func (r *verificationCodeRepo) FindByTarget(ctx context.Context, tenantID int64,
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrVerificationCodeExpired
+			return nil, deliverybiz.ErrVerificationCodeExpired
 		}
 		return nil, err
 	}
@@ -79,5 +79,3 @@ func (r *verificationCodeRepo) DeleteExpired(ctx context.Context) error {
 		Exec(ctx)
 	return err
 }
-
-// convertVerificationCode converts an ent.VerificationCode to biz.VerificationCode.

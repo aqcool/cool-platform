@@ -44,6 +44,20 @@ func (_c *SessionEventCreate) SetTenantID(v int64) *SessionEventCreate {
 	return _c
 }
 
+// SetIdentity sets the "identity" field.
+func (_c *SessionEventCreate) SetIdentity(v string) *SessionEventCreate {
+	_c.mutation.SetIdentity(v)
+	return _c
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (_c *SessionEventCreate) SetNillableIdentity(v *string) *SessionEventCreate {
+	if v != nil {
+		_c.SetIdentity(*v)
+	}
+	return _c
+}
+
 // SetIPAddress sets the "ip_address" field.
 func (_c *SessionEventCreate) SetIPAddress(v string) *SessionEventCreate {
 	_c.mutation.SetIPAddress(v)
@@ -184,6 +198,20 @@ func (_c *SessionEventCreate) SetNillableRiskLevel(v *string) *SessionEventCreat
 	return _c
 }
 
+// SetTraceID sets the "trace_id" field.
+func (_c *SessionEventCreate) SetTraceID(v string) *SessionEventCreate {
+	_c.mutation.SetTraceID(v)
+	return _c
+}
+
+// SetNillableTraceID sets the "trace_id" field if the given value is not nil.
+func (_c *SessionEventCreate) SetNillableTraceID(v *string) *SessionEventCreate {
+	if v != nil {
+		_c.SetTraceID(*v)
+	}
+	return _c
+}
+
 // SetMetadata sets the "metadata" field.
 func (_c *SessionEventCreate) SetMetadata(v map[string]interface{}) *SessionEventCreate {
 	_c.mutation.SetMetadata(v)
@@ -245,6 +273,10 @@ func (_c *SessionEventCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *SessionEventCreate) defaults() {
+	if _, ok := _c.mutation.Identity(); !ok {
+		v := sessionevent.DefaultIdentity
+		_c.mutation.SetIdentity(v)
+	}
 	if _, ok := _c.mutation.IPAddress(); !ok {
 		v := sessionevent.DefaultIPAddress
 		_c.mutation.SetIPAddress(v)
@@ -285,6 +317,10 @@ func (_c *SessionEventCreate) defaults() {
 		v := sessionevent.DefaultRiskLevel
 		_c.mutation.SetRiskLevel(v)
 	}
+	if _, ok := _c.mutation.TraceID(); !ok {
+		v := sessionevent.DefaultTraceID
+		_c.mutation.SetTraceID(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := sessionevent.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -309,6 +345,14 @@ func (_c *SessionEventCreate) check() error {
 	}
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "SessionEvent.tenant_id"`)}
+	}
+	if _, ok := _c.mutation.Identity(); !ok {
+		return &ValidationError{Name: "identity", err: errors.New(`ent: missing required field "SessionEvent.identity"`)}
+	}
+	if v, ok := _c.mutation.Identity(); ok {
+		if err := sessionevent.IdentityValidator(v); err != nil {
+			return &ValidationError{Name: "identity", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.identity": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.IPAddress(); !ok {
 		return &ValidationError{Name: "ip_address", err: errors.New(`ent: missing required field "SessionEvent.ip_address"`)}
@@ -370,6 +414,14 @@ func (_c *SessionEventCreate) check() error {
 			return &ValidationError{Name: "risk_level", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.risk_level": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.TraceID(); !ok {
+		return &ValidationError{Name: "trace_id", err: errors.New(`ent: missing required field "SessionEvent.trace_id"`)}
+	}
+	if v, ok := _c.mutation.TraceID(); ok {
+		if err := sessionevent.TraceIDValidator(v); err != nil {
+			return &ValidationError{Name: "trace_id", err: fmt.Errorf(`ent: validator failed for field "SessionEvent.trace_id": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "SessionEvent.created_at"`)}
 	}
@@ -421,6 +473,10 @@ func (_c *SessionEventCreate) createSpec() (*SessionEvent, *sqlgraph.CreateSpec)
 		_spec.SetField(sessionevent.FieldTenantID, field.TypeInt64, value)
 		_node.TenantID = value
 	}
+	if value, ok := _c.mutation.Identity(); ok {
+		_spec.SetField(sessionevent.FieldIdentity, field.TypeString, value)
+		_node.Identity = value
+	}
 	if value, ok := _c.mutation.IPAddress(); ok {
 		_spec.SetField(sessionevent.FieldIPAddress, field.TypeString, value)
 		_node.IPAddress = value
@@ -460,6 +516,10 @@ func (_c *SessionEventCreate) createSpec() (*SessionEvent, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.RiskLevel(); ok {
 		_spec.SetField(sessionevent.FieldRiskLevel, field.TypeString, value)
 		_node.RiskLevel = value
+	}
+	if value, ok := _c.mutation.TraceID(); ok {
+		_spec.SetField(sessionevent.FieldTraceID, field.TypeString, value)
+		_node.TraceID = value
 	}
 	if value, ok := _c.mutation.Metadata(); ok {
 		_spec.SetField(sessionevent.FieldMetadata, field.TypeJSON, value)

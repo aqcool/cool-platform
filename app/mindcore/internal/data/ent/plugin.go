@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
 )
 
-// Plugin is the model entity for the Plugin schema.
+// 插件表
 type Plugin struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -29,8 +29,6 @@ type Plugin struct {
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// 开发者ID
 	DeveloperID int64 `json:"developer_id,omitempty"`
-	// 应用ID
-	AppID *int64 `json:"app_id,omitempty"`
 	// 插件名称
 	Name string `json:"name,omitempty"`
 	// 插件描述
@@ -41,18 +39,10 @@ type Plugin struct {
 	IconURL string `json:"icon_url,omitempty"`
 	// 服务器URL
 	ServerURL string `json:"server_url,omitempty"`
-	// 插件类型: 1-PLUGIN, 2-APP, 3-FUNC, 4-WORKFLOW, 5-IMAGEFLOW, 6-LOCAL
+	// 插件类型: 1=OpenAPI 2=HTTP 3=Internal
 	PluginType int32 `json:"plugin_type,omitempty"`
-	// 状态: 0-Draft, 1-Submitted, 2-Reviewing, 3-Prepared, 4-Published, 5-Offline, 6-Banned
+	// 状态: 1正常 2禁用 3删除
 	Status int32 `json:"status,omitempty"`
-	// 版本
-	Version string `json:"version,omitempty"`
-	// 版本时间戳(毫秒)
-	VersionTs string `json:"version_ts,omitempty"`
-	// 版本名称
-	VersionName string `json:"version_name,omitempty"`
-	// 版本描述
-	VersionDesc string `json:"version_desc,omitempty"`
 	// 授权类型: 0-None, 1-Service, 3-OAuth
 	AuthType int32 `json:"auth_type,omitempty"`
 	// 授权子类型: 0-ApiKey, 4-OAuthAuthorizationCode
@@ -71,14 +61,6 @@ type Plugin struct {
 	Manifest map[string]interface{} `json:"manifest,omitempty"`
 	// OpenAPI文档
 	OpenapiDoc map[string]interface{} `json:"openapi_doc,omitempty"`
-	// 创建方式: 0-COZE, 1-IDE
-	CreationMethod int32 `json:"creation_method,omitempty"`
-	// 是否官方插件
-	IsOfficial bool `json:"is_official,omitempty"`
-	// 项目ID
-	ProjectID string `json:"project_id,omitempty"`
-	// 产品状态: 0-NeverListed, 1-Listed, 2-Unlisted, 3-Banned
-	ProductStatus int32 `json:"product_status,omitempty"`
 	// 公共参数
 	CommonParams map[string]interface{} `json:"common_params,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -89,31 +71,20 @@ type Plugin struct {
 
 // PluginEdges holds the relations/edges for other nodes in the graph.
 type PluginEdges struct {
-	// Drafts holds the value of the drafts edge.
-	Drafts []*PluginDraft `json:"drafts,omitempty"`
-	// Versions holds the value of the versions edge.
-	Versions []*PluginVersion `json:"versions,omitempty"`
+	// Tools holds the value of the tools edge.
+	Tools []*Tool `json:"tools,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [1]bool
 }
 
-// DraftsOrErr returns the Drafts value or an error if the edge
+// ToolsOrErr returns the Tools value or an error if the edge
 // was not loaded in eager-loading.
-func (e PluginEdges) DraftsOrErr() ([]*PluginDraft, error) {
+func (e PluginEdges) ToolsOrErr() ([]*Tool, error) {
 	if e.loadedTypes[0] {
-		return e.Drafts, nil
+		return e.Tools, nil
 	}
-	return nil, &NotLoadedError{edge: "drafts"}
-}
-
-// VersionsOrErr returns the Versions value or an error if the edge
-// was not loaded in eager-loading.
-func (e PluginEdges) VersionsOrErr() ([]*PluginVersion, error) {
-	if e.loadedTypes[1] {
-		return e.Versions, nil
-	}
-	return nil, &NotLoadedError{edge: "versions"}
+	return nil, &NotLoadedError{edge: "tools"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -123,11 +94,9 @@ func (*Plugin) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case plugin.FieldManifest, plugin.FieldOpenapiDoc, plugin.FieldCommonParams:
 			values[i] = new([]byte)
-		case plugin.FieldIsOfficial:
-			values[i] = new(sql.NullBool)
-		case plugin.FieldID, plugin.FieldTenantID, plugin.FieldDeveloperID, plugin.FieldAppID, plugin.FieldPluginType, plugin.FieldStatus, plugin.FieldAuthType, plugin.FieldAuthSubType, plugin.FieldAuthLocation, plugin.FieldCreationMethod, plugin.FieldProductStatus:
+		case plugin.FieldID, plugin.FieldTenantID, plugin.FieldDeveloperID, plugin.FieldPluginType, plugin.FieldStatus, plugin.FieldAuthType, plugin.FieldAuthSubType, plugin.FieldAuthLocation:
 			values[i] = new(sql.NullInt64)
-		case plugin.FieldName, plugin.FieldDescription, plugin.FieldIconURI, plugin.FieldIconURL, plugin.FieldServerURL, plugin.FieldVersion, plugin.FieldVersionTs, plugin.FieldVersionName, plugin.FieldVersionDesc, plugin.FieldAuthKey, plugin.FieldAuthToken, plugin.FieldOauthInfo, plugin.FieldAuthConfigJSON, plugin.FieldProjectID:
+		case plugin.FieldName, plugin.FieldDescription, plugin.FieldIconURI, plugin.FieldIconURL, plugin.FieldServerURL, plugin.FieldAuthKey, plugin.FieldAuthToken, plugin.FieldOauthInfo, plugin.FieldAuthConfigJSON:
 			values[i] = new(sql.NullString)
 		case plugin.FieldCreatedAt, plugin.FieldUpdatedAt, plugin.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -183,13 +152,6 @@ func (_m *Plugin) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeveloperID = value.Int64
 			}
-		case plugin.FieldAppID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field app_id", values[i])
-			} else if value.Valid {
-				_m.AppID = new(int64)
-				*_m.AppID = value.Int64
-			}
 		case plugin.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
@@ -231,30 +193,6 @@ func (_m *Plugin) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = int32(value.Int64)
-			}
-		case plugin.FieldVersion:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.String
-			}
-		case plugin.FieldVersionTs:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version_ts", values[i])
-			} else if value.Valid {
-				_m.VersionTs = value.String
-			}
-		case plugin.FieldVersionName:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version_name", values[i])
-			} else if value.Valid {
-				_m.VersionName = value.String
-			}
-		case plugin.FieldVersionDesc:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version_desc", values[i])
-			} else if value.Valid {
-				_m.VersionDesc = value.String
 			}
 		case plugin.FieldAuthType:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -314,30 +252,6 @@ func (_m *Plugin) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field openapi_doc: %w", err)
 				}
 			}
-		case plugin.FieldCreationMethod:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field creation_method", values[i])
-			} else if value.Valid {
-				_m.CreationMethod = int32(value.Int64)
-			}
-		case plugin.FieldIsOfficial:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field is_official", values[i])
-			} else if value.Valid {
-				_m.IsOfficial = value.Bool
-			}
-		case plugin.FieldProjectID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field project_id", values[i])
-			} else if value.Valid {
-				_m.ProjectID = value.String
-			}
-		case plugin.FieldProductStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field product_status", values[i])
-			} else if value.Valid {
-				_m.ProductStatus = int32(value.Int64)
-			}
 		case plugin.FieldCommonParams:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field common_params", values[i])
@@ -359,14 +273,9 @@ func (_m *Plugin) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryDrafts queries the "drafts" edge of the Plugin entity.
-func (_m *Plugin) QueryDrafts() *PluginDraftQuery {
-	return NewPluginClient(_m.config).QueryDrafts(_m)
-}
-
-// QueryVersions queries the "versions" edge of the Plugin entity.
-func (_m *Plugin) QueryVersions() *PluginVersionQuery {
-	return NewPluginClient(_m.config).QueryVersions(_m)
+// QueryTools queries the "tools" edge of the Plugin entity.
+func (_m *Plugin) QueryTools() *ToolQuery {
+	return NewPluginClient(_m.config).QueryTools(_m)
 }
 
 // Update returns a builder for updating this Plugin.
@@ -409,11 +318,6 @@ func (_m *Plugin) String() string {
 	builder.WriteString("developer_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DeveloperID))
 	builder.WriteString(", ")
-	if v := _m.AppID; v != nil {
-		builder.WriteString("app_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
@@ -434,18 +338,6 @@ func (_m *Plugin) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(_m.Version)
-	builder.WriteString(", ")
-	builder.WriteString("version_ts=")
-	builder.WriteString(_m.VersionTs)
-	builder.WriteString(", ")
-	builder.WriteString("version_name=")
-	builder.WriteString(_m.VersionName)
-	builder.WriteString(", ")
-	builder.WriteString("version_desc=")
-	builder.WriteString(_m.VersionDesc)
 	builder.WriteString(", ")
 	builder.WriteString("auth_type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AuthType))
@@ -473,18 +365,6 @@ func (_m *Plugin) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("openapi_doc=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OpenapiDoc))
-	builder.WriteString(", ")
-	builder.WriteString("creation_method=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CreationMethod))
-	builder.WriteString(", ")
-	builder.WriteString("is_official=")
-	builder.WriteString(fmt.Sprintf("%v", _m.IsOfficial))
-	builder.WriteString(", ")
-	builder.WriteString("project_id=")
-	builder.WriteString(_m.ProjectID)
-	builder.WriteString(", ")
-	builder.WriteString("product_status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ProductStatus))
 	builder.WriteString(", ")
 	builder.WriteString("common_params=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CommonParams))

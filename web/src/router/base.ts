@@ -1,8 +1,21 @@
-import type { AppRouteRecordRaw } from '@/router/types';
-import { ErrorPage, RedirectName, Layout } from '@/router/constant';
+import type { RouteRecordRaw } from 'vue-router';
+import { ErrorPage, ForbiddenPage, RedirectName, Layout } from '@/router/constant';
+import { PageEnum } from '@/enums/pageEnum';
+
+// 403 无权限页
+export const ForbiddenPageRoute: RouteRecordRaw = {
+  path: PageEnum.ERROR_PAGE_403,
+  name: PageEnum.ERROR_PAGE_403_NAME,
+  component: ForbiddenPage,
+  meta: {
+    title: '无权访问',
+    hidden: true,
+    hideBreadcrumb: true,
+  },
+};
 
 // 404 on a page
-export const ErrorPageRoute: AppRouteRecordRaw = {
+export const ErrorPageRoute: RouteRecordRaw = {
   path: '/:path(.*)*',
   name: 'ErrorPage',
   component: Layout,
@@ -23,7 +36,7 @@ export const ErrorPageRoute: AppRouteRecordRaw = {
   ],
 };
 
-export const RedirectRoute: AppRouteRecordRaw = {
+export const RedirectRoute: RouteRecordRaw = {
   path: '/redirect',
   name: RedirectName,
   component: Layout,

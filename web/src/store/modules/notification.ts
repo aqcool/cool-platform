@@ -46,7 +46,6 @@ export const useNotificationStore = defineStore('notification', () => {
       }
       currentPage.value++
     } catch (error) {
-      console.error('Failed to fetch notifications:', error)
       toast.error('获取通知列表失败')
     } finally {
       isLoading.value = false
@@ -61,7 +60,6 @@ export const useNotificationStore = defineStore('notification', () => {
       const response = await getUnreadCount().send()
       unreadCount.value = response.count || 0
     } catch (error) {
-      console.error('Failed to fetch unread count:', error)
     }
   }
 
@@ -79,7 +77,6 @@ export const useNotificationStore = defineStore('notification', () => {
         unreadCount.value = Math.max(0, unreadCount.value - 1)
       }
     } catch (error) {
-      console.error('Failed to mark notification as read:', error)
       toast.error('标记已读失败')
     }
   }
@@ -100,7 +97,6 @@ export const useNotificationStore = defineStore('notification', () => {
 
       toast.success('已全部标记为已读')
     } catch (error) {
-      console.error('Failed to mark all as read:', error)
       toast.error('标记全部已读失败')
     }
   }
@@ -125,7 +121,6 @@ export const useNotificationStore = defineStore('notification', () => {
 
       toast.success('已删除通知')
     } catch (error) {
-      console.error('Failed to delete notification:', error)
       toast.error('删除通知失败')
     }
   }

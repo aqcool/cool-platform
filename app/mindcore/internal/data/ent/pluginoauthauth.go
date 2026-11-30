@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginoauthauth"
 )
 
-// PluginOAuthAuth is the model entity for the PluginOAuthAuth schema.
+// 插件OAuth认证表
 type PluginOAuthAuth struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -31,8 +31,6 @@ type PluginOAuthAuth struct {
 	UserID string `json:"user_id,omitempty"`
 	// 插件ID
 	PluginID int64 `json:"plugin_id,omitempty"`
-	// 是否为草稿插件
-	IsDraft bool `json:"is_draft,omitempty"`
 	// OAuth配置
 	OauthConfig map[string]interface{} `json:"oauth_config,omitempty"`
 	// 访问令牌
@@ -55,8 +53,6 @@ func (*PluginOAuthAuth) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case pluginoauthauth.FieldOauthConfig:
 			values[i] = new([]byte)
-		case pluginoauthauth.FieldIsDraft:
-			values[i] = new(sql.NullBool)
 		case pluginoauthauth.FieldID, pluginoauthauth.FieldTenantID, pluginoauthauth.FieldPluginID, pluginoauthauth.FieldTokenExpiredAt, pluginoauthauth.FieldNextTokenRefreshAt, pluginoauthauth.FieldLastActiveAt:
 			values[i] = new(sql.NullInt64)
 		case pluginoauthauth.FieldUserID, pluginoauthauth.FieldAccessToken, pluginoauthauth.FieldRefreshToken:
@@ -120,12 +116,6 @@ func (_m *PluginOAuthAuth) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field plugin_id", values[i])
 			} else if value.Valid {
 				_m.PluginID = value.Int64
-			}
-		case pluginoauthauth.FieldIsDraft:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field is_draft", values[i])
-			} else if value.Valid {
-				_m.IsDraft = value.Bool
 			}
 		case pluginoauthauth.FieldOauthConfig:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -220,9 +210,6 @@ func (_m *PluginOAuthAuth) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("plugin_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PluginID))
-	builder.WriteString(", ")
-	builder.WriteString("is_draft=")
-	builder.WriteString(fmt.Sprintf("%v", _m.IsDraft))
 	builder.WriteString(", ")
 	builder.WriteString("oauth_config=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OauthConfig))

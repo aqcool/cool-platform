@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthncredential"
 )
 
-// WebauthnCredential is the model entity for the WebauthnCredential schema.
+// WebAuthn凭证表
 type WebauthnCredential struct {
 	config `json:"-"`
 	// ID of the ent.

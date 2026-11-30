@@ -1,21 +1,27 @@
 <script setup lang="ts">
-/** Coze GroupingContainer（center placement） */
+import { Separator } from '@/components/ui/separator';
+
 defineProps<{
   title: string;
-  /** 技能等分组内使用扁平 collapse-panel，去掉子项间距 */
+  /** 技能等分组内使用扁平面板，去掉子项间距 */
   grouped?: boolean;
 }>();
 </script>
 
 <template>
-  <div class="orchestration-group pb-6 last:pb-3">
-    <div class="mb-1.5 flex min-h-[22px] items-center justify-between px-2">
-      <div class="text-sm font-semibold leading-5 text-[#1d2129]">
+  <div class="orchestration-group">
+    <div class="mb-2 flex min-h-5 items-center gap-2.5 px-0.5">
+      <div class="shrink-0 text-xs font-semibold text-foreground">
         {{ title }}
       </div>
-      <slot name="actions" />
+      <Separator class="flex-1" />
+      <div class="shrink-0"><slot name="actions" /></div>
     </div>
-    <div :class="grouped ? 'overflow-hidden rounded-lg bg-[rgba(46,46,56,0.04)]' : 'space-y-2'">
+    <div
+      :class="
+        grouped ? 'overflow-hidden rounded-lg border bg-card shadow-xs' : 'flex flex-col gap-1.5'
+      "
+    >
       <slot />
     </div>
   </div>

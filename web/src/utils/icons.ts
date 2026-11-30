@@ -228,6 +228,15 @@ function normalizeIconName(name: string) {
   return name.replace(/\s+/g, '').trim();
 }
 
+function toPascalCaseIconName(name: string) {
+  return name
+    .trim()
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join('');
+}
+
 function resolveLucideExact(name: string): IconComponent | undefined {
   return LucideIcons[name as keyof typeof LucideIcons] as IconComponent | undefined;
 }
@@ -241,6 +250,12 @@ export function getLucideIconComponent(name?: string): IconComponent {
   const exactMatch = resolveLucideExact(rawName);
   if (exactMatch) {
     return exactMatch;
+  }
+
+  // The API uses Lucide's kebab-case names; Vue exports PascalCase components.
+  const pascalCaseMatch = resolveLucideExact(toPascalCaseIconName(name));
+  if (pascalCaseMatch) {
+    return pascalCaseMatch;
   }
 
   const normalized = rawName.toLowerCase();

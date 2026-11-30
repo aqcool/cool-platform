@@ -12,8 +12,8 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/twofactorconfig"
-	"github.com/aqcool/cool-platform/app/core/internal/infra/utils"
-	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/pquerna/otp/totp"
 	"github.com/yitter/idgenerator-go/idgen"
 )
@@ -28,7 +28,7 @@ type twoFactorRepo struct {
 }
 
 // NewTwoFactorRepo 创建2FA仓库
-func NewTwoFactorRepo(data *Data, auth *conf.Auth) *twoFactorRepo {
+func NewTwoFactorRepo(data *Data, auth *conf.Auth) biz.TwoFactorRepo {
 	return &twoFactorRepo{data: data, aesKey: auth.AesKey}
 }
 
@@ -280,7 +280,7 @@ func (r *twoFactorRepo) GetTempTOTPSecret(ctx context.Context, userID int64) (st
 	key := fmt.Sprintf("totp:temp:%d", userID)
 	secret, err := r.data.redis.Get(ctx, key).Result()
 	if err != nil {
-		return "", errors.BadRequest("TEMP_SECRET_EXPIRED", "temporary secret expired")
+		return "", errors.BadRequest("TEMP_SECRET_EXPIRED", "临时密钥已过期")
 	}
 	return secret, nil
 }

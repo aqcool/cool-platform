@@ -1,700 +1,267 @@
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-white overflow-hidden">
-    <!-- Header -->
-    <KnowledgeHeader
-      :kb-info="kbInfo"
-      :knowledge-base-type="knowledgeBaseType"
-      :batch-delete-disabled="batchDeleteDisabled"
-      :search-keyword="searchParams.title"
-      :search-type="searchParams.type"
-      @back="handleBack"
-      @add="handleAdd"
-      @add-faq="handleAddFAQ"
-      @upload="handleUploadFile"
-      @import="showImportModal = true"
-      @parse="handleParse"
-      @batch-delete="handleBatchDelete"
-      @batch-delete-faq="handleBatchDeleteFAQ"
-      @search="reloadTable"
-      @update:search-keyword="searchParams.title = $event"
-      @update:search-type="searchParams.type = $event"
-    />
-
-    <!-- Main Content Area -->
-    <div class="flex flex-1 min-h-0 overflow-hidden relative">
-      <!-- Sidebar -->
-      <KnowledgeSidebar
-        v-if="knowledgeBaseType !== 'faq'"
-        :kb-info="kbInfo"
-        :tag-list="tagList"
-        :selected-tag-ids="searchParams.tagIds"
-        :show-add-tag-input="showAddTagInput"
-        :show-tag-color-picker="showTagColorPicker"
-        :new-tag-name="newTagName"
-        :tag-color-option="tagColorOptions"
-        @select-all-tags="handleSelectAllTags"
-        @select-tag="handleSelectTag"
-        @delete-tag="handleDeleteTag"
-        @create-tag="handleCreateTag"
-        @start-add-tag="startAddTag"
-        @update:show-add-tag-input="showAddTagInput = $event"
-        @update:show-tag-color-picker="showTagColorPicker = $event"
-        @update:new-tag-name="newTagName = $event"
-      />
-
-      <!-- Content List -->
-      <div class="flex-1 flex flex-col min-w-0 bg-white h-full relative">
-        <div class="h-full flex flex-col relative">
-          <!-- Loading Overlay -->
-          <div
-            v-if="loading"
-            class="absolute inset-0 bg-white/80 flex items-center justify-center z-10"
-          >
-            <Spinner class="size-6" />
+  <main class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 py-6">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex min-w-0 items-start gap-3">
+        <Button variant="ghost" size="icon" class="mt-0.5 size-8" @click="goBack">
+          <ArrowLeft class="size-4" />
+        </Button>
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <BookOpen class="size-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+        <FavoriteButton v-if="knowledge" resource-type="knowledge" :resource-id="knowledgeId" />
+            <h1 class="truncate text-xl font-semibold tracking-tight">{{ knowledge?.name || '知识库' }}</h1>
+            <Badge variant="secondary">{{ typeLabel(knowledge?.type) }}</Badge>
+            <Badge :variant="knowledge?.status === 'active' ? 'outline' : 'secondary'">
+              {{ knowledge?.status === 'active' ? '启用' : '停用' }}
+            </Badge>
           </div>
-
-          <!-- FAQ List -->
-          <template v-if="knowledgeBaseType === 'faq'">
-            <FAQDataTable
-              :data-list="faqDataList"
-              @check="handleFAQCheck"
-              @edit="handleEditFAQ"
-              @delete="handleDeleteFAQ"
-            />
-          </template>
-
-          <!-- File List -->
-          <template v-else>
-            <FileCardGrid
-              :data-list="dataList"
-              :checked-ids="checkedIds"
-              :tag-list="tagList"
-              :tag-map="tagMap"
-              @click="handleClick"
-              @check="handleCheck"
-              @edit="handleEdit"
-              @delete="handleDelete"
-              @clear-item-tag="handleClearItemTag"
-              @tag-dropdown-select="handleTagDropdownSelect"
-            />
-          </template>
-
-          <!-- Pagination -->
-          <div class="sticky bottom-0 z-50 border-t border-gray-200 bg-white shrink-0">
-            <div class="flex items-center justify-between gap-4 px-4 py-4">
-              <div class="flex items-center gap-3">
-                <span class="text-sm text-gray-600">共 {{ total }} 条</span>
-                <div class="flex items-center gap-2">
-                  <Select
-                    :model-value="pageSize"
-                    @update:model-value="handlePageSizeChange"
-                  >
-                    <SelectTrigger class="h-8 w-20">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem :value="10">10</SelectItem>
-                      <SelectItem :value="20">20</SelectItem>
-                      <SelectItem :value="50">50</SelectItem>
-                      <SelectItem :value="100">100</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span class="text-sm text-gray-600">条/页</span>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-4">
-                <Pagination
-                  v-model:page="page"
-                  :total="total"
-                  :items-per-page="pageSize"
-                  :sibling-count="1"
-                  show-edges
-                  @update:page="handlePageChange"
-                >
-                  <PaginationContent v-slot="{ items }" class="flex items-center gap-1">
-                    <PaginationPrevious class="h-8 w-8 p-0">
-                      <ChevronLeft class="h-4 w-4" />
-                    </PaginationPrevious>
-                    <template v-for="(item, index) in items" :key="index">
-                      <PaginationItem
-                        v-if="item.type === 'page'"
-                        :value="item.value"
-                        :is-active="item.value === page"
-                        class="h-8 min-w-8 text-sm font-medium"
-                      >
-                        {{ item.value }}
-                      </PaginationItem>
-                      <PaginationEllipsis v-else class="h-8 min-w-8" />
-                    </template>
-                    <PaginationNext class="h-8 w-8 p-0">
-                      <ChevronRight class="h-4 w-4" />
-                    </PaginationNext>
-                  </PaginationContent>
-                </Pagination>
-
-                <div class="flex items-center gap-2">
-                  <span class="text-sm text-gray-600 whitespace-nowrap">跳至</span>
-                  <NumberField
-                    v-model="jumpPage"
-                    :min="1"
-                    :max="totalPages"
-                    class="h-8 w-16"
-                  >
-                    <NumberFieldInput class="text-center" @keyup.enter="handleJumpPage" />
-                  </NumberField>
-                  <span class="text-sm text-gray-600 whitespace-nowrap">页</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{ knowledge?.item_count || 0 }} 项 · {{ knowledge?.chunk_count || 0 }} 个分块
+          </p>
         </div>
       </div>
-    </div>
 
-    <!-- File Input -->
-    <input ref="fileInputRef" type="file" class="hidden" @change="handleFileChange" />
+      <div class="flex items-center gap-2">
+        <Button variant="outline" @click="manualOpen = true">
+          <FilePlus2 class="mr-2 size-4" />新建内容
+        </Button>
+        <Button @click="fileInput?.click()">
+          <Upload class="mr-2 size-4" />上传
+        </Button>
+      </div>
+    </header>
 
-    <!-- Knowledge Form Modal -->
-    <KnowledgeFormModal
-      v-model:show="showModal"
-      :form-data="formParams"
-      :loading="formBtnLoading"
-      @confirm="confirmForm"
-      @update:form-data="formParams = $event"
-    />
+    <section class="flex flex-wrap items-center gap-2">
+      <div class="relative min-w-64 flex-1 sm:max-w-sm">
+        <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input v-model="keyword" class="pl-9" placeholder="搜索内容" @keyup.enter="loadItems" />
+      </div>
+      <Select v-model="kindFilter">
+        <SelectTrigger class="w-36"><SelectValue placeholder="全部类型" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">全部类型</SelectItem>
+          <SelectItem v-for="option in kindOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <Button variant="ghost" size="icon" :disabled="loading" @click="loadItems">
+        <RefreshCw :class="['size-4', loading && 'animate-spin']" />
+      </Button>
+    </section>
 
-    <!-- FAQ Form Modal -->
-    <FAQFormModal
-      v-model:show="showFAQModal"
-      :form-data="faqFormParams"
-      :loading="formBtnLoading"
-      @confirm="confirmFAQForm"
-      @update:form-data="faqFormParams = $event"
-    />
+    <section class="space-y-2">
+      <div v-if="loading" class="flex min-h-64 items-center justify-center">
+        <Spinner class="size-5" />
+      </div>
+      <div v-else-if="items.length === 0" class="flex min-h-64 flex-col items-center justify-center text-center">
+        <div class="flex size-11 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <Files class="size-5" />
+        </div>
+        <p class="mt-3 text-sm font-medium">暂无内容</p>
+      </div>
+      <div v-else class="space-y-2">
+        <article
+          v-for="item in items"
+          :key="item.id"
+          class="group flex cursor-pointer items-center gap-4 rounded-lg bg-muted/25 px-4 py-3 transition-colors hover:bg-muted/50"
+          @click="openItem(item)"
+        >
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <component :is="kindIcon(item.kind)" class="size-4" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <h2 class="truncate text-sm font-medium">{{ item.title }}</h2>
+              <Badge variant="outline" class="h-5 px-1.5 text-[10px]">{{ kindLabel(item.kind) }}</Badge>
+            </div>
+            <p class="mt-1 truncate text-xs text-muted-foreground">
+              {{ item.source_uri || item.content || '—' }}
+            </p>
+          </div>
+          <div class="hidden shrink-0 items-center gap-6 text-xs text-muted-foreground sm:flex">
+            <span>{{ item.chunk_count }} 分块</span>
+            <span>{{ formatSize(item.size_bytes) }}</span>
+            <span>{{ formatDate(item.updated_at) }}</span>
+          </div>
+          <Badge :class="statusClass(item.status)" variant="secondary">{{ statusLabel(item.status) }}</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            class="size-8 opacity-0 group-hover:opacity-100"
+            @click.stop="removeItem(item)"
+          >
+            <Trash2 class="size-4" />
+          </Button>
+        </article>
+      </div>
+      <footer v-if="total > pageSize" class="flex items-center justify-between px-1 pt-2">
+        <span class="text-xs text-muted-foreground">共 {{ total }} 项</span>
+        <div class="flex items-center gap-1">
+          <Button variant="outline" size="sm" :disabled="page <= 1" @click="changePage(page - 1)">上一页</Button>
+          <span class="px-2 text-xs text-muted-foreground">{{ page }} / {{ pageCount }}</span>
+          <Button variant="outline" size="sm" :disabled="page >= pageCount" @click="changePage(page + 1)">下一页</Button>
+        </div>
+      </footer>
+    </section>
 
-    <!-- Import Modal -->
-    <ImportModal
-      v-model:show="showImportModal"
-      :import-path="importPath"
-      :loading="importLoading"
-      @update:import-path="importPath = $event"
-      @confirm="handleImportPreParsed"
-    />
-  </div>
+    <input ref="fileInput" class="hidden" type="file" multiple @change="uploadFiles" />
+
+    <Dialog v-model:open="manualOpen">
+      <DialogContent class="sm:max-w-xl">
+        <DialogHeader><DialogTitle>新建内容</DialogTitle></DialogHeader>
+        <div class="space-y-4 py-2">
+          <div class="space-y-2">
+            <Label>标题</Label>
+            <Input v-model="manualForm.title" />
+          </div>
+          <div class="space-y-2">
+            <Label>内容</Label>
+            <Textarea v-model="manualForm.content" class="min-h-52 resize-none" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="manualOpen = false">取消</Button>
+          <Button :disabled="savingManual" @click="createManual">保存</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </main>
 </template>
 
-<script lang="ts" setup>
-import { reactive, ref, onMounted, computed, watch } from 'vue';
-import { toast } from 'vue-sonner';
+<script setup lang="ts">
+import FavoriteButton from "@/components/mindcore/FavoriteButton.vue";
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useConfirm } from '@/composables/useConfirm';
-import { useMindcorePagination, useMindcoreRequest } from '@/views/mindcore/shared/composables';
-import { Spinner } from '@/components/ui/spinner';
+import { toast } from 'vue-sonner';
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
-import {
-  ListKnowledgeDocuments as ListKnowledge,
-  CreateKnowledgeDocument as CreateKnowledge,
-  UpdateKnowledgeDocument as UpdateKnowledge,
-  DeleteKnowledgeDocument as DeleteKnowledge,
-  UploadKnowledgeDocument as CreateKnowledgeFromFile,
-  GetKnowledge as GetKnowledgeBase,
+  CreateKnowledgeItem,
+  DeleteKnowledgeItem,
+  GetKnowledge,
+  ListKnowledgeItems,
+  UploadKnowledgeItem,
+  type Knowledge,
+  type KnowledgeItem,
+  type KnowledgeItemKind,
+  type KnowledgeItemStatus,
 } from '@/api/mindcore/v1/knowledge';
-// 已移除旧API导入: MindCore后端无FAQ/图谱/预解析能力
-// import {
-//   SubmitParseTask,
-//   ListEntries,
-//   CreateEntry,
-//   UpdateEntry,
-//   DeleteEntries,
-//   ImportPreParsedData,
-// } from '@/api/mindcore/v1/knowledgebase';
-import { defaultState, KnowledgeItem, FAQEntry, defaultFAQState } from '../data';
-import { cloneDeep } from 'lodash-es';
-import { useKnowledgeTags } from './components/composables/useKnowledgeTags';
-import KnowledgeHeader from './components/KnowledgeHeader.vue';
-import KnowledgeSidebar from './components/KnowledgeSidebar.vue';
-import FileCardGrid from './components/FileCardGrid.vue';
-import FAQDataTable from './components/FAQDataTable.vue';
-import KnowledgeFormModal from './components/modals/KnowledgeFormModal.vue';
-import FAQFormModal from './components/modals/FAQFormModal.vue';
-import ImportModal from './components/modals/ImportModal.vue';
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { useConfirm } from '@/composables/useConfirm';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  ArrowLeft,
+  BookOpen,
+  FileAudio,
+  FileImage,
+  FilePlus2,
+  FileText,
+  Files,
+  Film,
+  Globe2,
+  HelpCircle,
+  RefreshCw,
+  Trash2,
+  Upload,
+} from 'lucide-vue-next';
 
-const confirm = useConfirm();
-const router = useRouter();
 const route = useRoute();
+const router = useRouter();
+const confirm = useConfirm();
+const knowledgeId = computed(() => String(route.query.id || ''));
+const knowledge = ref<Knowledge | null>(null);
+const items = ref<KnowledgeItem[]>([]);
+const loading = ref(false);
+const keyword = ref('');
+const kindFilter = ref('all');
+const page = ref(1);
+const pageSize = 20;
+const total = ref(0);
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)));
+const fileInput = ref<HTMLInputElement | null>(null);
+const manualOpen = ref(false);
+const savingManual = ref(false);
+const manualForm = reactive({ title: '', content: '' });
 
-// Knowledge base info
-const kbInfo = ref<any | null>(null);
-const knowledgeBaseType = ref<string>('');
+const kindOptions: Array<{ value: KnowledgeItemKind; label: string }> = [
+  { value: 'document', label: '文档' }, { value: 'web', label: '网页' },
+  { value: 'manual', label: '手工内容' }, { value: 'faq', label: 'FAQ' },
+  { value: 'wiki', label: 'Wiki' }, { value: 'image', label: '图片' },
+  { value: 'audio', label: '音频' }, { value: 'video', label: '视频' },
+];
 
-// Search params
-const searchParams = reactive({
-  title: '',
-  type: undefined as string | undefined,
-  tagIds: [] as string[],
-});
-
-// Data lists
-const faqDataList = ref<FAQEntry[]>([]);
-const faqLoading = ref(false);
-const actionLoading = ref(false);
-const checkedIds = ref<string[]>([]);
-const batchDeleteDisabled = ref(true);
-
-const jumpPage = ref(1);
-
-function getCurrentKnowledgeBaseId(): string {
-  const routeId = route.query.id;
-  if (typeof routeId === 'string' && routeId) {
-    return routeId;
-  }
-  if (Array.isArray(routeId) && routeId.length > 0) {
-    return String(routeId[0]);
-  }
-  if (kbInfo.value?.id) {
-    return String(kbInfo.value.id);
-  }
-  return '';
+function typeLabel(type?: string) { return ({ corpus: '通用', faq: 'FAQ', wiki: 'Wiki' } as Record<string, string>)[type || ''] || '通用'; }
+function kindLabel(kind: string) { return kindOptions.find((item) => item.value === kind)?.label || kind; }
+function kindIcon(kind: KnowledgeItemKind) {
+  return ({ document: FileText, web: Globe2, manual: FileText, faq: HelpCircle, wiki: BookOpen, image: FileImage, audio: FileAudio, video: Film })[kind] || FileText;
+}
+function statusLabel(status: KnowledgeItemStatus) { return ({ pending: '待处理', processing: '处理中', ready: '就绪', failed: '失败', disabled: '停用' })[status]; }
+function statusClass(status: KnowledgeItemStatus) {
+  if (status === 'ready') return 'bg-emerald-50 text-emerald-700 hover:bg-emerald-50';
+  if (status === 'failed') return 'bg-destructive/10 text-destructive hover:bg-destructive/10';
+  return 'text-muted-foreground';
+}
+function formatDate(value?: string) { return value ? new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(value)) : '—'; }
+function formatSize(value: string | number) {
+  const size = Number(value || 0); if (!size) return '—';
+  if (size < 1024) return `${size} B`; if (size < 1024 ** 2) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / 1024 ** 2).toFixed(1)} MB`;
 }
 
-const knowledgeBaseId = computed(() => getCurrentKnowledgeBaseId());
-
-const documentFilter = computed(() =>
-  searchParams.title ? `name.contains("${searchParams.title}")` : undefined
-);
-
-const {
-  loading: documentLoading,
-  data: dataList,
-  page,
-  pageSize,
-  pageCount: totalPages,
-  total,
-  reload: reloadDocuments,
-} = useMindcorePagination(
-  (currentPage, currentPageSize) => {
-    if (knowledgeBaseType.value === 'faq') {
-      return ListKnowledge(knowledgeBaseId.value, {
-        page: 1,
-        page_size: 1,
-        filter: 'id=-1',
-      });
-    }
-    return ListKnowledge(knowledgeBaseId.value, {
-      page: currentPage,
-      page_size: currentPageSize,
-      filter: documentFilter.value,
+async function loadKnowledge() { if (knowledgeId.value) knowledge.value = await GetKnowledge(knowledgeId.value); }
+async function loadItems() {
+  if (!knowledgeId.value) return;
+  loading.value = true;
+  try {
+    const result = await ListKnowledgeItems(knowledgeId.value, {
+      page: page.value, page_size: pageSize, keyword: keyword.value || undefined,
+      kind: kindFilter.value === 'all' ? undefined : kindFilter.value as KnowledgeItemKind,
     });
-  },
-  {
-    initialPageSize: 10,
-    immediate: false,
-    data: (res) => {
-      if (knowledgeBaseType.value === 'faq') {
-        return [];
-      }
-      return (res.items || []).map((item: any) => ({
-        ...item,
-        title: item.name,
-        filePath: item.source_uri,
-        fileType: item.mime_type,
-        status: item.status,
-      })) as KnowledgeItem[];
-    },
-    total: (res) => (knowledgeBaseType.value === 'faq' ? 0 : Number(res.total || 0)),
-    watchingStates: [knowledgeBaseId, documentFilter, () => knowledgeBaseType.value],
-  }
-);
-
-const {
-  loading: kbInfoLoading,
-  data: kbInfoData,
-  send: fetchKnowledgeBaseInfo,
-} = useMindcoreRequest(
-  () => GetKnowledgeBase(knowledgeBaseId.value),
-  { immediate: false }
-);
-
-watch(kbInfoData, (res) => {
-  if (!res) return;
-  kbInfo.value = res;
-  knowledgeBaseType.value = res.type || 'Document';
-});
-
-watch(page, (value) => {
-  jumpPage.value = value;
-});
-
-const loading = computed(
-  () => documentLoading.value || kbInfoLoading.value || faqLoading.value || actionLoading.value
-);
-
-// File upload
-const fileInputRef = ref<HTMLInputElement | null>(null);
-
-// Knowledge form
-const showModal = ref(false);
-const formBtnLoading = ref(false);
-const formParams = ref<KnowledgeItem>(cloneDeep(defaultState));
-
-// FAQ form
-const showFAQModal = ref(false);
-const faqFormParams = ref<FAQEntry>(cloneDeep(defaultFAQState));
-
-// Import modal
-const showImportModal = ref(false);
-const importPath = ref('/Users/anqiang/Desktop/doc-parser-tools/output');
-const importLoading = ref(false);
-
-// Tags
-const knowledgeBaseIdGetter = () => route.query.id as string;
-const {
-  tagList,
-  tagMap,
-  tagColorOptions,
-  showTagColorPicker,
-  showAddTagInput,
-  newTagName,
-  loadTagList,
-  startAddTag,
-  handleCreateTag: createTag,
-  handleDeleteTag: deleteTag,
-  handleTagChange,
-  handleClearItemTag: clearItemTag,
-} = useKnowledgeTags(knowledgeBaseIdGetter);
-
-// Load data
-const loadData = async () => {
-  const id = knowledgeBaseId.value;
-  if (!id) return;
-
-  if (!knowledgeBaseType.value) {
-    try {
-      await fetchKnowledgeBaseInfo();
-    } catch (e) {
-      console.error('Failed to get knowledge base info', e);
-      knowledgeBaseType.value = 'Document';
-    }
-  }
-
-  if (knowledgeBaseType.value === 'faq') {
-    faqLoading.value = true;
-    try {
-      await loadFAQData();
-    } finally {
-      faqLoading.value = false;
-    }
-    return;
-  }
-
-  await loadTagList();
-  reloadDocuments();
-};
-
-const loadFAQData = async () => {
-  // FAQ API 暂未接入 MindCore 后端
-  faqDataList.value = [];
-};
-
-// Navigation
-function handleBack() {
-  // 如果有历史记录，返回上一页；否则跳转到资源列表页
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    router.push('/mindcore/library');
-  }
+    items.value = result.items || []; total.value = Number(result.total || 0);
+  } finally { loading.value = false; }
+}
+async function changePage(value: number) { page.value = value; await loadItems(); }
+function goBack() { router.push({ path: '/mindcore/library', query: { tab: 'knowledge' } }); }
+function openItem(item: KnowledgeItem) {
+  router.push({ path: '/mindcore/library/knowledge/detail', query: { knowledge_id: knowledgeId.value, item_id: item.id } });
+}
+async function createManual() {
+  if (!manualForm.title.trim() || !manualForm.content.trim()) { toast.error('请填写标题和内容'); return; }
+  savingManual.value = true;
+  try {
+    await CreateKnowledgeItem(knowledgeId.value, { kind: knowledge.value?.type === 'faq' ? 'faq' : knowledge.value?.type === 'wiki' ? 'wiki' : 'manual', title: manualForm.title.trim(), content: manualForm.content });
+    manualOpen.value = false; manualForm.title = ''; manualForm.content = ''; toast.success('已保存');
+    await Promise.all([loadKnowledge(), loadItems()]);
+  } finally { savingManual.value = false; }
+}
+function inferKind(file: File): KnowledgeItemKind {
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('audio/')) return 'audio';
+  if (file.type.startsWith('video/')) return 'video';
+  return 'document';
+}
+async function uploadFiles(event: Event) {
+  const input = event.target as HTMLInputElement; const files = Array.from(input.files || []); if (!files.length) return;
+  try {
+    await Promise.all(files.map((file) => UploadKnowledgeItem(knowledgeId.value, file, { kind: inferKind(file) })));
+    toast.success(`已提交 ${files.length} 个文件`); await Promise.all([loadKnowledge(), loadItems()]);
+  } finally { input.value = ''; }
+}
+async function removeItem(item: KnowledgeItem) {
+  const approved = await confirm.show({ title: '删除内容', content: `确定删除“${item.title}”及其全部分块？`, confirmText: '删除', confirmVariant: 'destructive' });
+  if (!approved) return;
+  await DeleteKnowledgeItem(knowledgeId.value, item.id); toast.success('已删除'); await Promise.all([loadKnowledge(), loadItems()]);
 }
 
-function handleClick(item: KnowledgeItem) {
-  router.push({
-    path: '/mindcore/library/knowledge/detail',
-    query: { id: item.id },
-  });
-}
-
-function handleKnowledgeGraph() {
-  router.push({
-    path: '/mindcore/library/knowledgegraph',
-    query: { id: route.query.id },
-  });
-}
-
-// Parse
-async function handleParse() {
-  toast.error('解析任务功能暂未开放');
-}
-
-// Table operations
-function reloadTable() {
-  page.value = 1;
-  loadData();
-}
-
-function handlePageChange(nextPage: number) {
-  if (nextPage < 1 || nextPage > totalPages.value) return;
-  page.value = nextPage;
-  if (knowledgeBaseType.value === 'faq') {
-    loadFAQData();
-  }
-}
-
-function handlePageSizeChange(size: number) {
-  pageSize.value = size;
-  page.value = 1;
-  if (knowledgeBaseType.value === 'faq') {
-    loadFAQData();
-  }
-}
-
-function handleJumpPage() {
-  const page = Math.max(1, Math.min(jumpPage.value || 1, totalPages.value));
-  handlePageChange(page);
-}
-
-function handleCheck(checked: boolean, id: string) {
-  if (checked) {
-    checkedIds.value.push(id);
-  } else {
-    checkedIds.value = checkedIds.value.filter((item) => item !== id);
-  }
-  batchDeleteDisabled.value = checkedIds.value.length === 0;
-}
-
-// Knowledge operations
-function handleAdd() {
-  formParams.value = cloneDeep(defaultState);
-  const knowledgeBaseId = getCurrentKnowledgeBaseId();
-  if (knowledgeBaseId) {
-    formParams.value.knowledgeBaseId = knowledgeBaseId;
-  }
-  showModal.value = true;
-}
-
-function handleEdit(record: KnowledgeItem) {
-  formParams.value = cloneDeep(record);
-  showModal.value = true;
-}
-
-async function handleDelete(record: KnowledgeItem) {
-  const result = await confirm.show({
-    title: '提示',
-    content: '您确定要删除此数据吗？',
-    confirmText: '确定',
-    cancelText: '取消',
-  });
-  if (result) {
-    actionLoading.value = true;
-    const kbId = getCurrentKnowledgeBaseId();
-    DeleteKnowledge(kbId, record.id)
-      .then(() => {
-        toast.success('删除成功');
-        reloadTable();
-      })
-      .finally(() => {
-        actionLoading.value = false;
-      });
-  }
-}
-
-async function handleBatchDelete() {
-  const result = await confirm.show({
-    title: '提示',
-    content: '您确定要删除选中数据吗？',
-    confirmText: '确定',
-    cancelText: '取消',
-  });
-  if (result) {
-    if (!checkedIds.value.length) {
-      toast.error('请选择要删除的数据');
-      return;
-    }
-    actionLoading.value = true;
-    const kbId = getCurrentKnowledgeBaseId();
-    Promise.all(checkedIds.value.map((id) => DeleteKnowledge(kbId, id)))
-      .then(() => {
-        toast.success('删除成功');
-        checkedIds.value = [];
-        batchDeleteDisabled.value = true;
-        reloadTable();
-      })
-      .finally(() => {
-        actionLoading.value = false;
-      });
-  }
-}
-
-function confirmForm(data: KnowledgeItem) {
-  formBtnLoading.value = true;
-  const kbId = getCurrentKnowledgeBaseId();
-  if (data.id) {
-    UpdateKnowledge(kbId, data.id, {
-      name: data.title,
-    })
-      .then(() => {
-        toast.success('操作成功');
-        showModal.value = false;
-        reloadTable();
-      })
-      .finally(() => {
-        formBtnLoading.value = false;
-      });
-  } else {
-    CreateKnowledge(kbId, {
-      name: data.title,
-    })
-      .then(() => {
-        toast.success('操作成功');
-        showModal.value = false;
-        reloadTable();
-      })
-      .finally(() => {
-        formBtnLoading.value = false;
-      });
-  }
-}
-
-// File upload
-function handleUploadFile() {
-  if (!route.query.id) {
-    toast.error('缺少知识库ID，无法上传文件');
-    return;
-  }
-  if (fileInputRef.value) {
-    fileInputRef.value.click();
-  }
-}
-
-function handleFileChange(e: Event) {
-  const target = e.target as HTMLInputElement;
-  if (!target.files || target.files.length === 0) {
-    return;
-  }
-  const file = target.files[0];
-  const id = getCurrentKnowledgeBaseId();
-  if (!id) {
-    toast.error('缺少知识库ID，无法上传文件');
-    target.value = '';
-    return;
-  }
-  actionLoading.value = true;
-  CreateKnowledgeFromFile(id, file)
-    .then(() => {
-      toast.success('文件上传成功，正在解析');
-      reloadTable();
-    })
-    .finally(() => {
-      actionLoading.value = false;
-      target.value = '';
-    });
-}
-
-// FAQ operations
-function handleAddFAQ() {
-  faqFormParams.value = cloneDeep(defaultFAQState);
-  faqFormParams.value.knowledgeBaseId = getCurrentKnowledgeBaseId();
-  faqFormParams.value.answers = [''];
-  showFAQModal.value = true;
-}
-
-function handleEditFAQ(row: FAQEntry) {
-  faqFormParams.value = cloneDeep(row);
-  if (!faqFormParams.value.answers || faqFormParams.value.answers.length === 0) {
-    faqFormParams.value.answers = [''];
-  }
-  showFAQModal.value = true;
-}
-
-async function handleDeleteFAQ(_row: FAQEntry) {
-  const result = await confirm.show({
-    title: '提示',
-    content: '您确定要删除此FAQ条目吗？',
-    confirmText: '确定',
-    cancelText: '取消',
-  });
-  if (result) {
-    toast.error('FAQ 功能暂未开放');
-  }
-}
-
-async function handleBatchDeleteFAQ() {
-  const result = await confirm.show({
-    title: '提示',
-    content: '您确定要删除选中FAQ条目吗？',
-    confirmText: '确定',
-    cancelText: '取消',
-  });
-  if (result) {
-    toast.error('FAQ 功能暂未开放');
-  }
-}
-
-function handleFAQCheck(rowKeys: string[]) {
-  checkedIds.value = rowKeys;
-  batchDeleteDisabled.value = checkedIds.value.length === 0;
-}
-
-function confirmFAQForm(_data: FAQEntry) {
-  toast.error('FAQ 功能暂未开放');
-  showFAQModal.value = false;
-}
-
-// Tag operations
-function handleSelectTag(tagID: string) {
-  searchParams.tagIds = tagID ? [tagID] : [];
-  reloadTable();
-}
-
-function handleSelectAllTags() {
-  searchParams.tagIds = [];
-  reloadTable();
-}
-
-function handleCreateTag(color: string) {
-  createTag(color, reloadTable);
-}
-
-function handleDeleteTag(tag: any) {
-  deleteTag(tag, reloadTable);
-}
-
-function handleClearItemTag(item: KnowledgeItem) {
-  clearItemTag(item, reloadTable);
-}
-
-function handleTagDropdownSelect(key: string, item: KnowledgeItem) {
-  if (key === 'create_new_tag') {
-    startAddTag();
-    return;
-  }
-  handleTagChange(key, item, reloadTable);
-}
-
-// Import
-async function handleImportPreParsed(_path: string) {
-  toast.error('预解析导入功能暂未开放');
-}
-
-onMounted(() => {
-  loadData();
+onMounted(async () => {
+  if (!knowledgeId.value) { goBack(); return; }
+  await Promise.all([loadKnowledge(), loadItems()]);
 });
 </script>
-
-<style lang="less" scoped></style>

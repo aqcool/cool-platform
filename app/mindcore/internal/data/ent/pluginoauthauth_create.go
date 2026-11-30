@@ -88,20 +88,6 @@ func (_c *PluginOAuthAuthCreate) SetPluginID(v int64) *PluginOAuthAuthCreate {
 	return _c
 }
 
-// SetIsDraft sets the "is_draft" field.
-func (_c *PluginOAuthAuthCreate) SetIsDraft(v bool) *PluginOAuthAuthCreate {
-	_c.mutation.SetIsDraft(v)
-	return _c
-}
-
-// SetNillableIsDraft sets the "is_draft" field if the given value is not nil.
-func (_c *PluginOAuthAuthCreate) SetNillableIsDraft(v *bool) *PluginOAuthAuthCreate {
-	if v != nil {
-		_c.SetIsDraft(*v)
-	}
-	return _c
-}
-
 // SetOauthConfig sets the "oauth_config" field.
 func (_c *PluginOAuthAuthCreate) SetOauthConfig(v map[string]interface{}) *PluginOAuthAuthCreate {
 	_c.mutation.SetOauthConfig(v)
@@ -117,6 +103,14 @@ func (_c *PluginOAuthAuthCreate) SetAccessToken(v string) *PluginOAuthAuthCreate
 // SetRefreshToken sets the "refresh_token" field.
 func (_c *PluginOAuthAuthCreate) SetRefreshToken(v string) *PluginOAuthAuthCreate {
 	_c.mutation.SetRefreshToken(v)
+	return _c
+}
+
+// SetNillableRefreshToken sets the "refresh_token" field if the given value is not nil.
+func (_c *PluginOAuthAuthCreate) SetNillableRefreshToken(v *string) *PluginOAuthAuthCreate {
+	if v != nil {
+		_c.SetRefreshToken(*v)
+	}
 	return _c
 }
 
@@ -215,9 +209,9 @@ func (_c *PluginOAuthAuthCreate) defaults() {
 		v := pluginoauthauth.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
-	if _, ok := _c.mutation.IsDraft(); !ok {
-		v := pluginoauthauth.DefaultIsDraft
-		_c.mutation.SetIsDraft(v)
+	if _, ok := _c.mutation.RefreshToken(); !ok {
+		v := pluginoauthauth.DefaultRefreshToken
+		_c.mutation.SetRefreshToken(v)
 	}
 }
 
@@ -238,14 +232,8 @@ func (_c *PluginOAuthAuthCreate) check() error {
 	if _, ok := _c.mutation.PluginID(); !ok {
 		return &ValidationError{Name: "plugin_id", err: errors.New(`ent: missing required field "PluginOAuthAuth.plugin_id"`)}
 	}
-	if _, ok := _c.mutation.IsDraft(); !ok {
-		return &ValidationError{Name: "is_draft", err: errors.New(`ent: missing required field "PluginOAuthAuth.is_draft"`)}
-	}
 	if _, ok := _c.mutation.AccessToken(); !ok {
 		return &ValidationError{Name: "access_token", err: errors.New(`ent: missing required field "PluginOAuthAuth.access_token"`)}
-	}
-	if _, ok := _c.mutation.RefreshToken(); !ok {
-		return &ValidationError{Name: "refresh_token", err: errors.New(`ent: missing required field "PluginOAuthAuth.refresh_token"`)}
 	}
 	return nil
 }
@@ -302,10 +290,6 @@ func (_c *PluginOAuthAuthCreate) createSpec() (*PluginOAuthAuth, *sqlgraph.Creat
 	if value, ok := _c.mutation.PluginID(); ok {
 		_spec.SetField(pluginoauthauth.FieldPluginID, field.TypeInt64, value)
 		_node.PluginID = value
-	}
-	if value, ok := _c.mutation.IsDraft(); ok {
-		_spec.SetField(pluginoauthauth.FieldIsDraft, field.TypeBool, value)
-		_node.IsDraft = value
 	}
 	if value, ok := _c.mutation.OauthConfig(); ok {
 		_spec.SetField(pluginoauthauth.FieldOauthConfig, field.TypeJSON, value)

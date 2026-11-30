@@ -1,10 +1,12 @@
 import { coreAlova } from '@/api/shared/alova';
+import type { ApiIdInput } from '@/types/api';
 import type {
   AuthLoginRequest,
   AuthLoginResponse,
   RefreshTokenRequest,
   RefreshTokenResponse,
-  LoginSessionSet,
+  ListSessionsResponse,
+  ListTrustedDevicesResponse,
   CheckIdentityRequest,
   CheckIdentityResponse,
   Enable2FARequest,
@@ -15,19 +17,21 @@ import type {
   Verify2FAResponse,
   Disable2FARequest,
   BackupCodesResponse,
+} from '@/api/types/core/v1/auth';
+import type {
   OAuthLoginRequest,
   OAuthLoginResponse,
   OAuthBindRequest,
   OAuthBindingsResponse,
   OAuthProvider,
-} from '@/api/shared/types';
+} from '@/types/api';
 
 /**
  * 用户登录
  * POST /v1/auth/login
  */
-export function login(data: AuthLoginRequest) {
-  return coreAlova.Post<AuthLoginResponse>('/v1/auth/login', data);
+export function login(data: Pick<AuthLoginRequest, 'identity'> & Partial<AuthLoginRequest>) {
+  return coreAlova.Post<AuthLoginResponse>('/core/v1/auth/login', data, { meta: { auth: 'none' } });
 }
 
 /**
@@ -35,7 +39,9 @@ export function login(data: AuthLoginRequest) {
  * POST /v1/auth/check-identity
  */
 export function checkIdentity(data: CheckIdentityRequest) {
-  return coreAlova.Post<CheckIdentityResponse>('/v1/auth/check-identity', data);
+  return coreAlova.Post<CheckIdentityResponse>('/core/v1/auth/check-identity', data, {
+    meta: { auth: 'none' },
+  });
 }
 
 /**
@@ -43,7 +49,11 @@ export function checkIdentity(data: CheckIdentityRequest) {
  * POST /v1/auth/logout
  */
 export function logout() {
-  return coreAlova.Post<void>('/v1/auth/logout', {});
+  return coreAlova.Post<void>(
+    '/core/v1/auth/logout',
+    {},
+    { meta: { refreshOnUnauthorized: false } }
+  );
 }
 
 /**
@@ -51,7 +61,13 @@ export function logout() {
  * POST /v1/auth/logout-all
  */
 export function logoutAll() {
-  return coreAlova.Post<void>('/v1/auth/logout-all', {});
+  return coreAlova.Post<void>(
+    '/core/v1/auth/logout-all',
+    {},
+    {
+      meta: { refreshOnUnauthorized: false },
+    }
+  );
 }
 
 /**
@@ -59,25 +75,46 @@ export function logoutAll() {
  * POST /v1/auth/refresh
  */
 export function refreshToken(data: RefreshTokenRequest) {
-  return coreAlova.Post<RefreshTokenResponse>('/v1/auth/refresh', data);
+  return coreAlova.Post<RefreshTokenResponse>('/core/v1/auth/refresh', data, {
+    meta: { auth: 'none' },
+  });
+}
+
+export interface SwitchTenantResponse {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number | string;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number | string;
+}
+
+/**
+ * 平台超管切换租户视角并换发新 Token
+ * POST /v1/auth/switch-tenant
+ */
+export function switchTenant(tenantId: number) {
+  return coreAlova.Post<SwitchTenantResponse>('/core/v1/auth/switch-tenant', {
+    tenant_id: tenantId,
+  });
 }
 
 /**
  * 获取会话列表
  * GET /v1/auth/sessions
  */
-export function listSessions(userId?: number) {
-  return coreAlova.Get<LoginSessionSet>('/v1/auth/sessions', {
+export function listSessions(userId?: ApiIdInput) {
+  return coreAlova.Get<ListSessionsResponse>('/core/v1/auth/sessions', {
     params: userId ? { user_id: userId } : undefined,
   });
 }
 
 /**
  * 撤销会话
- * DELETE /v1/auth/sessions/{id}
+ * POST /v1/auth/sessions/delete
  */
-export function revokeSession(sessionId: number) {
-  return coreAlova.Post<void>('/v1/auth/sessions/delete', { session_id: sessionId });
+export function revokeSession(sessionId: ApiIdInput) {
+  return coreAlova.Post<void>('/core/v1/auth/sessions/delete', { session_id: sessionId });
 }
 
 // ==================== 2FA相关API ====================
@@ -87,7 +124,7 @@ export function revokeSession(sessionId: number) {
  * POST /v1/auth/2fa/enable
  */
 export function enable2FA(data: Enable2FARequest) {
-  return coreAlova.Post<Enable2FAResponse>('/v1/auth/2fa/enable', data);
+  return coreAlova.Post<Enable2FAResponse>('/core/v1/auth/2fa/enable', data);
 }
 
 /**
@@ -95,7 +132,7 @@ export function enable2FA(data: Enable2FARequest) {
  * POST /v1/auth/2fa/verify-and-enable
  */
 export function verifyAndEnable2FA(data: VerifyAndEnable2FARequest) {
-  return coreAlova.Post<VerifyAndEnable2FAResponse>('/v1/auth/2fa/verify-and-enable', data);
+  return coreAlova.Post<VerifyAndEnable2FAResponse>('/core/v1/auth/2fa/verify-and-enable', data);
 }
 
 /**
@@ -103,7 +140,7 @@ export function verifyAndEnable2FA(data: VerifyAndEnable2FARequest) {
  * POST /v1/auth/2fa/verify
  */
 export function verify2FA(data: Verify2FARequest) {
-  return coreAlova.Post<Verify2FAResponse>('/v1/auth/2fa/verify', data);
+  return coreAlova.Post<Verify2FAResponse>('/core/v1/auth/2fa/verify', data);
 }
 
 /**
@@ -111,7 +148,7 @@ export function verify2FA(data: Verify2FARequest) {
  * POST /v1/auth/2fa/disable
  */
 export function disable2FA(data: Disable2FARequest) {
-  return coreAlova.Post<void>('/v1/auth/2fa/disable', data);
+  return coreAlova.Post<void>('/core/v1/auth/2fa/disable', data);
 }
 
 /**
@@ -119,7 +156,7 @@ export function disable2FA(data: Disable2FARequest) {
  * POST /v1/auth/2fa/backup-codes
  */
 export function generateBackupCodes() {
-  return coreAlova.Post<BackupCodesResponse>('/v1/auth/2fa/backup-codes', {});
+  return coreAlova.Post<BackupCodesResponse>('/core/v1/auth/2fa/backup-codes', {});
 }
 
 // ==================== OAuth相关API ====================
@@ -129,7 +166,9 @@ export function generateBackupCodes() {
  * GET /v1/oauth/providers
  */
 export function listOAuthProviders() {
-  return coreAlova.Get<{ providers: OAuthProvider[] }>('/v1/oauth/providers');
+  return coreAlova.Get<{ providers: OAuthProvider[] }>('/core/v1/oauth/providers', {
+    meta: { auth: 'none' },
+  });
 }
 
 /**
@@ -137,8 +176,9 @@ export function listOAuthProviders() {
  * GET /v1/oauth/auth-url/{provider}
  */
 export function getOAuthAuthUrl(provider: string, redirectUri?: string) {
-  return coreAlova.Get<{ auth_url: string }>(`/v1/oauth/auth-url/${provider}`, {
+  return coreAlova.Get<{ auth_url: string }>(`/core/v1/oauth/auth-url/${provider}`, {
     params: redirectUri ? { redirect_uri: redirectUri } : undefined,
+    meta: { auth: 'none' },
   });
 }
 
@@ -147,7 +187,9 @@ export function getOAuthAuthUrl(provider: string, redirectUri?: string) {
  * POST /v1/oauth/login
  */
 export function oauthLogin(data: OAuthLoginRequest) {
-  return coreAlova.Post<OAuthLoginResponse>('/v1/oauth/login', data);
+  return coreAlova.Post<OAuthLoginResponse>('/core/v1/oauth/login', data, {
+    meta: { auth: 'none' },
+  });
 }
 
 // ==================== 验证码相关API ====================
@@ -157,7 +199,13 @@ export function oauthLogin(data: OAuthLoginRequest) {
  * POST /v1/auth/send-sms-code
  */
 export function sendSmsCode(data: { mobile: string; event: string; session_token?: string }) {
-  return coreAlova.Post<{ expires_in: number; masked_mobile: string }>('/v1/auth/send-sms-code', data);
+  return coreAlova.Post<{ expires_in: number; masked_mobile: string }>(
+    '/core/v1/auth/send-sms-code',
+    data,
+    {
+      meta: { auth: 'none' },
+    }
+  );
 }
 
 /**
@@ -165,13 +213,27 @@ export function sendSmsCode(data: { mobile: string; event: string; session_token
  * POST /v1/auth/send-email-code
  */
 export function sendEmailCode(data: { email: string; event: string; session_token?: string }) {
-  return coreAlova.Post<{ expires_in: number; masked_email: string }>('/v1/auth/send-email-code', data);
+  return coreAlova.Post<{ expires_in: number; masked_email: string }>(
+    '/core/v1/auth/send-email-code',
+    data,
+    {
+      meta: { auth: 'none' },
+    }
+  );
 }
 
 // 兼容旧调用方式
-export function sendVerificationCode(data: { identity: string; type: 'sms' | 'email'; session_token?: string }) {
+export function sendVerificationCode(data: {
+  identity: string;
+  type: 'sms' | 'email';
+  session_token?: string;
+}) {
   if (data.type === 'sms') {
-    return sendSmsCode({ mobile: data.identity, event: 'login', session_token: data.session_token });
+    return sendSmsCode({
+      mobile: data.identity,
+      event: 'login',
+      session_token: data.session_token,
+    });
   }
   return sendEmailCode({ email: data.identity, event: 'login', session_token: data.session_token });
 }
@@ -181,23 +243,27 @@ export function sendVerificationCode(data: { identity: string; type: 'sms' | 'em
  * GET /v1/auth/trusted-devices
  */
 export function listTrustedDevices() {
-  return coreAlova.Get<{ devices: Array<Record<string, unknown>> }>('/v1/auth/trusted-devices');
+  return coreAlova.Get<ListTrustedDevicesResponse>('/core/v1/auth/trusted-devices');
 }
 
 /**
  * 移除信任设备
- * DELETE /v1/auth/trusted-devices/{deviceId}
+ * POST /v1/auth/trusted-devices/delete
  */
-export function removeTrustedDevice(deviceId: number) {
-  return coreAlova.Post<void>('/v1/auth/trusted-devices/delete', { device_id: deviceId });
+export function removeTrustedDevice(deviceId: ApiIdInput) {
+  return coreAlova.Post<void>('/core/v1/auth/trusted-devices/delete', { device_id: deviceId });
 }
 
-export function sendResetCode(data: { identity: string; captcha_key?: string; captcha_value?: string }) {
-  return coreAlova.Post<void>('/v1/auth/send-reset-code', data);
+export function sendResetCode(data: {
+  identity: string;
+  captcha_key?: string;
+  captcha_value?: string;
+}) {
+  return coreAlova.Post<void>('/core/v1/auth/send-reset-code', data, { meta: { auth: 'none' } });
 }
 
 export function resetPassword(data: { identity: string; code: string; new_password: string }) {
-  return coreAlova.Post<void>('/v1/auth/reset-password', data);
+  return coreAlova.Post<void>('/core/v1/auth/reset-password', data, { meta: { auth: 'none' } });
 }
 
 export function register(data: {
@@ -216,11 +282,15 @@ export function register(data: {
     token_type: string;
     expires_in: number;
     refresh_token: string;
-  }>('/v1/auth/register', data);
+  }>('/core/v1/auth/register', data, { meta: { auth: 'none' } });
 }
 
-export function sendRegisterCode(data: { identity: string; captcha_key?: string; captcha_value?: string }) {
-  return coreAlova.Post<void>('/v1/auth/send-register-code', data);
+export function sendRegisterCode(data: {
+  identity: string;
+  captcha_key?: string;
+  captcha_value?: string;
+}) {
+  return coreAlova.Post<void>('/core/v1/auth/send-register-code', data, { meta: { auth: 'none' } });
 }
 
 /**
@@ -228,7 +298,7 @@ export function sendRegisterCode(data: { identity: string; captcha_key?: string;
  * POST /v1/oauth/bind
  */
 export function oauthBind(data: OAuthBindRequest) {
-  return coreAlova.Post<OAuthLoginResponse>('/v1/oauth/bind', data);
+  return coreAlova.Post<OAuthLoginResponse>('/core/v1/oauth/bind', data);
 }
 
 /**
@@ -236,7 +306,7 @@ export function oauthBind(data: OAuthBindRequest) {
  * GET /v1/oauth/bindings
  */
 export function listOAuthBindings() {
-  return coreAlova.Get<OAuthBindingsResponse>('/v1/oauth/bindings');
+  return coreAlova.Get<OAuthBindingsResponse>('/core/v1/oauth/bindings');
 }
 
 /**
@@ -244,5 +314,5 @@ export function listOAuthBindings() {
  * DELETE /v1/oauth/bindings/{provider}
  */
 export function unbindOAuthProvider(provider: string) {
-  return coreAlova.Delete<void>(`/v1/oauth/bindings/${provider}`);
+  return coreAlova.Delete<void>(`/core/v1/oauth/bindings/${provider}`);
 }

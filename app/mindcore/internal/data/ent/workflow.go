@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
 )
 
-// Workflow is the model entity for the Workflow schema.
+// 工作流表
 type Workflow struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -32,56 +32,22 @@ type Workflow struct {
 	Description string `json:"description,omitempty"`
 	// 所有者ID
 	OwnerID int64 `json:"owner_id,omitempty"`
-	// 画布定义(JSON)
+	// VueFlow DAG 定义(JSON)
 	Canvas string `json:"canvas,omitempty"`
 	// 输入参数(JSON)
 	InputParams string `json:"input_params,omitempty"`
 	// 输出参数(JSON)
 	OutputParams string `json:"output_params,omitempty"`
-	// 草稿定义(JSON)
-	DraftDefinition string `json:"draft_definition,omitempty"`
-	// 当前版本号
-	CurrentVersion int `json:"current_version,omitempty"`
-	// 状态: 0未发布 1已发布
+	// 状态: 1正常 2禁用 3删除
 	Status int32 `json:"status,omitempty"`
-	// 流程模式: chatflow/workflow
-	FlowMode string `json:"flow_mode,omitempty"`
 	// Schema类型
 	SchemaType string `json:"schema_type,omitempty"`
-	// 协作模式
-	CollaboratorMode string `json:"collaborator_mode,omitempty"`
 	// 创建者ID
 	CreatorID int64 `json:"creator_id,omitempty"`
-	// 原作者ID
-	AuthorID int64 `json:"author_id,omitempty"`
-	// 应用ID
-	AppID int64 `json:"app_id,omitempty"`
-	// 源工作流ID
-	SourceID int64 `json:"source_id,omitempty"`
-	// 内容类型: user/official
-	ContentType string `json:"content_type,omitempty"`
-	// 模板标签: 1=All, 2=Hot, 3=Information, 4=Music, 5=Picture, 6=UtilityTool, 7=Life, 8=Traval, 9=Network, 10=System, 11=Movie, 12=Office, 13=Shopping, 14=Education, 15=Health, 16=Social, 17=Entertainment, 18=Finance, 100=Hidden
-	Tag int32 `json:"tag,omitempty"`
-	// 模式: 0workflow 3chatflow
-	Mode int32 `json:"mode,omitempty"`
 	// 图标URI
 	IconURI string `json:"icon_uri,omitempty"`
 	// 更新者ID
 	UpdaterID int64 `json:"updater_id,omitempty"`
-	// 最新版本
-	LatestVersion string `json:"latest_version,omitempty"`
-	// 最新版本时间戳
-	LatestVersionTs int64 `json:"latest_version_ts,omitempty"`
-	// 草稿输入参数(JSON)
-	DraftInputParams string `json:"draft_input_params,omitempty"`
-	// 草稿输出参数(JSON)
-	DraftOutputParams string `json:"draft_output_params,omitempty"`
-	// 提交ID
-	CommitID string `json:"commit_id,omitempty"`
-	// 草稿已修改
-	DraftModified bool `json:"draft_modified,omitempty"`
-	// 草稿测试运行成功
-	DraftTestRunSuccess bool `json:"draft_test_run_success,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WorkflowQuery when eager-loading is set.
 	Edges        WorkflowEdges `json:"edges"`
@@ -90,53 +56,31 @@ type Workflow struct {
 
 // WorkflowEdges holds the relations/edges for other nodes in the graph.
 type WorkflowEdges struct {
-	// ReleaseRecords holds the value of the release_records edge.
-	ReleaseRecords []*AppReleaseRecord `json:"release_records,omitempty"`
-	// ChatflowRoleConfig holds the value of the chatflow_role_config edge.
-	ChatflowRoleConfig []*ChatFlowRoleConfig `json:"chatflow_role_config,omitempty"`
-	// ChatflowRoles holds the value of the chatflow_roles edge.
-	ChatflowRoles []*ChatflowRole `json:"chatflow_roles,omitempty"`
 	// Executions holds the value of the executions edge.
 	Executions []*WorkflowExecution `json:"executions,omitempty"`
+	// AgentBindings holds the value of the agent_bindings edge.
+	AgentBindings []*AgentWorkflow `json:"agent_bindings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
-}
-
-// ReleaseRecordsOrErr returns the ReleaseRecords value or an error if the edge
-// was not loaded in eager-loading.
-func (e WorkflowEdges) ReleaseRecordsOrErr() ([]*AppReleaseRecord, error) {
-	if e.loadedTypes[0] {
-		return e.ReleaseRecords, nil
-	}
-	return nil, &NotLoadedError{edge: "release_records"}
-}
-
-// ChatflowRoleConfigOrErr returns the ChatflowRoleConfig value or an error if the edge
-// was not loaded in eager-loading.
-func (e WorkflowEdges) ChatflowRoleConfigOrErr() ([]*ChatFlowRoleConfig, error) {
-	if e.loadedTypes[1] {
-		return e.ChatflowRoleConfig, nil
-	}
-	return nil, &NotLoadedError{edge: "chatflow_role_config"}
-}
-
-// ChatflowRolesOrErr returns the ChatflowRoles value or an error if the edge
-// was not loaded in eager-loading.
-func (e WorkflowEdges) ChatflowRolesOrErr() ([]*ChatflowRole, error) {
-	if e.loadedTypes[2] {
-		return e.ChatflowRoles, nil
-	}
-	return nil, &NotLoadedError{edge: "chatflow_roles"}
+	loadedTypes [2]bool
 }
 
 // ExecutionsOrErr returns the Executions value or an error if the edge
 // was not loaded in eager-loading.
 func (e WorkflowEdges) ExecutionsOrErr() ([]*WorkflowExecution, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[0] {
 		return e.Executions, nil
 	}
 	return nil, &NotLoadedError{edge: "executions"}
+}
+
+// AgentBindingsOrErr returns the AgentBindings value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkflowEdges) AgentBindingsOrErr() ([]*AgentWorkflow, error) {
+	if e.loadedTypes[1] {
+		return e.AgentBindings, nil
+	}
+	return nil, &NotLoadedError{edge: "agent_bindings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -144,11 +88,9 @@ func (*Workflow) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case workflow.FieldDraftModified, workflow.FieldDraftTestRunSuccess:
-			values[i] = new(sql.NullBool)
-		case workflow.FieldID, workflow.FieldTenantID, workflow.FieldOwnerID, workflow.FieldCurrentVersion, workflow.FieldStatus, workflow.FieldCreatorID, workflow.FieldAuthorID, workflow.FieldAppID, workflow.FieldSourceID, workflow.FieldTag, workflow.FieldMode, workflow.FieldUpdaterID, workflow.FieldLatestVersionTs:
+		case workflow.FieldID, workflow.FieldTenantID, workflow.FieldOwnerID, workflow.FieldStatus, workflow.FieldCreatorID, workflow.FieldUpdaterID:
 			values[i] = new(sql.NullInt64)
-		case workflow.FieldName, workflow.FieldDescription, workflow.FieldCanvas, workflow.FieldInputParams, workflow.FieldOutputParams, workflow.FieldDraftDefinition, workflow.FieldFlowMode, workflow.FieldSchemaType, workflow.FieldCollaboratorMode, workflow.FieldContentType, workflow.FieldIconURI, workflow.FieldLatestVersion, workflow.FieldDraftInputParams, workflow.FieldDraftOutputParams, workflow.FieldCommitID:
+		case workflow.FieldName, workflow.FieldDescription, workflow.FieldCanvas, workflow.FieldInputParams, workflow.FieldOutputParams, workflow.FieldSchemaType, workflow.FieldIconURI:
 			values[i] = new(sql.NullString)
 		case workflow.FieldCreatedAt, workflow.FieldUpdatedAt, workflow.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -234,29 +176,11 @@ func (_m *Workflow) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.OutputParams = value.String
 			}
-		case workflow.FieldDraftDefinition:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_definition", values[i])
-			} else if value.Valid {
-				_m.DraftDefinition = value.String
-			}
-		case workflow.FieldCurrentVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field current_version", values[i])
-			} else if value.Valid {
-				_m.CurrentVersion = int(value.Int64)
-			}
 		case workflow.FieldStatus:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = int32(value.Int64)
-			}
-		case workflow.FieldFlowMode:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field flow_mode", values[i])
-			} else if value.Valid {
-				_m.FlowMode = value.String
 			}
 		case workflow.FieldSchemaType:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -264,53 +188,11 @@ func (_m *Workflow) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SchemaType = value.String
 			}
-		case workflow.FieldCollaboratorMode:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field collaborator_mode", values[i])
-			} else if value.Valid {
-				_m.CollaboratorMode = value.String
-			}
 		case workflow.FieldCreatorID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field creator_id", values[i])
 			} else if value.Valid {
 				_m.CreatorID = value.Int64
-			}
-		case workflow.FieldAuthorID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field author_id", values[i])
-			} else if value.Valid {
-				_m.AuthorID = value.Int64
-			}
-		case workflow.FieldAppID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field app_id", values[i])
-			} else if value.Valid {
-				_m.AppID = value.Int64
-			}
-		case workflow.FieldSourceID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field source_id", values[i])
-			} else if value.Valid {
-				_m.SourceID = value.Int64
-			}
-		case workflow.FieldContentType:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field content_type", values[i])
-			} else if value.Valid {
-				_m.ContentType = value.String
-			}
-		case workflow.FieldTag:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tag", values[i])
-			} else if value.Valid {
-				_m.Tag = int32(value.Int64)
-			}
-		case workflow.FieldMode:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field mode", values[i])
-			} else if value.Valid {
-				_m.Mode = int32(value.Int64)
 			}
 		case workflow.FieldIconURI:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -323,48 +205,6 @@ func (_m *Workflow) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updater_id", values[i])
 			} else if value.Valid {
 				_m.UpdaterID = value.Int64
-			}
-		case workflow.FieldLatestVersion:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field latest_version", values[i])
-			} else if value.Valid {
-				_m.LatestVersion = value.String
-			}
-		case workflow.FieldLatestVersionTs:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field latest_version_ts", values[i])
-			} else if value.Valid {
-				_m.LatestVersionTs = value.Int64
-			}
-		case workflow.FieldDraftInputParams:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_input_params", values[i])
-			} else if value.Valid {
-				_m.DraftInputParams = value.String
-			}
-		case workflow.FieldDraftOutputParams:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_output_params", values[i])
-			} else if value.Valid {
-				_m.DraftOutputParams = value.String
-			}
-		case workflow.FieldCommitID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field commit_id", values[i])
-			} else if value.Valid {
-				_m.CommitID = value.String
-			}
-		case workflow.FieldDraftModified:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_modified", values[i])
-			} else if value.Valid {
-				_m.DraftModified = value.Bool
-			}
-		case workflow.FieldDraftTestRunSuccess:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_test_run_success", values[i])
-			} else if value.Valid {
-				_m.DraftTestRunSuccess = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -379,24 +219,14 @@ func (_m *Workflow) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryReleaseRecords queries the "release_records" edge of the Workflow entity.
-func (_m *Workflow) QueryReleaseRecords() *AppReleaseRecordQuery {
-	return NewWorkflowClient(_m.config).QueryReleaseRecords(_m)
-}
-
-// QueryChatflowRoleConfig queries the "chatflow_role_config" edge of the Workflow entity.
-func (_m *Workflow) QueryChatflowRoleConfig() *ChatFlowRoleConfigQuery {
-	return NewWorkflowClient(_m.config).QueryChatflowRoleConfig(_m)
-}
-
-// QueryChatflowRoles queries the "chatflow_roles" edge of the Workflow entity.
-func (_m *Workflow) QueryChatflowRoles() *ChatflowRoleQuery {
-	return NewWorkflowClient(_m.config).QueryChatflowRoles(_m)
-}
-
 // QueryExecutions queries the "executions" edge of the Workflow entity.
 func (_m *Workflow) QueryExecutions() *WorkflowExecutionQuery {
 	return NewWorkflowClient(_m.config).QueryExecutions(_m)
+}
+
+// QueryAgentBindings queries the "agent_bindings" edge of the Workflow entity.
+func (_m *Workflow) QueryAgentBindings() *AgentWorkflowQuery {
+	return NewWorkflowClient(_m.config).QueryAgentBindings(_m)
 }
 
 // Update returns a builder for updating this Workflow.
@@ -454,71 +284,20 @@ func (_m *Workflow) String() string {
 	builder.WriteString("output_params=")
 	builder.WriteString(_m.OutputParams)
 	builder.WriteString(", ")
-	builder.WriteString("draft_definition=")
-	builder.WriteString(_m.DraftDefinition)
-	builder.WriteString(", ")
-	builder.WriteString("current_version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CurrentVersion))
-	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("flow_mode=")
-	builder.WriteString(_m.FlowMode)
 	builder.WriteString(", ")
 	builder.WriteString("schema_type=")
 	builder.WriteString(_m.SchemaType)
 	builder.WriteString(", ")
-	builder.WriteString("collaborator_mode=")
-	builder.WriteString(_m.CollaboratorMode)
-	builder.WriteString(", ")
 	builder.WriteString("creator_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
-	builder.WriteString(", ")
-	builder.WriteString("author_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
-	builder.WriteString(", ")
-	builder.WriteString("app_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AppID))
-	builder.WriteString(", ")
-	builder.WriteString("source_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SourceID))
-	builder.WriteString(", ")
-	builder.WriteString("content_type=")
-	builder.WriteString(_m.ContentType)
-	builder.WriteString(", ")
-	builder.WriteString("tag=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Tag))
-	builder.WriteString(", ")
-	builder.WriteString("mode=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Mode))
 	builder.WriteString(", ")
 	builder.WriteString("icon_uri=")
 	builder.WriteString(_m.IconURI)
 	builder.WriteString(", ")
 	builder.WriteString("updater_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UpdaterID))
-	builder.WriteString(", ")
-	builder.WriteString("latest_version=")
-	builder.WriteString(_m.LatestVersion)
-	builder.WriteString(", ")
-	builder.WriteString("latest_version_ts=")
-	builder.WriteString(fmt.Sprintf("%v", _m.LatestVersionTs))
-	builder.WriteString(", ")
-	builder.WriteString("draft_input_params=")
-	builder.WriteString(_m.DraftInputParams)
-	builder.WriteString(", ")
-	builder.WriteString("draft_output_params=")
-	builder.WriteString(_m.DraftOutputParams)
-	builder.WriteString(", ")
-	builder.WriteString("commit_id=")
-	builder.WriteString(_m.CommitID)
-	builder.WriteString(", ")
-	builder.WriteString("draft_modified=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DraftModified))
-	builder.WriteString(", ")
-	builder.WriteString("draft_test_run_success=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DraftTestRunSuccess))
 	builder.WriteByte(')')
 	return builder.String()
 }

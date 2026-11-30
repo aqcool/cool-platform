@@ -6,6 +6,6 @@ import (
 
 // ProviderSet is service providers.
 var ProviderSet = wire.NewSet(
+	NewAuthorizationPolicy,
 	NewFileService,
-	NewTenantStorageConfigService,
 )

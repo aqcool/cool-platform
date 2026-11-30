@@ -1,0 +1,510 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+enum IntegrationStatus {
+  INTEGRATION_STATUS_UNSPECIFIED = 0;
+  INTEGRATION_STATUS_DRAFT = 1;
+  INTEGRATION_STATUS_ACTIVE = 2;
+  INTEGRATION_STATUS_DISABLED = 3;
+  INTEGRATION_STATUS_ERROR = 4;
+}
+
+enum IntegrationHealth {
+  INTEGRATION_HEALTH_UNSPECIFIED = 0;
+  INTEGRATION_HEALTH_UNKNOWN = 1;
+  INTEGRATION_HEALTH_HEALTHY = 2;
+  INTEGRATION_HEALTH_UNHEALTHY = 3;
+}
+
+enum CapabilityCategory {
+  CAPABILITY_CATEGORY_UNSPECIFIED = 0;
+  CAPABILITY_CATEGORY_MODEL = 1;
+  CAPABILITY_CATEGORY_PROCESSOR = 2;
+  CAPABILITY_CATEGORY_GENERATION = 3;
+}
+
+enum IntegrationServiceType {
+  INTEGRATION_SERVICE_TYPE_UNSPECIFIED = 0;
+  INTEGRATION_SERVICE_TYPE_CHAT = 1;
+  INTEGRATION_SERVICE_TYPE_EMBEDDING = 2;
+  INTEGRATION_SERVICE_TYPE_RERANK = 3;
+  INTEGRATION_SERVICE_TYPE_IMAGE_GENERATION = 4;
+  INTEGRATION_SERVICE_TYPE_VIDEO_GENERATION = 5;
+  INTEGRATION_SERVICE_TYPE_ASR = 6;
+  INTEGRATION_SERVICE_TYPE_TTS = 7;
+  INTEGRATION_SERVICE_TYPE_OCR = 8;
+  INTEGRATION_SERVICE_TYPE_DOCUMENT_PARSE = 9;
+  INTEGRATION_SERVICE_TYPE_WEB_SEARCH = 10;
+  INTEGRATION_SERVICE_TYPE_MUSIC_GENERATION = 11;
+  INTEGRATION_SERVICE_TYPE_REALTIME_VOICE = 12;
+  // Detects non-speech events such as alarms, impacts, music and machine noise.
+  INTEGRATION_SERVICE_TYPE_AUDIO_EVENT = 13;
+}
+
+enum CapabilityExecutionMode {
+  CAPABILITY_EXECUTION_MODE_UNSPECIFIED = 0;
+  CAPABILITY_EXECUTION_MODE_SYNC = 1;
+  CAPABILITY_EXECUTION_MODE_ASYNC = 2;
+  CAPABILITY_EXECUTION_MODE_STREAMING = 3;
+}
+
+enum CapabilityStatus {
+  CAPABILITY_STATUS_UNSPECIFIED = 0;
+  CAPABILITY_STATUS_ACTIVE = 1;
+  CAPABILITY_STATUS_DISABLED = 2;
+  CAPABILITY_STATUS_ERROR = 3;
+}
+
+enum UsageGranularity {
+  USAGE_GRANULARITY_UNSPECIFIED = 0;
+  USAGE_GRANULARITY_HOUR = 1;
+  USAGE_GRANULARITY_DAY = 2;
+}
+
+// CapabilityBillingMetric identifies the usage fact multiplied by a rate.
+// Values deliberately align with UsageMetrics so catalog prices and runtime
+// usage statistics describe the same dimension.
+enum CapabilityBillingMetric {
+  CAPABILITY_BILLING_METRIC_UNSPECIFIED = 0;
+  CAPABILITY_BILLING_METRIC_REQUEST = 1;
+  CAPABILITY_BILLING_METRIC_INPUT_TOKENS = 2;
+  CAPABILITY_BILLING_METRIC_OUTPUT_TOKENS = 3;
+  CAPABILITY_BILLING_METRIC_IMAGE = 4;
+  CAPABILITY_BILLING_METRIC_VIDEO = 5;
+  CAPABILITY_BILLING_METRIC_AUDIO_DURATION_MS = 6;
+  CAPABILITY_BILLING_METRIC_CHARACTER = 7;
+  CAPABILITY_BILLING_METRIC_DOCUMENT_PAGE = 8;
+}
+
+message IntegrationTemplate {
+  string key = 1;
+  string name = 2;
+  string description = 3;
+  string icon = 4;
+  string provider_key = 5;
+  reserved 6;
+  int32 definition_version = 7;
+  repeated CapabilityCategory capability_categories = 8;
+  google.protobuf.Struct config_schema = 9;
+  google.protobuf.Struct credential_schema = 10;
+  string default_endpoint = 11;
+  repeated IntegrationServiceDescriptor services = 12;
+}
+
+message IntegrationServiceDescriptor {
+  IntegrationServiceType type = 1;
+  CapabilityCategory category = 2;
+  bool discoverable = 3;
+}
+
+message CredentialInput {
+  string name = 1;
+  google.protobuf.Struct data = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CredentialSummary {
+  int64 id = 1;
+  string name = 2;
+  string credential_type = 3;
+  string display_hint = 4;
+  string status = 5;
+  google.protobuf.Timestamp last_validated_at = 6;
+}
+
+message IntegrationCapability {
+  int64 id = 1;
+  int64 integration_id = 2;
+  CapabilityCategory category = 3;
+  string capability_type = 4;
+  string external_id = 5;
+  string name = 6;
+  string description = 7;
+  CapabilityExecutionMode execution_mode = 8;
+  CapabilityStatus status = 9;
+  bool is_default = 10;
+  int32 priority = 11;
+  optional int32 context_window = 12;
+  optional int32 max_output_tokens = 13;
+  optional int32 dimensions = 14;
+  repeated string features = 15;
+  repeated string input_modalities = 16;
+  repeated string output_modalities = 17;
+  repeated string supported_formats = 18;
+  string adapter_key = 19;
+  repeated CapabilityBillingRate billing_rates = 20;
+  bool metadata_available = 23;
+  google.protobuf.Timestamp created_at = 21;
+  google.protobuf.Timestamp updated_at = 22;
+}
+
+message IntegrationSummary {
+  int64 id = 1;
+  string template_key = 2;
+  string provider_key = 3;
+  string name = 4;
+  string description = 5;
+  string endpoint = 6;
+  string region = 7;
+  IntegrationStatus status = 8;
+  IntegrationHealth health = 9;
+  repeated CapabilityCategory capability_categories = 10;
+  int32 capability_count = 11;
+  google.protobuf.Timestamp last_test_at = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message Integration {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 creator_id = 3;
+  string template_key = 4;
+  string provider_key = 5;
+  reserved 6;
+  int32 definition_version = 7;
+  string name = 8;
+  string description = 9;
+  string endpoint = 10;
+  string region = 11;
+  google.protobuf.Struct config = 12;
+  IntegrationStatus status = 13;
+  IntegrationHealth health = 14;
+  google.protobuf.Timestamp last_test_at = 15;
+  string last_error_code = 16;
+  string last_error_message = 17;
+  CredentialSummary credential = 18;
+  repeated IntegrationCapability capabilities = 19;
+  google.protobuf.Timestamp created_at = 20;
+  google.protobuf.Timestamp updated_at = 21;
+}
+
+message ListIntegrationTemplatesRequest {
+  optional string keyword = 1;
+  optional CapabilityCategory category = 2;
+  repeated IntegrationServiceType service_types = 3;
+}
+
+message ListIntegrationTemplatesResponse {
+  repeated IntegrationTemplate items = 1;
+}
+
+message GetIntegrationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListIntegrationsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  optional IntegrationStatus status = 3;
+  optional IntegrationHealth health = 4;
+  optional CapabilityCategory category = 5;
+  optional string keyword = 6;
+}
+
+message ListIntegrationsResponse {
+  repeated IntegrationSummary items = 1;
+  int32 total = 2;
+}
+
+message CreateIntegrationRequest {
+  string template_key = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string description = 3;
+  string endpoint = 4;
+  string region = 5;
+  google.protobuf.Struct config = 6;
+  CredentialInput credential = 7;
+  repeated IntegrationCapabilityInput capabilities = 8;
+  bool validate_connection = 9;
+}
+
+message UpdateIntegrationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string description = 3;
+  optional string endpoint = 4;
+  optional string region = 5;
+  google.protobuf.Struct config = 6;
+  CredentialInput credential = 7;
+}
+
+message DeleteIntegrationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ChangeIntegrationStatusRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message IntegrationTestInput {
+  string template_key = 1 [(google.api.field_behavior) = REQUIRED];
+  string endpoint = 2;
+  string region = 3;
+  google.protobuf.Struct config = 4;
+  CredentialInput credential = 5;
+}
+
+message TestIntegrationRequest {
+  oneof target {
+    int64 integration_id = 1;
+    IntegrationTestInput input = 2;
+  }
+}
+
+message TestIntegrationResponse {
+  bool success = 1;
+  string message = 2;
+  string error_code = 3;
+  int32 latency_ms = 4;
+}
+
+message ListIntegrationCapabilitiesRequest {
+  int64 integration_id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional CapabilityCategory category = 2;
+  optional CapabilityStatus status = 3;
+  optional string keyword = 4;
+}
+
+message ListIntegrationCapabilitiesResponse {
+  repeated IntegrationCapability items = 1;
+  int32 total = 2;
+}
+
+message CreateIntegrationCapabilityRequest {
+  int64 integration_id = 1 [(google.api.field_behavior) = REQUIRED];
+  CapabilityCategory category = 2 [(google.api.field_behavior) = REQUIRED];
+  string capability_type = 3 [(google.api.field_behavior) = REQUIRED];
+  string external_id = 4 [(google.api.field_behavior) = REQUIRED];
+  string name = 5 [(google.api.field_behavior) = REQUIRED];
+  string description = 6;
+  CapabilityExecutionMode execution_mode = 7;
+  bool is_default = 8;
+  int32 priority = 9;
+  optional int32 context_window = 10;
+  optional int32 max_output_tokens = 11;
+  optional int32 dimensions = 12;
+  repeated string features = 13;
+  repeated string input_modalities = 14;
+  repeated string output_modalities = 15;
+  repeated string supported_formats = 16;
+  repeated CapabilityBillingRate billing_rates = 17;
+  bool metadata_available = 18;
+}
+
+message IntegrationCapabilityInput {
+  CapabilityCategory category = 1 [(google.api.field_behavior) = REQUIRED];
+  string capability_type = 2 [(google.api.field_behavior) = REQUIRED];
+  string external_id = 3 [(google.api.field_behavior) = REQUIRED];
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
+  string description = 5;
+  CapabilityExecutionMode execution_mode = 6;
+  bool is_default = 7;
+  int32 priority = 8;
+  optional int32 context_window = 9;
+  optional int32 max_output_tokens = 10;
+  optional int32 dimensions = 11;
+  repeated string features = 12;
+  repeated string input_modalities = 13;
+  repeated string output_modalities = 14;
+  repeated string supported_formats = 15;
+  repeated CapabilityBillingRate billing_rates = 16;
+  bool metadata_available = 17;
+}
+
+message UpdateIntegrationCapabilityRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string external_id = 2;
+  optional string name = 3;
+  optional string description = 4;
+  optional CapabilityExecutionMode execution_mode = 5;
+  optional bool is_default = 6;
+  optional int32 priority = 7;
+  optional int32 context_window = 8;
+  optional int32 max_output_tokens = 9;
+  optional int32 dimensions = 10;
+  repeated string features = 11;
+  repeated string input_modalities = 12;
+  repeated string output_modalities = 13;
+  repeated string supported_formats = 14;
+  repeated CapabilityBillingRate billing_rates = 15;
+  optional bool metadata_available = 16;
+}
+
+message GetIntegrationCapabilityRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteIntegrationCapabilityRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ChangeCapabilityStatusRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DiscoveredCapability {
+  CapabilityCategory category = 1;
+  string capability_type = 2;
+  string external_id = 3;
+  string name = 4;
+  CapabilityExecutionMode execution_mode = 5;
+  repeated string features = 6;
+  repeated string input_modalities = 7;
+  repeated string output_modalities = 8;
+  string description = 9;
+  optional int32 context_window = 10;
+  optional int32 max_output_tokens = 11;
+  reserved 12 to 14;
+  bool metadata_available = 15;
+  repeated CapabilityBillingRate billing_rates = 16;
+}
+
+// CapabilityBillingRate is one billable dimension. unit_quantity is the
+// denominator of price (for example 1,000,000 tokens, 1 image, 1 video or
+// 1,000 UTF-8 characters). An absent price declares the provider's billing
+// metric without inventing an unverified amount.
+message CapabilityBillingRate {
+  CapabilityBillingMetric metric = 1;
+  int64 unit_quantity = 2;
+  optional double price = 3;
+  string currency = 4;
+}
+
+message DiscoverIntegrationCapabilitiesRequest {
+  oneof target {
+    int64 integration_id = 1;
+    IntegrationTestInput input = 2;
+  }
+}
+
+message DiscoverIntegrationCapabilitiesResponse {
+  repeated DiscoveredCapability items = 1;
+}
+
+message UsageMetrics {
+  int64 request_count = 1;
+  int64 success_count = 2;
+  int64 failure_count = 3;
+  int64 input_tokens = 4;
+  int64 output_tokens = 5;
+  int64 cached_tokens = 6;
+  int64 reasoning_tokens = 7;
+  int64 total_tokens = 8;
+  int64 image_count = 9;
+  int64 video_count = 10;
+  int64 audio_duration_ms = 11;
+  int64 character_count = 12;
+  int64 document_page_count = 13;
+  int64 total_duration_ms = 14;
+  int64 average_duration_ms = 15;
+  int64 total_cost_micros = 16;
+  string currency = 17;
+}
+
+message CapabilityUsageSummary {
+  int64 capability_id = 1;
+  string capability_name = 2;
+  string capability_type = 3;
+  CapabilityCategory category = 4;
+  UsageMetrics metrics = 5;
+}
+
+message GetIntegrationUsageSummaryRequest {
+  int64 integration_id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional int64 capability_id = 2;
+  google.protobuf.Timestamp start_at = 3 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp end_at = 4 [(google.api.field_behavior) = REQUIRED];
+  string timezone = 5;
+}
+
+message GetIntegrationUsageSummaryResponse {
+  UsageMetrics total = 1;
+  repeated CapabilityUsageSummary capabilities = 2;
+}
+
+message UsageTrendPoint {
+  google.protobuf.Timestamp bucket_start = 1;
+  UsageMetrics metrics = 2;
+}
+
+message GetIntegrationUsageTrendRequest {
+  int64 integration_id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional int64 capability_id = 2;
+  google.protobuf.Timestamp start_at = 3 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp end_at = 4 [(google.api.field_behavior) = REQUIRED];
+  UsageGranularity granularity = 5;
+  string timezone = 6;
+}
+
+message GetIntegrationUsageTrendResponse {
+  repeated UsageTrendPoint items = 1;
+}
+
+service IntegrationService {
+  rpc ListIntegrationTemplates(ListIntegrationTemplatesRequest) returns (ListIntegrationTemplatesResponse) {
+    option (google.api.http) = {get: "/v1/integration/template/list"};
+  }
+  rpc GetIntegration(GetIntegrationRequest) returns (Integration) {
+    option (google.api.http) = {get: "/v1/integration/detail"};
+  }
+  rpc ListIntegrations(ListIntegrationsRequest) returns (ListIntegrationsResponse) {
+    option (google.api.http) = {get: "/v1/integration/list"};
+  }
+  rpc CreateIntegration(CreateIntegrationRequest) returns (Integration) {
+    option (google.api.http) = {post: "/v1/integration/create" body: "*"};
+  }
+  rpc UpdateIntegration(UpdateIntegrationRequest) returns (Integration) {
+    option (google.api.http) = {post: "/v1/integration/update" body: "*"};
+  }
+  rpc DeleteIntegration(DeleteIntegrationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {post: "/v1/integration/delete" body: "*"};
+  }
+  rpc EnableIntegration(ChangeIntegrationStatusRequest) returns (Integration) {
+    option (google.api.http) = {post: "/v1/integration/enable" body: "*"};
+  }
+  rpc DisableIntegration(ChangeIntegrationStatusRequest) returns (Integration) {
+    option (google.api.http) = {post: "/v1/integration/disable" body: "*"};
+  }
+  rpc TestIntegration(TestIntegrationRequest) returns (TestIntegrationResponse) {
+    option (google.api.http) = {post: "/v1/integration/test" body: "*"};
+  }
+  rpc ListIntegrationCapabilities(ListIntegrationCapabilitiesRequest) returns (ListIntegrationCapabilitiesResponse) {
+    option (google.api.http) = {get: "/v1/integration/capability/list"};
+  }
+  rpc GetIntegrationCapability(GetIntegrationCapabilityRequest) returns (IntegrationCapability) {
+    option (google.api.http) = {get: "/v1/integration/capability/detail"};
+  }
+  rpc CreateIntegrationCapability(CreateIntegrationCapabilityRequest) returns (IntegrationCapability) {
+    option (google.api.http) = {post: "/v1/integration/capability/create" body: "*"};
+  }
+  rpc UpdateIntegrationCapability(UpdateIntegrationCapabilityRequest) returns (IntegrationCapability) {
+    option (google.api.http) = {post: "/v1/integration/capability/update" body: "*"};
+  }
+  rpc DeleteIntegrationCapability(DeleteIntegrationCapabilityRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {post: "/v1/integration/capability/delete" body: "*"};
+  }
+  rpc EnableIntegrationCapability(ChangeCapabilityStatusRequest) returns (IntegrationCapability) {
+    option (google.api.http) = {post: "/v1/integration/capability/enable" body: "*"};
+  }
+  rpc DisableIntegrationCapability(ChangeCapabilityStatusRequest) returns (IntegrationCapability) {
+    option (google.api.http) = {post: "/v1/integration/capability/disable" body: "*"};
+  }
+  rpc DiscoverIntegrationCapabilities(DiscoverIntegrationCapabilitiesRequest) returns (DiscoverIntegrationCapabilitiesResponse) {
+    option (google.api.http) = {post: "/v1/integration/capability/discover" body: "*"};
+  }
+  rpc GetIntegrationUsageSummary(GetIntegrationUsageSummaryRequest) returns (GetIntegrationUsageSummaryResponse) {
+    option (google.api.http) = {get: "/v1/integration/usage/summary"};
+  }
+  rpc GetIntegrationUsageTrend(GetIntegrationUsageTrendRequest) returns (GetIntegrationUsageTrendResponse) {
+    option (google.api.http) = {get: "/v1/integration/usage/trend"};
+  }
+}

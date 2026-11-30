@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 )
 
-// WorkflowExecution is the model entity for the WorkflowExecution schema.
+// 工作流执行表
 type WorkflowExecution struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -27,19 +27,13 @@ type WorkflowExecution struct {
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 工作流ID
 	WorkflowID int64 `json:"workflow_id,omitempty"`
-	// 工作流版本，空表示草稿
-	Version string `json:"version,omitempty"`
-	// 执行模式: 1=debug run 2=release run 3=node debug
+	// 执行模式: GraphAgent workflow run
 	Mode int32 `json:"mode,omitempty"`
 	// 运行用户ID
 	OperatorID int64 `json:"operator_id,omitempty"`
-	// 发布渠道ID
-	ConnectorID *int64 `json:"connector_id,omitempty"`
-	// 渠道用户ID
-	ConnectorUID string `json:"connector_uid,omitempty"`
 	// 日志ID
 	LogID string `json:"log_id,omitempty"`
-	// 状态: 1=running 2=success 3=fail 4=interrupted
+	// 状态: 1=running 2=success 3=fail 4=cancel 5=interrupted
 	Status int32 `json:"status,omitempty"`
 	// 执行时长(毫秒)
 	Duration int64 `json:"duration,omitempty"`
@@ -59,8 +53,6 @@ type WorkflowExecution struct {
 	RootExecutionID *int64 `json:"root_execution_id,omitempty"`
 	// 父节点ID
 	ParentNodeID string `json:"parent_node_id,omitempty"`
-	// 应用ID
-	AppID *int64 `json:"app_id,omitempty"`
 	// 节点总数
 	NodeCount int32 `json:"node_count,omitempty"`
 	// 恢复事件ID
@@ -69,8 +61,30 @@ type WorkflowExecution struct {
 	AgentID *int64 `json:"agent_id,omitempty"`
 	// 同步模式: 1=sync 2=async 3=stream
 	SyncPattern int32 `json:"sync_pattern,omitempty"`
-	// Draft commit ID
-	CommitID string `json:"commit_id,omitempty"`
+	// 运行引擎: trpc_graph
+	RuntimeEngine string `json:"runtime_engine,omitempty"`
+	// 本次运行的不可变定义哈希
+	DefinitionHash string `json:"definition_hash,omitempty"`
+	// 本次运行的不可变定义快照
+	DefinitionSnapshot string `json:"definition_snapshot,omitempty"`
+	// 恢复运行所需上下文JSON
+	RuntimeContext string `json:"runtime_context,omitempty"`
+	// trpc graph lineage
+	CheckpointLineageID string `json:"checkpoint_lineage_id,omitempty"`
+	// trpc graph checkpoint namespace
+	CheckpointNamespace string `json:"checkpoint_namespace,omitempty"`
+	// 当前检查点ID
+	CurrentCheckpointID string `json:"current_checkpoint_id,omitempty"`
+	// 待处理控制指令: 空/pause
+	ControlAction string `json:"control_action,omitempty"`
+	// 控制指令请求时间
+	ControlRequestedAt *time.Time `json:"control_requested_at,omitempty"`
+	// 当前运行实例唯一标识
+	RuntimeOwner string `json:"runtime_owner,omitempty"`
+	// 运行租约类型: initial/resume
+	RuntimeLeaseKind string `json:"runtime_lease_kind,omitempty"`
+	// 运行租约过期时间
+	RuntimeLeaseExpiresAt *time.Time `json:"runtime_lease_expires_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WorkflowExecutionQuery when eager-loading is set.
 	Edges        WorkflowExecutionEdges `json:"edges"`
@@ -124,11 +138,11 @@ func (*WorkflowExecution) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case workflowexecution.FieldID, workflowexecution.FieldTenantID, workflowexecution.FieldWorkflowID, workflowexecution.FieldMode, workflowexecution.FieldOperatorID, workflowexecution.FieldConnectorID, workflowexecution.FieldStatus, workflowexecution.FieldDuration, workflowexecution.FieldInputTokens, workflowexecution.FieldOutputTokens, workflowexecution.FieldRootExecutionID, workflowexecution.FieldAppID, workflowexecution.FieldNodeCount, workflowexecution.FieldResumeEventID, workflowexecution.FieldAgentID, workflowexecution.FieldSyncPattern:
+		case workflowexecution.FieldID, workflowexecution.FieldTenantID, workflowexecution.FieldWorkflowID, workflowexecution.FieldMode, workflowexecution.FieldOperatorID, workflowexecution.FieldStatus, workflowexecution.FieldDuration, workflowexecution.FieldInputTokens, workflowexecution.FieldOutputTokens, workflowexecution.FieldRootExecutionID, workflowexecution.FieldNodeCount, workflowexecution.FieldResumeEventID, workflowexecution.FieldAgentID, workflowexecution.FieldSyncPattern:
 			values[i] = new(sql.NullInt64)
-		case workflowexecution.FieldVersion, workflowexecution.FieldConnectorUID, workflowexecution.FieldLogID, workflowexecution.FieldInput, workflowexecution.FieldOutput, workflowexecution.FieldErrorCode, workflowexecution.FieldFailReason, workflowexecution.FieldParentNodeID, workflowexecution.FieldCommitID:
+		case workflowexecution.FieldLogID, workflowexecution.FieldInput, workflowexecution.FieldOutput, workflowexecution.FieldErrorCode, workflowexecution.FieldFailReason, workflowexecution.FieldParentNodeID, workflowexecution.FieldRuntimeEngine, workflowexecution.FieldDefinitionHash, workflowexecution.FieldDefinitionSnapshot, workflowexecution.FieldRuntimeContext, workflowexecution.FieldCheckpointLineageID, workflowexecution.FieldCheckpointNamespace, workflowexecution.FieldCurrentCheckpointID, workflowexecution.FieldControlAction, workflowexecution.FieldRuntimeOwner, workflowexecution.FieldRuntimeLeaseKind:
 			values[i] = new(sql.NullString)
-		case workflowexecution.FieldCreatedAt, workflowexecution.FieldUpdatedAt:
+		case workflowexecution.FieldCreatedAt, workflowexecution.FieldUpdatedAt, workflowexecution.FieldControlRequestedAt, workflowexecution.FieldRuntimeLeaseExpiresAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -175,12 +189,6 @@ func (_m *WorkflowExecution) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.WorkflowID = value.Int64
 			}
-		case workflowexecution.FieldVersion:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.String
-			}
 		case workflowexecution.FieldMode:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field mode", values[i])
@@ -192,19 +200,6 @@ func (_m *WorkflowExecution) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field operator_id", values[i])
 			} else if value.Valid {
 				_m.OperatorID = value.Int64
-			}
-		case workflowexecution.FieldConnectorID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field connector_id", values[i])
-			} else if value.Valid {
-				_m.ConnectorID = new(int64)
-				*_m.ConnectorID = value.Int64
-			}
-		case workflowexecution.FieldConnectorUID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field connector_uid", values[i])
-			} else if value.Valid {
-				_m.ConnectorUID = value.String
 			}
 		case workflowexecution.FieldLogID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -273,13 +268,6 @@ func (_m *WorkflowExecution) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.ParentNodeID = value.String
 			}
-		case workflowexecution.FieldAppID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field app_id", values[i])
-			} else if value.Valid {
-				_m.AppID = new(int64)
-				*_m.AppID = value.Int64
-			}
 		case workflowexecution.FieldNodeCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field node_count", values[i])
@@ -306,11 +294,79 @@ func (_m *WorkflowExecution) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.SyncPattern = int32(value.Int64)
 			}
-		case workflowexecution.FieldCommitID:
+		case workflowexecution.FieldRuntimeEngine:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field commit_id", values[i])
+				return fmt.Errorf("unexpected type %T for field runtime_engine", values[i])
 			} else if value.Valid {
-				_m.CommitID = value.String
+				_m.RuntimeEngine = value.String
+			}
+		case workflowexecution.FieldDefinitionHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field definition_hash", values[i])
+			} else if value.Valid {
+				_m.DefinitionHash = value.String
+			}
+		case workflowexecution.FieldDefinitionSnapshot:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field definition_snapshot", values[i])
+			} else if value.Valid {
+				_m.DefinitionSnapshot = value.String
+			}
+		case workflowexecution.FieldRuntimeContext:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field runtime_context", values[i])
+			} else if value.Valid {
+				_m.RuntimeContext = value.String
+			}
+		case workflowexecution.FieldCheckpointLineageID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field checkpoint_lineage_id", values[i])
+			} else if value.Valid {
+				_m.CheckpointLineageID = value.String
+			}
+		case workflowexecution.FieldCheckpointNamespace:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field checkpoint_namespace", values[i])
+			} else if value.Valid {
+				_m.CheckpointNamespace = value.String
+			}
+		case workflowexecution.FieldCurrentCheckpointID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field current_checkpoint_id", values[i])
+			} else if value.Valid {
+				_m.CurrentCheckpointID = value.String
+			}
+		case workflowexecution.FieldControlAction:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field control_action", values[i])
+			} else if value.Valid {
+				_m.ControlAction = value.String
+			}
+		case workflowexecution.FieldControlRequestedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field control_requested_at", values[i])
+			} else if value.Valid {
+				_m.ControlRequestedAt = new(time.Time)
+				*_m.ControlRequestedAt = value.Time
+			}
+		case workflowexecution.FieldRuntimeOwner:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field runtime_owner", values[i])
+			} else if value.Valid {
+				_m.RuntimeOwner = value.String
+			}
+		case workflowexecution.FieldRuntimeLeaseKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field runtime_lease_kind", values[i])
+			} else if value.Valid {
+				_m.RuntimeLeaseKind = value.String
+			}
+		case workflowexecution.FieldRuntimeLeaseExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field runtime_lease_expires_at", values[i])
+			} else if value.Valid {
+				_m.RuntimeLeaseExpiresAt = new(time.Time)
+				*_m.RuntimeLeaseExpiresAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -375,22 +431,11 @@ func (_m *WorkflowExecution) String() string {
 	builder.WriteString("workflow_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.WorkflowID))
 	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(_m.Version)
-	builder.WriteString(", ")
 	builder.WriteString("mode=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Mode))
 	builder.WriteString(", ")
 	builder.WriteString("operator_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OperatorID))
-	builder.WriteString(", ")
-	if v := _m.ConnectorID; v != nil {
-		builder.WriteString("connector_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("connector_uid=")
-	builder.WriteString(_m.ConnectorUID)
 	builder.WriteString(", ")
 	builder.WriteString("log_id=")
 	builder.WriteString(_m.LogID)
@@ -427,11 +472,6 @@ func (_m *WorkflowExecution) String() string {
 	builder.WriteString("parent_node_id=")
 	builder.WriteString(_m.ParentNodeID)
 	builder.WriteString(", ")
-	if v := _m.AppID; v != nil {
-		builder.WriteString("app_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
 	builder.WriteString("node_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NodeCount))
 	builder.WriteString(", ")
@@ -448,8 +488,45 @@ func (_m *WorkflowExecution) String() string {
 	builder.WriteString("sync_pattern=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SyncPattern))
 	builder.WriteString(", ")
-	builder.WriteString("commit_id=")
-	builder.WriteString(_m.CommitID)
+	builder.WriteString("runtime_engine=")
+	builder.WriteString(_m.RuntimeEngine)
+	builder.WriteString(", ")
+	builder.WriteString("definition_hash=")
+	builder.WriteString(_m.DefinitionHash)
+	builder.WriteString(", ")
+	builder.WriteString("definition_snapshot=")
+	builder.WriteString(_m.DefinitionSnapshot)
+	builder.WriteString(", ")
+	builder.WriteString("runtime_context=")
+	builder.WriteString(_m.RuntimeContext)
+	builder.WriteString(", ")
+	builder.WriteString("checkpoint_lineage_id=")
+	builder.WriteString(_m.CheckpointLineageID)
+	builder.WriteString(", ")
+	builder.WriteString("checkpoint_namespace=")
+	builder.WriteString(_m.CheckpointNamespace)
+	builder.WriteString(", ")
+	builder.WriteString("current_checkpoint_id=")
+	builder.WriteString(_m.CurrentCheckpointID)
+	builder.WriteString(", ")
+	builder.WriteString("control_action=")
+	builder.WriteString(_m.ControlAction)
+	builder.WriteString(", ")
+	if v := _m.ControlRequestedAt; v != nil {
+		builder.WriteString("control_requested_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("runtime_owner=")
+	builder.WriteString(_m.RuntimeOwner)
+	builder.WriteString(", ")
+	builder.WriteString("runtime_lease_kind=")
+	builder.WriteString(_m.RuntimeLeaseKind)
+	builder.WriteString(", ")
+	if v := _m.RuntimeLeaseExpiresAt; v != nil {
+		builder.WriteString("runtime_lease_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

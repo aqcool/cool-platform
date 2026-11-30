@@ -5,9 +5,10 @@ import (
 	"strings"
 	"time"
 
+	"log/slog"
+
 	"github.com/aqcool/cool-platform/app/gateway/config"
 	"github.com/aqcool/cool-platform/app/gateway/middleware"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 func init() {
@@ -20,12 +21,13 @@ func Middleware(c *config.Middleware) (middleware.Middleware, error) {
 		return middleware.RoundTripperFunc(func(req *http.Request) (reply *http.Response, err error) {
 			startTime := time.Now()
 			reply, err = next.RoundTrip(req)
-			level := log.LevelInfo
+			level := slog.LevelInfo
 			code := http.StatusBadGateway
+			errType := ""
 			errMsg := ""
 			if err != nil {
-				level = log.LevelError
-				errMsg = err.Error()
+				level = slog.LevelError
+				errType, errMsg = middleware.SafeErrorForLog(err)
 			} else {
 				code = reply.StatusCode
 			}
@@ -40,14 +42,14 @@ func Middleware(c *config.Middleware) (middleware.Middleware, error) {
 				if ok {
 					go func() {
 						<-streamBody.CloseNotify()
-						log.Context(ctx).Log(level,
+						slog.Default().Log(ctx, level, "",
 							"source", "accesslog",
 							"host", req.Host,
 							"method", req.Method,
 							"scheme", req.URL.Scheme,
 							"path", req.URL.Path,
-							"query", req.URL.RawQuery,
 							"code", code,
+							"error_type", errType,
 							"error", errMsg,
 							"latency", time.Since(startTime).Seconds(),
 							"backend", strings.Join(reqOpt.Backends, ","),
@@ -61,14 +63,14 @@ func Middleware(c *config.Middleware) (middleware.Middleware, error) {
 					return reply, err
 				}
 			}
-			log.Context(ctx).Log(level,
+			slog.Default().Log(ctx, level, "",
 				"source", "accesslog",
 				"host", req.Host,
 				"method", req.Method,
 				"scheme", req.URL.Scheme,
 				"path", req.URL.Path,
-				"query", req.URL.RawQuery,
 				"code", code,
+				"error_type", errType,
 				"error", errMsg,
 				"latency", time.Since(startTime).Seconds(),
 				"backend", strings.Join(reqOpt.Backends, ","),

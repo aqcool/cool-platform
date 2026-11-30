@@ -2,24 +2,16 @@ server:
   http:
     addr: 0.0.0.0:8500
     timeout: 10s
-  grpc:
-    addr: 0.0.0.0:9500
-    timeout: 10s
 
 data:
   database:
     driver: postgres
-    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=message sslmode=disable
+    source: host=127.0.0.1 port=5432 user=postgres password=12345678 dbname=cool-platform sslmode=disable
   redis:
     addr: 127.0.0.1:6379
-    password: REPLACE_ME#
+    password: "123456"
     read_timeout: 0.2s
     write_timeout: 0.2s
-
-auth:
-  # 必须与 core 服务使用相同的 JWT secret
-  secret: REPLACE_ME
-  token_expire: 86400
 
 email:
   provider: smtp
@@ -27,7 +19,7 @@ email:
     host: smtp.example.com
     port: 587
     username: your-username
-    password: REPLACE_ME
+    password: your-password
     from_address: noreply@example.com
     from_name: "Cool Platform"
     use_tls: true
@@ -35,8 +27,8 @@ email:
 sms:
   provider: aliyun
   aliyun:
-    access_key_id: REPLACE_ME
-    access_key_secret: REPLACE_ME
+    access_key_id: your-access-key-id
+    access_key_secret: your-access-key-secret
     region: cn-hangzhou
     sign_name: "Cool Platform"
   verification:
@@ -45,36 +37,19 @@ sms:
     max_send_per_hour: 3
     max_verify_per_day: 10
 
-centrifugo:
-  api_url: http://127.0.0.1:8009/api
-  api_key: REPLACE_ME
-  token_secret: REPLACE_ME
-  token_expire_seconds: 86400
+socketio:
+  address: 0.0.0.0:8600
   enable_presence: true
   enable_history: true
   history_size: 100
-  history_ttl_seconds: 86400
 
-asynq:
-  redis_addr: 127.0.0.1:6379
-  redis_password: "REPLACE_ME"
-  redis_db: 1
-  concurrency: 10
-  max_retry: 3
-  timeout_seconds: 300
-  retry_delay_seconds: 60
-  scheduler:
-    enabled: true
-    redis_addr: 127.0.0.1:6379
-    redis_password: "REPLACE_ME"
-    redis_db: 1
-
-# Hatchet task queue configuration (disabled by default)
-# Enable when ready to integrate with Hatchet for distributed task execution
+# Hatchet distributed task runtime.
+# Set HATCHET_CLIENT_TOKEN, HATCHET_CLIENT_SERVER_URL and
+# HATCHET_CLIENT_TLS_STRATEGY=none for the local hatchet-lite instance.
 hatchet:
   enabled: false
-  grpc_address: "localhost:7070"
-  api_token: "${HATCHET_API_TOKEN}"
+  grpc_address: "localhost:7077"
+  api_token: ""
   namespace: "message"
   worker:
     count: 5
@@ -89,3 +64,12 @@ hatchet:
     isolation_enabled: true
     max_concurrent_per_tenant: 10
     max_queue_depth_per_tenant: 100
+
+observability:
+  otel:
+    endpoint: "127.0.0.1:4317"
+    tracing_enabled: true
+    sampling_ratio: 1.0
+  loki:
+    endpoint: "http://127.0.0.1:3100"
+    query_timeout: 30

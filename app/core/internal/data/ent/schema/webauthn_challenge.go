@@ -17,6 +17,7 @@ type WebauthnChallenge struct {
 func (WebauthnChallenge) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "webauthn_challenges"},
+		schema.Comment("WebAuthn挑战表"),
 	}
 }
 

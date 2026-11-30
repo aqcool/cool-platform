@@ -2,15 +2,70 @@ package biz
 
 import (
 	"context"
+	"log/slog"
+	"strings"
 
-	v1 "github.com/aqcool/cool-platform/api/core/v1"
+	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
+	"github.com/go-kratos/kratos/v3/errors"
 	"go.einride.tech/aip/filtering"
 	"go.einride.tech/aip/ordering"
-	"github.com/go-kratos/kratos/v2/errors"
-	"github.com/go-kratos/kratos/v2/log"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+// ==================== 授权服务接口（Authorization Service） ====================
+
+// AuthorizationService 抽象授权引擎的能力，使业务层不依赖具体的权限引擎实现。
+//
+// 当前实现: app/core/internal/data.casbinAuthzService (Casbin)
+type AuthorizationService interface {
+	// ==================== 角色管理 ====================
+
+	// SetRoleParent 同步角色的直接父角色；0 表示根角色。
+	SetRoleParent(ctx context.Context, roleID, oldParentID, newParentID int64) error
+	// DeleteRole 从授权引擎删除角色及其所有关联关系。
+	DeleteRole(ctx context.Context, roleID int64) error
+	// AssignRole 给用户分配角色。
+	AssignRole(ctx context.Context, userID, roleID int64) error
+	// RevokeRole 撤销用户的角色。
+	RevokeRole(ctx context.Context, userID, roleID int64) error
+	// GetUserRoles 返回直接分配给用户的角色 ID；角色继承只影响有效权限。
+	GetUserRoles(ctx context.Context, userID int64) ([]int64, error)
+	// ListRoleMembers 返回通过 g 直接分配给指定角色的用户 ID；角色继承由 g4 独立维护。
+	ListRoleMembers(ctx context.Context, roleID int64) ([]int64, error)
+
+	// ==================== Action 权限 ====================
+
+	// BatchWriteActionPermissions 批量授予/撤销 action 权限（writes/deletes 为权限码如 "role:view"）。
+	BatchWriteActionPermissions(ctx context.Context, roleID int64, writes, deletes []string) error
+	// GetUserActions 返回用户可执行的所有权限码（如 "role:view"）。
+	GetUserActions(ctx context.Context, userID int64) ([]string, error)
+	// GetRoleActions 返回角色关联的所有权限码。
+	GetRoleActions(ctx context.Context, roleID int64) ([]string, error)
+	// RenameActionResource 同步 Action 编码变更。
+	RenameActionResource(ctx context.Context, oldCode, newCode string) error
+	// DeleteActionResource 删除 Action 的授权策略，并返回可用于失败补偿的快照。
+	DeleteActionResource(ctx context.Context, code string) (*ActionPolicySnapshot, error)
+	// RestoreActionResource 恢复 DeleteActionResource 删除的授权策略。
+	RestoreActionResource(ctx context.Context, snapshot *ActionPolicySnapshot) error
+	// ==================== 用户策略清理 ====================
+
+	// DeleteUserPolicies 删除用户的所有 Casbin 策略（grouping + direct policies）。
+	// 用于删除用户前清理授权引擎中的残留数据。
+	DeleteUserPolicies(ctx context.Context, userID int64) error
+}
+
+var (
+	// ErrRoleNotFound error role not found.
+	ErrRoleNotFound = errors.NotFound("Role", "角色不存在")
+
+	// === Permission 相关错误 ===
+	// ErrPermissionNotFound permission not found.
+	ErrPermissionNotFound = errors.NotFound("PERMISSION", "权限不存在")
+
+	// ErrPermissionGroupNotFound permission group not found.
+	ErrPermissionGroupNotFound = errors.NotFound("PERMISSION_GROUP", "权限组不存在")
 )
 
 // Permission status constants
@@ -18,6 +73,11 @@ const (
 	PermissionStatusDisabled = 0
 	PermissionStatusEnabled  = 1
 )
+
+// ActionPolicySnapshot 保留删除权限时需要回滚的 Casbin Action 策略。
+type ActionPolicySnapshot struct {
+	Policies [][]string
+}
 
 // Permission type constants
 const (
@@ -43,70 +103,18 @@ type PermissionRepo interface {
 
 // PermissionUsecase is a Permission usecase.
 type PermissionUsecase struct {
-	repo PermissionRepo
-	log  *log.Helper
+	repo  PermissionRepo
+	authz AuthorizationService
+	log   *slog.Logger
 }
 
 // NewPermissionUsecase new a Permission usecase.
-func NewPermissionUsecase(repo PermissionRepo, logger log.Logger) *PermissionUsecase {
+func NewPermissionUsecase(repo PermissionRepo, authzService AuthorizationService, logger *slog.Logger) *PermissionUsecase {
 	return &PermissionUsecase{
-		repo: repo,
-		log:  log.NewHelper(logger),
+		repo:  repo,
+		authz: authzService,
+		log:   logger,
 	}
-}
-
-// GetPermission retrieves a permission by ID.
-func (uc *PermissionUsecase) GetPermission(ctx context.Context, id int64) (*ent.Permission, error) {
-	return uc.repo.FindByID(ctx, id)
-}
-
-// GetPermissionByCode retrieves a permission by code.
-func (uc *PermissionUsecase) GetPermissionByCode(ctx context.Context, code string) (*ent.Permission, error) {
-	return uc.repo.FindByCode(ctx, code)
-}
-
-// GetPermissionByPathMethod retrieves a permission by path and method.
-func (uc *PermissionUsecase) GetPermissionByPathMethod(ctx context.Context, path, method string) (*ent.Permission, error) {
-	return uc.repo.FindByPathMethod(ctx, path, method)
-}
-
-// ListPermissions lists permissions with pagination.
-func (uc *PermissionUsecase) ListPermissions(ctx context.Context, opts ...ListOption) ([]*ent.Permission, error) {
-	return uc.repo.ListPermissions(ctx, opts...)
-}
-
-// CreatePermission creates a new permission.
-func (uc *PermissionUsecase) CreatePermission(ctx context.Context, permission *ent.Permission) (*ent.Permission, error) {
-	// Check if code already exists
-	existing, err := uc.repo.FindByCode(ctx, permission.Code)
-	if err == nil && existing != nil {
-		return nil, errors.BadRequest("PERMISSION", "permission code already exists")
-	}
-
-	created, err := uc.repo.CreatePermission(ctx, permission)
-	if err != nil {
-		return nil, err
-	}
-
-	return created, nil
-}
-
-// UpdatePermission updates an existing permission.
-func (uc *PermissionUsecase) UpdatePermission(ctx context.Context, permission *ent.Permission) (*ent.Permission, error) {
-	// Check if code already exists (excluding current permission)
-	if permission.Code != "" {
-		existing, err := uc.repo.FindByCode(ctx, permission.Code)
-		if err == nil && existing != nil && existing.ID != permission.ID {
-			return nil, errors.BadRequest("PERMISSION", "permission code already exists")
-		}
-	}
-
-	return uc.repo.UpdatePermission(ctx, permission)
-}
-
-// DeletePermission deletes a permission by ID.
-func (uc *PermissionUsecase) DeletePermission(ctx context.Context, id int64) error {
-	return uc.repo.DeletePermission(ctx, id)
 }
 
 // PermissionGroup status constants
@@ -130,79 +138,31 @@ type PermissionGroupRepo interface {
 type PermissionGroupUsecase struct {
 	repo       PermissionGroupRepo
 	permission PermissionRepo
-	log        *log.Helper
+	log        *slog.Logger
 }
 
 // NewPermissionGroupUsecase new a PermissionGroup usecase.
-func NewPermissionGroupUsecase(repo PermissionGroupRepo, permissionRepo PermissionRepo, logger log.Logger) *PermissionGroupUsecase {
+func NewPermissionGroupUsecase(repo PermissionGroupRepo, permissionRepo PermissionRepo, logger *slog.Logger) *PermissionGroupUsecase {
 	return &PermissionGroupUsecase{
 		repo:       repo,
 		permission: permissionRepo,
-		log:        log.NewHelper(logger),
+		log:        logger,
 	}
 }
 
-// GetPermissionGroup retrieves a permission group by ID.
-func (uc *PermissionGroupUsecase) GetPermissionGroup(ctx context.Context, id int64) (*ent.PermissionGroup, error) {
-	return uc.repo.FindByID(ctx, id)
-}
-
-// GetPermissionGroupByCode retrieves a permission group by code.
-func (uc *PermissionGroupUsecase) GetPermissionGroupByCode(ctx context.Context, code string) (*ent.PermissionGroup, error) {
-	return uc.repo.FindByCode(ctx, code)
-}
-
-// ListPermissionGroups lists permission groups with pagination.
-func (uc *PermissionGroupUsecase) ListPermissionGroups(ctx context.Context, opts ...ListOption) ([]*ent.PermissionGroup, error) {
-	return uc.repo.ListPermissionGroups(ctx, opts...)
-}
-
-// CreatePermissionGroup creates a new permission group.
-func (uc *PermissionGroupUsecase) CreatePermissionGroup(ctx context.Context, group *ent.PermissionGroup) (*ent.PermissionGroup, error) {
+// CreatePermission 创建权限
+func (uc *PermissionUsecase) CreatePermission(ctx context.Context, req *v1.CreatePermissionRequest) (*v1.Permission, error) {
 	// Check if code already exists
-	existing, err := uc.repo.FindByCode(ctx, group.Code)
+	existing, err := uc.repo.FindByCode(ctx, req.Code)
 	if err == nil && existing != nil {
-		return nil, errors.BadRequest("PERMISSION_GROUP", "permission group code already exists")
+		return nil, errors.BadRequest("PERMISSION", "权限编码已存在")
 	}
 
-	created, err := uc.repo.CreatePermissionGroup(ctx, group)
-	if err != nil {
+	path, method := normalizePermissionEndpoint(req.Path, req.Method)
+	if err := uc.ensureEndpointAvailable(ctx, path, method, 0); err != nil {
 		return nil, err
 	}
 
-	return created, nil
-}
-
-// UpdatePermissionGroup updates an existing permission group.
-func (uc *PermissionGroupUsecase) UpdatePermissionGroup(ctx context.Context, group *ent.PermissionGroup) (*ent.PermissionGroup, error) {
-	// Check if code already exists (excluding current group)
-	if group.Code != "" {
-		existing, err := uc.repo.FindByCode(ctx, group.Code)
-		if err == nil && existing != nil && existing.ID != group.ID {
-			return nil, errors.BadRequest("PERMISSION_GROUP", "permission group code already exists")
-		}
-	}
-
-	return uc.repo.UpdatePermissionGroup(ctx, group)
-}
-
-// DeletePermissionGroup deletes a permission group by ID.
-func (uc *PermissionGroupUsecase) DeletePermissionGroup(ctx context.Context, id int64) error {
-	// 检查是否有关联的权限
-	count, err := uc.repo.CountPermissionsByGroupID(ctx, id)
-	if err != nil {
-		return err
-	}
-	if count > 0 {
-		return errors.New(400, "PERMISSION_GROUP_IN_USE", "权限组下存在关联权限，无法删除")
-	}
-	return uc.repo.DeletePermissionGroup(ctx, id)
-}
-
-// ========== WithAuth 方法（接收 proto 类型，返回 proto 类型）==========
-
-// CreatePermissionWithAuth 创建权限
-func (uc *PermissionUsecase) CreatePermissionWithAuth(ctx context.Context, req *v1.CreatePermissionRequest) (*v1.Permission, error) {
 	permission := &ent.Permission{
 		Name:        req.Name,
 		Code:        req.Code,
@@ -210,23 +170,38 @@ func (uc *PermissionUsecase) CreatePermissionWithAuth(ctx context.Context, req *
 		Type:        int(req.Type),
 		Resource:    req.Resource,
 		Action:      req.Action,
-		Path:        req.Path,
-		Method:      req.Method,
+		Path:        path,
+		Method:      method,
 		Description: req.Description,
 		Sort:        int(req.Sort),
 		Status:      int(req.Status),
 	}
 
-	created, err := uc.CreatePermission(ctx, permission)
+	created, err := uc.repo.CreatePermission(ctx, permission)
+	if err != nil {
+		return nil, err
+	}
+	return convertPermission(created), nil
+}
+
+// UpdatePermission 更新权限
+func (uc *PermissionUsecase) UpdatePermission(ctx context.Context, req *v1.UpdatePermissionRequest) (*v1.Permission, error) {
+	current, err := uc.repo.FindByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
 
-	return convertPermission(created), nil
-}
+	if req.Code != "" {
+		existing, err := uc.repo.FindByCode(ctx, req.Code)
+		if err == nil && existing != nil && existing.ID != req.Id {
+			return nil, errors.BadRequest("PERMISSION", "权限编码已存在")
+		}
+	}
+	path, method := normalizePermissionEndpoint(req.Path, req.Method)
+	if err := uc.ensureEndpointAvailable(ctx, path, method, req.Id); err != nil {
+		return nil, err
+	}
 
-// UpdatePermissionWithAuth 更新权限
-func (uc *PermissionUsecase) UpdatePermissionWithAuth(ctx context.Context, req *v1.UpdatePermissionRequest) (*v1.Permission, error) {
 	permission := &ent.Permission{
 		ID:          req.Id,
 		Name:        req.Name,
@@ -235,33 +210,74 @@ func (uc *PermissionUsecase) UpdatePermissionWithAuth(ctx context.Context, req *
 		Type:        int(req.Type),
 		Resource:    req.Resource,
 		Action:      req.Action,
-		Path:        req.Path,
-		Method:      req.Method,
+		Path:        path,
+		Method:      method,
 		Description: req.Description,
 		Sort:        int(req.Sort),
 		Status:      int(req.Status),
 	}
 
-	updated, err := uc.UpdatePermission(ctx, permission)
+	if err := uc.authz.RenameActionResource(ctx, current.Code, permission.Code); err != nil {
+		return nil, err
+	}
+	updated, err := uc.repo.UpdatePermission(ctx, permission)
 	if err != nil {
+		if rollbackErr := uc.authz.RenameActionResource(ctx, permission.Code, current.Code); rollbackErr != nil {
+			uc.log.Error("rollback action resource rename failed", "permission_id", current.ID, "err", rollbackErr)
+		}
 		return nil, err
 	}
 
 	return convertPermission(updated), nil
 }
 
-// DeletePermissionWithAuth 删除权限
-func (uc *PermissionUsecase) DeletePermissionWithAuth(ctx context.Context, req *v1.DeletePermissionRequest) (*emptypb.Empty, error) {
-	if err := uc.DeletePermission(ctx, req.Id); err != nil {
+// DeletePermission 删除权限
+func (uc *PermissionUsecase) DeletePermission(ctx context.Context, req *v1.DeletePermissionRequest) (*emptypb.Empty, error) {
+	current, err := uc.repo.FindByID(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	actionPolicies, err := uc.authz.DeleteActionResource(ctx, current.Code)
+	if err != nil {
+		if rollbackErr := uc.authz.RestoreActionResource(ctx, actionPolicies); rollbackErr != nil {
+			uc.log.Error("rollback action resource removal failed", "permission_id", current.ID, "err", rollbackErr)
+		}
+		return nil, err
+	}
+	if err := uc.repo.DeletePermission(ctx, req.Id); err != nil {
+		if rollbackErr := uc.authz.RestoreActionResource(ctx, actionPolicies); rollbackErr != nil {
+			uc.log.Error("rollback action resource removal failed", "permission_id", current.ID, "err", rollbackErr)
+		}
 		return nil, err
 	}
 
 	return &emptypb.Empty{}, nil
 }
 
-// GetPermissionWithAuth 获取权限
-func (uc *PermissionUsecase) GetPermissionWithAuth(ctx context.Context, req *v1.GetPermissionRequest) (*v1.Permission, error) {
-	permission, err := uc.GetPermission(ctx, req.Id)
+func normalizePermissionEndpoint(path, method string) (string, string) {
+	return strings.TrimSpace(path), strings.ToUpper(strings.TrimSpace(method))
+}
+
+func (uc *PermissionUsecase) ensureEndpointAvailable(ctx context.Context, path, method string, currentID int64) error {
+	if path == "" || method == "" {
+		return nil
+	}
+	existing, err := uc.repo.FindByPathMethod(ctx, path, method)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+	if existing.ID != currentID {
+		return errors.BadRequest("PERMISSION_ENDPOINT_EXISTS", "请求路径和方法已配置权限")
+	}
+	return nil
+}
+
+// GetPermission 获取权限
+func (uc *PermissionUsecase) GetPermission(ctx context.Context, req *v1.GetPermissionRequest) (*v1.Permission, error) {
+	permission, err := uc.repo.FindByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -269,8 +285,8 @@ func (uc *PermissionUsecase) GetPermissionWithAuth(ctx context.Context, req *v1.
 	return convertPermission(permission), nil
 }
 
-// ListPermissionsWithAuth 列出权限
-func (uc *PermissionUsecase) ListPermissionsWithAuth(ctx context.Context, req *v1.ListPermissionsRequest) (*v1.ListPermissionsResponse, error) {
+// ListPermissions 列出权限
+func (uc *PermissionUsecase) ListPermissions(ctx context.Context, req *v1.ListPermissionsRequest) (*v1.ListPermissionsResponse, error) {
 	declarations, err := filtering.NewDeclarations(
 		filtering.DeclareStandardFunctions(),
 		filtering.DeclareIdent("name", filtering.TypeString),
@@ -292,11 +308,11 @@ func (uc *PermissionUsecase) ListPermissionsWithAuth(ctx context.Context, req *v
 		return nil, err
 	}
 
-	permissions, err := uc.ListPermissions(ctx,
+	permissions, err := uc.repo.ListPermissions(ctx,
 		ListFilter(filter),
 		ListOrderBy(orderBy),
-		ListLimit(int(req.PageSize)),
-		ListOffset(int(req.PageSize)*int(req.Page-1)),
+		ListPage(req.Page),
+		ListPageSize(req.PageSize),
 	)
 	if err != nil {
 		return nil, err
@@ -313,8 +329,14 @@ func (uc *PermissionUsecase) ListPermissionsWithAuth(ctx context.Context, req *v
 	}, nil
 }
 
-// CreatePermissionGroupWithAuth 创建权限组
-func (uc *PermissionGroupUsecase) CreatePermissionGroupWithAuth(ctx context.Context, req *v1.CreatePermissionGroupRequest) (*v1.PermissionGroup, error) {
+// CreatePermissionGroup 创建权限组
+func (uc *PermissionGroupUsecase) CreatePermissionGroup(ctx context.Context, req *v1.CreatePermissionGroupRequest) (*v1.PermissionGroup, error) {
+	// Check if code already exists
+	existing, err := uc.repo.FindByCode(ctx, req.Code)
+	if err == nil && existing != nil {
+		return nil, errors.BadRequest("PERMISSION_GROUP", "权限组编码已存在")
+	}
+
 	group := &ent.PermissionGroup{
 		Name:        req.Name,
 		Code:        req.Code,
@@ -323,7 +345,7 @@ func (uc *PermissionGroupUsecase) CreatePermissionGroupWithAuth(ctx context.Cont
 		Status:      int(req.Status),
 	}
 
-	created, err := uc.CreatePermissionGroup(ctx, group)
+	created, err := uc.repo.CreatePermissionGroup(ctx, group)
 	if err != nil {
 		return nil, err
 	}
@@ -331,8 +353,16 @@ func (uc *PermissionGroupUsecase) CreatePermissionGroupWithAuth(ctx context.Cont
 	return convertPermissionGroup(created), nil
 }
 
-// UpdatePermissionGroupWithAuth 更新权限组
-func (uc *PermissionGroupUsecase) UpdatePermissionGroupWithAuth(ctx context.Context, req *v1.UpdatePermissionGroupRequest) (*v1.PermissionGroup, error) {
+// UpdatePermissionGroup 更新权限组
+func (uc *PermissionGroupUsecase) UpdatePermissionGroup(ctx context.Context, req *v1.UpdatePermissionGroupRequest) (*v1.PermissionGroup, error) {
+	// Check if code already exists (excluding current group)
+	if req.Code != "" {
+		existing, err := uc.repo.FindByCode(ctx, req.Code)
+		if err == nil && existing != nil && existing.ID != req.Id {
+			return nil, errors.BadRequest("PERMISSION_GROUP", "权限组编码已存在")
+		}
+	}
+
 	group := &ent.PermissionGroup{
 		ID:          req.Id,
 		Name:        req.Name,
@@ -342,7 +372,7 @@ func (uc *PermissionGroupUsecase) UpdatePermissionGroupWithAuth(ctx context.Cont
 		Status:      int(req.Status),
 	}
 
-	updated, err := uc.UpdatePermissionGroup(ctx, group)
+	updated, err := uc.repo.UpdatePermissionGroup(ctx, group)
 	if err != nil {
 		return nil, err
 	}
@@ -350,18 +380,27 @@ func (uc *PermissionGroupUsecase) UpdatePermissionGroupWithAuth(ctx context.Cont
 	return convertPermissionGroup(updated), nil
 }
 
-// DeletePermissionGroupWithAuth 删除权限组
-func (uc *PermissionGroupUsecase) DeletePermissionGroupWithAuth(ctx context.Context, req *v1.DeletePermissionGroupRequest) (*emptypb.Empty, error) {
-	if err := uc.DeletePermissionGroup(ctx, req.Id); err != nil {
+// DeletePermissionGroup 删除权限组
+func (uc *PermissionGroupUsecase) DeletePermissionGroup(ctx context.Context, req *v1.DeletePermissionGroupRequest) (*emptypb.Empty, error) {
+	// 检查是否有关联的权限
+	count, err := uc.repo.CountPermissionsByGroupID(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	if count > 0 {
+		return nil, errors.New(400, "PERMISSION_GROUP_IN_USE", "权限组下存在关联权限，无法删除")
+	}
+
+	if err := uc.repo.DeletePermissionGroup(ctx, req.Id); err != nil {
 		return nil, err
 	}
 
 	return &emptypb.Empty{}, nil
 }
 
-// GetPermissionGroupWithAuth 获取权限组
-func (uc *PermissionGroupUsecase) GetPermissionGroupWithAuth(ctx context.Context, req *v1.GetPermissionGroupRequest) (*v1.PermissionGroup, error) {
-	group, err := uc.GetPermissionGroup(ctx, req.Id)
+// GetPermissionGroup 获取权限组
+func (uc *PermissionGroupUsecase) GetPermissionGroup(ctx context.Context, req *v1.GetPermissionGroupRequest) (*v1.PermissionGroup, error) {
+	group, err := uc.repo.FindByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -369,8 +408,8 @@ func (uc *PermissionGroupUsecase) GetPermissionGroupWithAuth(ctx context.Context
 	return convertPermissionGroup(group), nil
 }
 
-// ListPermissionGroupsWithAuth 列出权限组
-func (uc *PermissionGroupUsecase) ListPermissionGroupsWithAuth(ctx context.Context, req *v1.ListPermissionGroupsRequest) (*v1.ListPermissionGroupsResponse, error) {
+// ListPermissionGroups 列出权限组
+func (uc *PermissionGroupUsecase) ListPermissionGroups(ctx context.Context, req *v1.ListPermissionGroupsRequest) (*v1.ListPermissionGroupsResponse, error) {
 	declarations, err := filtering.NewDeclarations(
 		filtering.DeclareStandardFunctions(),
 		filtering.DeclareIdent("name", filtering.TypeString),
@@ -389,11 +428,11 @@ func (uc *PermissionGroupUsecase) ListPermissionGroupsWithAuth(ctx context.Conte
 		return nil, err
 	}
 
-	groups, err := uc.ListPermissionGroups(ctx,
+	groups, err := uc.repo.ListPermissionGroups(ctx,
 		ListFilter(filter),
 		ListOrderBy(orderBy),
-		ListLimit(int(req.PageSize)),
-		ListOffset(int(req.PageSize)*int(req.Page-1)),
+		ListPage(req.Page),
+		ListPageSize(req.PageSize),
 	)
 	if err != nil {
 		return nil, err

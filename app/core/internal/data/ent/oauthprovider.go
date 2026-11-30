@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthprovider"
 )
 
-// OAuthProvider is the model entity for the OAuthProvider schema.
+// OAuth提供商表
 type OAuthProvider struct {
 	config `json:"-"`
 	// ID of the ent.

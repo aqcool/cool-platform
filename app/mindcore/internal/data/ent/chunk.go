@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -10,9 +11,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
 )
 
-// Chunk is the model entity for the Chunk schema.
+// 知识块表
 type Chunk struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -26,25 +29,103 @@ type Chunk struct {
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 知识库ID
 	KnowledgeID int64 `json:"knowledge_id,omitempty"`
-	// 文档ID
-	DocumentID int64 `json:"document_id,omitempty"`
+	// 知识资产ID
+	ItemID int64 `json:"item_id,omitempty"`
+	// 父切片ID
+	ParentID *int64 `json:"parent_id,omitempty"`
+	// 切片类型
+	Kind chunk.Kind `json:"kind,omitempty"`
 	// 切片序号
-	Sequence float64 `json:"sequence,omitempty"`
+	Sequence int `json:"sequence,omitempty"`
 	// 切片内容
 	Content string `json:"content,omitempty"`
-	// 元数据(JSON)
-	MetadataJSON string `json:"metadata_json,omitempty"`
-	// 向量状态: 0待处理 1处理中 2已完成 3失败
-	EmbeddingStatus int32 `json:"embedding_status,omitempty"`
+	// 送入向量模型的归一化内容
+	EmbeddingContent string `json:"embedding_content,omitempty"`
+	// Token数量
+	TokenCount int `json:"token_count,omitempty"`
+	// 内容哈希
+	ContentHash string `json:"content_hash,omitempty"`
+	// 页码、时间轴、区域等定位
+	Locator map[string]interface{} `json:"locator,omitempty"`
+	// 媒体时间范围开始毫秒，可索引 locator 投影
+	TimelineStartMs *int64 `json:"timeline_start_ms,omitempty"`
+	// 媒体时间范围结束毫秒，可索引 locator 投影
+	TimelineEndMs *int64 `json:"timeline_end_ms,omitempty"`
+	// 切片元数据
+	Metadata map[string]interface{} `json:"metadata,omitempty"`
+	// 切片关联产物
+	Artifacts []map[string]interface{} `json:"artifacts,omitempty"`
+	// 是否参与索引
+	Enabled bool `json:"enabled,omitempty"`
+	// 处理状态
+	Status chunk.Status `json:"status,omitempty"`
 	// 创建者ID
 	CreatorID int64 `json:"creator_id,omitempty"`
-	// 状态
-	Status int32 `json:"status,omitempty"`
 	// 失败原因
 	FailReason string `json:"fail_reason,omitempty"`
 	// 命中次数
-	Hit          int64 `json:"hit,omitempty"`
+	HitCount int64 `json:"hit_count,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the ChunkQuery when eager-loading is set.
+	Edges        ChunkEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// ChunkEdges holds the relations/edges for other nodes in the graph.
+type ChunkEdges struct {
+	// Knowledge holds the value of the knowledge edge.
+	Knowledge *Knowledge `json:"knowledge,omitempty"`
+	// Item holds the value of the item edge.
+	Item *KnowledgeItem `json:"item,omitempty"`
+	// Parent holds the value of the parent edge.
+	Parent *Chunk `json:"parent,omitempty"`
+	// Children holds the value of the children edge.
+	Children []*Chunk `json:"children,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [4]bool
+}
+
+// KnowledgeOrErr returns the Knowledge value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ChunkEdges) KnowledgeOrErr() (*Knowledge, error) {
+	if e.Knowledge != nil {
+		return e.Knowledge, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: knowledge.Label}
+	}
+	return nil, &NotLoadedError{edge: "knowledge"}
+}
+
+// ItemOrErr returns the Item value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ChunkEdges) ItemOrErr() (*KnowledgeItem, error) {
+	if e.Item != nil {
+		return e.Item, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: knowledgeitem.Label}
+	}
+	return nil, &NotLoadedError{edge: "item"}
+}
+
+// ParentOrErr returns the Parent value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ChunkEdges) ParentOrErr() (*Chunk, error) {
+	if e.Parent != nil {
+		return e.Parent, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: chunk.Label}
+	}
+	return nil, &NotLoadedError{edge: "parent"}
+}
+
+// ChildrenOrErr returns the Children value or an error if the edge
+// was not loaded in eager-loading.
+func (e ChunkEdges) ChildrenOrErr() ([]*Chunk, error) {
+	if e.loadedTypes[3] {
+		return e.Children, nil
+	}
+	return nil, &NotLoadedError{edge: "children"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -52,11 +133,13 @@ func (*Chunk) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case chunk.FieldSequence:
-			values[i] = new(sql.NullFloat64)
-		case chunk.FieldID, chunk.FieldTenantID, chunk.FieldKnowledgeID, chunk.FieldDocumentID, chunk.FieldEmbeddingStatus, chunk.FieldCreatorID, chunk.FieldStatus, chunk.FieldHit:
+		case chunk.FieldLocator, chunk.FieldMetadata, chunk.FieldArtifacts:
+			values[i] = new([]byte)
+		case chunk.FieldEnabled:
+			values[i] = new(sql.NullBool)
+		case chunk.FieldID, chunk.FieldTenantID, chunk.FieldKnowledgeID, chunk.FieldItemID, chunk.FieldParentID, chunk.FieldSequence, chunk.FieldTokenCount, chunk.FieldTimelineStartMs, chunk.FieldTimelineEndMs, chunk.FieldCreatorID, chunk.FieldHitCount:
 			values[i] = new(sql.NullInt64)
-		case chunk.FieldContent, chunk.FieldMetadataJSON, chunk.FieldFailReason:
+		case chunk.FieldKind, chunk.FieldContent, chunk.FieldEmbeddingContent, chunk.FieldContentHash, chunk.FieldStatus, chunk.FieldFailReason:
 			values[i] = new(sql.NullString)
 		case chunk.FieldCreatedAt, chunk.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -105,17 +188,30 @@ func (_m *Chunk) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.KnowledgeID = value.Int64
 			}
-		case chunk.FieldDocumentID:
+		case chunk.FieldItemID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field document_id", values[i])
+				return fmt.Errorf("unexpected type %T for field item_id", values[i])
 			} else if value.Valid {
-				_m.DocumentID = value.Int64
+				_m.ItemID = value.Int64
+			}
+		case chunk.FieldParentID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field parent_id", values[i])
+			} else if value.Valid {
+				_m.ParentID = new(int64)
+				*_m.ParentID = value.Int64
+			}
+		case chunk.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = chunk.Kind(value.String)
 			}
 		case chunk.FieldSequence:
-			if value, ok := values[i].(*sql.NullFloat64); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field sequence", values[i])
 			} else if value.Valid {
-				_m.Sequence = value.Float64
+				_m.Sequence = int(value.Int64)
 			}
 		case chunk.FieldContent:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -123,17 +219,73 @@ func (_m *Chunk) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Content = value.String
 			}
-		case chunk.FieldMetadataJSON:
+		case chunk.FieldEmbeddingContent:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field metadata_json", values[i])
+				return fmt.Errorf("unexpected type %T for field embedding_content", values[i])
 			} else if value.Valid {
-				_m.MetadataJSON = value.String
+				_m.EmbeddingContent = value.String
 			}
-		case chunk.FieldEmbeddingStatus:
+		case chunk.FieldTokenCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field embedding_status", values[i])
+				return fmt.Errorf("unexpected type %T for field token_count", values[i])
 			} else if value.Valid {
-				_m.EmbeddingStatus = int32(value.Int64)
+				_m.TokenCount = int(value.Int64)
+			}
+		case chunk.FieldContentHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field content_hash", values[i])
+			} else if value.Valid {
+				_m.ContentHash = value.String
+			}
+		case chunk.FieldLocator:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field locator", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Locator); err != nil {
+					return fmt.Errorf("unmarshal field locator: %w", err)
+				}
+			}
+		case chunk.FieldTimelineStartMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field timeline_start_ms", values[i])
+			} else if value.Valid {
+				_m.TimelineStartMs = new(int64)
+				*_m.TimelineStartMs = value.Int64
+			}
+		case chunk.FieldTimelineEndMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field timeline_end_ms", values[i])
+			} else if value.Valid {
+				_m.TimelineEndMs = new(int64)
+				*_m.TimelineEndMs = value.Int64
+			}
+		case chunk.FieldMetadata:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Metadata); err != nil {
+					return fmt.Errorf("unmarshal field metadata: %w", err)
+				}
+			}
+		case chunk.FieldArtifacts:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field artifacts", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Artifacts); err != nil {
+					return fmt.Errorf("unmarshal field artifacts: %w", err)
+				}
+			}
+		case chunk.FieldEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field enabled", values[i])
+			} else if value.Valid {
+				_m.Enabled = value.Bool
+			}
+		case chunk.FieldStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status", values[i])
+			} else if value.Valid {
+				_m.Status = chunk.Status(value.String)
 			}
 		case chunk.FieldCreatorID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -141,23 +293,17 @@ func (_m *Chunk) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CreatorID = value.Int64
 			}
-		case chunk.FieldStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = int32(value.Int64)
-			}
 		case chunk.FieldFailReason:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field fail_reason", values[i])
 			} else if value.Valid {
 				_m.FailReason = value.String
 			}
-		case chunk.FieldHit:
+		case chunk.FieldHitCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field hit", values[i])
+				return fmt.Errorf("unexpected type %T for field hit_count", values[i])
 			} else if value.Valid {
-				_m.Hit = value.Int64
+				_m.HitCount = value.Int64
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -170,6 +316,26 @@ func (_m *Chunk) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Chunk) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryKnowledge queries the "knowledge" edge of the Chunk entity.
+func (_m *Chunk) QueryKnowledge() *KnowledgeQuery {
+	return NewChunkClient(_m.config).QueryKnowledge(_m)
+}
+
+// QueryItem queries the "item" edge of the Chunk entity.
+func (_m *Chunk) QueryItem() *KnowledgeItemQuery {
+	return NewChunkClient(_m.config).QueryItem(_m)
+}
+
+// QueryParent queries the "parent" edge of the Chunk entity.
+func (_m *Chunk) QueryParent() *ChunkQuery {
+	return NewChunkClient(_m.config).QueryParent(_m)
+}
+
+// QueryChildren queries the "children" edge of the Chunk entity.
+func (_m *Chunk) QueryChildren() *ChunkQuery {
+	return NewChunkClient(_m.config).QueryChildren(_m)
 }
 
 // Update returns a builder for updating this Chunk.
@@ -207,8 +373,16 @@ func (_m *Chunk) String() string {
 	builder.WriteString("knowledge_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.KnowledgeID))
 	builder.WriteString(", ")
-	builder.WriteString("document_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DocumentID))
+	builder.WriteString("item_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ItemID))
+	builder.WriteString(", ")
+	if v := _m.ParentID; v != nil {
+		builder.WriteString("parent_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("kind=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
 	builder.WriteString(", ")
 	builder.WriteString("sequence=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Sequence))
@@ -216,23 +390,48 @@ func (_m *Chunk) String() string {
 	builder.WriteString("content=")
 	builder.WriteString(_m.Content)
 	builder.WriteString(", ")
-	builder.WriteString("metadata_json=")
-	builder.WriteString(_m.MetadataJSON)
+	builder.WriteString("embedding_content=")
+	builder.WriteString(_m.EmbeddingContent)
 	builder.WriteString(", ")
-	builder.WriteString("embedding_status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.EmbeddingStatus))
+	builder.WriteString("token_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TokenCount))
 	builder.WriteString(", ")
-	builder.WriteString("creator_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
+	builder.WriteString("content_hash=")
+	builder.WriteString(_m.ContentHash)
+	builder.WriteString(", ")
+	builder.WriteString("locator=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Locator))
+	builder.WriteString(", ")
+	if v := _m.TimelineStartMs; v != nil {
+		builder.WriteString("timeline_start_ms=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TimelineEndMs; v != nil {
+		builder.WriteString("timeline_end_ms=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("metadata=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Metadata))
+	builder.WriteString(", ")
+	builder.WriteString("artifacts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Artifacts))
+	builder.WriteString(", ")
+	builder.WriteString("enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Enabled))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
+	builder.WriteString("creator_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CreatorID))
+	builder.WriteString(", ")
 	builder.WriteString("fail_reason=")
 	builder.WriteString(_m.FailReason)
 	builder.WriteString(", ")
-	builder.WriteString("hit=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Hit))
+	builder.WriteString("hit_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HitCount))
 	builder.WriteByte(')')
 	return builder.String()
 }

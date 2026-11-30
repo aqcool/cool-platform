@@ -3,7 +3,7 @@
     <DialogContent class="sm:max-w-120">
       <DialogHeader>
         <DialogTitle>
-          {{ formValue.id > 0 ? '编辑岗位' : '添加岗位' }}
+          {{ Number(formValue.id) > 0 ? '编辑岗位' : '添加岗位' }}
         </DialogTitle>
       </DialogHeader>
 
@@ -137,12 +137,12 @@ async function confirmForm(e?: Event) {
   }
   formBtnLoading.value = true;
   try {
-    if (formValue.value.id > 0) {
+    if (Number(formValue.value.id) > 0) {
       // 编辑
-      await updatePost(formValue.value.id, formValue.value);
+      await updatePost(formValue.value.id, { ...formValue.value, id: String(formValue.value.id) });
     } else {
       // 新增
-      await createPost(formValue.value);
+      await createPost({ ...formValue.value, id: String(formValue.value.id) });
     }
     toast.success('操作成功');
     closeForm();

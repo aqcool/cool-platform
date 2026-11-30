@@ -90,15 +90,11 @@
 <script lang="ts" setup>
 import { ref, onMounted, nextTick } from 'vue';
 import { toast } from 'vue-sonner';
-import { useRoute, useRouter } from 'vue-router';
-import { useUserStore } from '@/store/modules/user';
-import { ResultEnum } from '@/enums/httpEnum';
-import { PageEnum } from '@/enums/pageEnum';
-import { aesEcb } from '@/utils/encrypt';
 import FormOther from './form-other.vue';
 import ActionCaptcha from './action-captcha.vue';
 import { GetActionCaptcha } from '@/api/core/v1/site';
 import { checkIdentity } from '@/api/core/v1/auth';
+import { useFingerprint } from '@/composables/useFingerprint';
 import { useForm } from 'vee-validate';
 import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
@@ -131,12 +127,8 @@ const loading = ref(false);
 const autoLogin = ref(true);
 const showResetPasswordDialog = ref(false);
 const actionCaptchaRef = ref<any>(null);
-const userStore = useUserStore();
-const router = useRouter();
-const route = useRoute();
+const { getFingerprint } = useFingerprint();
 const emit = defineEmits(['updateActiveModule', 'loginSuccess', 'loginError']);
-
-const LOGIN_NAME = PageEnum.BASE_LOGIN_NAME;
 
 // 表单验证
 const identitySchema = toTypedSchema(
@@ -215,6 +207,8 @@ function onCaptchaPass(payload: {
   captchaKey: string;
   captchaValue: string | number;
 }) {
+  if (loading.value) return;
+
   captchaResult.value.captchaType = String(payload.captchaType || '');
   captchaResult.value.captchaKey = String(payload.captchaKey || '');
   captchaResult.value.captchaValue = String(payload.captchaValue ?? '');
@@ -227,13 +221,21 @@ function onCaptchaPass(payload: {
 
 /** 统一登录流程 */
 async function submitLogin() {
+  if (loading.value) return;
+
   const identity = (values as any).identity as string;
   if (!identity) return;
 
   loading.value = true;
   try {
     // 1. 调用 check-identity
-    const checkResp = await checkIdentity({ identity });
+    const fingerprint = await getFingerprint();
+    const checkResp = await checkIdentity({
+      identity,
+      captcha_key: '',
+      captcha_value: '',
+      device_fingerprint: fingerprint,
+    });
     
     if (!checkResp.session_token) {
       toast.error('登录流程初始化失败');
@@ -262,7 +264,11 @@ async function submitLogin() {
 
 /** 登录按钮点击 */
 function handleLoginClick() {
+  if (loading.value) return;
+
   handleSubmit((formValues: Record<string, unknown>) => {
+    if (loading.value) return;
+
     const identity = formValues.identity as string;
     if (!identity) return;
 

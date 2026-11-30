@@ -22,6 +22,12 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldExecuteID holds the string denoting the execute_id field in the database.
 	FieldExecuteID = "execute_id"
+	// FieldExecutionKey holds the string denoting the execution_key field in the database.
+	FieldExecutionKey = "execution_key"
+	// FieldInvocationID holds the string denoting the invocation_id field in the database.
+	FieldInvocationID = "invocation_id"
+	// FieldGraphStep holds the string denoting the graph_step field in the database.
+	FieldGraphStep = "graph_step"
 	// FieldNodeID holds the string denoting the node_id field in the database.
 	FieldNodeID = "node_id"
 	// FieldNodeName holds the string denoting the node_name field in the database.
@@ -76,6 +82,9 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldTenantID,
 	FieldExecuteID,
+	FieldExecutionKey,
+	FieldInvocationID,
+	FieldGraphStep,
 	FieldNodeID,
 	FieldNodeName,
 	FieldNodeType,
@@ -114,6 +123,16 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
+	// DefaultExecutionKey holds the default value on creation for the "execution_key" field.
+	DefaultExecutionKey string
+	// ExecutionKeyValidator is a validator for the "execution_key" field. It is called by the builders before save.
+	ExecutionKeyValidator func(string) error
+	// DefaultInvocationID holds the default value on creation for the "invocation_id" field.
+	DefaultInvocationID string
+	// InvocationIDValidator is a validator for the "invocation_id" field. It is called by the builders before save.
+	InvocationIDValidator func(string) error
+	// DefaultGraphStep holds the default value on creation for the "graph_step" field.
+	DefaultGraphStep int
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus int32
 	// DefaultDuration holds the default value on creation for the "duration" field.
@@ -158,6 +177,21 @@ func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 // ByExecuteID orders the results by the execute_id field.
 func ByExecuteID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExecuteID, opts...).ToFunc()
+}
+
+// ByExecutionKey orders the results by the execution_key field.
+func ByExecutionKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExecutionKey, opts...).ToFunc()
+}
+
+// ByInvocationID orders the results by the invocation_id field.
+func ByInvocationID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInvocationID, opts...).ToFunc()
+}
+
+// ByGraphStep orders the results by the graph_step field.
+func ByGraphStep(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGraphStep, opts...).ToFunc()
 }
 
 // ByNodeID orders the results by the node_id field.

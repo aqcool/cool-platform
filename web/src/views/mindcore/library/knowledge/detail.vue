@@ -1,771 +1,334 @@
-<script setup lang="ts">
-import { onMounted, onUnmounted, nextTick, ref, computed, reactive, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { toast } from 'vue-sonner';
-import { ArrowLeft, ChevronDown, ChevronRight, HelpCircle } from 'lucide-vue-next';
-import { useI18n } from 'vue-i18n';
-import { GetDocument, ListKnowledgeChunks } from '@/api/mindcore/v1/knowledge';
-import { fetchGroupConfig } from '@/composables/useCoreConfiguration';
-import { CONFIG_GROUP_STORAGE } from '@/constants/configuration';
-import { useUserStore } from '@/store/modules/user';
-import { useAccessUrl } from '@/composables/useAccessUrl';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
-import MessageResponse from '@/components/ai-elements/message/MessageResponse.vue';
-
-import type { DocmentType } from '@/utils/util.ts';
-import type { KnowledgeItem, OCRBlock } from '../data';
-import FileViewer from './components/FileViewer.vue';
-import ParsingDetails from './components/ParsingDetails.vue';
-import { debounce } from 'lodash-es';
-
-const { t } = useI18n();
-const route = useRoute();
-const router = useRouter();
-const userStore = useUserStore();
-const docId = (route.params.docId as string) || (route.query.id as string);
-
-const loading = ref(false);
-const knowledge = ref<KnowledgeItem | null>(null);
-const fileName = computed(() => knowledge.value?.fileName || '');
-const fileType = computed(() => knowledge.value?.fileType?.toLowerCase() || '');
-const filePath = computed(() => knowledge.value?.filePath || '');
-const storageConfig = ref<Record<string, any>>({});
-const { buildAccessUrl } = useAccessUrl();
-const sourceUrl = computed(() => {
-  return buildAccessUrl(filePath.value, { storageConfig: storageConfig.value });
-});
-
-const onlyOfficeCallbackUrl = computed(() => {
-  return '/api/knowledgebases/onlyoffice/callback';
-});
-
-const knowledgeMetadata = computed(() => {
-  const raw = knowledge.value?.metadata;
-  if (!raw) return null;
-  if (typeof raw === 'string') {
-    try {
-      return JSON.parse(raw) as Record<string, any>;
-    } catch {
-      return null;
-    }
-  }
-  if (typeof raw === 'object') {
-    return raw as Record<string, any>;
-  }
-  return null;
-});
-
-const provider = computed(() => {
-  const meta = knowledgeMetadata.value;
-  if (meta?.provider) return meta.provider;
-  // Auto-detect based on data structure presence
-  if (meta?.layout_results) return 'paddleocrvl';
-  return 'mineru';
-});
-
-const contentListUrl = computed(() => {
-  const meta = knowledgeMetadata.value;
-  const path = meta?.content_list;
-  if (!path || typeof path !== 'string') return '';
-  return buildAccessUrl(path, { storageConfig: storageConfig.value });
-});
-
-const ocrData = ref<OCRBlock[]>([]);
-const ocrPages = ref<OCRBlock[][]>([]);
-const currentPage = ref(1);
-const pdfUrl = computed(() => sourceUrl.value);
-const wordUrl = computed(() => sourceUrl.value);
-
-const fileExtension = computed(() => {
-  const name = fileName.value || '';
-  const parts = name.split('.');
-  return parts.length > 1 ? parts.pop()?.toLowerCase() || '' : '';
-});
-
-const isPdf = computed(() => {
-  return fileType.value.includes('pdf') || fileExtension.value === 'pdf';
-});
-
-const isImage = computed(() => {
-  const ext = fileExtension.value || '';
-  return (
-    fileType.value.startsWith('image/') ||
-    ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif'].includes(ext)
-  );
-});
-
-const isInteractive = computed(() => {
-  return isPdf.value || isImage.value;
-});
-
-const pdfTotalPages = ref(0);
-const totalPages = computed(() => Math.max(pdfTotalPages.value || 0, ocrPages.value.length || 0));
-
-const rightScrollRef = ref<HTMLElement | null>(null);
-const blockScrollRef = ref<HTMLElement | null>(null);
-const syncing = ref<'left' | 'right' | null>(null);
-const selectedBlockId = ref<number | null>(null);
-
-const docmentObj = ref<DocmentType>({ fileName: '', file: null });
-
-// Chunks related
-const chunkList = ref<any[]>([]);
-const chunkLoading = ref(false);
-const isLoadingMore = ref(false);
-const chunkPagination = reactive({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-});
-
-const expandedChunks = ref<Set<number>>(new Set());
-
-const toggleQuestions = (index: number) => {
-  const newSet = new Set(expandedChunks.value);
-  if (newSet.has(index)) {
-    newSet.delete(index);
-  } else {
-    newSet.add(index);
-  }
-  expandedChunks.value = newSet;
-};
-
-const isExpanded = (index: number) => expandedChunks.value.has(index);
-
-const fetchChunks = async (append = false) => {
-  if (!docId) return;
-  if (append) {
-    isLoadingMore.value = true;
-  } else {
-    chunkLoading.value = true;
-  }
-  try {
-    const res: any = await ListKnowledgeChunks(docId, {
-      page: chunkPagination.current,
-      pageSize: chunkPagination.pageSize,
-    });
-    if (res?.lists) {
-      const orderedChunks = (res.lists || []).slice().sort((a: any, b: any) => {
-        const aIndex = Number(a?.chunkIndex ?? 0);
-        const bIndex = Number(b?.chunkIndex ?? 0);
-        if (aIndex !== bIndex) return aIndex - bIndex;
-        return String(a?.id || '').localeCompare(String(b?.id || ''));
-      });
-
-      if (append) {
-        chunkList.value = [...chunkList.value, ...orderedChunks];
-      } else {
-        chunkList.value = orderedChunks;
-        expandedChunks.value = new Set();
-        // Reset scroll to top when refreshing list
-        nextTick(() => {
-          if (blockScrollRef.value) {
-            blockScrollRef.value.scrollTop = 0;
-          }
-        });
-      }
-      chunkPagination.total = res.totalCount || 0;
-    }
-  } catch (e) {
-    console.error(e);
-    toast.error(t('common.loadFailed') || '加载失败');
-  } finally {
-    chunkLoading.value = false;
-    isLoadingMore.value = false;
-  }
-};
-
-const onBlockScroll = (e: Event) => {
-  const target = e.target as HTMLElement;
-  const { scrollTop, clientHeight, scrollHeight } = target;
-
-  // Check if scrolled near bottom (50px threshold)
-  if (scrollHeight - scrollTop - clientHeight < 50) {
-    if (
-      !isLoadingMore.value &&
-      !chunkLoading.value &&
-      chunkList.value.length < chunkPagination.total
-    ) {
-      chunkPagination.current += 1;
-      fetchChunks(true);
-    }
-  }
-};
-
-const isWord = computed(() => {
-  const ext = fileExtension.value || '';
-  return fileType.value.includes('word') || ['doc', 'docx'].includes(ext);
-});
-const isRightCollapsed = ref(false);
-const toggleRightPane = () => {
-  isRightCollapsed.value = !isRightCollapsed.value;
-  nextTick(() => {
-    // Trigger resize or similar if needed
-  });
-};
-
-const activeTab = ref('block');
-
-const getActiveRightScroll = () => {
-  if (activeTab.value === 'correction') return parsingDetailsRef.value?.containerRef;
-  if (activeTab.value === 'block') return blockScrollRef.value;
-  return null;
-};
-
-const getChunkClass = (index: number) => {
-  return index % 2 !== 0 ? 'chunk-odd' : 'chunk-even';
-};
-
-interface GeneratedQuestion {
-  id: string;
-  question: string;
-}
-
-const getGeneratedQuestions = (item: any): GeneratedQuestion[] => {
-  if (!item || !item.metadata) return [];
-  try {
-    const metadata = typeof item.metadata === 'string' ? JSON.parse(item.metadata) : item.metadata;
-    const questions = metadata.generated_questions || [];
-    return questions.map((q: string | GeneratedQuestion, index: number) => {
-      if (typeof q === 'string') {
-        return { id: `legacy-${index}`, question: q };
-      }
-      return q;
-    });
-  } catch {
-    return [];
-  }
-};
-
-const handleOverlayClick = (block: OCRBlock) => {
-  selectedBlockId.value = block.block_id;
-  scrollToSelected();
-};
-
-const transformContentListToBlocks = (data: any[]): OCRBlock[] => {
-  if (!Array.isArray(data)) return [];
-  return data.map((item, index) => {
-    // Coordinate handling: Support 'block_bbox', 'bbox' (Mineru) or 'coordinate' (PaddleOCR)
-    let bbox = [0, 0, 0, 0];
-    if (Array.isArray(item.block_bbox)) {
-      bbox = item.block_bbox;
-    } else if (Array.isArray(item.bbox)) {
-      bbox = item.bbox;
-    } else if (Array.isArray(item.coordinate)) {
-      bbox = item.coordinate;
-    }
-
-    // Type handling: Support 'block_label', 'type' (Mineru) or 'label' (PaddleOCR)
-    const rawType = item.block_label || item.type || item.label || 'text';
-    const type = typeof rawType === 'string' ? rawType : 'text';
-
-    let content = '';
-    // Prefer explicit block_content if available (PaddleOCR)
-    if (item.block_content) {
-      content = item.block_content;
-    } else {
-      // Fallback to type-based extraction
-      if (type === 'text' || type === 'title' || type === 'paragraph') {
-        content = item.text || '';
-      } else if (type === 'image' || type === 'figure') {
-        const captions = Array.isArray(item.image_caption) ? item.image_caption : [];
-        content = captions.join('\n') || item.img_path || '';
-      } else if (type === 'equation' || type === 'formula') {
-        content = item.text || '';
-      } else if (type === 'table') {
-        const captions = Array.isArray(item.table_caption) ? item.table_caption : [];
-        const captionText = captions.join('\n');
-        content = captionText || item.html || item.text || '[表格内容]';
-      } else {
-        content = item.text || '';
-      }
-    }
-
-    const pageIdx = typeof item.page_idx === 'number' ? item.page_idx : item.page_id || 0;
-    const textLevel = typeof item.text_level === 'number' ? item.text_level : 0;
-
-    // Use index as block_id to ensure global uniqueness across pages
-    // Backend block_id is often reset per page (0, 1, 2...) causing collisions when flattened
-    const blockId = index;
-
-    return {
-      block_label: type,
-      block_content: content,
-      block_bbox: bbox,
-      block_id: blockId,
-      block_order: index,
-      group_id: pageIdx,
-      text_level: textLevel,
-    } as OCRBlock;
-  });
-};
-
-const loadOriginalContent = async () => {
-  const meta = knowledgeMetadata.value || {};
-  let url = '';
-
-  // Determine URL based on provider or available keys
-  if (meta.layout_results && typeof meta.layout_results === 'string') {
-    url = meta.layout_results; // PaddleOCR
-  } else if (meta.content_list && typeof meta.content_list === 'string') {
-    url = meta.content_list; // Mineru
-  } else {
-    // Fallback: Check if computed contentListUrl has valid value
-    url = contentListUrl.value;
-  }
-
-  // Resolve full access URL
-  if (url) {
-    url = buildAccessUrl(url);
-  }
-
-  if (!url) {
-    // No valid URL found
-    fileLoading.value = false;
-    return;
-  }
-
-  ocrData.value = [];
-  ocrPages.value = [];
-  currentPage.value = 1;
-  fileLoading.value = true;
-
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`加载解析详情失败: ${response.statusText}`);
-    }
-    const data = await response.json();
-
-    let blocksData: any[] = [];
-    // Handle PaddleOCR structure (Array of Pages containing parsing_res_list)
-    if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0].parsing_res_list)) {
-      data.forEach((page, pageIndex) => {
-        if (Array.isArray(page.parsing_res_list)) {
-          // Inject page_idx from the loop index
-          const items = page.parsing_res_list.map((item: any) => ({
-            ...item,
-            page_idx: pageIndex,
-          }));
-          blocksData.push(...items);
-        }
-      });
-    } else if (Array.isArray(data)) {
-      // Handle Mineru structure (Flat list of blocks)
-      blocksData = data;
-    }
-
-    const blocks = transformContentListToBlocks(blocksData);
-    const pagesMap = new Map<number, OCRBlock[]>();
-    blocks.forEach((block) => {
-      const page = block.group_id || 0;
-      if (!pagesMap.has(page)) {
-        pagesMap.set(page, []);
-      }
-      pagesMap.get(page)!.push(block);
-    });
-    const sortedPages: OCRBlock[][] = Array.from(pagesMap.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([, list]) => list);
-
-    ocrPages.value = sortedPages;
-    ocrData.value = sortedPages[0] || [];
-  } catch (error: any) {
-    console.error('Error loading content:', error);
-    toast.error(error?.message || '加载原文件内容失败');
-  } finally {
-    fileLoading.value = false;
-  }
-};
-
-// Watch for metadata changes to reload content
-watch(
-  () => knowledgeMetadata.value,
-  (newMeta) => {
-    if (newMeta) {
-      loadOriginalContent();
-    }
-  },
-  { deep: true }
-);
-
-const fileLoading = ref(false);
-
-watch(currentPage, (newPage) => {
-  ocrData.value = ocrPages.value[newPage - 1] || [];
-  selectedBlockId.value = null;
-});
-
-const parsingDetailsRef = ref<InstanceType<typeof ParsingDetails> | null>(null);
-
-const handleParsingSave = (blockId: number, content: string) => {
-  for (const page of ocrPages.value) {
-    const block = page.find((b) => b.block_id === blockId);
-    if (block) {
-      block.block_content = content;
-      break;
-    }
-  }
-  toast.success('保存成功');
-};
-
-const handleFavorite = async (block: OCRBlock) => {
-  toast.success('收藏成功 (Mock)');
-};
-
-const handleBadParsing = async (block: OCRBlock) => {
-  toast.success('反馈成功 (Mock)');
-};
-
-const hoveredBlockId = ref<number | null>(null);
-const hoverSource = ref<'left' | 'right' | null>(null);
-
-const fileViewerRef = ref<InstanceType<typeof FileViewer> | null>(null);
-
-const debouncedScrollSync = debounce((block: OCRBlock, source: 'left' | 'right') => {
-  const targetPage = block.group_id + 1;
-  if (source === 'left') {
-    const id = activeTab.value === 'correction' ? `ocr-block-${block.block_id}` : '';
-    if (!id) return;
-    const right = getActiveRightScroll();
-    const el = document.getElementById(id);
-    if (right && el) {
-      const rect = el.getBoundingClientRect();
-      const parentRect = right.getBoundingClientRect();
-      if (rect.top >= parentRect.top && rect.bottom <= parentRect.bottom) return;
-
-      const offset = rect.top - parentRect.top - parentRect.height / 2 + rect.height / 2;
-      right.scrollTo({ top: right.scrollTop + offset, behavior: 'smooth' });
-    }
-  } else if (source === 'right') {
-    if (fileViewerRef.value) {
-      fileViewerRef.value.scrollToBlock(block);
-    }
-  }
-}, 150);
-
-const handleBlockHover = (block: OCRBlock, source: 'left' | 'right') => {
-  hoveredBlockId.value = block.block_id;
-  hoverSource.value = source;
-  debouncedScrollSync(block, source);
-};
-
-const handleBlockLeave = () => {
-  hoveredBlockId.value = null;
-  hoverSource.value = null;
-  debouncedScrollSync.cancel();
-};
-
-const handleParsingSelect = (block: OCRBlock) => {
-  if (fileViewerRef.value) {
-    fileViewerRef.value.scrollToBlock(block);
-  }
-};
-
-const scrollToSelected = () => {
-  nextTick(() => {
-    const id = selectedBlockId.value != null ? `ocr-block-${selectedBlockId.value}` : '';
-    if (!id) return;
-    const right = getActiveRightScroll();
-    const el = document.getElementById(id);
-    if (right && el) {
-      const rect = el.getBoundingClientRect();
-      const parentRect = right.getBoundingClientRect();
-      const offset = rect.top - parentRect.top - parentRect.height / 3;
-      right.scrollTo({ top: right.scrollTop + offset, behavior: 'smooth' });
-    }
-  });
-};
-
-const copyBlock = async (block: OCRBlock) => {
-  try {
-    await navigator.clipboard.writeText(block.block_content || '');
-    toast.success(t('common.copySuccess') || '复制成功');
-  } catch {
-    toast.error(t('common.copyFailed') || '复制失败');
-  }
-};
-
-const copyFullText = async () => {
-  try {
-    const fullText = ocrPages.value
-      .map((page) => page.map((block) => block.block_content).join('\n'))
-      .join('\n\n');
-
-    await navigator.clipboard.writeText(fullText || '');
-    toast.success(t('common.copySuccess') || '复制成功');
-  } catch {
-    toast.error(t('common.copyFailed') || '复制失败');
-  }
-};
-
-const handleBack = () => {
-  // 如果有历史记录，返回上一页；否则跳转到知识库列表页
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    // 获取知识库 ID，跳转到知识库列表页
-    const knowledgeId = route.query.id || route.query.knowledge_id;
-    if (knowledgeId) {
-      router.push({
-        path: '/mindcore/library/knowledge',
-        query: { id: knowledgeId },
-      });
-    } else {
-      router.push('/mindcore/library');
-    }
-  }
-};
-
-const showCorrectionTab = computed(() => {
-  return ['pdf', 'jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif'].includes(fileExtension.value || '');
-});
-
-const onFileViewerScroll = (e: any) => {
-  if (syncing.value) return;
-  const right = getActiveRightScroll();
-  if (!right) return;
-
-  syncing.value = 'left';
-
-  const lMax = Math.max(0, e.scrollHeight - e.clientHeight);
-  const rMax = Math.max(0, right.scrollHeight - right.clientHeight);
-  const ratio = lMax === 0 ? 0 : e.scrollTop / lMax;
-  right.scrollTop = ratio * rMax;
-
-  requestAnimationFrame(() => {
-    syncing.value = null;
-  });
-};
-
-const onRightScroll = (e?: Event) => {
-  if (syncing.value) return;
-  const leftRef = (fileViewerRef.value as any)?.leftScrollRef;
-  const right = (e?.target as HTMLElement) || getActiveRightScroll();
-  if (!leftRef || !right) return;
-
-  syncing.value = 'right';
-  const rMax = Math.max(0, right.scrollHeight - right.clientHeight);
-  const lMax = Math.max(0, leftRef.scrollHeight - leftRef.clientHeight);
-  const ratio = rMax === 0 ? 0 : right.scrollTop / rMax;
-  leftRef.scrollTop = ratio * lMax;
-
-  requestAnimationFrame(() => {
-    syncing.value = null;
-  });
-};
-
-const loadStorageConfig = async () => {
-  try {
-    storageConfig.value = await fetchGroupConfig(CONFIG_GROUP_STORAGE);
-  } catch {
-    storageConfig.value = {};
-  }
-};
-
-onMounted(async () => {
-  await loadStorageConfig();
-  if (showCorrectionTab.value) {
-    activeTab.value = 'correction';
-  }
-  if (!docId) {
-    toast.error('Missing document ID');
-    return;
-  }
-
-  fetchChunks();
-  loading.value = true;
-  try {
-    const res: any = await GetDocument(docId);
-    knowledge.value = {
-      ...res,
-      fileName: res.name,
-      filePath: res.source_uri,
-      fileType: res.mime_type,
-    } as KnowledgeItem;
-    await loadOriginalContent();
-  } catch (e) {
-    console.error(e);
-    toast.error('Failed to load document details');
-  } finally {
-    loading.value = false;
-  }
-});
-</script>
-
 <template>
-  <div class="h-full min-h-0 flex flex-col bg-[var(--td-bg-color-container)] overflow-hidden">
-    <!-- 标题区域 -->
-    <div
-      class="h-14 flex items-center px-4 border-b border-[var(--td-component-stroke)] bg-[var(--td-bg-color-container)] sticky top-0 z-10"
-    >
-      <Button variant="ghost" size="icon" @click="handleBack">
-        <ArrowLeft :size="16" />
-      </Button>
-      <span
-        class="text-base font-semibold ml-2 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
-        :title="fileName || 'Original Document'"
-        >{{ fileName || 'Original Document' }}</span
-      >
-
-      <!-- Toggle Buttons -->
-      <div
-        v-if="!isRightCollapsed"
-        class="bg-gray-100/60 backdrop-blur-md p-1 rounded-lg flex items-center gap-1 mr-4"
-      >
-        <button
-          type="button"
-          class="px-3 py-1 text-sm font-medium rounded-md transition-all duration-200"
-          :class="
-            activeTab === 'block'
-              ? 'bg-white text-[var(--td-brand-color)] shadow-sm'
-              : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'
-          "
-          @click="activeTab = 'block'"
-        >
-          {{ $t('knowledge.blockDetails') || '分块详情' }}
-        </button>
-        <button
-          v-if="showCorrectionTab"
-          type="button"
-          class="px-3 py-1 text-sm font-medium rounded-md transition-all duration-200"
-          :class="
-            activeTab === 'correction'
-              ? 'bg-white text-[var(--td-brand-color)] shadow-sm'
-              : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'
-          "
-          @click="activeTab = 'correction'"
-        >
-          {{ $t('knowledge.correctionDetails') || '解析详情' }}
-        </button>
-      </div>
-    </div>
-
-    <div class="relative flex-1 overflow-y-hidden pb-0">
-      <Spinner v-if="loading" class="absolute inset-0 z-10" />
-      <div v-else class="flex gap-4 h-full min-h-0 pb-1">
-        <!-- 左侧区域 源文件 -->
-        <FileViewer
-          ref="fileViewerRef"
-          v-model:current-page="currentPage"
-          v-model:file-loading="fileLoading"
-          :is-interactive="isInteractive"
-          :total-pages="totalPages"
-          :ocr-pages="ocrPages"
-          :selected-block-id="selectedBlockId"
-          :hovered-block-id="hoveredBlockId"
-          :hover-source="hoverSource"
-          :pdf-url="pdfUrl"
-          :is-pdf="isPdf"
-          :word-url="wordUrl"
-          :is-word="isWord"
-          :file-extension="fileExtension"
-          :file-name="fileName"
-          :file-path="filePath"
-          :user-id="String(userStore.info?.id || '')"
-          :user-name="userStore.info?.realName || userStore.info?.username || ''"
-          :only-office-callback-url="onlyOfficeCallbackUrl"
-          :is-right-collapsed="isRightCollapsed"
-          :provider="provider"
-          @scroll="onFileViewerScroll"
-          @overlay-click="handleOverlayClick"
-          @block-hover="handleBlockHover"
-          @block-leave="handleBlockLeave"
-          @copy-block="copyBlock"
-          @favorite-block="handleFavorite"
-          @bad-parsing-block="handleBadParsing"
-          @toggle-right-pane="toggleRightPane"
-        />
-
-        <!-- 右侧区域 分块详情、解析详情 -->
-        <div v-if="!isRightCollapsed" class="flex-1 flex min-h-0 min-w-0">
-          <div class="bg-white w-full h-full overflow-hidden flex flex-col">
-            <!-- Content Area -->
-            <div class="flex-1 overflow-hidden relative">
-              <!-- Block Details Content -->
-              <div
-                v-if="activeTab === 'block'"
-                key="tab-block"
-                class="h-full flex flex-col relative"
-              >
-                <Spinner v-if="chunkLoading" class="absolute inset-0 z-10" />
-                <div
-                  v-else-if="chunkList.length === 0"
-                  class="mt-3 text-black/40 text-xs p-4 text-center"
-                  >暂无数据</div
-                >
-                <div
-                  v-else
-                  ref="blockScrollRef"
-                  class="flex flex-col gap-3 flex-1 overflow-auto p-3"
-                  @scroll="onBlockScroll"
-                >
-                  <div
-                    class="rounded-lg border border-gray-100 bg-white group"
-                    v-for="(item, index) in chunkList"
-                    :key="index"
-                    :class="getChunkClass(index)"
-                  >
-                    <div class="w-full m-0 p-4 bg-white">
-                      <MessageResponse :content="item.content" />
-                    </div>
-                    <div
-                      v-if="getGeneratedQuestions(item).length > 0"
-                      class="px-4 py-3 bg-gray-50/50 border-t border-gray-50"
-                    >
-                      <div
-                        class="flex items-center gap-1.5 cursor-pointer text-gray-400 text-xs font-medium py-1 rounded transition-colors duration-200 hover:text-[var(--td-brand-color)] w-fit"
-                        @click="toggleQuestions(index)"
-                      >
-                        <component
-                          :is="isExpanded(index) ? ChevronDown : ChevronRight"
-                          :size="14"
-                        />
-                        <span>生成的问题 ({{ getGeneratedQuestions(item).length }})</span>
-                      </div>
-                      <div v-if="isExpanded(index)" class="mt-2 mb-1 flex flex-col gap-2">
-                        <div
-                          v-for="question in getGeneratedQuestions(item)"
-                          :key="question.id"
-                          class="flex items-start gap-2.5 p-2.5 bg-white rounded border border-gray-100 text-[13px] text-gray-600 leading-relaxed hover:border-gray-200 hover:shadow-sm transition-all duration-200"
-                        >
-                          <HelpCircle
-                            :size="14"
-                            class="text-[var(--td-brand-color)] shrink-0 mt-[3px] opacity-80"
-                          />
-                          <span class="flex-1 break-all">{{ question.question }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div v-if="isLoadingMore" class="flex justify-center py-4">
-                    <Spinner text="加载更多..." />
-                  </div>
-                </div>
-              </div>
-
-              <!-- Correction Details Content -->
-              <ParsingDetails
-                v-if="activeTab === 'correction'"
-                ref="parsingDetailsRef"
-                :ocr-pages="ocrPages"
-                v-model:selected-block-id="selectedBlockId"
-                v-model:hovered-block-id="hoveredBlockId"
-                v-model:hover-source="hoverSource"
-                @scroll="onRightScroll"
-                @save="handleParsingSave"
-                @select="handleParsingSelect"
-                @copy-block="copyBlock"
-                @favorite-block="handleFavorite"
-                @bad-parsing-block="handleBadParsing"
-                @block-hover="handleBlockHover"
-                @block-leave="handleBlockLeave"
-              />
-            </div>
+  <main class="mx-auto flex w-full flex-col gap-5 px-6 py-6" :class="parsedFile ? 'max-w-[1600px]' : 'max-w-6xl'">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex min-w-0 items-start gap-3">
+        <Button variant="ghost" size="icon" class="mt-0.5 size-8" @click="goBack">
+          <ArrowLeft class="size-4" />
+        </Button>
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <component :is="kindIcon" class="size-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="truncate text-xl font-semibold tracking-tight">{{ item?.title || '知识内容' }}</h1>
+            <Badge variant="outline">{{ kindLabel }}</Badge>
+            <Badge :class="statusClass" variant="secondary">{{ statusLabel }}</Badge>
           </div>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{ knowledge?.name || '知识库' }} · {{ item?.chunk_count || 0 }} 个分块
+          </p>
         </div>
       </div>
+
+      <div class="flex items-center gap-2">
+        <Button variant="outline" :disabled="saving" @click="loadAll">
+          <RefreshCw class="mr-2 size-4" />刷新
+        </Button>
+        <Button :disabled="saving || !dirty" @click="saveItem">保存</Button>
+      </div>
+    </header>
+
+    <div v-if="loading" class="flex min-h-72 items-center justify-center">
+      <Spinner class="size-5" />
     </div>
-  </div>
+
+    <Tabs v-else v-model="activeTab" class="min-w-0">
+      <TabsList>
+        <TabsTrigger v-if="parsedFile" value="parsed">解析内容</TabsTrigger>
+        <TabsTrigger value="content">内容</TabsTrigger>
+        <TabsTrigger value="chunks">分块 {{ chunkTotal }}</TabsTrigger>
+        <TabsTrigger value="metadata">元数据</TabsTrigger>
+      </TabsList>
+
+      <TabsContent v-if="parsedFile && item" value="parsed" class="mt-4">
+        <ParsedContentPanel :item="item" :chunks="chunks" />
+      </TabsContent>
+
+      <TabsContent value="content" class="mt-4">
+        <section class="space-y-4">
+          <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+            <div class="space-y-2">
+              <Label for="item-title">标题</Label>
+              <Input id="item-title" v-model="draft.title" />
+            </div>
+            <div class="space-y-2">
+              <Label for="item-status">状态</Label>
+              <Select v-model="draft.status">
+                <SelectTrigger id="item-status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">待处理</SelectItem>
+                  <SelectItem value="processing">处理中</SelectItem>
+                  <SelectItem value="ready">就绪</SelectItem>
+                  <SelectItem value="failed">失败</SelectItem>
+                  <SelectItem value="disabled">停用</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <Label>正文</Label>
+              <span class="text-xs text-muted-foreground">Markdown</span>
+            </div>
+            <PromptEditor
+              v-model="draft.content"
+              class="h-[28rem]"
+              aria-label="知识内容"
+              placeholder="输入内容"
+            />
+          </div>
+        </section>
+      </TabsContent>
+
+      <TabsContent value="chunks" class="mt-4">
+        <section>
+          <div class="flex items-center justify-between pb-3">
+            <div>
+              <h2 class="text-sm font-medium">内容分块</h2>
+            </div>
+            <Button size="sm" @click="openChunkEditor()"><Plus class="mr-2 size-4" />添加</Button>
+          </div>
+          <div v-if="chunksLoading" class="flex min-h-48 items-center justify-center"><Spinner class="size-5" /></div>
+          <div v-else-if="chunks.length === 0" class="flex min-h-48 items-center justify-center text-sm text-muted-foreground">暂无分块</div>
+          <div v-else class="space-y-2">
+            <article
+              v-for="chunk in orderedChunks"
+              :key="chunk.id"
+              class="group flex gap-3 rounded-lg bg-muted/25 px-4 py-3 transition-colors hover:bg-muted/50"
+              :style="{ paddingLeft: chunk.parent_id ? '2.5rem' : '1rem' }"
+            >
+              <div class="mt-0.5 text-muted-foreground">
+                <CornerDownRight v-if="chunk.parent_id" class="size-4" />
+                <Hash v-else class="size-4" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>#{{ chunk.sequence }}</span>
+                  <Badge variant="outline" class="h-5 px-1.5 text-[10px]">{{ chunkKindLabel(chunk.kind) }}</Badge>
+                  <span>{{ chunk.token_count || 0 }} tokens</span>
+                  <span v-if="!chunk.enabled">停用</span>
+                </div>
+                <p class="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6">{{ chunk.content }}</p>
+              </div>
+              <div class="flex shrink-0 items-start gap-1 opacity-0 group-hover:opacity-100">
+                <Button variant="ghost" size="icon" class="size-8" @click="openChunkEditor(chunk)"><Pencil class="size-4" /></Button>
+                <Button variant="ghost" size="icon" class="size-8 hover:text-destructive" @click="removeChunk(chunk)"><Trash2 class="size-4" /></Button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </TabsContent>
+
+      <TabsContent value="metadata" class="mt-4">
+        <section class="grid gap-5 lg:grid-cols-2">
+          <div class="space-y-2">
+            <Label>自定义元数据</Label>
+            <Textarea v-model="metadataText" class="min-h-72 font-mono text-xs" spellcheck="false" />
+          </div>
+          <dl class="grid content-start grid-cols-[120px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl bg-muted/35 p-4 text-sm">
+            <dt class="text-muted-foreground">内容 ID</dt><dd class="break-all">{{ item?.id }}</dd>
+            <dt class="text-muted-foreground">来源</dt><dd class="break-all">{{ item?.source_uri || '—' }}</dd>
+            <dt class="text-muted-foreground">MIME</dt><dd>{{ item?.mime_type || '—' }}</dd>
+            <dt class="text-muted-foreground">文件大小</dt><dd>{{ formatSize(item?.size_bytes) }}</dd>
+            <dt class="text-muted-foreground">Hatchet Run</dt><dd class="break-all">{{ item?.hatchet_run_id || '—' }}</dd>
+            <dt class="text-muted-foreground">失败原因</dt><dd class="break-all">{{ item?.fail_reason || '—' }}</dd>
+          </dl>
+        </section>
+      </TabsContent>
+    </Tabs>
+
+    <Dialog v-model:open="chunkEditorOpen">
+      <DialogContent class="sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{{ editingChunk ? '编辑分块' : '添加分块' }}</DialogTitle></DialogHeader>
+        <div class="space-y-4 py-2">
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="space-y-2">
+              <Label>类型</Label>
+              <Select v-model="chunkDraft.kind">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in chunkKindOptions" :key="option.value" :value="option.value">{{ option.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="space-y-2">
+              <Label>序号</Label>
+              <NumberField v-model="chunkDraft.sequence" :min="0"><NumberFieldInput /></NumberField>
+            </div>
+            <div class="space-y-2">
+              <Label>父分块</Label>
+              <Select v-model="chunkDraft.parentId">
+                <SelectTrigger><SelectValue placeholder="无" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">无</SelectItem>
+                  <SelectItem v-for="chunk in parentChunkOptions" :key="chunk.id" :value="chunk.id">#{{ chunk.sequence }} {{ chunk.content.slice(0, 24) }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div class="space-y-2"><Label>内容</Label><Textarea v-model="chunkDraft.content" class="min-h-56" /></div>
+          <div class="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+            <Label for="chunk-enabled">启用</Label><Switch id="chunk-enabled" v-model="chunkDraft.enabled" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="chunkEditorOpen = false">取消</Button>
+          <Button :disabled="chunkSaving" @click="saveChunk">保存</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </main>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { toast } from 'vue-sonner';
+import {
+  CreateKnowledgeChunk,
+  DeleteKnowledgeChunk,
+  GetKnowledge,
+  GetKnowledgeItem,
+  ListKnowledgeChunks,
+  UpdateKnowledgeChunk,
+  UpdateKnowledgeItem,
+  type Knowledge,
+  type KnowledgeChunk,
+  type KnowledgeChunkKind,
+  type KnowledgeItem,
+  type KnowledgeItemStatus,
+} from '@/api/mindcore/v1/knowledge';
+import PromptEditor from '@/components/mindcore/PromptEditor.vue';
+import ParsedContentPanel from './parsed-content/ParsedContentPanel.vue';
+import { isParsedFileItem } from './parsed-content/buildParsedContentView';
+import { useConfirm } from '@/composables/useConfirm';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { ArrowLeft, BookOpen, CornerDownRight, FileAudio, FileImage, FileText, Film, Hash, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-vue-next';
+
+const route = useRoute();
+const router = useRouter();
+const confirm = useConfirm();
+const knowledgeId = computed(() => String(route.query.knowledge_id || ''));
+const itemId = computed(() => String(route.query.item_id || ''));
+const knowledge = ref<Knowledge | null>(null);
+const item = ref<KnowledgeItem | null>(null);
+const chunks = ref<KnowledgeChunk[]>([]);
+const chunkTotal = ref(0);
+const loading = ref(false);
+const chunksLoading = ref(false);
+const saving = ref(false);
+const activeTab = ref('content');
+const metadataText = ref('{}');
+const originalSnapshot = ref('');
+const draft = reactive<{ title: string; content: string; status: KnowledgeItemStatus }>({ title: '', content: '', status: 'pending' });
+
+const chunkEditorOpen = ref(false);
+const editingChunk = ref<KnowledgeChunk | null>(null);
+const chunkSaving = ref(false);
+const chunkDraft = reactive<{ kind: KnowledgeChunkKind; sequence: number; parentId: string; content: string; enabled: boolean }>({ kind: 'text', sequence: 0, parentId: 'none', content: '', enabled: true });
+const chunkKindOptions: Array<{ value: KnowledgeChunkKind; label: string }> = [
+  { value: 'text', label: '文本' }, { value: 'parent', label: '父分块' }, { value: 'table', label: '表格' },
+  { value: 'image', label: '图片' }, { value: 'image_region', label: '图片区域' }, { value: 'audio_segment', label: '音频片段' },
+  { value: 'video_scene', label: '视频场景' }, { value: 'keyframe', label: '关键帧' }, { value: 'faq_canonical', label: 'FAQ 标准问' },
+  { value: 'faq_similar', label: 'FAQ 相似问' }, { value: 'faq_negative', label: 'FAQ 反例' }, { value: 'wiki', label: 'Wiki' },
+];
+
+const dirty = computed(() => originalSnapshot.value !== currentSnapshot());
+const parsedFile = computed(() => isParsedFileItem(item.value));
+const kindIcon = computed(() => ({ image: FileImage, audio: FileAudio, video: Film, wiki: BookOpen } as Record<string, typeof FileText>)[item.value?.kind || ''] || FileText);
+const kindLabel = computed(() => ({ document: '文档', web: '网页', manual: '手工内容', faq: 'FAQ', wiki: 'Wiki', image: '图片', audio: '音频', video: '视频' } as Record<string, string>)[item.value?.kind || ''] || '内容');
+const statusLabel = computed(() => ({ pending: '待处理', processing: '处理中', ready: '就绪', failed: '失败', disabled: '停用' } as Record<string, string>)[draft.status]);
+const statusClass = computed(() => draft.status === 'ready' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-50' : draft.status === 'failed' ? 'bg-destructive/10 text-destructive hover:bg-destructive/10' : 'text-muted-foreground');
+const parentChunkOptions = computed(() => chunks.value.filter((chunk) => chunk.id !== editingChunk.value?.id));
+const orderedChunks = computed(() => chunks.value.toSorted((a, b) => {
+  if (!a.parent_id && b.parent_id) return -1;
+  if (a.parent_id && !b.parent_id) return 1;
+  return a.sequence - b.sequence;
+}));
+
+function currentSnapshot() { return JSON.stringify({ title: draft.title, content: draft.content, status: draft.status, metadata: metadataText.value }); }
+function syncDraft(next: KnowledgeItem) {
+  draft.title = next.title; draft.content = next.content || ''; draft.status = next.status;
+  metadataText.value = JSON.stringify(next.custom_metadata || {}, null, 2);
+  originalSnapshot.value = currentSnapshot();
+}
+function goBack() { router.push({ path: '/mindcore/library/knowledge', query: { id: knowledgeId.value } }); }
+function chunkKindLabel(kind: string) { return chunkKindOptions.find((option) => option.value === kind)?.label || kind; }
+function formatSize(value?: string | number) {
+  const size = Number(value || 0); if (!size) return '—';
+  if (size < 1024) return `${size} B`; if (size < 1024 ** 2) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / 1024 ** 2).toFixed(1)} MB`;
+}
+
+async function loadChunks() {
+  if (!knowledgeId.value || !itemId.value) return;
+  chunksLoading.value = true;
+  try {
+    const pageSize = 200;
+    const firstPage = await ListKnowledgeChunks(knowledgeId.value, itemId.value, { page: 1, page_size: pageSize, order_by: 'sequence' });
+    const total = Number(firstPage.total || 0);
+    const remainingPages = Math.max(0, Math.ceil(total / pageSize) - 1);
+    const remainingResults = await Promise.all(
+      Array.from({ length: remainingPages }, (_, index) =>
+        ListKnowledgeChunks(knowledgeId.value, itemId.value, { page: index + 2, page_size: pageSize, order_by: 'sequence' })
+      )
+    );
+    const loaded = [firstPage, ...remainingResults].flatMap((result) => result.items || []);
+    chunks.value = loaded; chunkTotal.value = total;
+  } finally { chunksLoading.value = false; }
+}
+async function loadAll() {
+  if (!knowledgeId.value || !itemId.value) { goBack(); return; }
+  loading.value = true;
+  try {
+    const [knowledgeResult, itemResult] = await Promise.all([GetKnowledge(knowledgeId.value), GetKnowledgeItem(knowledgeId.value, itemId.value)]);
+    knowledge.value = knowledgeResult; item.value = itemResult; syncDraft(itemResult); await loadChunks();
+    activeTab.value = isParsedFileItem(itemResult) ? 'parsed' : 'content';
+  } finally { loading.value = false; }
+}
+async function saveItem() {
+  if (!item.value || !draft.title.trim()) { toast.error('请输入标题'); return; }
+  let metadata: Record<string, unknown>;
+  try { metadata = JSON.parse(metadataText.value || '{}'); } catch { toast.error('元数据不是有效 JSON'); activeTab.value = 'metadata'; return; }
+  saving.value = true;
+  try {
+    const result = await UpdateKnowledgeItem(knowledgeId.value, item.value.id, { title: draft.title.trim(), content: draft.content, status: draft.status, custom_metadata: metadata });
+    item.value = result; syncDraft(result); toast.success('已保存');
+  } finally { saving.value = false; }
+}
+function openChunkEditor(chunk?: KnowledgeChunk) {
+  editingChunk.value = chunk || null;
+  chunkDraft.kind = chunk?.kind || 'text'; chunkDraft.sequence = chunk?.sequence ?? chunks.value.length;
+  chunkDraft.parentId = chunk?.parent_id || 'none'; chunkDraft.content = chunk?.content || ''; chunkDraft.enabled = chunk?.enabled ?? true;
+  chunkEditorOpen.value = true;
+}
+async function saveChunk() {
+  if (!chunkDraft.content.trim()) { toast.error('请输入分块内容'); return; }
+  chunkSaving.value = true;
+  try {
+    const payload = { kind: chunkDraft.kind, sequence: chunkDraft.sequence, content: chunkDraft.content, embedding_content: chunkDraft.content, enabled: chunkDraft.enabled, ...(chunkDraft.parentId !== 'none' ? { parent_id: chunkDraft.parentId } : {}) };
+    if (editingChunk.value) await UpdateKnowledgeChunk(knowledgeId.value, editingChunk.value.id, { ...payload, clear_parent: chunkDraft.parentId === 'none' });
+    else await CreateKnowledgeChunk(knowledgeId.value, itemId.value, payload);
+    chunkEditorOpen.value = false; toast.success('已保存'); await loadChunks();
+  } finally { chunkSaving.value = false; }
+}
+async function removeChunk(chunk: KnowledgeChunk) {
+  const approved = await confirm.show({ title: '删除分块', content: '确定删除这个分块？', confirmText: '删除', confirmVariant: 'destructive' });
+  if (!approved) return;
+  await DeleteKnowledgeChunk(knowledgeId.value, chunk.id); toast.success('已删除'); await loadChunks();
+}
+
+watch(() => route.query.item_id, loadAll);
+onMounted(loadAll);
+</script>

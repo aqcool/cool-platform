@@ -11,11 +11,7 @@
 
         <div class="flex flex-col gap-2">
           <Label class="text-sm font-medium">日志内容</Label>
-          <Input
-            v-model="searchForm.content"
-            placeholder="请输入日志内容关键词"
-            class="w-50"
-          />
+          <Input v-model="searchForm.content" placeholder="请输入日志内容关键词" class="w-50" />
         </div>
 
         <div class="flex flex-col gap-2">
@@ -34,12 +30,8 @@
         </div>
 
         <div class="flex gap-2">
-          <Button type="button" size="sm" @click="handleSearch">
-            搜索
-          </Button>
-          <Button type="button" variant="outline" size="sm" @click="handleReset">
-            重置
-          </Button>
+          <Button type="button" size="sm" @click="handleSearch"> 搜索 </Button>
+          <Button type="button" variant="outline" size="sm" @click="handleReset"> 重置 </Button>
         </div>
       </div>
 
@@ -66,78 +58,62 @@
         </DialogHeader>
 
         <div class="space-y-4">
-              <!-- 日志内容 -->
-              <Card>
-                <CardHeader class="pb-3">
-                  <CardTitle class="text-base">日志内容</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Alert variant="destructive">
-                    <AlertDescription>{{ preview?.content }}</AlertDescription>
-                  </Alert>
-                </CardContent>
-              </Card>
+          <!-- 日志内容 -->
+          <Card>
+            <CardHeader class="pb-3">
+              <CardTitle class="text-base">日志内容</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Alert variant="destructive">
+                <AlertDescription>{{ preview?.content }}</AlertDescription>
+              </Alert>
+            </CardContent>
+          </Card>
 
-              <!-- 堆栈打印 -->
-              <Card>
-                <CardHeader class="pb-3">
-                  <CardTitle class="text-base">堆栈打印</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <JsonViewer
-                    :value="JSON.parse(preview?.stack || '{}')"
-                    :expand-depth="10"
-                    sort
-                    style="width: 100%; min-width: 3.125rem"
-                  />
-                </CardContent>
-              </Card>
-            </div>
+          <!-- 堆栈打印 -->
+          <Card>
+            <CardHeader class="pb-3">
+              <CardTitle class="text-base">堆栈打印</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <JsonViewer
+                :value="JSON.parse(preview?.stack || '{}')"
+                :expand-depth="10"
+                sort
+                style="width: 100%; min-width: 3.125rem"
+              />
+            </CardContent>
+          </Card>
+        </div>
 
-            <DialogFooter>
-              <Button variant="outline" @click="showModal = false">关闭</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <DialogFooter>
+          <Button variant="outline" @click="showModal = false">关闭</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { toast } from 'vue-sonner';
-import { usePagination } from 'alova/client';
-import { List, Export } from '@/api/core/v1/serve-log';
-import { columns, State, createActionColumn } from './model';
-import { useRouter } from 'vue-router';
-import { Search, RotateCcw } from 'lucide-vue-next';
 import { JsonViewer } from 'vue3-json-viewer';
-import 'vue3-json-viewer/dist/vue3-json-viewer.css';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable } from '@/components/ui/data-table';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useDictStore } from '@/store/modules/dict';
+import { computed, reactive, ref } from 'vue';
 
-const dict = useDictStore();
+import { usePagination } from 'alova/client';
+import { List, normalizeServeLog } from '@/api/core/v1/serve-log';
+import { columns, State, createActionColumn, logTypeOptions } from './model';
+import { useRouter } from 'vue-router';
+
+import 'vue3-json-viewer/dist/vue3-json-viewer.css';
+
 const router = useRouter();
-
-const logTypeOptions = computed(() => dict.getOption('sys_log_type').value as any[]);
 
 const searchForm = reactive({
   traceId: '',
@@ -162,9 +138,10 @@ const {
       ...currentParams.value,
     }),
   {
-    data: (res) => res.list || [],
-    total: (res) => Number(res.totalCount || 0),
-    initialData: { list: [], totalCount: 0 },
+    data: (res) =>
+      (res.items || []).map((item) => Object.assign(new State(), normalizeServeLog(item))),
+    total: (res) => Number(res.total || 0),
+    initialData: { items: [], total: 0 },
     initialPage: 1,
     initialPageSize: 10,
     watchingStates: [currentParams],
@@ -180,11 +157,6 @@ async function handleView(record: State) {
   if (record.sysLogId > 0) {
     router.push({ name: 'log_view', params: { id: record.sysLogId } });
   }
-}
-
-async function handleExport() {
-  toast.loading('正在导出列表...');
-  Export(searchForm);
 }
 
 const tableColumns = computed(() => {
@@ -235,10 +207,6 @@ function handlePageSizeChange(size: number) {
   pageSize.value = size;
   page.value = 1;
 }
-
-onMounted(async () => {
-  dict.loadOptions(['sys_normal_disable', 'sys_log_type']);
-});
 </script>
 
 <style lang="less" scoped></style>

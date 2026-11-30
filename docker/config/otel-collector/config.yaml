@@ -1,0 +1,80 @@
+# OTel Collector 配置
+# 接收应用的 OTLP 数据，分发到 Loki（日志）和 Tempo（链路）
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # 内存熔断，防止 OOM
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 15
+
+  # 批量处理，减少网络请求
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+    send_batch_max_size: 2048
+
+  # 提取租户 ID 作为 Loki 标签
+  attributes/tenant:
+    actions:
+      - key: tenant_id
+        from_attribute: tenant.id
+        action: upsert
+
+  # 将 log attributes 合并到 body，使 Loki 存储完整的 JSON 日志行
+  # query_range 返回的 JSON line 将包含所有字段（username, login_ip, log_type 等）
+  transform/merge_body:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(log.attributes["msg"], log.body)
+          - set(log.body, log.attributes)
+
+exporters:
+  # 日志发到 Loki
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    tls:
+      insecure: true
+
+  # 链路发到 Tempo
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # 调试用：输出到 stdout（默认关闭）
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    # 日志管道
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/tenant, transform/merge_body, batch]
+      exporters: [otlp_http/loki]
+
+    # 链路管道
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/tempo]
+
+    # 指标管道（Collector 自身指标）
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+
+  telemetry:
+    logs:
+      level: info

@@ -2,18 +2,19 @@
 import { computed } from 'vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import WorkflowVariableInput from '@/components/workflow-editor/WorkflowVariableInput.vue';
+import type { WorkflowContextVariable } from '@/components/workflow-editor/context-variables';
 
-const props = defineProps<{ data: Record<string, unknown> }>();
+const props = defineProps<{ data: Record<string, unknown>; contextVariables?: WorkflowContextVariable[] }>();
 const emit = defineEmits<{ (e: 'update', data: Record<string, unknown>): void }>();
 
-function updateField(field: string, value: string) {
-  emit('update', { ...props.data, [field]: value });
+function updateField(field: string, value: unknown) {
+  emit('update', { ...props.data, [field]: String(value ?? '') });
 }
 
-function updateInputVars(raw: string) {
-  const names = raw
+function updateInputVars(raw: unknown) {
+  const names = String(raw || '')
     .split(/[,，\n]/)
     .map((s) => s.trim())
     .filter(Boolean);
@@ -25,6 +26,8 @@ const inputVarsText = computed(() => {
   if (Array.isArray(arr)) return arr.map(String).join(', ');
   return '';
 });
+
+const operation = computed(() => String(props.data.operation || 'concat'));
 </script>
 
 <template>
@@ -32,40 +35,77 @@ const inputVarsText = computed(() => {
     <div class="space-y-2">
       <Label>操作</Label>
       <Select
-        :model-value="(props.data.operation as string) || 'concat'"
+        :model-value="operation"
         @update:model-value="updateField('operation', $event)"
       >
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="concat">拼接</SelectItem>
-          <SelectItem value="join">拼接 (join)</SelectItem>
+          <SelectItem value="template">模板</SelectItem>
+          <SelectItem value="split">分割</SelectItem>
+          <SelectItem value="replace">替换</SelectItem>
         </SelectContent>
       </Select>
     </div>
-    <div class="space-y-2">
-      <Label>模板（优先）</Label>
-      <Textarea
+    <div v-if="operation === 'concat' || operation === 'template'" class="space-y-2">
+      <Label>上下文组装规则（优先）</Label>
+      <WorkflowVariableInput
         class="min-h-[80px] font-mono text-sm"
         :model-value="(props.data.template as string) || ''"
-        placeholder="{{.a}} — {{.b}}"
+        :options="contextVariables || []"
+        binding-key="template"
+        mode="template"
+        placeholder="知识={{.knowledge_context}}\n数据库={{.database_result}}"
         @update:model-value="updateField('template', $event)"
       />
+      <p class="text-xs leading-5 text-muted-foreground">
+        留空时按下方输入变量和分隔符拼接；填写后按运行上下文渲染输出。
+      </p>
     </div>
-    <div class="space-y-2">
-      <Label>输入变量（逗号分隔，无模板时使用）</Label>
-      <Input
+    <div v-if="operation === 'concat'" class="space-y-2">
+      <Label>输入变量（逗号分隔，组装规则为空时使用）</Label>
+      <WorkflowVariableInput
         :model-value="inputVarsText"
-        placeholder="a, b, c"
+        :options="contextVariables || []"
+        binding-key="input_variables"
+        multiple
+        placeholder="选择上游变量"
         @update:model-value="updateInputVars($event)"
       />
     </div>
-    <div class="space-y-2">
+    <div v-if="operation === 'concat' || operation === 'split'" class="space-y-2">
       <Label>分隔符</Label>
       <Input
         :model-value="(props.data.separator as string) || '\\n'"
         @update:model-value="updateField('separator', $event)"
       />
     </div>
+    <div v-if="operation === 'split' || operation === 'replace'" class="space-y-2">
+      <Label>输入变量</Label>
+      <WorkflowVariableInput
+        :model-value="(props.data.input_variable as string) || ''"
+        :options="contextVariables || []"
+        binding-key="input_variable"
+        placeholder="输入 / 选择上游变量"
+        @update:model-value="updateField('input_variable', $event)"
+      />
+    </div>
+    <template v-if="operation === 'replace'">
+      <div class="space-y-2">
+        <Label>查找内容</Label>
+        <Input
+          :model-value="(props.data.search as string) || ''"
+          @update:model-value="updateField('search', $event)"
+        />
+      </div>
+      <div class="space-y-2">
+        <Label>替换为</Label>
+        <Input
+          :model-value="(props.data.replacement as string) || ''"
+          @update:model-value="updateField('replacement', $event)"
+        />
+      </div>
+    </template>
     <div class="space-y-2">
       <Label>输出变量</Label>
       <Input

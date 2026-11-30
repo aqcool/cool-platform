@@ -5,7 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
-	"os"
+	"reflect"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/gateway/client"
@@ -13,6 +13,8 @@ import (
 	configLoader "github.com/aqcool/cool-platform/app/gateway/config/config-loader"
 	"github.com/aqcool/cool-platform/app/gateway/discovery"
 	"github.com/aqcool/cool-platform/app/gateway/middleware"
+	"github.com/aqcool/cool-platform/app/gateway/middleware/authn"
+	"github.com/aqcool/cool-platform/app/gateway/middleware/cors"
 	"github.com/aqcool/cool-platform/app/gateway/proxy"
 	"github.com/aqcool/cool-platform/app/gateway/proxy/debug"
 	"github.com/aqcool/cool-platform/app/gateway/server"
@@ -23,19 +25,21 @@ import (
 	_ "github.com/aqcool/cool-platform/app/gateway/discovery/etcd"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/bbr"
 	"github.com/aqcool/cool-platform/app/gateway/middleware/circuitbreaker"
-	_ "github.com/aqcool/cool-platform/app/gateway/middleware/auth"
-	_ "github.com/aqcool/cool-platform/app/gateway/middleware/cors"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/logging"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/rewrite"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/streamrecorder"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/tracing"
 	_ "github.com/aqcool/cool-platform/app/gateway/middleware/transcoder"
+
 	_ "go.uber.org/automaxprocs"
 
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/registry"
-	"github.com/go-kratos/kratos/v2/transport"
+	"log/slog"
+	"os"
+
+	"github.com/go-kratos/kratos/v3"
+	"github.com/go-kratos/kratos/v3/registry"
+	"github.com/go-kratos/kratos/v3/transport"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/exp/rand"
 )
 
@@ -76,7 +80,7 @@ func init() {
 	flag.Var(&proxyAddrs, "addr", "proxy address, eg: -addr 0.0.0.0:8080")
 	flag.StringVar(&proxyConfig, "conf", "../../configs/config.yaml", "config path, eg: -conf config.yaml")
 	flag.StringVar(&priorityConfigDir, "conf.priority", "", "priority config directory, eg: -conf.priority ./canary")
-	flag.StringVar(&ctrlName, "ctrl.name", os.Getenv("ADVERTISE_NAME"), "control gateway name, eg: gateway")
+	flag.StringVar(&ctrlName, "ctrl.name", "", "control gateway name (default from config), eg: gateway")
 	flag.StringVar(&ctrlService, "ctrl.service", "", "control service host, eg: http://127.0.0.1:8000")
 	flag.StringVar(&discoveryDSN, "discovery.dsn", "", "discovery dsn, eg: consul://127.0.0.1:7070?token=secret&datacenter=prod")
 }
@@ -87,7 +91,8 @@ func makeDiscovery() registry.Discovery {
 	}
 	d, err := discovery.Create(discoveryDSN)
 	if err != nil {
-		log.Fatalf("failed to create discovery: %v", err)
+		slog.Error("failed to create discovery", "error", err)
+		os.Exit(1)
 	}
 	return d
 }
@@ -98,64 +103,107 @@ func main() {
 	clientFactory := client.NewFactory(makeDiscovery())
 	p, err := proxy.New(clientFactory, middleware.Create)
 	if err != nil {
-		log.Fatalf("failed to new proxy: %v", err)
+		slog.Error("failed to new proxy", "error", err)
+		os.Exit(1)
 	}
 
 	ctx := context.Background()
 	var ctrlLoader *configLoader.CtrlConfigLoader
 	if ctrlService != "" {
-		log.Infof("setup control service to: %q", ctrlService)
+		slog.Info(fmt.Sprintf("setup control service to: %q", ctrlService))
 		ctrlLoader = configLoader.New(ctrlName, ctrlService, proxyConfig, priorityConfigDir)
 		if err := ctrlLoader.Load(ctx); err != nil {
-			log.Errorf("failed to do initial load from control service: %v, using local config instead", err)
+			slog.Error(fmt.Sprintf("failed to do initial load from control service: %v, using local config instead", err))
 		}
 		if err := ctrlLoader.LoadFeatures(ctx); err != nil {
-			log.Errorf("failed to do initial feature load from control service: %v, using default value instead", err)
+			slog.Error(fmt.Sprintf("failed to do initial feature load from control service: %v, using default value instead", err))
 		}
 		go ctrlLoader.Run(ctx)
 	}
 
 	confLoader, err := config.NewFileLoader(proxyConfig, priorityConfigDir)
 	if err != nil {
-		log.Fatalf("failed to create config file loader: %v", err)
+		slog.Error("failed to create config file loader", "error", err)
+		os.Exit(1)
 	}
 	defer confLoader.Close()
+
 	bc, err := confLoader.Load(context.Background())
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+		slog.Error("failed to load config", "error", err)
+		os.Exit(1)
+	}
+	if bc.Auth == nil || bc.Auth.Redis == nil || bc.Auth.Redis.Addr == "" {
+		slog.Error("auth.redis.addr is required")
+		os.Exit(1)
+	}
+
+	redisConfig := bc.Auth.Redis
+	redisClient := redis.NewClient(&redis.Options{
+		Addr:     redisConfig.Addr,
+		Password: redisConfig.Password,
+		DB:       redisConfig.DB,
+	})
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	err = redisClient.Ping(pingCtx).Err()
+	cancel()
+	if err != nil {
+		_ = redisClient.Close()
+		slog.Error("redis ping failed", "error", err)
+		os.Exit(1)
+	}
+	defer func() { _ = redisClient.Close() }()
+
+	authenticator, err := authn.New(bc.Auth, redisClient, slog.Default())
+	if err != nil {
+		errType, errMessage := middleware.SafeErrorForLog(err)
+		slog.Error("authn init failed", "type", errType, "error", errMessage)
+		os.Exit(1)
 	}
 
 	buildContext := client.NewBuildContext(bc)
 	circuitbreaker.Init(buildContext, clientFactory)
 	if err := p.Update(buildContext, bc); err != nil {
-		log.Fatalf("failed to update service config: %v", err)
+		slog.Error("failed to update service config", "error", err)
+		os.Exit(1)
 	}
+
 	reloader := func() error {
-		bc, err := confLoader.Load(context.Background())
+		nextConfig, err := confLoader.Load(context.Background())
 		if err != nil {
-			log.Errorf("failed to load config: %v", err)
+			slog.Error(fmt.Sprintf("failed to load config: %v", err))
 			return err
 		}
-		buildContext := client.NewBuildContext(bc)
-		circuitbreaker.SetBuildContext(buildContext)
-		if err := p.Update(buildContext, bc); err != nil {
-			log.Errorf("failed to update service config: %v", err)
+		// Auth/CORS 处于 Proxy 外层，它们的生命周期与 Router 不同。
+		// 热更时拒绝这类变更，确保旧 Router 和旧安全边界继续成对工作。
+		if !reflect.DeepEqual(nextConfig.Auth, bc.Auth) || !reflect.DeepEqual(nextConfig.CORS, bc.CORS) {
+			err := fmt.Errorf("auth and cors configuration changes require a gateway restart")
+			slog.Error("rejected static gateway configuration change", "error", err)
 			return err
 		}
-		log.Infof("config reloaded")
+		nextBuildContext := client.NewBuildContext(nextConfig)
+		circuitbreaker.SetBuildContext(nextBuildContext)
+		if err := p.Update(nextBuildContext, nextConfig); err != nil {
+			circuitbreaker.SetBuildContext(buildContext)
+			slog.Error(fmt.Sprintf("failed to update service config: %v", err))
+			return err
+		}
+		buildContext = nextBuildContext
+		slog.Info("config reloaded")
 		return nil
 	}
 	confLoader.Watch(reloader)
 
-	var serverHandler http.Handler = p
+	var proxyHandler http.Handler = p
 	if withDebug {
 		debug.Register("proxy", p)
 		debug.Register("config", confLoader)
 		if ctrlLoader != nil {
 			debug.Register("ctrl", ctrlLoader)
 		}
-		serverHandler = debug.MashupWithDebugHandler(p)
+		proxyHandler = debug.MashupWithDebugHandler(p)
 	}
+	serverHandler := cors.Server(bc.CORS)(authn.Server(authenticator)(proxyHandler))
 	servers := make([]transport.Server, 0, len(proxyAddrs.Get()))
 	for _, addr := range proxyAddrs.Get() {
 		servers = append(servers, server.NewProxy(serverHandler, addr))
@@ -168,6 +216,6 @@ func main() {
 		),
 	)
 	if err := app.Run(); err != nil {
-		log.Errorf("failed to run servers: %v", err)
+		slog.Error(fmt.Sprintf("failed to run servers: %v", err))
 	}
 }

@@ -1,12 +1,14 @@
-import { h, render } from 'vue';
+import { createApp, h } from 'vue';
 import type { App } from 'vue';
-import Dialog from '@/components/ui/dialog/Dialog.vue';
-import DialogContent from '@/components/ui/dialog/DialogContent.vue';
-import DialogHeader from '@/components/ui/dialog/DialogHeader.vue';
-import DialogTitle from '@/components/ui/dialog/DialogTitle.vue';
-import DialogFooter from '@/components/ui/dialog/DialogFooter.vue';
-import DialogClose from '@/components/ui/dialog/DialogClose.vue';
-import Button from '@/components/ui/button/Button.vue';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 
 /**
  * 确认对话框选项
@@ -82,69 +84,71 @@ const ConfirmDialog = {
   },
   emits: ['update:open', 'confirm', 'cancel'],
   setup(props: any, { emit }: any) {
-    const handleClose = () => {
-      emit('update:open', false);
-    };
-
     const handleConfirm = () => {
       emit('confirm');
-      handleClose();
     };
 
     const handleCancel = () => {
       emit('cancel');
-      handleClose();
     };
 
     return () => {
       const options = props.options as ConfirmOptions;
 
       return h(
-        Dialog,
+        AlertDialog,
         {
           open: props.open,
           'onUpdate:open': (value: boolean) => emit('update:open', value),
         },
         () => [
           h(
-            DialogContent,
+            AlertDialogContent,
             {
               class: 'sm:max-w-[425px]',
             },
             {
               default: () => [
                 h(
-                  DialogHeader,
+                  AlertDialogHeader,
                   {},
                   {
-                    default: () => h(DialogTitle, {}, () => options.title),
+                    default: () => [
+                      h(AlertDialogTitle, {}, () => options.title),
+                      h(
+                        AlertDialogDescription,
+                        { class: 'whitespace-pre-wrap' },
+                        () => options.content,
+                      ),
+                    ],
                   }
                 ),
-
-                h('div', { class: 'py-4' }, options.content),
-
                 h(
-                  DialogFooter,
+                  AlertDialogFooter,
                   {},
                   {
                     default: () => [
                       options.showCancel !== false &&
                         h(
-                          DialogClose,
-                          {},
+                          'button',
                           {
-                            default: () =>
-                              h(Button, { variant: 'outline' }, () => options.cancelText || '取消'),
-                          }
+                            type: 'button',
+                            class: [buttonVariants({ variant: 'outline' }), 'mt-2 sm:mt-0'],
+                            onClick: handleCancel,
+                          },
+                          options.cancelText || '取消',
                         ),
 
                       h(
-                        Button,
+                        'button',
                         {
-                          variant: options.confirmVariant || 'default',
+                          type: 'button',
+                          class: buttonVariants({
+                            variant: options.confirmVariant || 'default',
+                          }),
                           onClick: handleConfirm,
                         },
-                        () => options.confirmText || '确认'
+                        options.confirmText || '确认'
                       ),
                     ],
                   }
@@ -161,7 +165,7 @@ const ConfirmDialog = {
 /**
  * 确认对话框组合式函数
  *
- * 基于 shadcn-vue Dialog 实现，提供与 naive-ui useDialog 兼容的 API
+ * 基于 shadcn-vue AlertDialog 实现，提供统一的确认与提示能力
  *
  * @example
  * ```ts
@@ -202,22 +206,27 @@ export function useConfirm(): UseConfirmReturn {
       document.body.appendChild(container);
 
       let app: App | null = null;
-      let isOpen = true;
+      const isOpen = true;
+      let settled = false;
 
-      const handleConfirm = () => {
-        resolve(true);
+      const settle = (value: boolean) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
         cleanup();
       };
 
+      const handleConfirm = () => {
+        settle(true);
+      };
+
       const handleCancel = () => {
-        resolve(false);
-        cleanup();
+        settle(false);
       };
 
       const handleOpenChange = (open: boolean) => {
         if (!open) {
-          resolve(false);
-          cleanup();
+          settle(false);
         }
       };
 
@@ -228,7 +237,6 @@ export function useConfirm(): UseConfirmReturn {
         if (container && container.parentNode) {
           container.parentNode.removeChild(container);
         }
-        isOpen = false;
       };
 
       const VNode = h(ConfirmDialog, {
@@ -253,17 +261,23 @@ export function useConfirm(): UseConfirmReturn {
       document.body.appendChild(container);
 
       let app: App | null = null;
-      let isOpen = true;
+      const isOpen = true;
+      let settled = false;
 
-      const handleConfirm = () => {
+      const settle = () => {
+        if (settled) return;
+        settled = true;
         resolve();
         cleanup();
       };
 
+      const handleConfirm = () => {
+        settle();
+      };
+
       const handleOpenChange = (open: boolean) => {
         if (!open) {
-          resolve();
-          cleanup();
+          settle();
         }
       };
 
@@ -274,7 +288,6 @@ export function useConfirm(): UseConfirmReturn {
         if (container && container.parentNode) {
           container.parentNode.removeChild(container);
         }
-        isOpen = false;
       };
 
       const VNode = h(ConfirmDialog, {

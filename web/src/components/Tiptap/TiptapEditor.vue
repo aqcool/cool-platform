@@ -81,7 +81,7 @@ watch(
     if (isSame) {
       return;
     }
-    editor.value?.commands.setContent(value, false);
+    editor.value?.commands.setContent(value, { emitUpdate: false });
   }
 );
 
@@ -91,31 +91,31 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="less" scoped>
-  .tiptap-editor {
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    display: flex;
-    flex-direction: column;
+.tiptap-editor {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
 
-    .menu-bar {
-      padding: 8px;
-      border-bottom: 1px solid #ccc;
-      background-color: #f5f5f5;
-    }
+  .menu-bar {
+    padding: 8px;
+    border-bottom: 1px solid #ccc;
+    background-color: #f5f5f5;
+  }
 
-    .editor-content {
-      flex: 1;
-      padding: 16px;
-      min-height: 200px;
+  .editor-content {
+    flex: 1;
+    padding: 16px;
+    min-height: 200px;
 
-      :deep(.ProseMirror) {
-        outline: none;
-        min-height: 150px;
+    :deep(.ProseMirror) {
+      outline: none;
+      min-height: 150px;
 
-        p {
-          margin: 0.5em 0;
-        }
+      p {
+        margin: 0.5em 0;
       }
     }
   }
+}
 </style>

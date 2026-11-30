@@ -10,11 +10,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolversion"
 )
 
 // ToolCreate is the builder for creating a Tool entity.
@@ -106,20 +104,6 @@ func (_c *ToolCreate) SetNillableDescription(v *string) *ToolCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *ToolCreate) SetVersion(v string) *ToolCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ToolCreate) SetNillableVersion(v *string) *ToolCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetSubURL sets the "sub_url" field.
 func (_c *ToolCreate) SetSubURL(v string) *ToolCreate {
 	_c.mutation.SetSubURL(v)
@@ -176,20 +160,6 @@ func (_c *ToolCreate) SetAPISchemaJSON(v string) *ToolCreate {
 func (_c *ToolCreate) SetNillableAPISchemaJSON(v *string) *ToolCreate {
 	if v != nil {
 		_c.SetAPISchemaJSON(*v)
-	}
-	return _c
-}
-
-// SetOnlineStatus sets the "online_status" field.
-func (_c *ToolCreate) SetOnlineStatus(v int32) *ToolCreate {
-	_c.mutation.SetOnlineStatus(v)
-	return _c
-}
-
-// SetNillableOnlineStatus sets the "online_status" field if the given value is not nil.
-func (_c *ToolCreate) SetNillableOnlineStatus(v *int32) *ToolCreate {
-	if v != nil {
-		_c.SetOnlineStatus(*v)
 	}
 	return _c
 }
@@ -290,64 +260,24 @@ func (_c *ToolCreate) SetID(v int64) *ToolCreate {
 	return _c
 }
 
-// AddDraftIDs adds the "drafts" edge to the ToolDraft entity by IDs.
-func (_c *ToolCreate) AddDraftIDs(ids ...int64) *ToolCreate {
-	_c.mutation.AddDraftIDs(ids...)
+// SetPlugin sets the "plugin" edge to the Plugin entity.
+func (_c *ToolCreate) SetPlugin(v *Plugin) *ToolCreate {
+	return _c.SetPluginID(v.ID)
+}
+
+// AddAgentBindingIDs adds the "agent_bindings" edge to the AgentTool entity by IDs.
+func (_c *ToolCreate) AddAgentBindingIDs(ids ...int64) *ToolCreate {
+	_c.mutation.AddAgentBindingIDs(ids...)
 	return _c
 }
 
-// AddDrafts adds the "drafts" edges to the ToolDraft entity.
-func (_c *ToolCreate) AddDrafts(v ...*ToolDraft) *ToolCreate {
+// AddAgentBindings adds the "agent_bindings" edges to the AgentTool entity.
+func (_c *ToolCreate) AddAgentBindings(v ...*AgentTool) *ToolCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddDraftIDs(ids...)
-}
-
-// AddVersionIDs adds the "versions" edge to the ToolVersion entity by IDs.
-func (_c *ToolCreate) AddVersionIDs(ids ...int64) *ToolCreate {
-	_c.mutation.AddVersionIDs(ids...)
-	return _c
-}
-
-// AddVersions adds the "versions" edges to the ToolVersion entity.
-func (_c *ToolCreate) AddVersions(v ...*ToolVersion) *ToolCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddVersionIDs(ids...)
-}
-
-// AddAgentDraftIDs adds the "agent_drafts" edge to the AgentToolDraft entity by IDs.
-func (_c *ToolCreate) AddAgentDraftIDs(ids ...int64) *ToolCreate {
-	_c.mutation.AddAgentDraftIDs(ids...)
-	return _c
-}
-
-// AddAgentDrafts adds the "agent_drafts" edges to the AgentToolDraft entity.
-func (_c *ToolCreate) AddAgentDrafts(v ...*AgentToolDraft) *ToolCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddAgentDraftIDs(ids...)
-}
-
-// AddAgentVersionIDs adds the "agent_versions" edge to the AgentToolVersion entity by IDs.
-func (_c *ToolCreate) AddAgentVersionIDs(ids ...int64) *ToolCreate {
-	_c.mutation.AddAgentVersionIDs(ids...)
-	return _c
-}
-
-// AddAgentVersions adds the "agent_versions" edges to the AgentToolVersion entity.
-func (_c *ToolCreate) AddAgentVersions(v ...*AgentToolVersion) *ToolCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddAgentVersionIDs(ids...)
+	return _c.AddAgentBindingIDs(ids...)
 }
 
 // Mutation returns the ToolMutation object of the builder.
@@ -405,10 +335,6 @@ func (_c *ToolCreate) defaults() {
 		v := tool.DefaultAPISchemaJSON
 		_c.mutation.SetAPISchemaJSON(v)
 	}
-	if _, ok := _c.mutation.OnlineStatus(); !ok {
-		v := tool.DefaultOnlineStatus
-		_c.mutation.SetOnlineStatus(v)
-	}
 	if _, ok := _c.mutation.DebugStatus(); !ok {
 		v := tool.DefaultDebugStatus
 		_c.mutation.SetDebugStatus(v)
@@ -456,9 +382,6 @@ func (_c *ToolCreate) check() error {
 	if _, ok := _c.mutation.Method(); !ok {
 		return &ValidationError{Name: "method", err: errors.New(`ent: missing required field "Tool.method"`)}
 	}
-	if _, ok := _c.mutation.OnlineStatus(); !ok {
-		return &ValidationError{Name: "online_status", err: errors.New(`ent: missing required field "Tool.online_status"`)}
-	}
 	if _, ok := _c.mutation.DebugStatus(); !ok {
 		return &ValidationError{Name: "debug_status", err: errors.New(`ent: missing required field "Tool.debug_status"`)}
 	}
@@ -473,6 +396,9 @@ func (_c *ToolCreate) check() error {
 	}
 	if _, ok := _c.mutation.RunMode(); !ok {
 		return &ValidationError{Name: "run_mode", err: errors.New(`ent: missing required field "Tool.run_mode"`)}
+	}
+	if len(_c.mutation.PluginIDs()) == 0 {
+		return &ValidationError{Name: "plugin", err: errors.New(`ent: missing required edge "Tool.plugin"`)}
 	}
 	return nil
 }
@@ -522,10 +448,6 @@ func (_c *ToolCreate) createSpec() (*Tool, *sqlgraph.CreateSpec) {
 		_spec.SetField(tool.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
-	if value, ok := _c.mutation.PluginID(); ok {
-		_spec.SetField(tool.FieldPluginID, field.TypeInt64, value)
-		_node.PluginID = value
-	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(tool.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -533,10 +455,6 @@ func (_c *ToolCreate) createSpec() (*Tool, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(tool.FieldDescription, field.TypeString, value)
 		_node.Description = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(tool.FieldVersion, field.TypeString, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.SubURL(); ok {
 		_spec.SetField(tool.FieldSubURL, field.TypeString, value)
@@ -561,10 +479,6 @@ func (_c *ToolCreate) createSpec() (*Tool, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.APISchemaJSON(); ok {
 		_spec.SetField(tool.FieldAPISchemaJSON, field.TypeString, value)
 		_node.APISchemaJSON = value
-	}
-	if value, ok := _c.mutation.OnlineStatus(); ok {
-		_spec.SetField(tool.FieldOnlineStatus, field.TypeInt32, value)
-		_node.OnlineStatus = value
 	}
 	if value, ok := _c.mutation.DebugStatus(); ok {
 		_spec.SetField(tool.FieldDebugStatus, field.TypeInt32, value)
@@ -594,63 +508,32 @@ func (_c *ToolCreate) createSpec() (*Tool, *sqlgraph.CreateSpec) {
 		_spec.SetField(tool.FieldFunctionName, field.TypeString, value)
 		_node.FunctionName = value
 	}
-	if nodes := _c.mutation.DraftsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.PluginIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tool.DraftsTable,
-			Columns: []string{tool.DraftsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   tool.PluginTable,
+			Columns: []string{tool.PluginColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tooldraft.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(plugin.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_node.PluginID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.AgentBindingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   tool.VersionsTable,
-			Columns: []string{tool.VersionsColumn},
+			Table:   tool.AgentBindingsTable,
+			Columns: []string{tool.AgentBindingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(toolversion.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.AgentDraftsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tool.AgentDraftsTable,
-			Columns: []string{tool.AgentDraftsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttooldraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.AgentVersionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tool.AgentVersionsTable,
-			Columns: []string{tool.AgentVersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoolversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(agenttool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

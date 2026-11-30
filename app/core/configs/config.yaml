@@ -8,35 +8,43 @@ server:
 data:
   database:
     driver: postgres
-    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=core sslmode=disable
+    source: host=127.0.0.1 port=5432 user=postgres password=12345678 dbname=cool-platform sslmode=disable
   redis:
     addr: 127.0.0.1:6379
-    password: REPLACE_ME#
+    password: "123456"
     read_timeout: 0.2s
     write_timeout: 0.2s
-  openfga:
-    api_url: http://127.0.0.1:8080
-    store_id: "REPLACE_ME"
-    timeout: 30s
+  authz_engine: casbin
 
 tenant:
   default_tenant_slug: master  # 通过 slug 自动查找默认租户
 
 auth:
-  # openssl rand -hex 32
-  secret: REPLACE_ME
-  access_token_expire: 120    # access token 过期时间（分钟），默认120分钟=2小时
+  issuer: kratos
+  access_token_expire: 720    # access token 过期时间（分钟），默认720分钟=12小时
   refresh_token_expire: 7     # refresh token 过期时间（天），默认7天
-  # AES 加密密钥（必须与前端 encrypt.ts 中的 defaultKey 一致）
-  aes_key: REPLACE_ME
+  audience:
+    - kratos-api
+  # AES 加密密钥（用于 2FA TOTP 密钥与备用码落盘加密，生产环境必须通过环境变量注入）
+  aes_key: "${CORE_AES_KEY}"
   # OIDC Issuer URL（通常是服务的公网地址）
-  oidc_issuer: http://localhost:8300
-  # JWT RSA 密钥路径（私钥仅用于签发，公钥仅用于校验）
-  jwt_private_key_path: ./keys/jwt_private_key.pem
-  jwt_public_key_path: ./keys/jwt.pub
+  oidc_issuer: http://localhost:8888
 
 registry:
   etcd:
     endpoints:
       - 127.0.0.1:2379
     timeout: 5s
+
+observability:
+  otel:
+    # OTLP 导出端点，留空则不启用 OTel（仅输出 stdout）
+    # Dev Container: 使用 otel-collector:4317；本机直连时可设为 127.0.0.1:4317
+    # Docker 部署：设为 otel-collector:4317
+    endpoint: "127.0.0.1:4317"  # OTel Collector 地址
+    tracing_enabled: true   # 是否启用链路追踪（需配合 endpoint）
+    sampling_ratio: 1.0     # 采样率，开发环境全量
+  loki:
+    # 可选：Loki HTTP API 地址。留空时访问日志/服务日志默认走 PostgreSQL（audit_logs 表）。
+    endpoint: ""
+    query_timeout: 30       # 查询超时（秒）

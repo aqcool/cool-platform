@@ -34,7 +34,7 @@ interface DescriptionsProps {
   bordered?: boolean;
 }
 
-const props = withDefaults(defineProps<DescriptionsProps>(), {
+withDefaults(defineProps<DescriptionsProps>(), {
   labelPlacement: 'left',
   column: 1,
   size: 'medium',
@@ -51,7 +51,12 @@ const items = computed(() => {
     .filter((vnode) => vnode.type && (vnode.type as any).name === 'DescriptionsItem')
     .map((vnode) => ({
       label: vnode.props?.label,
-      value: vnode.children?.default?.(),
+      value:
+        typeof vnode.children === 'object' && !Array.isArray(vnode.children)
+          ? typeof vnode.children?.default === 'function'
+            ? vnode.children.default()
+            : vnode.props?.value
+          : vnode.children,
     }));
 });
 </script>

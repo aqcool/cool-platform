@@ -22,9 +22,15 @@ export interface Meta {
   title: string;
   // 是否忽略权限
   ignoreAuth?: boolean;
+  // 是否需要登录鉴权
+  requiresAuth?: boolean;
+  // 是否仅允许平台超级管理员访问
+  requiresSuperAdmin?: boolean;
   permissions?: string[];
   // 是否不缓存
   noKeepAlive?: boolean;
+  // 是否缓存
+  keepAlive?: boolean;
   // 是否固定在tab上
   affix?: boolean;
   // tab上的图标

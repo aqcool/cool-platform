@@ -2,174 +2,332 @@ package data
 
 import (
 	"context"
-	"encoding/json"
+	"log/slog"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/auditlog"
-	pkgauditlog "github.com/aqcool/cool-platform/app/core/internal/infra/auditlog"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/pkg/middleware"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
-// auditLogRepoImpl 审计日志仓库实现
-type auditLogRepoImpl struct {
-	data   *Data
-	logger *log.Helper
+const (
+	auditLogBufferSize           = 1024
+	auditLogBatchSize            = 64
+	auditLogFlushInterval        = 500 * time.Millisecond
+	defaultAuditLogRetentionDays = 30
+	auditLogCleanupInterval      = 24 * time.Hour
+)
+
+// auditLogStore 使用 PostgreSQL 持久化 access_log / serve_log，
+// 并通过异步批量写入队列避免阻塞业务请求热路径。
+type auditLogStore struct {
+	db            *ent.Client
+	logger        *slog.Logger
+	retentionDays int
+	ch            chan *biz.AuditLogRecord
+	done          chan struct{}
+	once          sync.Once
 }
 
-// NewAuditLogRepo 创建审计日志仓库（返回 biz 接口）
-func NewAuditLogRepo(data *Data, logger log.Logger) biz.AuditLogRepo {
-	return &auditLogRepoImpl{
-		data:   data,
-		logger: log.NewHelper(logger),
+func resolveAuditLogRetentionDays() int {
+	raw := strings.TrimSpace(os.Getenv("AUDIT_LOG_RETENTION_DAYS"))
+	if raw == "" {
+		return defaultAuditLogRetentionDays
+	}
+	days, err := strconv.Atoi(raw)
+	if err != nil || days < 0 {
+		return defaultAuditLogRetentionDays
+	}
+	return days
+}
+
+func newAuditLogStore(db *ent.Client, logger *slog.Logger) *auditLogStore {
+	s := &auditLogStore{
+		db:            db,
+		logger:        logger,
+		retentionDays: resolveAuditLogRetentionDays(),
+		ch:            make(chan *biz.AuditLogRecord, auditLogBufferSize),
+		done:          make(chan struct{}),
+	}
+	go s.run()
+	return s
+}
+
+func (s *auditLogStore) Close() {
+	s.once.Do(func() {
+		close(s.ch)
+		<-s.done
+	})
+}
+
+func (s *auditLogStore) RecordAsync(record *biz.AuditLogRecord) {
+	if s == nil || record == nil {
+		return
+	}
+	if record.CreatedAt.IsZero() {
+		record.CreatedAt = time.Now()
+	}
+	if record.ID == 0 {
+		record.ID = idgen.NextId()
+	}
+	select {
+	case s.ch <- record:
+	default:
+		// 缓冲队列满时丢弃，绝不反向拖慢业务接口。
 	}
 }
 
-// Create 创建审计日志
-func (r *auditLogRepoImpl) Create(ctx context.Context, l *pkgauditlog.Log) (*pkgauditlog.Log, error) {
-	detailsJSON, _ := json.Marshal(l.Details)
-	oldValuesJSON, _ := json.Marshal(l.OldValues)
-	newValuesJSON, _ := json.Marshal(l.NewValues)
+func (s *auditLogStore) run() {
+	defer close(s.done)
+	ticker := time.NewTicker(auditLogFlushInterval)
+	defer ticker.Stop()
 
-	now := time.Now()
-	create := r.data.db.AuditLog.Create().
-		SetID(idgen.NextId()).
-		SetTenantID(l.TenantID).
-		SetAction(string(l.Action)).
-		SetResourceType(string(l.ResourceType)).
-		SetStatus(string(l.Status)).
-		SetIPAddress(l.IPAddress).
-		SetUserAgent(l.UserAgent).
-		SetRequestID(l.RequestID).
-		SetErrorMessage(l.ErrorMessage).
-		SetCreatedAt(now)
-
-	if l.UserID > 0 {
-		create.SetUserID(l.UserID)
-	}
-	if l.ResourceID > 0 {
-		create.SetResourceID(l.ResourceID)
-	}
-	if l.ResourceName != "" {
-		create.SetResourceName(l.ResourceName)
-	}
-	if l.Details != nil {
-		create.SetDetails(string(detailsJSON))
-	}
-	if l.OldValues != nil {
-		create.SetOldValues(string(oldValuesJSON))
-	}
-	if l.NewValues != nil {
-		create.SetNewValues(string(newValuesJSON))
+	var cleanupTicker *time.Ticker
+	var cleanupCh <-chan time.Time
+	if s.retentionDays > 0 {
+		cleanupTicker = time.NewTicker(auditLogCleanupInterval)
+		defer cleanupTicker.Stop()
+		cleanupCh = cleanupTicker.C
 	}
 
-	created, err := create.Save(ctx)
+	batch := make([]*biz.AuditLogRecord, 0, auditLogBatchSize)
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		s.writeBatch(batch)
+		batch = batch[:0]
+	}
+
+	for {
+		select {
+		case rec, ok := <-s.ch:
+			if !ok {
+				flush()
+				return
+			}
+			batch = append(batch, rec)
+			if len(batch) >= auditLogBatchSize {
+				flush()
+			}
+		case <-ticker.C:
+			flush()
+		case <-cleanupCh:
+			s.cleanupExpired()
+		}
+	}
+}
+
+func (s *auditLogStore) cleanupExpired() {
+	if s.db == nil || s.retentionDays <= 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cutoff := time.Now().AddDate(0, 0, -s.retentionDays)
+	deleted, err := s.db.AuditLog.Delete().Where(auditlog.CreatedAtLT(cutoff)).Exec(ctx)
 	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("failed to cleanup expired audit logs", "retention_days", s.retentionDays, "err", err)
+		}
+		return
+	}
+	if deleted > 0 && s.logger != nil {
+		s.logger.Info("cleaned up expired audit logs", "deleted", deleted, "retention_days", s.retentionDays)
+	}
+}
+
+func (s *auditLogStore) writeBatch(records []*biz.AuditLogRecord) {
+	if s.db == nil || len(records) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	bulk := make([]*ent.AuditLogCreate, 0, len(records))
+	for _, rec := range records {
+		create := s.db.AuditLog.Create().
+			SetID(rec.ID).
+			SetTenantID(rec.TenantID).
+			SetUserID(rec.UserID).
+			SetUsername(truncateString(rec.Username, 128)).
+			SetLogType(rec.LogType).
+			SetLevel(defaultString(rec.Level, "INFO")).
+			SetService(defaultString(rec.Service, "core")).
+			SetMethod(rec.Method).
+			SetURL(truncateString(rec.URL, 512)).
+			SetIP(truncateString(rec.IP, 64)).
+			SetStatusCode(rec.StatusCode).
+			SetTakeUpTime(rec.TakeUpTime).
+			SetUserAgent(truncateString(rec.UserAgent, 512)).
+			SetTraceID(truncateString(rec.TraceID, 64)).
+			SetMessage(rec.Message).
+			SetCreatedAt(rec.CreatedAt)
+		if len(rec.Metadata) > 0 {
+			create.SetMetadata(rec.Metadata)
+		}
+		bulk = append(bulk, create)
+	}
+	if _, err := s.db.AuditLog.CreateBulk(bulk...).Save(ctx); err != nil && s.logger != nil {
+		s.logger.Warn("failed to flush audit logs batch", "count", len(records), "err", err)
+	}
+}
+
+func (s *auditLogStore) ListAuditLogs(ctx context.Context, filter biz.AuditLogFilter) ([]*biz.AuditLogRecord, int, error) {
+	q := s.db.AuditLog.Query()
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(auditlog.TenantIDEQ(tenantID))
+	}
+	if filter.LogType != "" {
+		q = q.Where(auditlog.LogTypeEQ(filter.LogType))
+	}
+	if !filter.StartTime.IsZero() {
+		q = q.Where(auditlog.CreatedAtGTE(filter.StartTime))
+	}
+	if !filter.EndTime.IsZero() {
+		q = q.Where(auditlog.CreatedAtLTE(filter.EndTime))
+	}
+	if filter.TraceID != "" {
+		q = q.Where(auditlog.TraceIDEQ(filter.TraceID))
+	}
+	if filter.Method != "" && !strings.EqualFold(filter.Method, "all") {
+		q = q.Where(auditlog.MethodEQ(strings.ToUpper(filter.Method)))
+	}
+	if filter.URL != "" {
+		q = q.Where(auditlog.URLContains(filter.URL))
+	}
+	if filter.IP != "" {
+		q = q.Where(auditlog.IPContains(filter.IP))
+	}
+	if filter.StatusCode > 0 {
+		q = q.Where(auditlog.StatusCodeEQ(filter.StatusCode))
+	}
+	if filter.Keyword != "" {
+		q = q.Where(
+			auditlog.Or(
+				auditlog.MessageContains(filter.Keyword),
+				auditlog.URLContains(filter.Keyword),
+				auditlog.UsernameContains(filter.Keyword),
+				auditlog.IPContains(filter.Keyword),
+				auditlog.TraceIDContains(filter.Keyword),
+			),
+		)
+	}
+
+	total, err := q.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	page := filter.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	rows, err := q.Order(ent.Desc(auditlog.FieldCreatedAt), ent.Desc(auditlog.FieldID)).
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	records := make([]*biz.AuditLogRecord, 0, len(rows))
+	for _, row := range rows {
+		records = append(records, convertEntToAuditLogRecord(row))
+	}
+	return records, total, nil
+}
+
+func (s *auditLogStore) GetAuditLog(ctx context.Context, id int64) (*biz.AuditLogRecord, error) {
+	q := s.db.AuditLog.Query().Where(auditlog.IDEQ(id))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(auditlog.TenantIDEQ(tenantID))
+	}
+	row, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, errors.NotFound("AUDIT_LOG_NOT_FOUND", "审计日志不存在")
+		}
 		return nil, err
 	}
-
-	return entAuditLogToModel(created), nil
+	return convertEntToAuditLogRecord(row), nil
 }
 
-// List 列出审计日志
-func (r *auditLogRepoImpl) List(ctx context.Context, tenantID, userID int64, action string, resourceType string, limit, offset int) ([]*pkgauditlog.Log, int, error) {
-	query := r.data.db.AuditLog.Query()
-
-	if tenantID > 0 {
-		query.Where(auditlog.TenantIDEQ(tenantID))
+func (s *auditLogStore) DeleteAuditLogs(ctx context.Context, logType string, start, end time.Time) error {
+	q := s.db.AuditLog.Delete()
+	if logType != "" {
+		q = q.Where(auditlog.LogTypeEQ(logType))
 	}
-	if userID > 0 {
-		query.Where(auditlog.UserIDEQ(userID))
+	if !start.IsZero() {
+		q = q.Where(auditlog.CreatedAtGTE(start))
 	}
-	if action != "" {
-		query.Where(auditlog.ActionEQ(action))
+	if !end.IsZero() {
+		q = q.Where(auditlog.CreatedAtLTE(end))
 	}
-	if resourceType != "" {
-		query.Where(auditlog.ResourceTypeEQ(resourceType))
-	}
-
-	// 获取总数
-	total, err := query.Clone().Count(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	// 分页查询
-	query.Order(ent.Desc(auditlog.FieldCreatedAt))
-	if limit > 0 {
-		query.Limit(limit)
-	}
-	if offset > 0 {
-		query.Offset(offset)
-	}
-
-	records, err := query.All(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return entAuditLogsToModels(records), total, nil
+	_, err := q.Exec(ctx)
+	return err
 }
 
-// DeleteOlderThan 删除旧日志
-func (r *auditLogRepoImpl) DeleteOlderThan(ctx context.Context, olderThan time.Time) (int, error) {
-	return r.data.db.AuditLog.Delete().
-		Where(auditlog.CreatedAtLT(olderThan)).
-		Exec(ctx)
+func convertEntToAuditLogRecord(row *ent.AuditLog) *biz.AuditLogRecord {
+	return &biz.AuditLogRecord{
+		ID:         row.ID,
+		TenantID:   row.TenantID,
+		UserID:     row.UserID,
+		Username:   row.Username,
+		LogType:    row.LogType,
+		Level:      row.Level,
+		Service:    row.Service,
+		Method:     row.Method,
+		URL:        row.URL,
+		IP:         row.IP,
+		StatusCode: row.StatusCode,
+		TakeUpTime: row.TakeUpTime,
+		UserAgent:  row.UserAgent,
+		TraceID:    row.TraceID,
+		Message:    row.Message,
+		Metadata:   row.Metadata,
+		CreatedAt:  row.CreatedAt,
+	}
 }
 
-// entAuditLogToModel 转换 AuditLog 到模型
-func entAuditLogToModel(record *ent.AuditLog) *pkgauditlog.Log {
-	l := &pkgauditlog.Log{
-		ID:           record.ID,
-		TenantID:     record.TenantID,
-		Action:       pkgauditlog.Action(record.Action),
-		ResourceType: pkgauditlog.ResourceType(record.ResourceType),
-		Status:       pkgauditlog.Status(record.Status),
-		CreatedAt:    record.CreatedAt,
+func truncateString(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
 	}
-
-	if record.UserID != nil {
-		l.UserID = *record.UserID
-	}
-	if record.ResourceID != nil {
-		l.ResourceID = *record.ResourceID
-	}
-	if record.ResourceName != nil {
-		l.ResourceName = *record.ResourceName
-	}
-	if record.IPAddress != nil {
-		l.IPAddress = *record.IPAddress
-	}
-	if record.UserAgent != nil {
-		l.UserAgent = *record.UserAgent
-	}
-	if record.RequestID != nil {
-		l.RequestID = *record.RequestID
-	}
-	if record.ErrorMessage != nil {
-		l.ErrorMessage = *record.ErrorMessage
-	}
-	if record.Details != nil {
-		l.Details = pkgauditlog.ParseJSON(*record.Details)
-	}
-	if record.OldValues != nil {
-		l.OldValues = pkgauditlog.ParseJSON(*record.OldValues)
-	}
-	if record.NewValues != nil {
-		l.NewValues = pkgauditlog.ParseJSON(*record.NewValues)
-	}
-
-	return l
+	return s[:maxLen]
 }
 
-// entAuditLogsToModels 转换多个 AuditLog 到模型
-func entAuditLogsToModels(records []*ent.AuditLog) []*pkgauditlog.Log {
-	result := make([]*pkgauditlog.Log, len(records))
-	for i, r := range records {
-		result[i] = entAuditLogToModel(r)
+func defaultString(s, fallback string) string {
+	if s == "" {
+		return fallback
 	}
-	return result
+	return s
+}
+
+// NewAuditLogRecorder 提供异步审计日志写入器供 HTTP 中间件记录 access_log / serve_log。
+func NewAuditLogRecorder(data *Data) biz.AuditLogRecorder {
+	return data.auditLog
+}
+
+// combinedAuditRepo 聚合 PostgreSQL 登录审计（session_events）与通用审计日志（audit_logs），
+// 保持 NewAuditUsecase 构造签名兼容。
+type combinedAuditRepo struct {
+	*sessionEventRepo
+	*auditLogStore
 }

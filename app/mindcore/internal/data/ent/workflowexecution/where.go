@@ -75,11 +75,6 @@ func WorkflowID(v int64) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldWorkflowID, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldVersion, v))
-}
-
 // Mode applies equality check predicate on the "mode" field. It's identical to ModeEQ.
 func Mode(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldMode, v))
@@ -88,16 +83,6 @@ func Mode(v int32) predicate.WorkflowExecution {
 // OperatorID applies equality check predicate on the "operator_id" field. It's identical to OperatorIDEQ.
 func OperatorID(v int64) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldOperatorID, v))
-}
-
-// ConnectorID applies equality check predicate on the "connector_id" field. It's identical to ConnectorIDEQ.
-func ConnectorID(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldConnectorID, v))
-}
-
-// ConnectorUID applies equality check predicate on the "connector_uid" field. It's identical to ConnectorUIDEQ.
-func ConnectorUID(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldConnectorUID, v))
 }
 
 // LogID applies equality check predicate on the "log_id" field. It's identical to LogIDEQ.
@@ -155,11 +140,6 @@ func ParentNodeID(v string) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldParentNodeID, v))
 }
 
-// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
-func AppID(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldAppID, v))
-}
-
 // NodeCount applies equality check predicate on the "node_count" field. It's identical to NodeCountEQ.
 func NodeCount(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldNodeCount, v))
@@ -180,9 +160,64 @@ func SyncPattern(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldSyncPattern, v))
 }
 
-// CommitID applies equality check predicate on the "commit_id" field. It's identical to CommitIDEQ.
-func CommitID(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldCommitID, v))
+// RuntimeEngine applies equality check predicate on the "runtime_engine" field. It's identical to RuntimeEngineEQ.
+func RuntimeEngine(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeEngine, v))
+}
+
+// DefinitionHash applies equality check predicate on the "definition_hash" field. It's identical to DefinitionHashEQ.
+func DefinitionHash(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldDefinitionHash, v))
+}
+
+// DefinitionSnapshot applies equality check predicate on the "definition_snapshot" field. It's identical to DefinitionSnapshotEQ.
+func DefinitionSnapshot(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldDefinitionSnapshot, v))
+}
+
+// RuntimeContext applies equality check predicate on the "runtime_context" field. It's identical to RuntimeContextEQ.
+func RuntimeContext(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeContext, v))
+}
+
+// CheckpointLineageID applies equality check predicate on the "checkpoint_lineage_id" field. It's identical to CheckpointLineageIDEQ.
+func CheckpointLineageID(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCheckpointLineageID, v))
+}
+
+// CheckpointNamespace applies equality check predicate on the "checkpoint_namespace" field. It's identical to CheckpointNamespaceEQ.
+func CheckpointNamespace(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCheckpointNamespace, v))
+}
+
+// CurrentCheckpointID applies equality check predicate on the "current_checkpoint_id" field. It's identical to CurrentCheckpointIDEQ.
+func CurrentCheckpointID(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCurrentCheckpointID, v))
+}
+
+// ControlAction applies equality check predicate on the "control_action" field. It's identical to ControlActionEQ.
+func ControlAction(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldControlAction, v))
+}
+
+// ControlRequestedAt applies equality check predicate on the "control_requested_at" field. It's identical to ControlRequestedAtEQ.
+func ControlRequestedAt(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldControlRequestedAt, v))
+}
+
+// RuntimeOwner applies equality check predicate on the "runtime_owner" field. It's identical to RuntimeOwnerEQ.
+func RuntimeOwner(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeOwner, v))
+}
+
+// RuntimeLeaseKind applies equality check predicate on the "runtime_lease_kind" field. It's identical to RuntimeLeaseKindEQ.
+func RuntimeLeaseKind(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseExpiresAt applies equality check predicate on the "runtime_lease_expires_at" field. It's identical to RuntimeLeaseExpiresAtEQ.
+func RuntimeLeaseExpiresAt(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeLeaseExpiresAt, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -325,81 +360,6 @@ func WorkflowIDNotIn(vs ...int64) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldNotIn(FieldWorkflowID, vs...))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLTE(FieldVersion, v))
-}
-
-// VersionContains applies the Contains predicate on the "version" field.
-func VersionContains(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContains(FieldVersion, v))
-}
-
-// VersionHasPrefix applies the HasPrefix predicate on the "version" field.
-func VersionHasPrefix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldVersion, v))
-}
-
-// VersionHasSuffix applies the HasSuffix predicate on the "version" field.
-func VersionHasSuffix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldVersion, v))
-}
-
-// VersionIsNil applies the IsNil predicate on the "version" field.
-func VersionIsNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIsNull(FieldVersion))
-}
-
-// VersionNotNil applies the NotNil predicate on the "version" field.
-func VersionNotNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotNull(FieldVersion))
-}
-
-// VersionEqualFold applies the EqualFold predicate on the "version" field.
-func VersionEqualFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldVersion, v))
-}
-
-// VersionContainsFold applies the ContainsFold predicate on the "version" field.
-func VersionContainsFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldVersion, v))
-}
-
 // ModeEQ applies the EQ predicate on the "mode" field.
 func ModeEQ(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldMode, v))
@@ -478,131 +438,6 @@ func OperatorIDLT(v int64) predicate.WorkflowExecution {
 // OperatorIDLTE applies the LTE predicate on the "operator_id" field.
 func OperatorIDLTE(v int64) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldLTE(FieldOperatorID, v))
-}
-
-// ConnectorIDEQ applies the EQ predicate on the "connector_id" field.
-func ConnectorIDEQ(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldConnectorID, v))
-}
-
-// ConnectorIDNEQ applies the NEQ predicate on the "connector_id" field.
-func ConnectorIDNEQ(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNEQ(FieldConnectorID, v))
-}
-
-// ConnectorIDIn applies the In predicate on the "connector_id" field.
-func ConnectorIDIn(vs ...int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIn(FieldConnectorID, vs...))
-}
-
-// ConnectorIDNotIn applies the NotIn predicate on the "connector_id" field.
-func ConnectorIDNotIn(vs ...int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotIn(FieldConnectorID, vs...))
-}
-
-// ConnectorIDGT applies the GT predicate on the "connector_id" field.
-func ConnectorIDGT(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGT(FieldConnectorID, v))
-}
-
-// ConnectorIDGTE applies the GTE predicate on the "connector_id" field.
-func ConnectorIDGTE(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGTE(FieldConnectorID, v))
-}
-
-// ConnectorIDLT applies the LT predicate on the "connector_id" field.
-func ConnectorIDLT(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLT(FieldConnectorID, v))
-}
-
-// ConnectorIDLTE applies the LTE predicate on the "connector_id" field.
-func ConnectorIDLTE(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLTE(FieldConnectorID, v))
-}
-
-// ConnectorIDIsNil applies the IsNil predicate on the "connector_id" field.
-func ConnectorIDIsNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIsNull(FieldConnectorID))
-}
-
-// ConnectorIDNotNil applies the NotNil predicate on the "connector_id" field.
-func ConnectorIDNotNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotNull(FieldConnectorID))
-}
-
-// ConnectorUIDEQ applies the EQ predicate on the "connector_uid" field.
-func ConnectorUIDEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldConnectorUID, v))
-}
-
-// ConnectorUIDNEQ applies the NEQ predicate on the "connector_uid" field.
-func ConnectorUIDNEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNEQ(FieldConnectorUID, v))
-}
-
-// ConnectorUIDIn applies the In predicate on the "connector_uid" field.
-func ConnectorUIDIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIn(FieldConnectorUID, vs...))
-}
-
-// ConnectorUIDNotIn applies the NotIn predicate on the "connector_uid" field.
-func ConnectorUIDNotIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotIn(FieldConnectorUID, vs...))
-}
-
-// ConnectorUIDGT applies the GT predicate on the "connector_uid" field.
-func ConnectorUIDGT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGT(FieldConnectorUID, v))
-}
-
-// ConnectorUIDGTE applies the GTE predicate on the "connector_uid" field.
-func ConnectorUIDGTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGTE(FieldConnectorUID, v))
-}
-
-// ConnectorUIDLT applies the LT predicate on the "connector_uid" field.
-func ConnectorUIDLT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLT(FieldConnectorUID, v))
-}
-
-// ConnectorUIDLTE applies the LTE predicate on the "connector_uid" field.
-func ConnectorUIDLTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLTE(FieldConnectorUID, v))
-}
-
-// ConnectorUIDContains applies the Contains predicate on the "connector_uid" field.
-func ConnectorUIDContains(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContains(FieldConnectorUID, v))
-}
-
-// ConnectorUIDHasPrefix applies the HasPrefix predicate on the "connector_uid" field.
-func ConnectorUIDHasPrefix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldConnectorUID, v))
-}
-
-// ConnectorUIDHasSuffix applies the HasSuffix predicate on the "connector_uid" field.
-func ConnectorUIDHasSuffix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldConnectorUID, v))
-}
-
-// ConnectorUIDIsNil applies the IsNil predicate on the "connector_uid" field.
-func ConnectorUIDIsNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIsNull(FieldConnectorUID))
-}
-
-// ConnectorUIDNotNil applies the NotNil predicate on the "connector_uid" field.
-func ConnectorUIDNotNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotNull(FieldConnectorUID))
-}
-
-// ConnectorUIDEqualFold applies the EqualFold predicate on the "connector_uid" field.
-func ConnectorUIDEqualFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldConnectorUID, v))
-}
-
-// ConnectorUIDContainsFold applies the ContainsFold predicate on the "connector_uid" field.
-func ConnectorUIDContainsFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldConnectorUID, v))
 }
 
 // LogIDEQ applies the EQ predicate on the "log_id" field.
@@ -1265,56 +1100,6 @@ func ParentNodeIDContainsFold(v string) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldParentNodeID, v))
 }
 
-// AppIDEQ applies the EQ predicate on the "app_id" field.
-func AppIDEQ(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldAppID, v))
-}
-
-// AppIDNEQ applies the NEQ predicate on the "app_id" field.
-func AppIDNEQ(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNEQ(FieldAppID, v))
-}
-
-// AppIDIn applies the In predicate on the "app_id" field.
-func AppIDIn(vs ...int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIn(FieldAppID, vs...))
-}
-
-// AppIDNotIn applies the NotIn predicate on the "app_id" field.
-func AppIDNotIn(vs ...int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotIn(FieldAppID, vs...))
-}
-
-// AppIDGT applies the GT predicate on the "app_id" field.
-func AppIDGT(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGT(FieldAppID, v))
-}
-
-// AppIDGTE applies the GTE predicate on the "app_id" field.
-func AppIDGTE(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGTE(FieldAppID, v))
-}
-
-// AppIDLT applies the LT predicate on the "app_id" field.
-func AppIDLT(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLT(FieldAppID, v))
-}
-
-// AppIDLTE applies the LTE predicate on the "app_id" field.
-func AppIDLTE(v int64) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLTE(FieldAppID, v))
-}
-
-// AppIDIsNil applies the IsNil predicate on the "app_id" field.
-func AppIDIsNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIsNull(FieldAppID))
-}
-
-// AppIDNotNil applies the NotNil predicate on the "app_id" field.
-func AppIDNotNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotNull(FieldAppID))
-}
-
 // NodeCountEQ applies the EQ predicate on the "node_count" field.
 func NodeCountEQ(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldEQ(FieldNodeCount, v))
@@ -1495,79 +1280,774 @@ func SyncPatternLTE(v int32) predicate.WorkflowExecution {
 	return predicate.WorkflowExecution(sql.FieldLTE(FieldSyncPattern, v))
 }
 
-// CommitIDEQ applies the EQ predicate on the "commit_id" field.
-func CommitIDEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEQ(FieldCommitID, v))
+// RuntimeEngineEQ applies the EQ predicate on the "runtime_engine" field.
+func RuntimeEngineEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeEngine, v))
 }
 
-// CommitIDNEQ applies the NEQ predicate on the "commit_id" field.
-func CommitIDNEQ(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNEQ(FieldCommitID, v))
+// RuntimeEngineNEQ applies the NEQ predicate on the "runtime_engine" field.
+func RuntimeEngineNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldRuntimeEngine, v))
 }
 
-// CommitIDIn applies the In predicate on the "commit_id" field.
-func CommitIDIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIn(FieldCommitID, vs...))
+// RuntimeEngineIn applies the In predicate on the "runtime_engine" field.
+func RuntimeEngineIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldRuntimeEngine, vs...))
 }
 
-// CommitIDNotIn applies the NotIn predicate on the "commit_id" field.
-func CommitIDNotIn(vs ...string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotIn(FieldCommitID, vs...))
+// RuntimeEngineNotIn applies the NotIn predicate on the "runtime_engine" field.
+func RuntimeEngineNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldRuntimeEngine, vs...))
 }
 
-// CommitIDGT applies the GT predicate on the "commit_id" field.
-func CommitIDGT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGT(FieldCommitID, v))
+// RuntimeEngineGT applies the GT predicate on the "runtime_engine" field.
+func RuntimeEngineGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldRuntimeEngine, v))
 }
 
-// CommitIDGTE applies the GTE predicate on the "commit_id" field.
-func CommitIDGTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldGTE(FieldCommitID, v))
+// RuntimeEngineGTE applies the GTE predicate on the "runtime_engine" field.
+func RuntimeEngineGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldRuntimeEngine, v))
 }
 
-// CommitIDLT applies the LT predicate on the "commit_id" field.
-func CommitIDLT(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLT(FieldCommitID, v))
+// RuntimeEngineLT applies the LT predicate on the "runtime_engine" field.
+func RuntimeEngineLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldRuntimeEngine, v))
 }
 
-// CommitIDLTE applies the LTE predicate on the "commit_id" field.
-func CommitIDLTE(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldLTE(FieldCommitID, v))
+// RuntimeEngineLTE applies the LTE predicate on the "runtime_engine" field.
+func RuntimeEngineLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldRuntimeEngine, v))
 }
 
-// CommitIDContains applies the Contains predicate on the "commit_id" field.
-func CommitIDContains(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContains(FieldCommitID, v))
+// RuntimeEngineContains applies the Contains predicate on the "runtime_engine" field.
+func RuntimeEngineContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldRuntimeEngine, v))
 }
 
-// CommitIDHasPrefix applies the HasPrefix predicate on the "commit_id" field.
-func CommitIDHasPrefix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldCommitID, v))
+// RuntimeEngineHasPrefix applies the HasPrefix predicate on the "runtime_engine" field.
+func RuntimeEngineHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldRuntimeEngine, v))
 }
 
-// CommitIDHasSuffix applies the HasSuffix predicate on the "commit_id" field.
-func CommitIDHasSuffix(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldCommitID, v))
+// RuntimeEngineHasSuffix applies the HasSuffix predicate on the "runtime_engine" field.
+func RuntimeEngineHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldRuntimeEngine, v))
 }
 
-// CommitIDIsNil applies the IsNil predicate on the "commit_id" field.
-func CommitIDIsNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldIsNull(FieldCommitID))
+// RuntimeEngineEqualFold applies the EqualFold predicate on the "runtime_engine" field.
+func RuntimeEngineEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldRuntimeEngine, v))
 }
 
-// CommitIDNotNil applies the NotNil predicate on the "commit_id" field.
-func CommitIDNotNil() predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldNotNull(FieldCommitID))
+// RuntimeEngineContainsFold applies the ContainsFold predicate on the "runtime_engine" field.
+func RuntimeEngineContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldRuntimeEngine, v))
 }
 
-// CommitIDEqualFold applies the EqualFold predicate on the "commit_id" field.
-func CommitIDEqualFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldCommitID, v))
+// DefinitionHashEQ applies the EQ predicate on the "definition_hash" field.
+func DefinitionHashEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldDefinitionHash, v))
 }
 
-// CommitIDContainsFold applies the ContainsFold predicate on the "commit_id" field.
-func CommitIDContainsFold(v string) predicate.WorkflowExecution {
-	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldCommitID, v))
+// DefinitionHashNEQ applies the NEQ predicate on the "definition_hash" field.
+func DefinitionHashNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldDefinitionHash, v))
+}
+
+// DefinitionHashIn applies the In predicate on the "definition_hash" field.
+func DefinitionHashIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldDefinitionHash, vs...))
+}
+
+// DefinitionHashNotIn applies the NotIn predicate on the "definition_hash" field.
+func DefinitionHashNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldDefinitionHash, vs...))
+}
+
+// DefinitionHashGT applies the GT predicate on the "definition_hash" field.
+func DefinitionHashGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldDefinitionHash, v))
+}
+
+// DefinitionHashGTE applies the GTE predicate on the "definition_hash" field.
+func DefinitionHashGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldDefinitionHash, v))
+}
+
+// DefinitionHashLT applies the LT predicate on the "definition_hash" field.
+func DefinitionHashLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldDefinitionHash, v))
+}
+
+// DefinitionHashLTE applies the LTE predicate on the "definition_hash" field.
+func DefinitionHashLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldDefinitionHash, v))
+}
+
+// DefinitionHashContains applies the Contains predicate on the "definition_hash" field.
+func DefinitionHashContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldDefinitionHash, v))
+}
+
+// DefinitionHashHasPrefix applies the HasPrefix predicate on the "definition_hash" field.
+func DefinitionHashHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldDefinitionHash, v))
+}
+
+// DefinitionHashHasSuffix applies the HasSuffix predicate on the "definition_hash" field.
+func DefinitionHashHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldDefinitionHash, v))
+}
+
+// DefinitionHashEqualFold applies the EqualFold predicate on the "definition_hash" field.
+func DefinitionHashEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldDefinitionHash, v))
+}
+
+// DefinitionHashContainsFold applies the ContainsFold predicate on the "definition_hash" field.
+func DefinitionHashContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldDefinitionHash, v))
+}
+
+// DefinitionSnapshotEQ applies the EQ predicate on the "definition_snapshot" field.
+func DefinitionSnapshotEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotNEQ applies the NEQ predicate on the "definition_snapshot" field.
+func DefinitionSnapshotNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotIn applies the In predicate on the "definition_snapshot" field.
+func DefinitionSnapshotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldDefinitionSnapshot, vs...))
+}
+
+// DefinitionSnapshotNotIn applies the NotIn predicate on the "definition_snapshot" field.
+func DefinitionSnapshotNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldDefinitionSnapshot, vs...))
+}
+
+// DefinitionSnapshotGT applies the GT predicate on the "definition_snapshot" field.
+func DefinitionSnapshotGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotGTE applies the GTE predicate on the "definition_snapshot" field.
+func DefinitionSnapshotGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotLT applies the LT predicate on the "definition_snapshot" field.
+func DefinitionSnapshotLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotLTE applies the LTE predicate on the "definition_snapshot" field.
+func DefinitionSnapshotLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotContains applies the Contains predicate on the "definition_snapshot" field.
+func DefinitionSnapshotContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotHasPrefix applies the HasPrefix predicate on the "definition_snapshot" field.
+func DefinitionSnapshotHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotHasSuffix applies the HasSuffix predicate on the "definition_snapshot" field.
+func DefinitionSnapshotHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotIsNil applies the IsNil predicate on the "definition_snapshot" field.
+func DefinitionSnapshotIsNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIsNull(FieldDefinitionSnapshot))
+}
+
+// DefinitionSnapshotNotNil applies the NotNil predicate on the "definition_snapshot" field.
+func DefinitionSnapshotNotNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotNull(FieldDefinitionSnapshot))
+}
+
+// DefinitionSnapshotEqualFold applies the EqualFold predicate on the "definition_snapshot" field.
+func DefinitionSnapshotEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldDefinitionSnapshot, v))
+}
+
+// DefinitionSnapshotContainsFold applies the ContainsFold predicate on the "definition_snapshot" field.
+func DefinitionSnapshotContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldDefinitionSnapshot, v))
+}
+
+// RuntimeContextEQ applies the EQ predicate on the "runtime_context" field.
+func RuntimeContextEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeContext, v))
+}
+
+// RuntimeContextNEQ applies the NEQ predicate on the "runtime_context" field.
+func RuntimeContextNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldRuntimeContext, v))
+}
+
+// RuntimeContextIn applies the In predicate on the "runtime_context" field.
+func RuntimeContextIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldRuntimeContext, vs...))
+}
+
+// RuntimeContextNotIn applies the NotIn predicate on the "runtime_context" field.
+func RuntimeContextNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldRuntimeContext, vs...))
+}
+
+// RuntimeContextGT applies the GT predicate on the "runtime_context" field.
+func RuntimeContextGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldRuntimeContext, v))
+}
+
+// RuntimeContextGTE applies the GTE predicate on the "runtime_context" field.
+func RuntimeContextGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldRuntimeContext, v))
+}
+
+// RuntimeContextLT applies the LT predicate on the "runtime_context" field.
+func RuntimeContextLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldRuntimeContext, v))
+}
+
+// RuntimeContextLTE applies the LTE predicate on the "runtime_context" field.
+func RuntimeContextLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldRuntimeContext, v))
+}
+
+// RuntimeContextContains applies the Contains predicate on the "runtime_context" field.
+func RuntimeContextContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldRuntimeContext, v))
+}
+
+// RuntimeContextHasPrefix applies the HasPrefix predicate on the "runtime_context" field.
+func RuntimeContextHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldRuntimeContext, v))
+}
+
+// RuntimeContextHasSuffix applies the HasSuffix predicate on the "runtime_context" field.
+func RuntimeContextHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldRuntimeContext, v))
+}
+
+// RuntimeContextIsNil applies the IsNil predicate on the "runtime_context" field.
+func RuntimeContextIsNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIsNull(FieldRuntimeContext))
+}
+
+// RuntimeContextNotNil applies the NotNil predicate on the "runtime_context" field.
+func RuntimeContextNotNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotNull(FieldRuntimeContext))
+}
+
+// RuntimeContextEqualFold applies the EqualFold predicate on the "runtime_context" field.
+func RuntimeContextEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldRuntimeContext, v))
+}
+
+// RuntimeContextContainsFold applies the ContainsFold predicate on the "runtime_context" field.
+func RuntimeContextContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldRuntimeContext, v))
+}
+
+// CheckpointLineageIDEQ applies the EQ predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDNEQ applies the NEQ predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDIn applies the In predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldCheckpointLineageID, vs...))
+}
+
+// CheckpointLineageIDNotIn applies the NotIn predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldCheckpointLineageID, vs...))
+}
+
+// CheckpointLineageIDGT applies the GT predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDGTE applies the GTE predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDLT applies the LT predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDLTE applies the LTE predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDContains applies the Contains predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDHasPrefix applies the HasPrefix predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDHasSuffix applies the HasSuffix predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDEqualFold applies the EqualFold predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldCheckpointLineageID, v))
+}
+
+// CheckpointLineageIDContainsFold applies the ContainsFold predicate on the "checkpoint_lineage_id" field.
+func CheckpointLineageIDContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldCheckpointLineageID, v))
+}
+
+// CheckpointNamespaceEQ applies the EQ predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceNEQ applies the NEQ predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceIn applies the In predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldCheckpointNamespace, vs...))
+}
+
+// CheckpointNamespaceNotIn applies the NotIn predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldCheckpointNamespace, vs...))
+}
+
+// CheckpointNamespaceGT applies the GT predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceGTE applies the GTE predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceLT applies the LT predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceLTE applies the LTE predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceContains applies the Contains predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceHasPrefix applies the HasPrefix predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceHasSuffix applies the HasSuffix predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceEqualFold applies the EqualFold predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldCheckpointNamespace, v))
+}
+
+// CheckpointNamespaceContainsFold applies the ContainsFold predicate on the "checkpoint_namespace" field.
+func CheckpointNamespaceContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldCheckpointNamespace, v))
+}
+
+// CurrentCheckpointIDEQ applies the EQ predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDNEQ applies the NEQ predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDIn applies the In predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldCurrentCheckpointID, vs...))
+}
+
+// CurrentCheckpointIDNotIn applies the NotIn predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldCurrentCheckpointID, vs...))
+}
+
+// CurrentCheckpointIDGT applies the GT predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDGTE applies the GTE predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDLT applies the LT predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDLTE applies the LTE predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDContains applies the Contains predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDHasPrefix applies the HasPrefix predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDHasSuffix applies the HasSuffix predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDEqualFold applies the EqualFold predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldCurrentCheckpointID, v))
+}
+
+// CurrentCheckpointIDContainsFold applies the ContainsFold predicate on the "current_checkpoint_id" field.
+func CurrentCheckpointIDContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldCurrentCheckpointID, v))
+}
+
+// ControlActionEQ applies the EQ predicate on the "control_action" field.
+func ControlActionEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldControlAction, v))
+}
+
+// ControlActionNEQ applies the NEQ predicate on the "control_action" field.
+func ControlActionNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldControlAction, v))
+}
+
+// ControlActionIn applies the In predicate on the "control_action" field.
+func ControlActionIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldControlAction, vs...))
+}
+
+// ControlActionNotIn applies the NotIn predicate on the "control_action" field.
+func ControlActionNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldControlAction, vs...))
+}
+
+// ControlActionGT applies the GT predicate on the "control_action" field.
+func ControlActionGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldControlAction, v))
+}
+
+// ControlActionGTE applies the GTE predicate on the "control_action" field.
+func ControlActionGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldControlAction, v))
+}
+
+// ControlActionLT applies the LT predicate on the "control_action" field.
+func ControlActionLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldControlAction, v))
+}
+
+// ControlActionLTE applies the LTE predicate on the "control_action" field.
+func ControlActionLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldControlAction, v))
+}
+
+// ControlActionContains applies the Contains predicate on the "control_action" field.
+func ControlActionContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldControlAction, v))
+}
+
+// ControlActionHasPrefix applies the HasPrefix predicate on the "control_action" field.
+func ControlActionHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldControlAction, v))
+}
+
+// ControlActionHasSuffix applies the HasSuffix predicate on the "control_action" field.
+func ControlActionHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldControlAction, v))
+}
+
+// ControlActionEqualFold applies the EqualFold predicate on the "control_action" field.
+func ControlActionEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldControlAction, v))
+}
+
+// ControlActionContainsFold applies the ContainsFold predicate on the "control_action" field.
+func ControlActionContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldControlAction, v))
+}
+
+// ControlRequestedAtEQ applies the EQ predicate on the "control_requested_at" field.
+func ControlRequestedAtEQ(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtNEQ applies the NEQ predicate on the "control_requested_at" field.
+func ControlRequestedAtNEQ(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtIn applies the In predicate on the "control_requested_at" field.
+func ControlRequestedAtIn(vs ...time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldControlRequestedAt, vs...))
+}
+
+// ControlRequestedAtNotIn applies the NotIn predicate on the "control_requested_at" field.
+func ControlRequestedAtNotIn(vs ...time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldControlRequestedAt, vs...))
+}
+
+// ControlRequestedAtGT applies the GT predicate on the "control_requested_at" field.
+func ControlRequestedAtGT(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtGTE applies the GTE predicate on the "control_requested_at" field.
+func ControlRequestedAtGTE(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtLT applies the LT predicate on the "control_requested_at" field.
+func ControlRequestedAtLT(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtLTE applies the LTE predicate on the "control_requested_at" field.
+func ControlRequestedAtLTE(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldControlRequestedAt, v))
+}
+
+// ControlRequestedAtIsNil applies the IsNil predicate on the "control_requested_at" field.
+func ControlRequestedAtIsNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIsNull(FieldControlRequestedAt))
+}
+
+// ControlRequestedAtNotNil applies the NotNil predicate on the "control_requested_at" field.
+func ControlRequestedAtNotNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotNull(FieldControlRequestedAt))
+}
+
+// RuntimeOwnerEQ applies the EQ predicate on the "runtime_owner" field.
+func RuntimeOwnerEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerNEQ applies the NEQ predicate on the "runtime_owner" field.
+func RuntimeOwnerNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerIn applies the In predicate on the "runtime_owner" field.
+func RuntimeOwnerIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldRuntimeOwner, vs...))
+}
+
+// RuntimeOwnerNotIn applies the NotIn predicate on the "runtime_owner" field.
+func RuntimeOwnerNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldRuntimeOwner, vs...))
+}
+
+// RuntimeOwnerGT applies the GT predicate on the "runtime_owner" field.
+func RuntimeOwnerGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerGTE applies the GTE predicate on the "runtime_owner" field.
+func RuntimeOwnerGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerLT applies the LT predicate on the "runtime_owner" field.
+func RuntimeOwnerLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerLTE applies the LTE predicate on the "runtime_owner" field.
+func RuntimeOwnerLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerContains applies the Contains predicate on the "runtime_owner" field.
+func RuntimeOwnerContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerHasPrefix applies the HasPrefix predicate on the "runtime_owner" field.
+func RuntimeOwnerHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerHasSuffix applies the HasSuffix predicate on the "runtime_owner" field.
+func RuntimeOwnerHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerEqualFold applies the EqualFold predicate on the "runtime_owner" field.
+func RuntimeOwnerEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldRuntimeOwner, v))
+}
+
+// RuntimeOwnerContainsFold applies the ContainsFold predicate on the "runtime_owner" field.
+func RuntimeOwnerContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldRuntimeOwner, v))
+}
+
+// RuntimeLeaseKindEQ applies the EQ predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindNEQ applies the NEQ predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindNEQ(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindIn applies the In predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldRuntimeLeaseKind, vs...))
+}
+
+// RuntimeLeaseKindNotIn applies the NotIn predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindNotIn(vs ...string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldRuntimeLeaseKind, vs...))
+}
+
+// RuntimeLeaseKindGT applies the GT predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindGT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindGTE applies the GTE predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindGTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindLT applies the LT predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindLT(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindLTE applies the LTE predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindLTE(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindContains applies the Contains predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindContains(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContains(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindHasPrefix applies the HasPrefix predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindHasPrefix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasPrefix(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindHasSuffix applies the HasSuffix predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindHasSuffix(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldHasSuffix(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindEqualFold applies the EqualFold predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindEqualFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEqualFold(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseKindContainsFold applies the ContainsFold predicate on the "runtime_lease_kind" field.
+func RuntimeLeaseKindContainsFold(v string) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldContainsFold(FieldRuntimeLeaseKind, v))
+}
+
+// RuntimeLeaseExpiresAtEQ applies the EQ predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtEQ(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldEQ(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtNEQ applies the NEQ predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtNEQ(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNEQ(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtIn applies the In predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtIn(vs ...time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIn(FieldRuntimeLeaseExpiresAt, vs...))
+}
+
+// RuntimeLeaseExpiresAtNotIn applies the NotIn predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtNotIn(vs ...time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotIn(FieldRuntimeLeaseExpiresAt, vs...))
+}
+
+// RuntimeLeaseExpiresAtGT applies the GT predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtGT(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGT(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtGTE applies the GTE predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtGTE(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldGTE(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtLT applies the LT predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtLT(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLT(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtLTE applies the LTE predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtLTE(v time.Time) predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldLTE(FieldRuntimeLeaseExpiresAt, v))
+}
+
+// RuntimeLeaseExpiresAtIsNil applies the IsNil predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtIsNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldIsNull(FieldRuntimeLeaseExpiresAt))
+}
+
+// RuntimeLeaseExpiresAtNotNil applies the NotNil predicate on the "runtime_lease_expires_at" field.
+func RuntimeLeaseExpiresAtNotNil() predicate.WorkflowExecution {
+	return predicate.WorkflowExecution(sql.FieldNotNull(FieldRuntimeLeaseExpiresAt))
 }
 
 // HasWorkflow applies the HasEdge predicate on the "workflow" edge.

@@ -2,26 +2,26 @@ package data
 
 import (
 	"context"
+	"log/slog"
 
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/google/wire"
 )
 
-var _ biz.Lifecycle = (*LifecycleImpl)(nil)
+var _ filebiz.Lifecycle = (*LifecycleImpl)(nil)
 
 var ProviderLifecycle = wire.NewSet(NewLifecycleImpl)
 
 type LifecycleImpl struct {
-	repo biz.FileRepo
-	log  *log.Helper
+	repo filebiz.FileRepo
+	log  *slog.Logger
 }
 
-func NewLifecycleImpl(repo biz.FileRepo, logger log.Logger) biz.Lifecycle {
+func NewLifecycleImpl(repo filebiz.FileRepo, logger *slog.Logger) filebiz.Lifecycle {
 	return &LifecycleImpl{
 		repo: repo,
-		log:  log.NewHelper(log.With(logger, "module", "data/lifecycle")),
+		log:  logger.With("module", "data/lifecycle"),
 	}
 }
 

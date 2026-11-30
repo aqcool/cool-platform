@@ -205,7 +205,7 @@ import {
 
 import { getRandomString } from '@/utils/charset';
 import { useStorageUpload } from '@/composables/useStorageUpload';
-import { useAccessUrl, usePreviewPrefix } from '@/composables/useAccessUrl';
+import { getDownloadUrl } from '@/api/storage';
 import componentSetting from '@/settings/componentSetting';
 import { isNullOrUnDef } from '@/utils/is';
 
@@ -221,8 +221,6 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits(['update:value']);
 const fileInputRef = ref<HTMLInputElement | null>(null);
-const { buildAccessUrl, buildStorageUri } = useAccessUrl();
-const { previewPrefix } = usePreviewPrefix();
 
 const acceptTypes = computed(() => {
   return componentSetting.upload.imageType.join(',');
@@ -285,25 +283,14 @@ async function handleFileChange(event: Event) {
 
   try {
     // 使用 Storage 服务上传
-    const { uploadFile } = useStorageUpload({
-      onSuccess: (_taskId, result) => {
-        const storageUri = buildStorageUri(result);
-        if (!storageUri) {
-          toast.error('上传图片缺少存储信息');
-          return;
-        }
-        editor.value?.chain().focus().setImage({
-          src: buildAccessUrl(storageUri, { previewPrefix: previewPrefix.value }),
-        }).run();
-      },
-      onError: (_taskId, error) => {
-        toast.error(error.message || '上传失败');
-      },
-    });
+    const { uploadFile } = useStorageUpload();
 
-    await uploadFile(file);
+    const result = await uploadFile(file);
+    const download = await getDownloadUrl(result.object_key);
+    editor.value?.chain().focus().setImage({
+      src: download.download_url,
+    }).run();
   } catch (err) {
-    console.error('Upload Error:', err);
     toast.error('上传失败');
   } finally {
     target.value = ''; // Reset input

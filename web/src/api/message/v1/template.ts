@@ -1,15 +1,17 @@
 import { messageAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
+import type { ApiIdInput, PageRequest } from '@/types/api';
 
 export interface Template {
-  id: number;
-  tenant_id: number;
+  id: number | string;
+  tenant_id: number | string;
   code: string;
   name: string;
   channel: number;
   subject: string;
   content: string;
   variables: string;
+  description?: string;
+  is_builtin?: boolean;
   status: number;
   created_at?: string;
   updated_at?: string;
@@ -21,7 +23,13 @@ export interface TemplateSet {
 }
 
 export interface ListTemplatesRequest extends PageRequest {
-  channel?: number;
+  filter?: string;
+  order_by?: string;
+}
+
+export interface PreviewTemplateResponse {
+  rendered_content: string;
+  subject?: string;
 }
 
 /**
@@ -29,15 +37,15 @@ export interface ListTemplatesRequest extends PageRequest {
  * GET /v1/template/list
  */
 export function listTemplates(params?: ListTemplatesRequest) {
-  return messageAlova.Get<TemplateSet>('/v1/template/list', { params });
+  return messageAlova.Get<TemplateSet>('/message/v1/template/list', { params });
 }
 
 /**
  * 获取消息模板详情
  * GET /v1/template/detail
  */
-export function getTemplate(id: number) {
-  return messageAlova.Get<Template>('/v1/template/detail', { params: { id } });
+export function getTemplate(id: ApiIdInput) {
+  return messageAlova.Get<Template>('/message/v1/template/detail', { params: { id } });
 }
 
 /**
@@ -45,7 +53,7 @@ export function getTemplate(id: number) {
  * GET /v1/template/by-code
  */
 export function getTemplateByCode(code: string) {
-  return messageAlova.Get<Template>('/v1/template/by-code', { params: { code } });
+  return messageAlova.Get<Template>('/message/v1/template/by-code', { params: { code } });
 }
 
 /**
@@ -53,13 +61,14 @@ export function getTemplateByCode(code: string) {
  * POST /v1/template/create
  */
 export function createTemplate(template: Partial<Template>) {
-  return messageAlova.Post<Template>('/v1/template/create', {
+  return messageAlova.Post<Template>('/message/v1/template/create', {
     code: template.code,
     name: template.name,
     channel: template.channel,
     subject: template.subject,
     content: template.content,
     variables: template.variables,
+    description: template.description,
   });
 }
 
@@ -67,17 +76,20 @@ export function createTemplate(template: Partial<Template>) {
  * 更新消息模板
  * POST /v1/template/update
  */
-export function updateTemplate(id: number, template: Partial<Template>) {
-  return messageAlova.Post<Template>('/v1/template/update', {
-    id,
-    tenant_id: template.tenant_id,
-    code: template.code,
-    name: template.name,
-    channel: template.channel,
-    subject: template.subject,
-    content: template.content,
-    variables: template.variables,
-    status: template.status,
+export function updateTemplate(id: ApiIdInput, template: Partial<Template>) {
+  return messageAlova.Post<Template>('/message/v1/template/update', {
+    template: {
+      id,
+      tenant_id: template.tenant_id,
+      code: template.code,
+      name: template.name,
+      channel: template.channel,
+      subject: template.subject,
+      content: template.content,
+      variables: template.variables,
+      description: template.description,
+      status: template.status,
+    },
   });
 }
 
@@ -85,6 +97,17 @@ export function updateTemplate(id: number, template: Partial<Template>) {
  * 删除消息模板
  * POST /v1/template/delete
  */
-export function deleteTemplate(id: number) {
-  return messageAlova.Post<void>('/v1/template/delete', { id });
+export function deleteTemplate(id: ApiIdInput) {
+  return messageAlova.Post<void>('/message/v1/template/delete', { id });
+}
+
+/**
+ * 预览消息模板渲染效果
+ * POST /v1/template/preview
+ */
+export function previewTemplate(code: string, variables: Record<string, string>) {
+  return messageAlova.Post<PreviewTemplateResponse>('/message/v1/template/preview', {
+    code,
+    variables,
+  });
 }

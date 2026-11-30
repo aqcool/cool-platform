@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MoreHorizontal, RotateCcw } from 'lucide-vue-next'
+import { CheckCheck, Forward, MoreHorizontal, Pencil, Pin, Reply, RotateCcw } from 'lucide-vue-next'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import type { Account } from '@/api/shared/types/account'
+import type { Account } from '@/api/types/core/v1/account'
 import type { ImMessage } from '@/api/message/v1/im'
 import {
   formatMessageTime,
@@ -25,10 +26,18 @@ const props = defineProps<{
   message: ImMessage
   sender?: Account
   own: boolean
+  pinned?: boolean
+  replyMessage?: ImMessage
+  replySender?: Account
 }>()
 
 const emit = defineEmits<{
   recall: [messageId: number]
+  edit: [message: ImMessage]
+  pin: [message: ImMessage]
+  readStatus: [message: ImMessage]
+  reply: [message: ImMessage]
+  forward: [message: ImMessage]
 }>()
 
 const senderName = computed(() => getDisplayName(props.sender))
@@ -50,8 +59,8 @@ const isFileMessage = computed(() => props.message.type === 2 || props.message.t
         <span v-if="message.edited_at">已编辑</span>
       </div>
 
-      <div class="flex items-start gap-1">
-        <DropdownMenu v-if="own && !message.recalled_at">
+      <div :class="cn('flex items-start gap-1', !own && 'flex-row-reverse')">
+        <DropdownMenu v-if="!message.recalled_at">
           <DropdownMenuTrigger as-child>
             <Button
               variant="ghost"
@@ -61,11 +70,34 @@ const isFileMessage = computed(() => props.message.type === 2 || props.message.t
               <MoreHorizontal class="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="emit('recall', message.id)">
-              <RotateCcw class="mr-2 h-4 w-4" />
-              撤回
+          <DropdownMenuContent :align="own ? 'end' : 'start'">
+            <DropdownMenuItem @click="emit('reply', message)">
+              <Reply class="mr-2 h-4 w-4" />
+              回复
             </DropdownMenuItem>
+            <DropdownMenuItem @click="emit('forward', message)">
+              <Forward class="mr-2 h-4 w-4" />
+              转发
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="own && message.type === 1" @click="emit('edit', message)">
+              <Pencil class="mr-2 h-4 w-4" />
+              编辑
+            </DropdownMenuItem>
+            <DropdownMenuItem @click="emit('pin', message)">
+              <Pin class="mr-2 h-4 w-4" />
+              {{ pinned ? '取消置顶' : '置顶消息' }}
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="own" @click="emit('readStatus', message)">
+              <CheckCheck class="mr-2 h-4 w-4" />
+              已读回执
+            </DropdownMenuItem>
+            <template v-if="own">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @click="emit('recall', message.id)">
+                <RotateCcw class="mr-2 h-4 w-4" />
+                撤回
+              </DropdownMenuItem>
+            </template>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -84,6 +116,24 @@ const isFileMessage = computed(() => props.message.type === 2 || props.message.t
           <div v-if="message.recalled_at" class="text-sm italic">消息已撤回</div>
 
           <template v-else>
+            <div
+              v-if="message.reply_to_id && replyMessage"
+              :class="
+                cn(
+                  'mb-2 rounded border-l-2 px-2 py-1 text-xs',
+                  own
+                    ? 'border-primary-foreground/60 bg-primary-foreground/10 text-primary-foreground/90'
+                    : 'border-primary/60 bg-muted/60 text-muted-foreground'
+                )
+              "
+            >
+              <div class="font-medium">
+                回复 {{ getDisplayName(replySender) || `用户 #${replyMessage.sender_id}` }}
+              </div>
+              <div class="line-clamp-2 opacity-90">
+                {{ replyMessage.recalled_at ? '消息已撤回' : replyMessage.content }}
+              </div>
+            </div>
             <MessageAttachmentCard
               v-if="isFileMessage"
               :content="message.content"

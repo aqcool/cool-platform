@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AgentIDEMode } from './agentMode';
 import { AGENT_MODE_OPTIONS } from './agentMode';
-import { cozeAgentTheme as t } from './cozeAgentTheme';
+import { Button } from '@/components/ui/button';
 
 defineProps<{
   modelValue: AgentIDEMode;
@@ -19,51 +19,41 @@ function select(mode: AgentIDEMode) {
 </script>
 
 <template>
-  <div class="mode-change-popover-content w-[453px]">
-    <div
-      class="mb-3 px-1 text-[15px] font-semibold leading-none"
-      :style="{ color: t.textPrimary }"
-    >
-      选择模式
+  <div class="mode-change-popover-content w-full">
+    <div class="mb-2 px-1 text-sm font-semibold leading-none text-slate-950">
+      选择运行模式
     </div>
-    <ul class="flex flex-col gap-2.5">
+    <ul class="flex flex-col gap-1.5">
       <li v-for="opt in AGENT_MODE_OPTIONS" :key="opt.value">
-        <button
-          type="button"
-          class="flex w-full gap-3 rounded-xl border p-3.5 text-left transition-colors"
+        <Button
+          variant="outline"
+          class="h-auto w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg p-2.5 text-left"
           :class="
             modelValue === opt.value
-              ? 'border-[#5a5cf5] bg-[#eef3ff]'
-              : 'border-[#e5e6eb] bg-white hover:border-[#c9cdd4] hover:bg-[#f7f8fa]'
+              ? 'border-blue-200 bg-blue-50'
+              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
           "
           @click="select(opt.value)"
         >
           <div
-            class="flex size-9 shrink-0 items-center justify-center rounded-lg"
-            :class="modelValue === opt.value ? 'bg-white/80' : 'bg-[#f2f3f5]'"
+            class="flex size-8 shrink-0 items-center justify-center rounded-md"
+            :class="modelValue === opt.value ? 'bg-white text-blue-700' : 'bg-slate-100 text-slate-600'"
           >
             <component
               :is="opt.icon"
               class="size-[18px]"
-              :class="modelValue === opt.value ? 'text-[#5a5cf5]' : 'text-[#4e5969]'"
               stroke-width="1.75"
             />
           </div>
           <div class="min-w-0 flex-1 pt-0.5">
-            <div
-              class="text-[14px] font-medium leading-snug"
-              :style="{ color: t.textPrimary }"
-            >
+            <div class="text-sm font-medium leading-snug text-slate-950">
               {{ opt.label }}
             </div>
-            <div
-              class="mt-1.5 text-[12px] leading-[1.55]"
-              :style="{ color: t.textSecondary }"
-            >
+            <div class="mt-1 text-xs leading-snug text-slate-500">
               {{ opt.description }}
             </div>
           </div>
-        </button>
+        </Button>
       </li>
     </ul>
   </div>

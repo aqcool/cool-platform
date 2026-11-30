@@ -6,26 +6,32 @@
   <PluginImportDialog ref="importDialogRef" @success="handleImportSuccess" />
 
   <Dialog :open="showModal" @update:open="handleModalOpenChange">
-    <DialogScrollContent class="!w-[520px] !h-[680px] border border-border bg-background p-0 shadow-xl" @interact-outside.prevent @pointer-down-outside.prevent>
+    <DialogScrollContent class="!h-[720px] !w-[640px] !max-w-[calc(100vw-48px)] border border-border bg-background p-0 shadow-xl" @interact-outside.prevent @pointer-down-outside.prevent>
       <div class="flex flex-col overflow-hidden rounded-lg bg-background">
         <!-- Header -->
-        <DialogHeader class="shrink-0 px-6 py-4 border-b border-gray-100">
+        <DialogHeader class="shrink-0 border-b border-border px-6 py-5">
           <div class="flex items-center justify-between w-full pr-2">
-            <DialogTitle class="text-lg font-semibold">
-              新建插件
-            </DialogTitle>
+            <div class="space-y-1">
+              <DialogTitle class="text-xl font-semibold tracking-tight">
+                新建工具插件
+              </DialogTitle>
+            </div>
             <div class="flex items-center gap-1">
               <Button
                 type="button"
-                class="h-7 w-7 bg-primary hover:bg-primary/90"
+                variant="outline"
+                class="h-8 w-8"
                 size="icon"
+                aria-label="代码维护工具契约"
+                title="代码维护工具契约"
                 @click="handleCodeView"
               >
-                <Code class="h-4 w-4 text-white" />
+                <Code class="h-4 w-4" />
               </Button>
               <Button
                 type="button"
-                class="h-7 px-3 bg-primary hover:bg-primary/90"
+                variant="outline"
+                class="h-8 px-3"
                 size="sm"
                 @click="handleImport"
               >
@@ -36,26 +42,17 @@
           </div>
         </DialogHeader>
 
-        <form class="flex flex-col overflow-hidden px-6 py-4" @submit.prevent="confirmForm">
-          <div class="flex-1 overflow-y-auto space-y-4">
+        <form class="flex flex-col overflow-hidden px-6 py-5" @submit.prevent="confirmForm">
+          <div class="flex-1 overflow-y-auto space-y-5">
             <!-- 插件名称 -->
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <Label class="text-sm font-medium">
-                  插件名称
-                  <span class="text-red-500 ml-0.5">*</span>
-                </Label>
-                <button
-                  type="button"
-                  class="text-xs text-primary hover:underline"
-                  @click="showExample"
-                >
-                  查看示例
-                </button>
-              </div>
+              <Label class="text-sm font-medium">
+                插件名称
+                <span class="text-red-500 ml-0.5">*</span>
+              </Label>
               <Textarea
                 v-model="formValue.name"
-                placeholder="请输入插件名称，确保名称含义清晰且符合平台规范"
+                placeholder="例如：订单系统工具、网页检索工具集、客户资料同步"
                 class="min-h-[32px] max-h-[64px] resize-none text-sm"
                 rows="1"
                 maxlength="30"
@@ -68,12 +65,12 @@
             <!-- 一句话介绍 -->
             <div class="space-y-1.5">
               <Label class="text-sm font-medium">
-                一句话介绍
+                能力说明
                 <span class="text-red-500 ml-0.5">*</span>
               </Label>
               <Textarea
                 v-model="formValue.brief_intro"
-                placeholder="请用简洁的语言说明核心功能，必须包含核心关键词，如：自动读取 PDF、Word 文件并生成内容摘要"
+                placeholder="描述插件用途"
                 class="min-h-[48px] max-h-[96px] resize-none text-sm"
                 rows="2"
                 maxlength="50"
@@ -83,27 +80,9 @@
               </div>
             </div>
 
-            <!-- 插件图标 -->
-            <div class="space-y-1.5">
-              <Label class="text-sm font-medium">
-                插件图标
-                <span class="text-red-500 ml-0.5">*</span>
-              </Label>
-              <Textarea
-                v-model="formValue.icon_desc"
-                placeholder="请详细描述插件的功能和用途，支持 Markdown 格式"
-                class="min-h-[80px] max-h-[200px] resize-y text-sm"
-                rows="4"
-                maxlength="600"
-              />
-              <div class="flex justify-end">
-                <span class="text-xs text-muted-foreground">{{ (formValue.icon_desc || '').length }}/600</span>
-              </div>
-            </div>
-
             <!-- 插件头像 -->
             <div class="space-y-1.5">
-              <Label class="text-sm font-medium">插件头像</Label>
+              <Label class="text-sm font-medium">资产图标</Label>
               <div class="flex items-center gap-4">
                 <div class="relative">
                   <img
@@ -114,9 +93,9 @@
                   />
                   <div
                     v-else
-                    class="w-14 h-14 rounded-lg bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center border border-gray-200"
+                    class="flex h-14 w-14 items-center justify-center rounded-lg border border-border bg-primary/10"
                   >
-                    <Puzzle class="h-6 w-6 text-blue-600" />
+                    <Puzzle class="h-6 w-6 text-primary" />
                   </div>
                 </div>
                 <div class="flex gap-2">
@@ -140,135 +119,12 @@
               </div>
             </div>
 
-            <!-- 类型 -->
-            <div class="space-y-1.5">
-              <Label class="text-sm font-medium">类型</Label>
-              <Tabs v-model="formValue.plugin_type" class="w-full">
-                <TabsList class="w-full">
-                  <TabsTrigger value="local" class="flex-1">端插件</TabsTrigger>
-                  <TabsTrigger value="mcp" class="flex-1">MCP</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
-            <!-- MCP 配置字段 -->
-            <div v-if="formValue.plugin_type === 'mcp'" class="space-y-4">
-              <!-- 配置为知识库连接器 -->
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                  <Label for="knowledge-connector" class="text-sm font-medium">配置为知识库连接器</Label>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button variant="ghost" size="icon" class="h-5 w-5 p-0">
-                        <Info class="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent class="w-[280px] p-3 text-sm" side="top">
-                      启用后，该插件将作为第三方知识库连接器使用
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <Switch
-                  id="knowledge-connector"
-                  :checked="formValue.is_knowledge_connector"
-                  @update:checked="formValue.is_knowledge_connector = $event"
-                />
-              </div>
-
-              <!-- 插件URL -->
-              <div class="space-y-1.5">
-                <Label class="text-sm font-medium">
-                  插件URL
-                  <span class="text-red-500 ml-0.5">*</span>
-                </Label>
-                <Input
-                  v-model="formValue.mcp_url"
-                  placeholder="请输入插件URL"
-                  class="h-9"
-                />
-              </div>
-
-              <!-- Header列表 -->
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-1.5">
-                    <Label class="text-sm font-medium">Header 列表</Label>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <Button variant="ghost" size="icon" class="h-5 w-5 p-0">
-                          <Info class="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent class="w-[280px] p-3 text-sm" side="top">
-                        添加自定义 HTTP Header 用于插件请求
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    class="h-7 w-7"
-                    @click="addHeader"
-                  >
-                    <Plus class="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                </div>
-                <div v-if="formValue.headers.length > 0" class="space-y-0">
-                  <!-- Header Row -->
-                  <div class="grid grid-cols-[1fr_1fr_48px] gap-2 px-3 py-2 bg-gray-50 rounded-t-lg border border-b-0">
-                    <span class="text-xs font-medium text-muted-foreground">Key</span>
-                    <span class="text-xs font-medium text-muted-foreground">Value</span>
-                    <span class="text-xs font-medium text-muted-foreground text-center">操作</span>
-                  </div>
-                  <div
-                    v-for="(header, index) in formValue.headers"
-                    :key="index"
-                    class="grid grid-cols-[1fr_1fr_48px] gap-2 px-3 py-2 border border-t-0 first:border-t last:rounded-b-lg"
-                    :class="index === formValue.headers.length - 1 ? '' : 'border-b-0'"
-                  >
-                    <div class="relative">
-                      <Input
-                        v-model="header.key"
-                        placeholder="Name"
-                        maxlength="100"
-                        class="h-8 text-sm pr-12"
-                      />
-                      <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{{ header.key.length }}/100</span>
-                    </div>
-                    <div class="relative">
-                      <Input
-                        v-model="header.value"
-                        placeholder="Value"
-                        maxlength="2000"
-                        class="h-8 text-sm pr-12"
-                      />
-                      <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{{ header.value.length }}/2000</span>
-                    </div>
-                    <div class="flex items-center justify-center">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        class="h-7 w-7"
-                        @click="removeHeader(index)"
-                      >
-                        <Trash2 class="h-3.5 w-3.5 text-muted-foreground" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-                <div v-else class="py-3 text-center text-xs text-muted-foreground rounded-lg border border-dashed">
-                  暂无 Header，点击添加按钮创建
-                </div>
-              </div>
-
-              <!-- 授权方式 -->
-              <div class="space-y-3">
-                <Label class="text-sm font-medium">授权方式</Label>
+            <!-- 授权方式 -->
+            <div class="space-y-3">
+                <Label class="text-sm font-medium">鉴权方式</Label>
                 <Select v-model="formValue.auth_type">
                   <SelectTrigger class="h-9">
-                    <SelectValue placeholder="请选择授权方式" />
+                    <SelectValue placeholder="请选择鉴权方式" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">不需要授权</SelectItem>
@@ -286,12 +142,12 @@
                   </SelectContent>
                 </Select>
 
-                <!-- Service token / API key 配置 -->
+                <!-- Token / API Key 配置 -->
                 <div v-if="formValue.auth_type === 'service_token'" class="space-y-4 pt-2">
                   <!-- 位置 -->
                   <div class="space-y-1.5">
                     <div class="flex items-center gap-1.5">
-                      <Label class="text-sm font-medium">位置</Label>
+                      <Label class="text-sm font-medium">传递位置</Label>
                       <Tooltip>
                         <TooltipTrigger as-child>
                           <Button variant="ghost" size="icon" class="h-5 w-5 p-0">
@@ -299,7 +155,7 @@
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent class="w-[280px] p-3 text-sm" side="top">
-                          选择 Token/API Key 的传递位置
+                          选择 Token 或 API Key 的传递位置
                         </TooltipContent>
                       </Tooltip>
                     </div>
@@ -315,10 +171,10 @@
                     </RadioGroup>
                   </div>
 
-                  <!-- Parameter name -->
+                  <!-- 参数名 -->
                   <div class="space-y-1.5">
                     <div class="flex items-center gap-1.5">
-                      <Label class="text-sm font-medium">Parameter name</Label>
+                      <Label class="text-sm font-medium">参数名</Label>
                       <Tooltip>
                         <TooltipTrigger as-child>
                           <Button variant="ghost" size="icon" class="h-5 w-5 p-0">
@@ -326,14 +182,14 @@
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent class="w-[280px] p-3 text-sm" side="top">
-                          设置传递 Token/API Key 的参数名称
+                          设置传递 Token 或 API Key 的参数名称
                         </TooltipContent>
                       </Tooltip>
                     </div>
                     <div class="relative">
                       <Input
                         v-model="formValue.param_name"
-                        placeholder="请输入 Parameter Name"
+                        placeholder="例如 Authorization 或 api_key"
                         maxlength="100"
                         class="h-9 pr-12"
                       />
@@ -344,7 +200,7 @@
                   <!-- Service token / API key -->
                   <div class="space-y-1.5">
                     <div class="flex items-center gap-1.5">
-                      <Label class="text-sm font-medium">Service token / API key</Label>
+                      <Label class="text-sm font-medium">Token / API Key</Label>
                       <Tooltip>
                         <TooltipTrigger as-child>
                           <Button variant="ghost" size="icon" class="h-5 w-5 p-0">
@@ -352,14 +208,14 @@
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent class="w-[280px] p-3 text-sm" side="top">
-                          输入您的 Service Token 或 API Key
+                          输入服务访问所需的 Token 或 API Key
                         </TooltipContent>
                       </Tooltip>
                     </div>
                     <div class="relative">
                       <Input
                         v-model="formValue.auth_value"
-                        placeholder="请输入 service token / API key"
+                        placeholder="请输入 Token 或 API Key"
                         maxlength="2000"
                         class="h-9 pr-12"
                       />
@@ -647,10 +503,8 @@
               </div>
             </div>
 
-            </div>
-
           <!-- Footer -->
-          <DialogFooter class="mt-4 pt-4 border-t border-gray-100 flex-row justify-between">
+          <DialogFooter class="mt-4 flex-row justify-between border-t border-border pt-4">
             <Button type="button" variant="outline" @click="closeForm">
               取消
             </Button>
@@ -678,15 +532,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Puzzle, Code, Info, Plus, Trash2 } from 'lucide-vue-next';
-import { Switch } from '@/components/ui/switch';
+import { Puzzle, Code, Info } from 'lucide-vue-next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUserStore } from '@/store/modules/user';
 import PluginImportDialog from './PluginImportDialog.vue';
 import PluginCodeDialog from './PluginCodeDialog.vue';
-import { RegisterPluginMeta } from '@/api/mindcore/v1/plugin';
+import {
+  AuthorizationServiceLocation,
+  AuthorizationType,
+  RegisterPluginMeta,
+} from '@/api/mindcore/v1/plugin';
 
 const router = useRouter();
 const emit = defineEmits(['reloadTable']);
@@ -694,26 +550,15 @@ const userStore = useUserStore();
 const { currentTenantId } = storeToRefs(userStore);
 
 const showModal = ref(false);
-const bindProjectId = ref('');
 const formBtnLoading = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const importDialogRef = ref();
 const codeDialogRef = ref();
 
-interface HeaderItem {
-  key: string;
-  value: string;
-}
-
 interface FormState {
   name: string;
   brief_intro: string;
-  icon_desc: string;
   icon_uri: string;
-  plugin_type: string;
-  is_knowledge_connector: boolean;
-  mcp_url: string;
-  headers: HeaderItem[];
   auth_type: string;
   auth_location: string;
   param_name: string;
@@ -732,12 +577,7 @@ interface FormState {
 const formValue = reactive<FormState>({
   name: '',
   brief_intro: '',
-  icon_desc: '',
   icon_uri: '',
-  plugin_type: 'local',
-  is_knowledge_connector: false,
-  mcp_url: '',
-  headers: [],
   auth_type: 'none',
   auth_location: 'header',
   param_name: '',
@@ -756,12 +596,7 @@ const formValue = reactive<FormState>({
 function resetForm() {
   formValue.name = '';
   formValue.brief_intro = '';
-  formValue.icon_desc = '';
   formValue.icon_uri = '';
-  formValue.plugin_type = 'local';
-  formValue.is_knowledge_connector = false;
-  formValue.mcp_url = '';
-  formValue.headers = [];
   formValue.auth_type = 'none';
   formValue.auth_location = 'header';
   formValue.param_name = '';
@@ -777,31 +612,19 @@ function resetForm() {
   formValue.oauth_authorization_content_type = '';
 }
 
-function addHeader() {
-  formValue.headers.push({ key: '', value: '' });
-}
-
-function removeHeader(index: number) {
-  formValue.headers.splice(index, 1);
-}
-
 function handleImport() {
   showModal.value = false;
-  importDialogRef.value?.openModal(bindProjectId.value);
+  importDialogRef.value?.openModal();
 }
 
 function handleCodeView() {
   showModal.value = false;
-  codeDialogRef.value?.openModal(bindProjectId.value);
+  codeDialogRef.value?.openModal();
 }
 
 function handleImportSuccess() {
   closeForm();
   emit('reloadTable');
-}
-
-function showExample() {
-  importDialogRef.value?.openModal(bindProjectId.value);
 }
 
 function triggerFileInput() {
@@ -841,6 +664,10 @@ async function confirmForm() {
     toast.error('请输入一句话介绍');
     return;
   }
+  if (formValue.auth_type === 'service_token' && (!formValue.param_name.trim() || !formValue.auth_value.trim())) {
+    toast.error('请填写 Service token/API key 的参数名和值');
+    return;
+  }
 
   formBtnLoading.value = true;
 
@@ -848,13 +675,12 @@ async function confirmForm() {
     const res = await RegisterPluginMeta({
       name: formValue.name,
       desc: formValue.brief_intro,
-      url: formValue.mcp_url || undefined,
       icon: formValue.icon_uri ? { uri: formValue.icon_uri, url: '' } : undefined,
+      ...buildAuthPayload(),
       tenant_id: currentTenantId.value || 0,
-      project_id: bindProjectId.value ? Number(bindProjectId.value) : undefined,
     });
 
-    toast.success('插件创建成功');
+    toast.success('工具插件已创建');
     closeForm();
     emit('reloadTable');
 
@@ -869,6 +695,54 @@ async function confirmForm() {
   }
 }
 
+function buildAuthPayload() {
+  if (formValue.auth_type === 'service_token') {
+    return {
+      auth_type: AuthorizationType.AUTH_TYPE_SERVICE,
+      location: formValue.auth_location === 'query'
+        ? AuthorizationServiceLocation.AUTH_LOCATION_QUERY
+        : AuthorizationServiceLocation.AUTH_LOCATION_HEADER,
+      key: formValue.param_name,
+      service_token: formValue.auth_value,
+    };
+  }
+
+  if (formValue.auth_type === 'service_oauth') {
+    return {
+      auth_type: AuthorizationType.AUTH_TYPE_OAUTH,
+      sub_auth_type: 1,
+      oauth_info: JSON.stringify({
+        mode: 'service_oauth',
+        grant_type: formValue.oauth_grant_type,
+        endpoint_url: formValue.oauth_endpoint_url,
+        audience: formValue.oauth_audience,
+        scope: formValue.oauth_scope,
+        client_id: formValue.oauth_client_id,
+      }),
+    };
+  }
+
+  if (formValue.auth_type === 'oauth_standard') {
+    return {
+      auth_type: AuthorizationType.AUTH_TYPE_OAUTH,
+      sub_auth_type: 2,
+      oauth_info: JSON.stringify({
+        mode: 'oauth_standard',
+        client_id: formValue.oauth_client_id,
+        client_secret: formValue.oauth_client_secret,
+        client_url: formValue.oauth_client_url,
+        scope: formValue.oauth_scope,
+        authorization_url: formValue.oauth_authorization_url,
+        authorization_content_type: formValue.oauth_authorization_content_type,
+      }),
+    };
+  }
+
+  return {
+    auth_type: AuthorizationType.AUTH_TYPE_NONE,
+  };
+}
+
 function closeForm() {
   showModal.value = false;
   resetForm();
@@ -880,8 +754,7 @@ function handleModalOpenChange(open: boolean) {
   }
 }
 
-function openModal(projectId?: string) {
-  bindProjectId.value = projectId ?? '';
+function openModal() {
   showModal.value = true;
   resetForm();
 }

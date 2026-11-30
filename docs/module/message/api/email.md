@@ -9,6 +9,15 @@
 - 发送模板邮件（基于预定义模板）
 - 批量发送邮件
 - 查询邮件发送状态
+- 分页查询全渠道发送日志（`GET /v1/send-log/list`，支持按 `channel`、`status`、`receiver` 筛选）
+
+### 通道支持状态
+
+| 通道 | 状态 | 说明 |
+|------|------|------|
+| SMTP (`smtp`) | 生产可用（默认） | 标准 SMTP / TLS 邮件发送 |
+| SendGrid (`sendgrid`) | 可用 | 基于 SendGrid v3 HTTP API（Bearer Token） |
+| 阿里云 DirectMail (`aliyun`) | 待实现 | 尚未实现请求签名，调用显式返回 `ErrAliyunProviderNotImplemented`，详见 [todo.md](../todo.md) |
 
 ## 接口列表
 
@@ -285,4 +294,4 @@ curl -X POST http://localhost:8000/v1/email/send-template \
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

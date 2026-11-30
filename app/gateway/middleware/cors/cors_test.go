@@ -1,166 +1,98 @@
 package cors
 
 import (
-	"encoding/json"
 	"net/http"
-	"strings"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/aqcool/cool-platform/app/gateway/config"
-	"github.com/aqcool/cool-platform/app/gateway/middleware"
 )
 
-func buildConfig(origins []string) *config.Middleware {
-	corsConfig := &config.CorsConfig{
-		AllowOrigins: origins,
+func TestWildcardWithCredentialsForbidden(t *testing.T) {
+	handler := Server(&config.CorsConfig{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"GET", "POST", "OPTIONS"},
+		AllowHeaders:     []string{"Authorization", "Content-Type"},
+		AllowCredentials: true,
+	})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	for _, method := range []string{http.MethodGet, http.MethodOptions} {
+		req := httptest.NewRequest(method, "/core/v1/users", nil)
+		req.Header.Set("Origin", "https://evil.example")
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("method %s: expected 403 for wildcard+credentials, got %d", method, rec.Code)
+		}
+		if got := rec.Header().Get(headerAllowOrigin); got != "" {
+			t.Fatalf("method %s: expected empty %s, got %q", method, headerAllowOrigin, got)
+		}
+		if got := rec.Header().Get(headerAllowCredentials); got != "" {
+			t.Fatalf("method %s: expected empty %s, got %q", method, headerAllowCredentials, got)
+		}
 	}
-	options, err := json.Marshal(corsConfig)
-	if err != nil {
-		panic(err)
-	}
-	return &config.Middleware{Options: json.RawMessage(options)}
 }
 
-func TestCors(t *testing.T) {
-	tests := []struct {
-		Config     *config.Middleware
-		Origin     string
-		Method     string
-		StatusCode int
-	}{
-		{
-			Config:     &config.Middleware{},
-			Method:     "POST",
-			StatusCode: 200,
-		},
-		{
-			Config:     &config.Middleware{},
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"google.com"}),
-			Origin:     "https://youtube.com",
-			Method:     "OPTIONS",
-			StatusCode: 403,
-		},
-		{
-			Config:     buildConfig([]string{"*.google.com"}),
-			Origin:     "https://www.youtube.com",
-			Method:     "OPTIONS",
-			StatusCode: 403,
-		},
-		{
-			Config:     buildConfig([]string{"*.google.com"}),
-			Origin:     "https://www.google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"google.com"}),
-			Origin:     "https://www.google.com",
-			Method:     "OPTIONS",
-			StatusCode: 403,
-		},
-		{
-			Config:     buildConfig([]string{"google.com"}),
-			Origin:     "https://google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"google.com"}),
-			Origin:     "http://google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"GOOGLE.COM"}),
-			Origin:     "http://google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"*.GOOGLE.COM"}),
-			Origin:     "http://www.google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"*"}),
-			Origin:     "http://google.com",
-			Method:     "OPTIONS",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"google.com"}),
-			Origin:     "http://google.com",
-			Method:     "GET",
-			StatusCode: 200,
-		},
-		{
-			Config:     buildConfig([]string{"*.youtube.com"}),
-			Origin:     "http://google.com",
-			Method:     "GET",
-			StatusCode: 403,
-		},
+func TestWildcardAndExplicitOriginWithCredentials(t *testing.T) {
+	handler := Server(&config.CorsConfig{
+		AllowOrigins:     []string{"*", "http://localhost:5173"},
+		AllowMethods:     []string{"GET", "OPTIONS"},
+		AllowHeaders:     []string{"Authorization"},
+		AllowCredentials: true,
+	})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	// 任意未显式配置的 Origin 必须被拒绝，不能借 "*" 反射。
+	evilReq := httptest.NewRequest(http.MethodGet, "/core/v1/users", nil)
+	evilReq.Header.Set("Origin", "https://evil.example")
+	evilRec := httptest.NewRecorder()
+	handler.ServeHTTP(evilRec, evilReq)
+	if evilRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for unconfigured origin, got %d", evilRec.Code)
 	}
-	for no, test := range tests {
-		m, err := Middleware(test.Config)
-		if err != nil {
-			t.Fatal(err)
-		}
-		do := m(middleware.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
-			return newResponse(200, make(http.Header))
-		}))
-		{
-			req, err := http.NewRequest(test.Method, "/foo", nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			req.Header.Set(corsOriginHeader, test.Origin)
-			resp, err := do.RoundTrip(req)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if resp.StatusCode != test.StatusCode {
-				t.Fatalf("%d want %d but got %d", no, test.StatusCode, resp.StatusCode)
-			}
-			if resp.StatusCode != 200 {
-				continue
-			}
-			if test.Origin == "" {
-				continue
-			}
-			if test.Method == "OPTIONS" {
-				// preflightHeaders
-				if v := resp.Header.Get(corsVaryHeader); v != corsOriginHeader {
-					t.Fatalf("%d want %s but got %s", no, corsOriginHeader, v)
-				}
-				if v := resp.Header.Get(corsAllowCredentialsHeader); v != "true" {
-					t.Fatalf("%d want %s but got %s", no, "true", v)
-				}
-				if v := resp.Header.Get(corsAllowMethodsHeader); v != strings.Join(defaultCorsMethods, ",") {
-					t.Fatalf("%d want %s but got %s", no, defaultCorsMethods, v)
-				}
-				if v := resp.Header.Get(corsAllowHeadersHeader); v != strings.Join(defaultCorsHeaders, ",") {
-					t.Fatalf("%d want %s but got %s", no, defaultCorsHeaders, v)
-				}
-				if v := resp.Header.Get(corsMaxAgeHeader); v != "600" {
-					t.Fatalf("%d want %s but got %s", no, "600", v)
-				}
-			} else {
-				// normalHeaders
-				if v := resp.Header.Get(corsVaryHeader); v != corsOriginHeader {
-					t.Fatalf("%d want %s but got %s", no, corsOriginHeader, v)
-				}
-				if v := resp.Header.Get(corsAllowCredentialsHeader); v != "true" {
-					t.Fatalf("%d want %s but got %s", no, "true", v)
-				}
-				if v := resp.Header.Get(corsAllowMethodsHeader); v != strings.Join(defaultCorsMethods, ",") {
-					t.Fatalf("%d want %s but got %s", no, defaultCorsMethods, v)
-				}
-			}
-		}
+
+	// 显式配置的 Origin 仍正常放行并允许凭据。
+	okReq := httptest.NewRequest(http.MethodGet, "/core/v1/users", nil)
+	okReq.Header.Set("Origin", "http://localhost:5173")
+	okRec := httptest.NewRecorder()
+	handler.ServeHTTP(okRec, okReq)
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for explicit origin, got %d", okRec.Code)
+	}
+	if got := okRec.Header().Get(headerAllowOrigin); got != "http://localhost:5173" {
+		t.Fatalf("expected allow origin http://localhost:5173, got %q", got)
+	}
+	if got := okRec.Header().Get(headerAllowCredentials); got != "true" {
+		t.Fatalf("expected allow credentials true, got %q", got)
+	}
+}
+
+func TestWildcardWithoutCredentialsReturnsStar(t *testing.T) {
+	handler := Server(&config.CorsConfig{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"GET", "OPTIONS"},
+		AllowCredentials: false,
+	})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest(http.MethodGet, "/public/info", nil)
+	req.Header.Set("Origin", "https://any.example")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if got := rec.Header().Get(headerAllowOrigin); got != "*" {
+		t.Fatalf("expected allow origin '*', got %q", got)
+	}
+	if got := rec.Header().Get(headerAllowCredentials); got != "" {
+		t.Fatalf("expected empty allow credentials, got %q", got)
 	}
 }

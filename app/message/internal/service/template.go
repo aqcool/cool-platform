@@ -2,26 +2,25 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
-	v1 "github.com/aqcool/cool-platform/api/message/v1"
-	"github.com/aqcool/cool-platform/app/message/internal/biz"
-
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/message/v1"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type TemplateService struct {
 	v1.UnimplementedTemplateServiceServer
 
-	uc  *biz.TemplateUsecase
-	log *log.Helper
+	uc  *deliverybiz.TemplateUsecase
+	log *slog.Logger
 }
 
 // NewTemplateService creates a new TemplateService.
-func NewTemplateService(uc *biz.TemplateUsecase, logger log.Logger) *TemplateService {
+func NewTemplateService(uc *deliverybiz.TemplateUsecase, logger *slog.Logger) *TemplateService {
 	return &TemplateService{
 		uc:  uc,
-		log: log.NewHelper(logger),
+		log: logger,
 	}
 }
 

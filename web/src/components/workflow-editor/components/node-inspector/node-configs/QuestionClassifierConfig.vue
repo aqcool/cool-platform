@@ -1,27 +1,43 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Plus, Trash2 } from 'lucide-vue-next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { computed } from "vue";
+import { Plus, Trash2 } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import WorkflowVariableInput from "@/components/workflow-editor/WorkflowVariableInput.vue";
+import type { WorkflowContextVariable } from "@/components/workflow-editor/context-variables";
+import { createWorkflowPortIdentity } from "@/components/workflow-editor/port-identity";
 
-const props = defineProps<{ data: Record<string, unknown> }>();
-const emit = defineEmits<{ (e: 'update', data: Record<string, unknown>): void }>();
+const props = defineProps<{
+  data: Record<string, unknown>;
+  contextVariables?: WorkflowContextVariable[];
+}>();
+const emit = defineEmits<{ (e: "update", data: Record<string, unknown>): void }>();
 
-type ClassRow = { name: string; keyword: string };
+type ClassRow = { id?: string; branch?: string; name: string; keyword: string };
 
-const classes = computed(
-  () => (props.data.classes as ClassRow[]) || [],
-);
+const classes = computed(() => (props.data.classes as ClassRow[]) || []);
 
 function emitUpdate(patch: Record<string, unknown>) {
-  emit('update', { ...props.data, ...patch });
+  emit("update", { ...props.data, ...patch });
 }
 
 function addClass() {
+  const branchID = createWorkflowPortIdentity(
+    "classifier-branch",
+    classes.value.map((item) => item.branch || item.id || "")
+  );
   emitUpdate({
-    classes: [...classes.value, { name: `class_${classes.value.length + 1}`, keyword: '' }],
+    classes: [
+      ...classes.value,
+      {
+        id: branchID,
+        branch: branchID,
+        name: `class_${classes.value.length + 1}`,
+        keyword: "",
+      },
+    ],
   });
 }
 
@@ -29,35 +45,40 @@ function removeClass(index: number) {
   emitUpdate({ classes: classes.value.filter((_, i) => i !== index) });
 }
 
-function updateClass(index: number, field: keyof ClassRow, value: string) {
+function updateClass(index: number, field: keyof ClassRow, value: unknown) {
   const next = [...classes.value];
-  next[index] = { ...next[index], [field]: value };
+  next[index] = { ...next[index], [field]: String(value ?? "") };
   emitUpdate({ classes: next });
 }
 </script>
 
 <template>
   <div class="space-y-4">
-    <p class="text-xs text-muted-foreground">按关键词匹配问题变量，输出分类名作为分支 label（连线时使用）。</p>
+    <p class="text-xs text-muted-foreground">
+      按关键词匹配问题变量，输出分类名作为分支 label（连线时使用）。
+    </p>
     <div class="space-y-2">
       <Label>问题变量</Label>
-      <Input
-        :model-value="(props.data.question_variable as string) || 'query'"
-        @update:model-value="emitUpdate({ question_variable: $event })"
+      <WorkflowVariableInput
+        :model-value="(props.data.question_variable as string) || ''"
+        :options="contextVariables || []"
+        binding-key="question_variable"
+        placeholder="按 / 选择问题变量"
+        @update:model-value="emitUpdate({ question_variable: String($event ?? '') })"
       />
     </div>
     <div class="space-y-2">
       <Label>输出变量</Label>
       <Input
         :model-value="(props.data.output_variable as string) || 'classification'"
-        @update:model-value="emitUpdate({ output_variable: $event })"
+        @update:model-value="emitUpdate({ output_variable: String($event ?? '') })"
       />
     </div>
     <div class="space-y-2">
       <Label>默认分支</Label>
       <Input
         :model-value="(props.data.default_class as string) || 'else'"
-        @update:model-value="emitUpdate({ default_class: $event })"
+        @update:model-value="emitUpdate({ default_class: String($event ?? '') })"
       />
     </div>
     <div class="flex items-center justify-between">
@@ -85,7 +106,12 @@ function updateClass(index: number, field: keyof ClassRow, value: string) {
             placeholder="分支名"
             @update:model-value="updateClass(index, 'name', $event)"
           />
-          <Button variant="ghost" size="icon" class="h-7 w-7 text-destructive" @click="removeClass(index)">
+          <Button
+            variant="ghost"
+            size="icon"
+            class="h-7 w-7 text-destructive"
+            @click="removeClass(index)"
+          >
             <Trash2 class="h-3.5 w-3.5" />
           </Button>
         </div>

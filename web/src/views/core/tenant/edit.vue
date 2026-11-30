@@ -3,7 +3,7 @@
     <DialogContent class="sm:max-w-140">
       <DialogHeader>
         <DialogTitle>
-          {{ formValue.id > 0 ? '编辑租户' : '添加租户' }}
+          {{ Number(formValue.id) > 0 ? '编辑租户' : '添加租户' }}
         </DialogTitle>
       </DialogHeader>
 
@@ -73,11 +73,7 @@
           <!-- Logo -->
           <div class="space-y-2">
             <Label for="logo">Logo URL</Label>
-            <Input
-              id="logo"
-              v-model="formValue.logo"
-              placeholder="请输入 Logo 地址（可选）"
-            />
+            <Input id="logo" v-model="formValue.logo" placeholder="请输入 Logo 地址（可选）" />
           </div>
 
           <!-- 最大用户数 & 最大存储空间 -->
@@ -104,10 +100,12 @@
                 <PopoverTrigger as-child>
                   <Button
                     variant="outline"
-                    :class="cn(
-                      'flex-1 justify-start text-left font-normal',
-                      !formValue.expire_at && 'text-muted-foreground',
-                    )"
+                    :class="
+                      cn(
+                        'flex-1 justify-start text-left font-normal',
+                        !formValue.expire_at && 'text-muted-foreground'
+                      )
+                    "
                   >
                     <CalendarIcon class="mr-2 h-4 w-4" />
                     {{ dateDisplay }}
@@ -169,10 +167,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { NumberField, NumberFieldInput } from '@/components/ui/number-field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import {
-  CalendarIcon,
-  X,
-} from 'lucide-vue-next';
+import { CalendarIcon, X } from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
 import { parseDate } from '@internationalized/date';
 import { toDate } from 'reka-ui/date';
@@ -247,10 +242,13 @@ async function confirmForm(e?: Event) {
   }
   formBtnLoading.value = true;
   try {
-    if (formValue.value.id > 0) {
-      await updateTenant(formValue.value.id, formValue.value);
+    if (Number(formValue.value.id) > 0) {
+      await updateTenant(formValue.value.id, {
+        ...formValue.value,
+        id: String(formValue.value.id),
+      });
     } else {
-      await createTenant(formValue.value);
+      await createTenant({ ...formValue.value, id: String(formValue.value.id) });
     }
     toast.success('操作成功');
     closeForm();

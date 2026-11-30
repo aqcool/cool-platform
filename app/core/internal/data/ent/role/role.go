@@ -35,6 +35,8 @@ const (
 	FieldSort = "sort"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldAccessPolicy holds the string denoting the access_policy field in the database.
+	FieldAccessPolicy = "access_policy"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -57,6 +59,7 @@ var Columns = []string{
 	FieldRemark,
 	FieldSort,
 	FieldStatus,
+	FieldAccessPolicy,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }

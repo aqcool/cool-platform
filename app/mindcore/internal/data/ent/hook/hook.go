@@ -21,160 +21,64 @@ func (f AgentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentMutation", m)
 }
 
-// The AgentToDatabaseFunc type is an adapter to allow the use of ordinary
-// function as AgentToDatabase mutator.
-type AgentToDatabaseFunc func(context.Context, *ent.AgentToDatabaseMutation) (ent.Value, error)
+// The AgentDatabaseFunc type is an adapter to allow the use of ordinary
+// function as AgentDatabase mutator.
+type AgentDatabaseFunc func(context.Context, *ent.AgentDatabaseMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AgentToDatabaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentToDatabaseMutation); ok {
+func (f AgentDatabaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentDatabaseMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentToDatabaseMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentDatabaseMutation", m)
 }
 
-// The AgentToolDraftFunc type is an adapter to allow the use of ordinary
-// function as AgentToolDraft mutator.
-type AgentToolDraftFunc func(context.Context, *ent.AgentToolDraftMutation) (ent.Value, error)
+// The AgentRunFunc type is an adapter to allow the use of ordinary
+// function as AgentRun mutator.
+type AgentRunFunc func(context.Context, *ent.AgentRunMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AgentToolDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentToolDraftMutation); ok {
+func (f AgentRunFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentRunMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentToolDraftMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentRunMutation", m)
 }
 
-// The AgentToolVersionFunc type is an adapter to allow the use of ordinary
-// function as AgentToolVersion mutator.
-type AgentToolVersionFunc func(context.Context, *ent.AgentToolVersionMutation) (ent.Value, error)
+// The AgentToolFunc type is an adapter to allow the use of ordinary
+// function as AgentTool mutator.
+type AgentToolFunc func(context.Context, *ent.AgentToolMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AgentToolVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentToolVersionMutation); ok {
+func (f AgentToolFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentToolMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentToolVersionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentToolMutation", m)
 }
 
-// The AppFunc type is an adapter to allow the use of ordinary
-// function as App mutator.
-type AppFunc func(context.Context, *ent.AppMutation) (ent.Value, error)
+// The AgentWorkflowFunc type is an adapter to allow the use of ordinary
+// function as AgentWorkflow mutator.
+type AgentWorkflowFunc func(context.Context, *ent.AgentWorkflowMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AppFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppMutation); ok {
+func (f AgentWorkflowFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentWorkflowMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentWorkflowMutation", m)
 }
 
-// The AppConversationTemplateDraftFunc type is an adapter to allow the use of ordinary
-// function as AppConversationTemplateDraft mutator.
-type AppConversationTemplateDraftFunc func(context.Context, *ent.AppConversationTemplateDraftMutation) (ent.Value, error)
+// The ArtifactFunc type is an adapter to allow the use of ordinary
+// function as Artifact mutator.
+type ArtifactFunc func(context.Context, *ent.ArtifactMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AppConversationTemplateDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppConversationTemplateDraftMutation); ok {
+func (f ArtifactFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ArtifactMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppConversationTemplateDraftMutation", m)
-}
-
-// The AppConversationTemplateOnlineFunc type is an adapter to allow the use of ordinary
-// function as AppConversationTemplateOnline mutator.
-type AppConversationTemplateOnlineFunc func(context.Context, *ent.AppConversationTemplateOnlineMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppConversationTemplateOnlineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppConversationTemplateOnlineMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppConversationTemplateOnlineMutation", m)
-}
-
-// The AppDynamicConversationDraftFunc type is an adapter to allow the use of ordinary
-// function as AppDynamicConversationDraft mutator.
-type AppDynamicConversationDraftFunc func(context.Context, *ent.AppDynamicConversationDraftMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppDynamicConversationDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppDynamicConversationDraftMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppDynamicConversationDraftMutation", m)
-}
-
-// The AppDynamicConversationOnlineFunc type is an adapter to allow the use of ordinary
-// function as AppDynamicConversationOnline mutator.
-type AppDynamicConversationOnlineFunc func(context.Context, *ent.AppDynamicConversationOnlineMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppDynamicConversationOnlineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppDynamicConversationOnlineMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppDynamicConversationOnlineMutation", m)
-}
-
-// The AppReleaseRecordFunc type is an adapter to allow the use of ordinary
-// function as AppReleaseRecord mutator.
-type AppReleaseRecordFunc func(context.Context, *ent.AppReleaseRecordMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppReleaseRecordFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppReleaseRecordMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppReleaseRecordMutation", m)
-}
-
-// The AppStaticConversationDraftFunc type is an adapter to allow the use of ordinary
-// function as AppStaticConversationDraft mutator.
-type AppStaticConversationDraftFunc func(context.Context, *ent.AppStaticConversationDraftMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppStaticConversationDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppStaticConversationDraftMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppStaticConversationDraftMutation", m)
-}
-
-// The AppStaticConversationOnlineFunc type is an adapter to allow the use of ordinary
-// function as AppStaticConversationOnline mutator.
-type AppStaticConversationOnlineFunc func(context.Context, *ent.AppStaticConversationOnlineMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AppStaticConversationOnlineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AppStaticConversationOnlineMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AppStaticConversationOnlineMutation", m)
-}
-
-// The ChatFlowRoleConfigFunc type is an adapter to allow the use of ordinary
-// function as ChatFlowRoleConfig mutator.
-type ChatFlowRoleConfigFunc func(context.Context, *ent.ChatFlowRoleConfigMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ChatFlowRoleConfigFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ChatFlowRoleConfigMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatFlowRoleConfigMutation", m)
-}
-
-// The ChatflowRoleFunc type is an adapter to allow the use of ordinary
-// function as ChatflowRole mutator.
-type ChatflowRoleFunc func(context.Context, *ent.ChatflowRoleMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ChatflowRoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ChatflowRoleMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChatflowRoleMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ArtifactMutation", m)
 }
 
 // The ChunkFunc type is an adapter to allow the use of ordinary
@@ -189,64 +93,124 @@ func (f ChunkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChunkMutation", m)
 }
 
-// The ConnectorWorkflowVersionFunc type is an adapter to allow the use of ordinary
-// function as ConnectorWorkflowVersion mutator.
-type ConnectorWorkflowVersionFunc func(context.Context, *ent.ConnectorWorkflowVersionMutation) (ent.Value, error)
+// The CredentialFunc type is an adapter to allow the use of ordinary
+// function as Credential mutator.
+type CredentialFunc func(context.Context, *ent.CredentialMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ConnectorWorkflowVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ConnectorWorkflowVersionMutation); ok {
+func (f CredentialFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CredentialMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConnectorWorkflowVersionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CredentialMutation", m)
 }
 
-// The ConversationFunc type is an adapter to allow the use of ordinary
-// function as Conversation mutator.
-type ConversationFunc func(context.Context, *ent.ConversationMutation) (ent.Value, error)
+// The DatabaseFieldFunc type is an adapter to allow the use of ordinary
+// function as DatabaseField mutator.
+type DatabaseFieldFunc func(context.Context, *ent.DatabaseFieldMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ConversationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ConversationMutation); ok {
+func (f DatabaseFieldFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DatabaseFieldMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConversationMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseFieldMutation", m)
 }
 
-// The DataCopyTaskFunc type is an adapter to allow the use of ordinary
-// function as DataCopyTask mutator.
-type DataCopyTaskFunc func(context.Context, *ent.DataCopyTaskMutation) (ent.Value, error)
+// The DatabaseQueryLogFunc type is an adapter to allow the use of ordinary
+// function as DatabaseQueryLog mutator.
+type DatabaseQueryLogFunc func(context.Context, *ent.DatabaseQueryLogMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f DataCopyTaskFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DataCopyTaskMutation); ok {
+func (f DatabaseQueryLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DatabaseQueryLogMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DataCopyTaskMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseQueryLogMutation", m)
 }
 
-// The DatabaseFunc type is an adapter to allow the use of ordinary
-// function as Database mutator.
-type DatabaseFunc func(context.Context, *ent.DatabaseMutation) (ent.Value, error)
+// The DatabaseRecordFunc type is an adapter to allow the use of ordinary
+// function as DatabaseRecord mutator.
+type DatabaseRecordFunc func(context.Context, *ent.DatabaseRecordMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f DatabaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DatabaseMutation); ok {
+func (f DatabaseRecordFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DatabaseRecordMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseRecordMutation", m)
 }
 
-// The FolderFunc type is an adapter to allow the use of ordinary
-// function as Folder mutator.
-type FolderFunc func(context.Context, *ent.FolderMutation) (ent.Value, error)
+// The DatabaseSourceFunc type is an adapter to allow the use of ordinary
+// function as DatabaseSource mutator.
+type DatabaseSourceFunc func(context.Context, *ent.DatabaseSourceMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f FolderFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.FolderMutation); ok {
+func (f DatabaseSourceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DatabaseSourceMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FolderMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseSourceMutation", m)
+}
+
+// The DatabaseTableFunc type is an adapter to allow the use of ordinary
+// function as DatabaseTable mutator.
+type DatabaseTableFunc func(context.Context, *ent.DatabaseTableMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DatabaseTableFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DatabaseTableMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DatabaseTableMutation", m)
+}
+
+// The EvaluationCaseFunc type is an adapter to allow the use of ordinary
+// function as EvaluationCase mutator.
+type EvaluationCaseFunc func(context.Context, *ent.EvaluationCaseMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EvaluationCaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EvaluationCaseMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EvaluationCaseMutation", m)
+}
+
+// The EvaluationRunFunc type is an adapter to allow the use of ordinary
+// function as EvaluationRun mutator.
+type EvaluationRunFunc func(context.Context, *ent.EvaluationRunMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EvaluationRunFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EvaluationRunMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EvaluationRunMutation", m)
+}
+
+// The EvaluationSetFunc type is an adapter to allow the use of ordinary
+// function as EvaluationSet mutator.
+type EvaluationSetFunc func(context.Context, *ent.EvaluationSetMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EvaluationSetFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EvaluationSetMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EvaluationSetMutation", m)
+}
+
+// The FavoriteFunc type is an adapter to allow the use of ordinary
+// function as Favorite mutator.
+type FavoriteFunc func(context.Context, *ent.FavoriteMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FavoriteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.FavoriteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FavoriteMutation", m)
 }
 
 // The IntegrationFunc type is an adapter to allow the use of ordinary
@@ -261,28 +225,28 @@ func (f IntegrationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IntegrationMutation", m)
 }
 
-// The IntegrationItemFunc type is an adapter to allow the use of ordinary
-// function as IntegrationItem mutator.
-type IntegrationItemFunc func(context.Context, *ent.IntegrationItemMutation) (ent.Value, error)
+// The IntegrationCapabilityFunc type is an adapter to allow the use of ordinary
+// function as IntegrationCapability mutator.
+type IntegrationCapabilityFunc func(context.Context, *ent.IntegrationCapabilityMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f IntegrationItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.IntegrationItemMutation); ok {
+func (f IntegrationCapabilityFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.IntegrationCapabilityMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IntegrationItemMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IntegrationCapabilityMutation", m)
 }
 
-// The KVEntriesFunc type is an adapter to allow the use of ordinary
-// function as KVEntries mutator.
-type KVEntriesFunc func(context.Context, *ent.KVEntriesMutation) (ent.Value, error)
+// The IntegrationUsageFunc type is an adapter to allow the use of ordinary
+// function as IntegrationUsage mutator.
+type IntegrationUsageFunc func(context.Context, *ent.IntegrationUsageMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f KVEntriesFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.KVEntriesMutation); ok {
+func (f IntegrationUsageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.IntegrationUsageMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KVEntriesMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IntegrationUsageMutation", m)
 }
 
 // The KnowledgeFunc type is an adapter to allow the use of ordinary
@@ -297,64 +261,64 @@ func (f KnowledgeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeMutation", m)
 }
 
-// The KnowledgeDocumentFunc type is an adapter to allow the use of ordinary
-// function as KnowledgeDocument mutator.
-type KnowledgeDocumentFunc func(context.Context, *ent.KnowledgeDocumentMutation) (ent.Value, error)
+// The KnowledgeGraphEntityFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeGraphEntity mutator.
+type KnowledgeGraphEntityFunc func(context.Context, *ent.KnowledgeGraphEntityMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f KnowledgeDocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.KnowledgeDocumentMutation); ok {
+func (f KnowledgeGraphEntityFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeGraphEntityMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeDocumentMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeGraphEntityMutation", m)
 }
 
-// The KnowledgeDocumentReviewFunc type is an adapter to allow the use of ordinary
-// function as KnowledgeDocumentReview mutator.
-type KnowledgeDocumentReviewFunc func(context.Context, *ent.KnowledgeDocumentReviewMutation) (ent.Value, error)
+// The KnowledgeGraphEvidenceFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeGraphEvidence mutator.
+type KnowledgeGraphEvidenceFunc func(context.Context, *ent.KnowledgeGraphEvidenceMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f KnowledgeDocumentReviewFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.KnowledgeDocumentReviewMutation); ok {
+func (f KnowledgeGraphEvidenceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeGraphEvidenceMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeDocumentReviewMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeGraphEvidenceMutation", m)
 }
 
-// The MemoryVariableFunc type is an adapter to allow the use of ordinary
-// function as MemoryVariable mutator.
-type MemoryVariableFunc func(context.Context, *ent.MemoryVariableMutation) (ent.Value, error)
+// The KnowledgeGraphRelationFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeGraphRelation mutator.
+type KnowledgeGraphRelationFunc func(context.Context, *ent.KnowledgeGraphRelationMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f MemoryVariableFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.MemoryVariableMutation); ok {
+func (f KnowledgeGraphRelationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeGraphRelationMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MemoryVariableMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeGraphRelationMutation", m)
 }
 
-// The MemoryVariableMetaFunc type is an adapter to allow the use of ordinary
-// function as MemoryVariableMeta mutator.
-type MemoryVariableMetaFunc func(context.Context, *ent.MemoryVariableMetaMutation) (ent.Value, error)
+// The KnowledgeItemFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeItem mutator.
+type KnowledgeItemFunc func(context.Context, *ent.KnowledgeItemMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f MemoryVariableMetaFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.MemoryVariableMetaMutation); ok {
+func (f KnowledgeItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeItemMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MemoryVariableMetaMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeItemMutation", m)
 }
 
-// The MessageFunc type is an adapter to allow the use of ordinary
-// function as Message mutator.
-type MessageFunc func(context.Context, *ent.MessageMutation) (ent.Value, error)
+// The KnowledgeVectorPointFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeVectorPoint mutator.
+type KnowledgeVectorPointFunc func(context.Context, *ent.KnowledgeVectorPointMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f MessageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.MessageMutation); ok {
+func (f KnowledgeVectorPointFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeVectorPointMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MessageMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeVectorPointMutation", m)
 }
 
 // The NodeExecutionFunc type is an adapter to allow the use of ordinary
@@ -369,18 +333,6 @@ func (f NodeExecutionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.NodeExecutionMutation", m)
 }
 
-// The OnlineDatabaseFunc type is an adapter to allow the use of ordinary
-// function as OnlineDatabase mutator.
-type OnlineDatabaseFunc func(context.Context, *ent.OnlineDatabaseMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f OnlineDatabaseFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.OnlineDatabaseMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OnlineDatabaseMutation", m)
-}
-
 // The PluginFunc type is an adapter to allow the use of ordinary
 // function as Plugin mutator.
 type PluginFunc func(context.Context, *ent.PluginMutation) (ent.Value, error)
@@ -391,18 +343,6 @@ func (f PluginFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PluginMutation", m)
-}
-
-// The PluginDraftFunc type is an adapter to allow the use of ordinary
-// function as PluginDraft mutator.
-type PluginDraftFunc func(context.Context, *ent.PluginDraftMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f PluginDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.PluginDraftMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PluginDraftMutation", m)
 }
 
 // The PluginOAuthAuthFunc type is an adapter to allow the use of ordinary
@@ -417,100 +357,28 @@ func (f PluginOAuthAuthFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PluginOAuthAuthMutation", m)
 }
 
-// The PluginVersionFunc type is an adapter to allow the use of ordinary
-// function as PluginVersion mutator.
-type PluginVersionFunc func(context.Context, *ent.PluginVersionMutation) (ent.Value, error)
+// The PromptTemplateFunc type is an adapter to allow the use of ordinary
+// function as PromptTemplate mutator.
+type PromptTemplateFunc func(context.Context, *ent.PromptTemplateMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f PluginVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.PluginVersionMutation); ok {
+func (f PromptTemplateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PromptTemplateMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PluginVersionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PromptTemplateMutation", m)
 }
 
-// The PromptFunc type is an adapter to allow the use of ordinary
-// function as Prompt mutator.
-type PromptFunc func(context.Context, *ent.PromptMutation) (ent.Value, error)
+// The SkillFunc type is an adapter to allow the use of ordinary
+// function as Skill mutator.
+type SkillFunc func(context.Context, *ent.SkillMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f PromptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.PromptMutation); ok {
+func (f SkillFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SkillMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PromptMutation", m)
-}
-
-// The ResourceCopyTaskFunc type is an adapter to allow the use of ordinary
-// function as ResourceCopyTask mutator.
-type ResourceCopyTaskFunc func(context.Context, *ent.ResourceCopyTaskMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ResourceCopyTaskFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ResourceCopyTaskMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ResourceCopyTaskMutation", m)
-}
-
-// The RunRecordFunc type is an adapter to allow the use of ordinary
-// function as RunRecord mutator.
-type RunRecordFunc func(context.Context, *ent.RunRecordMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f RunRecordFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.RunRecordMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RunRecordMutation", m)
-}
-
-// The ShortcutCommandFunc type is an adapter to allow the use of ordinary
-// function as ShortcutCommand mutator.
-type ShortcutCommandFunc func(context.Context, *ent.ShortcutCommandMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ShortcutCommandFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ShortcutCommandMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShortcutCommandMutation", m)
-}
-
-// The SingleAgentPublishFunc type is an adapter to allow the use of ordinary
-// function as SingleAgentPublish mutator.
-type SingleAgentPublishFunc func(context.Context, *ent.SingleAgentPublishMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f SingleAgentPublishFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.SingleAgentPublishMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SingleAgentPublishMutation", m)
-}
-
-// The SingleAgentVersionFunc type is an adapter to allow the use of ordinary
-// function as SingleAgentVersion mutator.
-type SingleAgentVersionFunc func(context.Context, *ent.SingleAgentVersionMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f SingleAgentVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.SingleAgentVersionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SingleAgentVersionMutation", m)
-}
-
-// The TemplateFunc type is an adapter to allow the use of ordinary
-// function as Template mutator.
-type TemplateFunc func(context.Context, *ent.TemplateMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TemplateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.TemplateMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TemplateMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SkillMutation", m)
 }
 
 // The ToolFunc type is an adapter to allow the use of ordinary
@@ -525,28 +393,16 @@ func (f ToolFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ToolMutation", m)
 }
 
-// The ToolDraftFunc type is an adapter to allow the use of ordinary
-// function as ToolDraft mutator.
-type ToolDraftFunc func(context.Context, *ent.ToolDraftMutation) (ent.Value, error)
+// The ToolExecutionFunc type is an adapter to allow the use of ordinary
+// function as ToolExecution mutator.
+type ToolExecutionFunc func(context.Context, *ent.ToolExecutionMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ToolDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ToolDraftMutation); ok {
+func (f ToolExecutionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ToolExecutionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ToolDraftMutation", m)
-}
-
-// The ToolVersionFunc type is an adapter to allow the use of ordinary
-// function as ToolVersion mutator.
-type ToolVersionFunc func(context.Context, *ent.ToolVersionMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ToolVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ToolVersionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ToolVersionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ToolExecutionMutation", m)
 }
 
 // The WorkflowFunc type is an adapter to allow the use of ordinary
@@ -559,6 +415,18 @@ func (f WorkflowFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkflowMutation", m)
+}
+
+// The WorkflowCheckpointFunc type is an adapter to allow the use of ordinary
+// function as WorkflowCheckpoint mutator.
+type WorkflowCheckpointFunc func(context.Context, *ent.WorkflowCheckpointMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WorkflowCheckpointFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WorkflowCheckpointMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkflowCheckpointMutation", m)
 }
 
 // The WorkflowExecutionFunc type is an adapter to allow the use of ordinary
@@ -595,30 +463,6 @@ func (f WorkflowRunEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkflowRunEventMutation", m)
-}
-
-// The WorkflowSnapshotFunc type is an adapter to allow the use of ordinary
-// function as WorkflowSnapshot mutator.
-type WorkflowSnapshotFunc func(context.Context, *ent.WorkflowSnapshotMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f WorkflowSnapshotFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.WorkflowSnapshotMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkflowSnapshotMutation", m)
-}
-
-// The WorkflowVersionFunc type is an adapter to allow the use of ordinary
-// function as WorkflowVersion mutator.
-type WorkflowVersionFunc func(context.Context, *ent.WorkflowVersionMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f WorkflowVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.WorkflowVersionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkflowVersionMutation", m)
 }
 
 // Condition is a hook condition function.

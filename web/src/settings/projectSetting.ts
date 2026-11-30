@@ -1,3 +1,6 @@
+// 移动端布局断点宽度
+export const MOBILE_WIDTH = 800
+
 // app theme preset color (oklch format)
 export const THEMES = ['zinc', 'red', 'rose', 'orange', 'green', 'blue', 'yellow', 'violet'] as const
 export type Theme = typeof THEMES[number]
@@ -16,13 +19,6 @@ export const THEME_PRIMARY_COLORS: { theme: Theme; primaryColor: string }[] = [
 export const RADIUS = [0, 0.25, 0.5, 0.75, 1] as const
 export type Radius = typeof RADIUS[number]
 
-// Content Layout: full = 全宽, centered = 居中
-export type ContentLayout = 'full' | 'centered'
-export const CONTENT_LAYOUTS = [
-  { label: 'Full', value: 'full' as const },
-  { label: 'Centered', value: 'centered' as const },
-]
-
 const setting = {
   //深色主题 (null = system, false = light, true = dark)
   darkTheme: null as boolean | null,
@@ -30,41 +26,21 @@ const setting = {
   appTheme: 'blue',
   //圆角
   radius: 0.75,
-  //布局模式 default 默认 compact 紧凑 full 全屏
-  layoutMode: 'compact',
   //侧边栏样式 sidebar 默认 inset 内嵌 floating 浮动
   sidebarVariant: 'inset',
-  //内容布局 full 全宽 centered 居中
-  contentLayout: 'centered' as ContentLayout,
-  // 是否处于移动端模式
-  isMobile: false,
-  //顶部
-  headerSetting: {
-    //固定顶部
-    fixed: true,
-    //显示重载按钮
-    isReload: true,
-  },
   //多标签
   multiTabsSetting: {
     //是否显示
-    show: false,
+    show: true,
     //固定多标签
-    fixed: false,
-  },
-  //菜单
-  menuSetting: {
-    //分割菜单
-    mixMenu: false,
-    //触发移动端侧边栏的宽度
-    mobileWidth: 800,
+    fixed: true,
   },
   //面包屑
   crumbsSetting: {
     //是否显示
-    show: false,
+    show: true,
     //显示图标
-    showIcon: false,
+    showIcon: true,
   },
 };
 export default setting;

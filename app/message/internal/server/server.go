@@ -6,13 +6,11 @@ import (
 
 // ProviderSet is server providers.
 var ProviderSet = wire.NewSet(
-	NewGRPCServer,
 	NewHTTPServer,
-	NewAsynqServer,
-	NewAsynqClient,
+	NewHatchetRuntime,
+	NewTaskDispatcher,
 	NewEmailManager,
 	NewSMSManager,
-	NewCentrifugoClient,
-	NewCentrifugoTokenGenerator,
-	NewTaskServerWrapper,
+	NewSocketIOServer,
+	NewSocketIOServerWrapper,
 )

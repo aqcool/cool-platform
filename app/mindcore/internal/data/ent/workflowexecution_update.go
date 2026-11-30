@@ -72,26 +72,6 @@ func (_u *WorkflowExecutionUpdate) SetNillableWorkflowID(v *int64) *WorkflowExec
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *WorkflowExecutionUpdate) SetVersion(v string) *WorkflowExecutionUpdate {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdate) SetNillableVersion(v *string) *WorkflowExecutionUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *WorkflowExecutionUpdate) ClearVersion() *WorkflowExecutionUpdate {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
 // SetMode sets the "mode" field.
 func (_u *WorkflowExecutionUpdate) SetMode(v int32) *WorkflowExecutionUpdate {
 	_u.mutation.ResetMode()
@@ -131,53 +111,6 @@ func (_u *WorkflowExecutionUpdate) SetNillableOperatorID(v *int64) *WorkflowExec
 // AddOperatorID adds value to the "operator_id" field.
 func (_u *WorkflowExecutionUpdate) AddOperatorID(v int64) *WorkflowExecutionUpdate {
 	_u.mutation.AddOperatorID(v)
-	return _u
-}
-
-// SetConnectorID sets the "connector_id" field.
-func (_u *WorkflowExecutionUpdate) SetConnectorID(v int64) *WorkflowExecutionUpdate {
-	_u.mutation.ResetConnectorID()
-	_u.mutation.SetConnectorID(v)
-	return _u
-}
-
-// SetNillableConnectorID sets the "connector_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdate) SetNillableConnectorID(v *int64) *WorkflowExecutionUpdate {
-	if v != nil {
-		_u.SetConnectorID(*v)
-	}
-	return _u
-}
-
-// AddConnectorID adds value to the "connector_id" field.
-func (_u *WorkflowExecutionUpdate) AddConnectorID(v int64) *WorkflowExecutionUpdate {
-	_u.mutation.AddConnectorID(v)
-	return _u
-}
-
-// ClearConnectorID clears the value of the "connector_id" field.
-func (_u *WorkflowExecutionUpdate) ClearConnectorID() *WorkflowExecutionUpdate {
-	_u.mutation.ClearConnectorID()
-	return _u
-}
-
-// SetConnectorUID sets the "connector_uid" field.
-func (_u *WorkflowExecutionUpdate) SetConnectorUID(v string) *WorkflowExecutionUpdate {
-	_u.mutation.SetConnectorUID(v)
-	return _u
-}
-
-// SetNillableConnectorUID sets the "connector_uid" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdate) SetNillableConnectorUID(v *string) *WorkflowExecutionUpdate {
-	if v != nil {
-		_u.SetConnectorUID(*v)
-	}
-	return _u
-}
-
-// ClearConnectorUID clears the value of the "connector_uid" field.
-func (_u *WorkflowExecutionUpdate) ClearConnectorUID() *WorkflowExecutionUpdate {
-	_u.mutation.ClearConnectorUID()
 	return _u
 }
 
@@ -412,33 +345,6 @@ func (_u *WorkflowExecutionUpdate) ClearParentNodeID() *WorkflowExecutionUpdate 
 	return _u
 }
 
-// SetAppID sets the "app_id" field.
-func (_u *WorkflowExecutionUpdate) SetAppID(v int64) *WorkflowExecutionUpdate {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdate) SetNillableAppID(v *int64) *WorkflowExecutionUpdate {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *WorkflowExecutionUpdate) AddAppID(v int64) *WorkflowExecutionUpdate {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *WorkflowExecutionUpdate) ClearAppID() *WorkflowExecutionUpdate {
-	_u.mutation.ClearAppID()
-	return _u
-}
-
 // SetNodeCount sets the "node_count" field.
 func (_u *WorkflowExecutionUpdate) SetNodeCount(v int32) *WorkflowExecutionUpdate {
 	_u.mutation.ResetNodeCount()
@@ -535,23 +441,195 @@ func (_u *WorkflowExecutionUpdate) AddSyncPattern(v int32) *WorkflowExecutionUpd
 	return _u
 }
 
-// SetCommitID sets the "commit_id" field.
-func (_u *WorkflowExecutionUpdate) SetCommitID(v string) *WorkflowExecutionUpdate {
-	_u.mutation.SetCommitID(v)
+// SetRuntimeEngine sets the "runtime_engine" field.
+func (_u *WorkflowExecutionUpdate) SetRuntimeEngine(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetRuntimeEngine(v)
 	return _u
 }
 
-// SetNillableCommitID sets the "commit_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdate) SetNillableCommitID(v *string) *WorkflowExecutionUpdate {
+// SetNillableRuntimeEngine sets the "runtime_engine" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableRuntimeEngine(v *string) *WorkflowExecutionUpdate {
 	if v != nil {
-		_u.SetCommitID(*v)
+		_u.SetRuntimeEngine(*v)
 	}
 	return _u
 }
 
-// ClearCommitID clears the value of the "commit_id" field.
-func (_u *WorkflowExecutionUpdate) ClearCommitID() *WorkflowExecutionUpdate {
-	_u.mutation.ClearCommitID()
+// SetDefinitionHash sets the "definition_hash" field.
+func (_u *WorkflowExecutionUpdate) SetDefinitionHash(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetDefinitionHash(v)
+	return _u
+}
+
+// SetNillableDefinitionHash sets the "definition_hash" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableDefinitionHash(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetDefinitionHash(*v)
+	}
+	return _u
+}
+
+// SetDefinitionSnapshot sets the "definition_snapshot" field.
+func (_u *WorkflowExecutionUpdate) SetDefinitionSnapshot(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetDefinitionSnapshot(v)
+	return _u
+}
+
+// SetNillableDefinitionSnapshot sets the "definition_snapshot" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableDefinitionSnapshot(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetDefinitionSnapshot(*v)
+	}
+	return _u
+}
+
+// ClearDefinitionSnapshot clears the value of the "definition_snapshot" field.
+func (_u *WorkflowExecutionUpdate) ClearDefinitionSnapshot() *WorkflowExecutionUpdate {
+	_u.mutation.ClearDefinitionSnapshot()
+	return _u
+}
+
+// SetRuntimeContext sets the "runtime_context" field.
+func (_u *WorkflowExecutionUpdate) SetRuntimeContext(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetRuntimeContext(v)
+	return _u
+}
+
+// SetNillableRuntimeContext sets the "runtime_context" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableRuntimeContext(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetRuntimeContext(*v)
+	}
+	return _u
+}
+
+// ClearRuntimeContext clears the value of the "runtime_context" field.
+func (_u *WorkflowExecutionUpdate) ClearRuntimeContext() *WorkflowExecutionUpdate {
+	_u.mutation.ClearRuntimeContext()
+	return _u
+}
+
+// SetCheckpointLineageID sets the "checkpoint_lineage_id" field.
+func (_u *WorkflowExecutionUpdate) SetCheckpointLineageID(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetCheckpointLineageID(v)
+	return _u
+}
+
+// SetNillableCheckpointLineageID sets the "checkpoint_lineage_id" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableCheckpointLineageID(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetCheckpointLineageID(*v)
+	}
+	return _u
+}
+
+// SetCheckpointNamespace sets the "checkpoint_namespace" field.
+func (_u *WorkflowExecutionUpdate) SetCheckpointNamespace(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetCheckpointNamespace(v)
+	return _u
+}
+
+// SetNillableCheckpointNamespace sets the "checkpoint_namespace" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableCheckpointNamespace(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetCheckpointNamespace(*v)
+	}
+	return _u
+}
+
+// SetCurrentCheckpointID sets the "current_checkpoint_id" field.
+func (_u *WorkflowExecutionUpdate) SetCurrentCheckpointID(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetCurrentCheckpointID(v)
+	return _u
+}
+
+// SetNillableCurrentCheckpointID sets the "current_checkpoint_id" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableCurrentCheckpointID(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetCurrentCheckpointID(*v)
+	}
+	return _u
+}
+
+// SetControlAction sets the "control_action" field.
+func (_u *WorkflowExecutionUpdate) SetControlAction(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetControlAction(v)
+	return _u
+}
+
+// SetNillableControlAction sets the "control_action" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableControlAction(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetControlAction(*v)
+	}
+	return _u
+}
+
+// SetControlRequestedAt sets the "control_requested_at" field.
+func (_u *WorkflowExecutionUpdate) SetControlRequestedAt(v time.Time) *WorkflowExecutionUpdate {
+	_u.mutation.SetControlRequestedAt(v)
+	return _u
+}
+
+// SetNillableControlRequestedAt sets the "control_requested_at" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableControlRequestedAt(v *time.Time) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetControlRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearControlRequestedAt clears the value of the "control_requested_at" field.
+func (_u *WorkflowExecutionUpdate) ClearControlRequestedAt() *WorkflowExecutionUpdate {
+	_u.mutation.ClearControlRequestedAt()
+	return _u
+}
+
+// SetRuntimeOwner sets the "runtime_owner" field.
+func (_u *WorkflowExecutionUpdate) SetRuntimeOwner(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetRuntimeOwner(v)
+	return _u
+}
+
+// SetNillableRuntimeOwner sets the "runtime_owner" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableRuntimeOwner(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetRuntimeOwner(*v)
+	}
+	return _u
+}
+
+// SetRuntimeLeaseKind sets the "runtime_lease_kind" field.
+func (_u *WorkflowExecutionUpdate) SetRuntimeLeaseKind(v string) *WorkflowExecutionUpdate {
+	_u.mutation.SetRuntimeLeaseKind(v)
+	return _u
+}
+
+// SetNillableRuntimeLeaseKind sets the "runtime_lease_kind" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableRuntimeLeaseKind(v *string) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetRuntimeLeaseKind(*v)
+	}
+	return _u
+}
+
+// SetRuntimeLeaseExpiresAt sets the "runtime_lease_expires_at" field.
+func (_u *WorkflowExecutionUpdate) SetRuntimeLeaseExpiresAt(v time.Time) *WorkflowExecutionUpdate {
+	_u.mutation.SetRuntimeLeaseExpiresAt(v)
+	return _u
+}
+
+// SetNillableRuntimeLeaseExpiresAt sets the "runtime_lease_expires_at" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdate) SetNillableRuntimeLeaseExpiresAt(v *time.Time) *WorkflowExecutionUpdate {
+	if v != nil {
+		_u.SetRuntimeLeaseExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearRuntimeLeaseExpiresAt clears the value of the "runtime_lease_expires_at" field.
+func (_u *WorkflowExecutionUpdate) ClearRuntimeLeaseExpiresAt() *WorkflowExecutionUpdate {
+	_u.mutation.ClearRuntimeLeaseExpiresAt()
 	return _u
 }
 
@@ -708,12 +786,6 @@ func (_u *WorkflowExecutionUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(workflowexecution.FieldTenantID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(workflowexecution.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(workflowexecution.FieldVersion, field.TypeString)
-	}
 	if value, ok := _u.mutation.Mode(); ok {
 		_spec.SetField(workflowexecution.FieldMode, field.TypeInt32, value)
 	}
@@ -725,21 +797,6 @@ func (_u *WorkflowExecutionUpdate) sqlSave(ctx context.Context) (_node int, err 
 	}
 	if value, ok := _u.mutation.AddedOperatorID(); ok {
 		_spec.AddField(workflowexecution.FieldOperatorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.ConnectorID(); ok {
-		_spec.SetField(workflowexecution.FieldConnectorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedConnectorID(); ok {
-		_spec.AddField(workflowexecution.FieldConnectorID, field.TypeInt64, value)
-	}
-	if _u.mutation.ConnectorIDCleared() {
-		_spec.ClearField(workflowexecution.FieldConnectorID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ConnectorUID(); ok {
-		_spec.SetField(workflowexecution.FieldConnectorUID, field.TypeString, value)
-	}
-	if _u.mutation.ConnectorUIDCleared() {
-		_spec.ClearField(workflowexecution.FieldConnectorUID, field.TypeString)
 	}
 	if value, ok := _u.mutation.LogID(); ok {
 		_spec.SetField(workflowexecution.FieldLogID, field.TypeString, value)
@@ -810,15 +867,6 @@ func (_u *WorkflowExecutionUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if _u.mutation.ParentNodeIDCleared() {
 		_spec.ClearField(workflowexecution.FieldParentNodeID, field.TypeString)
 	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(workflowexecution.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(workflowexecution.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(workflowexecution.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.NodeCount(); ok {
 		_spec.SetField(workflowexecution.FieldNodeCount, field.TypeInt32, value)
 	}
@@ -849,11 +897,53 @@ func (_u *WorkflowExecutionUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedSyncPattern(); ok {
 		_spec.AddField(workflowexecution.FieldSyncPattern, field.TypeInt32, value)
 	}
-	if value, ok := _u.mutation.CommitID(); ok {
-		_spec.SetField(workflowexecution.FieldCommitID, field.TypeString, value)
+	if value, ok := _u.mutation.RuntimeEngine(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeEngine, field.TypeString, value)
 	}
-	if _u.mutation.CommitIDCleared() {
-		_spec.ClearField(workflowexecution.FieldCommitID, field.TypeString)
+	if value, ok := _u.mutation.DefinitionHash(); ok {
+		_spec.SetField(workflowexecution.FieldDefinitionHash, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DefinitionSnapshot(); ok {
+		_spec.SetField(workflowexecution.FieldDefinitionSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.DefinitionSnapshotCleared() {
+		_spec.ClearField(workflowexecution.FieldDefinitionSnapshot, field.TypeString)
+	}
+	if value, ok := _u.mutation.RuntimeContext(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeContext, field.TypeString, value)
+	}
+	if _u.mutation.RuntimeContextCleared() {
+		_spec.ClearField(workflowexecution.FieldRuntimeContext, field.TypeString)
+	}
+	if value, ok := _u.mutation.CheckpointLineageID(); ok {
+		_spec.SetField(workflowexecution.FieldCheckpointLineageID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckpointNamespace(); ok {
+		_spec.SetField(workflowexecution.FieldCheckpointNamespace, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CurrentCheckpointID(); ok {
+		_spec.SetField(workflowexecution.FieldCurrentCheckpointID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ControlAction(); ok {
+		_spec.SetField(workflowexecution.FieldControlAction, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ControlRequestedAt(); ok {
+		_spec.SetField(workflowexecution.FieldControlRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ControlRequestedAtCleared() {
+		_spec.ClearField(workflowexecution.FieldControlRequestedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.RuntimeOwner(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeOwner, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuntimeLeaseKind(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeLeaseKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuntimeLeaseExpiresAt(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeLeaseExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.RuntimeLeaseExpiresAtCleared() {
+		_spec.ClearField(workflowexecution.FieldRuntimeLeaseExpiresAt, field.TypeTime)
 	}
 	if _u.mutation.WorkflowCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1035,26 +1125,6 @@ func (_u *WorkflowExecutionUpdateOne) SetNillableWorkflowID(v *int64) *WorkflowE
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *WorkflowExecutionUpdateOne) SetVersion(v string) *WorkflowExecutionUpdateOne {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdateOne) SetNillableVersion(v *string) *WorkflowExecutionUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *WorkflowExecutionUpdateOne) ClearVersion() *WorkflowExecutionUpdateOne {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
 // SetMode sets the "mode" field.
 func (_u *WorkflowExecutionUpdateOne) SetMode(v int32) *WorkflowExecutionUpdateOne {
 	_u.mutation.ResetMode()
@@ -1094,53 +1164,6 @@ func (_u *WorkflowExecutionUpdateOne) SetNillableOperatorID(v *int64) *WorkflowE
 // AddOperatorID adds value to the "operator_id" field.
 func (_u *WorkflowExecutionUpdateOne) AddOperatorID(v int64) *WorkflowExecutionUpdateOne {
 	_u.mutation.AddOperatorID(v)
-	return _u
-}
-
-// SetConnectorID sets the "connector_id" field.
-func (_u *WorkflowExecutionUpdateOne) SetConnectorID(v int64) *WorkflowExecutionUpdateOne {
-	_u.mutation.ResetConnectorID()
-	_u.mutation.SetConnectorID(v)
-	return _u
-}
-
-// SetNillableConnectorID sets the "connector_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdateOne) SetNillableConnectorID(v *int64) *WorkflowExecutionUpdateOne {
-	if v != nil {
-		_u.SetConnectorID(*v)
-	}
-	return _u
-}
-
-// AddConnectorID adds value to the "connector_id" field.
-func (_u *WorkflowExecutionUpdateOne) AddConnectorID(v int64) *WorkflowExecutionUpdateOne {
-	_u.mutation.AddConnectorID(v)
-	return _u
-}
-
-// ClearConnectorID clears the value of the "connector_id" field.
-func (_u *WorkflowExecutionUpdateOne) ClearConnectorID() *WorkflowExecutionUpdateOne {
-	_u.mutation.ClearConnectorID()
-	return _u
-}
-
-// SetConnectorUID sets the "connector_uid" field.
-func (_u *WorkflowExecutionUpdateOne) SetConnectorUID(v string) *WorkflowExecutionUpdateOne {
-	_u.mutation.SetConnectorUID(v)
-	return _u
-}
-
-// SetNillableConnectorUID sets the "connector_uid" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdateOne) SetNillableConnectorUID(v *string) *WorkflowExecutionUpdateOne {
-	if v != nil {
-		_u.SetConnectorUID(*v)
-	}
-	return _u
-}
-
-// ClearConnectorUID clears the value of the "connector_uid" field.
-func (_u *WorkflowExecutionUpdateOne) ClearConnectorUID() *WorkflowExecutionUpdateOne {
-	_u.mutation.ClearConnectorUID()
 	return _u
 }
 
@@ -1375,33 +1398,6 @@ func (_u *WorkflowExecutionUpdateOne) ClearParentNodeID() *WorkflowExecutionUpda
 	return _u
 }
 
-// SetAppID sets the "app_id" field.
-func (_u *WorkflowExecutionUpdateOne) SetAppID(v int64) *WorkflowExecutionUpdateOne {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdateOne) SetNillableAppID(v *int64) *WorkflowExecutionUpdateOne {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *WorkflowExecutionUpdateOne) AddAppID(v int64) *WorkflowExecutionUpdateOne {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *WorkflowExecutionUpdateOne) ClearAppID() *WorkflowExecutionUpdateOne {
-	_u.mutation.ClearAppID()
-	return _u
-}
-
 // SetNodeCount sets the "node_count" field.
 func (_u *WorkflowExecutionUpdateOne) SetNodeCount(v int32) *WorkflowExecutionUpdateOne {
 	_u.mutation.ResetNodeCount()
@@ -1498,23 +1494,195 @@ func (_u *WorkflowExecutionUpdateOne) AddSyncPattern(v int32) *WorkflowExecution
 	return _u
 }
 
-// SetCommitID sets the "commit_id" field.
-func (_u *WorkflowExecutionUpdateOne) SetCommitID(v string) *WorkflowExecutionUpdateOne {
-	_u.mutation.SetCommitID(v)
+// SetRuntimeEngine sets the "runtime_engine" field.
+func (_u *WorkflowExecutionUpdateOne) SetRuntimeEngine(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetRuntimeEngine(v)
 	return _u
 }
 
-// SetNillableCommitID sets the "commit_id" field if the given value is not nil.
-func (_u *WorkflowExecutionUpdateOne) SetNillableCommitID(v *string) *WorkflowExecutionUpdateOne {
+// SetNillableRuntimeEngine sets the "runtime_engine" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableRuntimeEngine(v *string) *WorkflowExecutionUpdateOne {
 	if v != nil {
-		_u.SetCommitID(*v)
+		_u.SetRuntimeEngine(*v)
 	}
 	return _u
 }
 
-// ClearCommitID clears the value of the "commit_id" field.
-func (_u *WorkflowExecutionUpdateOne) ClearCommitID() *WorkflowExecutionUpdateOne {
-	_u.mutation.ClearCommitID()
+// SetDefinitionHash sets the "definition_hash" field.
+func (_u *WorkflowExecutionUpdateOne) SetDefinitionHash(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetDefinitionHash(v)
+	return _u
+}
+
+// SetNillableDefinitionHash sets the "definition_hash" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableDefinitionHash(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetDefinitionHash(*v)
+	}
+	return _u
+}
+
+// SetDefinitionSnapshot sets the "definition_snapshot" field.
+func (_u *WorkflowExecutionUpdateOne) SetDefinitionSnapshot(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetDefinitionSnapshot(v)
+	return _u
+}
+
+// SetNillableDefinitionSnapshot sets the "definition_snapshot" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableDefinitionSnapshot(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetDefinitionSnapshot(*v)
+	}
+	return _u
+}
+
+// ClearDefinitionSnapshot clears the value of the "definition_snapshot" field.
+func (_u *WorkflowExecutionUpdateOne) ClearDefinitionSnapshot() *WorkflowExecutionUpdateOne {
+	_u.mutation.ClearDefinitionSnapshot()
+	return _u
+}
+
+// SetRuntimeContext sets the "runtime_context" field.
+func (_u *WorkflowExecutionUpdateOne) SetRuntimeContext(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetRuntimeContext(v)
+	return _u
+}
+
+// SetNillableRuntimeContext sets the "runtime_context" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableRuntimeContext(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetRuntimeContext(*v)
+	}
+	return _u
+}
+
+// ClearRuntimeContext clears the value of the "runtime_context" field.
+func (_u *WorkflowExecutionUpdateOne) ClearRuntimeContext() *WorkflowExecutionUpdateOne {
+	_u.mutation.ClearRuntimeContext()
+	return _u
+}
+
+// SetCheckpointLineageID sets the "checkpoint_lineage_id" field.
+func (_u *WorkflowExecutionUpdateOne) SetCheckpointLineageID(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetCheckpointLineageID(v)
+	return _u
+}
+
+// SetNillableCheckpointLineageID sets the "checkpoint_lineage_id" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableCheckpointLineageID(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetCheckpointLineageID(*v)
+	}
+	return _u
+}
+
+// SetCheckpointNamespace sets the "checkpoint_namespace" field.
+func (_u *WorkflowExecutionUpdateOne) SetCheckpointNamespace(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetCheckpointNamespace(v)
+	return _u
+}
+
+// SetNillableCheckpointNamespace sets the "checkpoint_namespace" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableCheckpointNamespace(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetCheckpointNamespace(*v)
+	}
+	return _u
+}
+
+// SetCurrentCheckpointID sets the "current_checkpoint_id" field.
+func (_u *WorkflowExecutionUpdateOne) SetCurrentCheckpointID(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetCurrentCheckpointID(v)
+	return _u
+}
+
+// SetNillableCurrentCheckpointID sets the "current_checkpoint_id" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableCurrentCheckpointID(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetCurrentCheckpointID(*v)
+	}
+	return _u
+}
+
+// SetControlAction sets the "control_action" field.
+func (_u *WorkflowExecutionUpdateOne) SetControlAction(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetControlAction(v)
+	return _u
+}
+
+// SetNillableControlAction sets the "control_action" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableControlAction(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetControlAction(*v)
+	}
+	return _u
+}
+
+// SetControlRequestedAt sets the "control_requested_at" field.
+func (_u *WorkflowExecutionUpdateOne) SetControlRequestedAt(v time.Time) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetControlRequestedAt(v)
+	return _u
+}
+
+// SetNillableControlRequestedAt sets the "control_requested_at" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableControlRequestedAt(v *time.Time) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetControlRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearControlRequestedAt clears the value of the "control_requested_at" field.
+func (_u *WorkflowExecutionUpdateOne) ClearControlRequestedAt() *WorkflowExecutionUpdateOne {
+	_u.mutation.ClearControlRequestedAt()
+	return _u
+}
+
+// SetRuntimeOwner sets the "runtime_owner" field.
+func (_u *WorkflowExecutionUpdateOne) SetRuntimeOwner(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetRuntimeOwner(v)
+	return _u
+}
+
+// SetNillableRuntimeOwner sets the "runtime_owner" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableRuntimeOwner(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetRuntimeOwner(*v)
+	}
+	return _u
+}
+
+// SetRuntimeLeaseKind sets the "runtime_lease_kind" field.
+func (_u *WorkflowExecutionUpdateOne) SetRuntimeLeaseKind(v string) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetRuntimeLeaseKind(v)
+	return _u
+}
+
+// SetNillableRuntimeLeaseKind sets the "runtime_lease_kind" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableRuntimeLeaseKind(v *string) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetRuntimeLeaseKind(*v)
+	}
+	return _u
+}
+
+// SetRuntimeLeaseExpiresAt sets the "runtime_lease_expires_at" field.
+func (_u *WorkflowExecutionUpdateOne) SetRuntimeLeaseExpiresAt(v time.Time) *WorkflowExecutionUpdateOne {
+	_u.mutation.SetRuntimeLeaseExpiresAt(v)
+	return _u
+}
+
+// SetNillableRuntimeLeaseExpiresAt sets the "runtime_lease_expires_at" field if the given value is not nil.
+func (_u *WorkflowExecutionUpdateOne) SetNillableRuntimeLeaseExpiresAt(v *time.Time) *WorkflowExecutionUpdateOne {
+	if v != nil {
+		_u.SetRuntimeLeaseExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearRuntimeLeaseExpiresAt clears the value of the "runtime_lease_expires_at" field.
+func (_u *WorkflowExecutionUpdateOne) ClearRuntimeLeaseExpiresAt() *WorkflowExecutionUpdateOne {
+	_u.mutation.ClearRuntimeLeaseExpiresAt()
 	return _u
 }
 
@@ -1701,12 +1869,6 @@ func (_u *WorkflowExecutionUpdateOne) sqlSave(ctx context.Context) (_node *Workf
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(workflowexecution.FieldTenantID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(workflowexecution.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(workflowexecution.FieldVersion, field.TypeString)
-	}
 	if value, ok := _u.mutation.Mode(); ok {
 		_spec.SetField(workflowexecution.FieldMode, field.TypeInt32, value)
 	}
@@ -1718,21 +1880,6 @@ func (_u *WorkflowExecutionUpdateOne) sqlSave(ctx context.Context) (_node *Workf
 	}
 	if value, ok := _u.mutation.AddedOperatorID(); ok {
 		_spec.AddField(workflowexecution.FieldOperatorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.ConnectorID(); ok {
-		_spec.SetField(workflowexecution.FieldConnectorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedConnectorID(); ok {
-		_spec.AddField(workflowexecution.FieldConnectorID, field.TypeInt64, value)
-	}
-	if _u.mutation.ConnectorIDCleared() {
-		_spec.ClearField(workflowexecution.FieldConnectorID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ConnectorUID(); ok {
-		_spec.SetField(workflowexecution.FieldConnectorUID, field.TypeString, value)
-	}
-	if _u.mutation.ConnectorUIDCleared() {
-		_spec.ClearField(workflowexecution.FieldConnectorUID, field.TypeString)
 	}
 	if value, ok := _u.mutation.LogID(); ok {
 		_spec.SetField(workflowexecution.FieldLogID, field.TypeString, value)
@@ -1803,15 +1950,6 @@ func (_u *WorkflowExecutionUpdateOne) sqlSave(ctx context.Context) (_node *Workf
 	if _u.mutation.ParentNodeIDCleared() {
 		_spec.ClearField(workflowexecution.FieldParentNodeID, field.TypeString)
 	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(workflowexecution.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(workflowexecution.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(workflowexecution.FieldAppID, field.TypeInt64)
-	}
 	if value, ok := _u.mutation.NodeCount(); ok {
 		_spec.SetField(workflowexecution.FieldNodeCount, field.TypeInt32, value)
 	}
@@ -1842,11 +1980,53 @@ func (_u *WorkflowExecutionUpdateOne) sqlSave(ctx context.Context) (_node *Workf
 	if value, ok := _u.mutation.AddedSyncPattern(); ok {
 		_spec.AddField(workflowexecution.FieldSyncPattern, field.TypeInt32, value)
 	}
-	if value, ok := _u.mutation.CommitID(); ok {
-		_spec.SetField(workflowexecution.FieldCommitID, field.TypeString, value)
+	if value, ok := _u.mutation.RuntimeEngine(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeEngine, field.TypeString, value)
 	}
-	if _u.mutation.CommitIDCleared() {
-		_spec.ClearField(workflowexecution.FieldCommitID, field.TypeString)
+	if value, ok := _u.mutation.DefinitionHash(); ok {
+		_spec.SetField(workflowexecution.FieldDefinitionHash, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DefinitionSnapshot(); ok {
+		_spec.SetField(workflowexecution.FieldDefinitionSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.DefinitionSnapshotCleared() {
+		_spec.ClearField(workflowexecution.FieldDefinitionSnapshot, field.TypeString)
+	}
+	if value, ok := _u.mutation.RuntimeContext(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeContext, field.TypeString, value)
+	}
+	if _u.mutation.RuntimeContextCleared() {
+		_spec.ClearField(workflowexecution.FieldRuntimeContext, field.TypeString)
+	}
+	if value, ok := _u.mutation.CheckpointLineageID(); ok {
+		_spec.SetField(workflowexecution.FieldCheckpointLineageID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckpointNamespace(); ok {
+		_spec.SetField(workflowexecution.FieldCheckpointNamespace, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CurrentCheckpointID(); ok {
+		_spec.SetField(workflowexecution.FieldCurrentCheckpointID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ControlAction(); ok {
+		_spec.SetField(workflowexecution.FieldControlAction, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ControlRequestedAt(); ok {
+		_spec.SetField(workflowexecution.FieldControlRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ControlRequestedAtCleared() {
+		_spec.ClearField(workflowexecution.FieldControlRequestedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.RuntimeOwner(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeOwner, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuntimeLeaseKind(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeLeaseKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuntimeLeaseExpiresAt(); ok {
+		_spec.SetField(workflowexecution.FieldRuntimeLeaseExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.RuntimeLeaseExpiresAtCleared() {
+		_spec.ClearField(workflowexecution.FieldRuntimeLeaseExpiresAt, field.TypeTime)
 	}
 	if _u.mutation.WorkflowCleared() {
 		edge := &sqlgraph.EdgeSpec{

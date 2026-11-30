@@ -324,8 +324,8 @@ var (
 			},
 		},
 	}
-	// TemplateColumns holds the columns for the "template" table.
-	TemplateColumns = []*schema.Column{
+	// MessageTemplateColumns holds the columns for the "message_template" table.
+	MessageTemplateColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -340,26 +340,21 @@ var (
 		{Name: "is_builtin", Type: field.TypeBool, Default: false},
 		{Name: "status", Type: field.TypeInt, Default: 1},
 	}
-	// TemplateTable holds the schema information for the "template" table.
-	TemplateTable = &schema.Table{
-		Name:       "template",
-		Columns:    TemplateColumns,
-		PrimaryKey: []*schema.Column{TemplateColumns[0]},
+	// MessageTemplateTable holds the schema information for the "message_template" table.
+	MessageTemplateTable = &schema.Table{
+		Name:       "message_template",
+		Columns:    MessageTemplateColumns,
+		PrimaryKey: []*schema.Column{MessageTemplateColumns[0]},
 		Indexes: []*schema.Index{
-			{
-				Name:    "template_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[3]},
-			},
 			{
 				Name:    "template_tenant_id_code",
 				Unique:  true,
-				Columns: []*schema.Column{TemplateColumns[3], TemplateColumns[4]},
+				Columns: []*schema.Column{MessageTemplateColumns[3], MessageTemplateColumns[4]},
 			},
 			{
 				Name:    "template_channel",
 				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[6]},
+				Columns: []*schema.Column{MessageTemplateColumns[6]},
 			},
 		},
 	}
@@ -407,7 +402,7 @@ var (
 		ImParticipantTable,
 		NotificationTable,
 		SendLogTable,
-		TemplateTable,
+		MessageTemplateTable,
 		VerificationCodeTable,
 	}
 )
@@ -434,8 +429,8 @@ func init() {
 	SendLogTable.Annotation = &entsql.Annotation{
 		Table: "send_log",
 	}
-	TemplateTable.Annotation = &entsql.Annotation{
-		Table: "template",
+	MessageTemplateTable.Annotation = &entsql.Annotation{
+		Table: "message_template",
 	}
 	VerificationCodeTable.Annotation = &entsql.Annotation{
 		Table: "verification_code",

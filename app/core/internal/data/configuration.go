@@ -2,10 +2,13 @@ package data
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/configuration"
+	"github.com/redis/go-redis/v9"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
@@ -176,4 +179,43 @@ func (r *configurationRepo) Delete(ctx context.Context, tenantID int64, key stri
 	}
 
 	return r.data.db.Configuration.DeleteOneID(config.ID).Exec(ctx)
+}
+
+func (r *configurationRepo) GetCachedValue(ctx context.Context, tenantID int64, key string) (string, bool, error) {
+	if r.data.redis == nil {
+		return "", false, nil
+	}
+	cacheKey := fmt.Sprintf("config:%d:%s", tenantID, key)
+	val, err := r.data.redis.Get(ctx, cacheKey).Result()
+	if err == redis.Nil {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return val, true, nil
+}
+
+func (r *configurationRepo) SetCachedValue(ctx context.Context, tenantID int64, key, value string, ttl time.Duration) error {
+	if r.data.redis == nil {
+		return nil
+	}
+	cacheKey := fmt.Sprintf("config:%d:%s", tenantID, key)
+	return r.data.redis.Set(ctx, cacheKey, value, ttl).Err()
+}
+
+func (r *configurationRepo) DeleteCachedValue(ctx context.Context, tenantID int64, key string) error {
+	if r.data.redis == nil {
+		return nil
+	}
+	cacheKey := fmt.Sprintf("config:%d:%s", tenantID, key)
+	return r.data.redis.Del(ctx, cacheKey).Err()
+}
+
+func (r *configurationRepo) DeleteCachedGroup(ctx context.Context, tenantID int64, group string) error {
+	if r.data.redis == nil {
+		return nil
+	}
+	groupCacheKey := fmt.Sprintf("config:%d:group:%s", tenantID, group)
+	return r.data.redis.Del(ctx, groupCacheKey).Err()
 }

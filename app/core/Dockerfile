@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 ARG GOPROXY=https://goproxy.cn,direct
 ARG VERSION=dev
@@ -17,11 +17,14 @@ RUN GOPROXY=${GOPROXY} make build VERSION=${VERSION}
 
 FROM alpine:3.19
 
-RUN apk --no-cache add ca-certificates
-
-COPY --from=builder /src/app/core/bin/core /app/core
+RUN apk --no-cache add ca-certificates \
+    && adduser -D -u 10001 -h /app appuser
 
 WORKDIR /app
+
+COPY --from=builder --chown=appuser:appuser /src/app/core/bin/core /app/core
+
+USER appuser
 
 EXPOSE 8300
 EXPOSE 9300

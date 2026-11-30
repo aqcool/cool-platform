@@ -7,6 +7,11 @@ import { useAsyncRouteStore } from '@/store/modules/asyncRoute';
 import { PageEnum } from '@/enums/pageEnum';
 import type { RouteItem } from '@/store/modules/tabsView';
 
+function getSimpleRoute(routeValue: any): RouteItem {
+  const { fullPath, hash, meta, name, params, path, query } = routeValue;
+  return { fullPath, hash, meta, name, params, path, query };
+}
+
 export function useTabsOperations() {
   const route = useRoute();
   const router = useRouter();
@@ -16,40 +21,54 @@ export function useTabsOperations() {
   const tabsList = computed(() => tabsViewStore.tabsList);
 
   /**
-   * 获取简易的路由对象
-   */
-  function getSimpleRoute(route: any): RouteItem {
-    const { fullPath, hash, meta, name, params, path, query } = route;
-    return { fullPath, hash, meta, name, params, path, query };
-  }
-
-  /**
    * 移除 keep-alive 组件名称
    */
-  function delKeepAliveCompName(): void {
-    if (route.meta.keepAlive) {
-      const name = router.currentRoute.value.matched.find((item) => item.name === route.name)
-        ?.components?.default?.name;
-      if (name) {
-        asyncRouteStore.keepAliveComponents = asyncRouteStore.keepAliveComponents.filter(
-          (item) => item !== name
-        );
+  function getKeepAliveCompName(targetRoute: RouteItem): string | undefined {
+    if (!(targetRoute.meta as { keepAlive?: boolean })?.keepAlive) return;
+    const matched = router.resolve(targetRoute.fullPath).matched;
+    let record = matched.at(-1);
+    for (let index = matched.length - 1; index >= 0; index -= 1) {
+      if (matched[index].name === targetRoute.name) {
+        record = matched[index];
+        break;
       }
     }
+    const component = record?.components?.default as { name?: string; __name?: string } | undefined;
+    return component?.name || component?.__name;
+  }
+
+  function delKeepAliveCompName(targetRoute: RouteItem = getSimpleRoute(route)): void {
+    const name = getKeepAliveCompName(targetRoute);
+    if (!name) return;
+    asyncRouteStore.setKeepAliveComponents(
+      asyncRouteStore.keepAliveComponents.filter((item) => item !== name)
+    );
+  }
+
+  function delKeepAliveCompNames(targetRoutes: RouteItem[]): void {
+    const names = new Set(targetRoutes.map(getKeepAliveCompName).filter(Boolean));
+    if (!names.size) return;
+    asyncRouteStore.setKeepAliveComponents(
+      asyncRouteStore.keepAliveComponents.filter((item) => !names.has(item))
+    );
   }
 
   /**
    * 关闭当前标签页
    */
-  function removeTab(targetRoute: RouteItem, activeKey: string, updateActiveKey: (key: string) => void): boolean {
+  function removeTab(
+    targetRoute: RouteItem,
+    activeKey: string,
+    updateActiveKey: (key: string) => void
+  ): boolean {
     if (tabsList.value.length === 1) {
       toast.warning('这已经是最后一页，不能再关闭了！');
       return false;
     }
-    
-    delKeepAliveCompName();
+
+    delKeepAliveCompName(targetRoute);
     tabsViewStore.closeCurrentTab(targetRoute);
-    
+
     // 如果关闭的是当前页
     if (activeKey === targetRoute.fullPath) {
       const currentRoute = tabsList.value[Math.max(0, tabsList.value.length - 1)];
@@ -75,6 +94,10 @@ export function useTabsOperations() {
    * 关闭左侧标签页
    */
   function closeLeft(targetRoute: RouteItem, updateActiveKey: (key: string) => void): void {
+    const index = tabsList.value.findIndex((item) => item.fullPath === targetRoute.fullPath);
+    delKeepAliveCompNames(
+      tabsList.value.filter((item, itemIndex) => itemIndex < index && !item.meta?.affix)
+    );
     tabsViewStore.closeLeftTabs(targetRoute);
     updateActiveKey(targetRoute.fullPath);
     router.replace(targetRoute.fullPath);
@@ -84,6 +107,10 @@ export function useTabsOperations() {
    * 关闭右侧标签页
    */
   function closeRight(targetRoute: RouteItem, updateActiveKey: (key: string) => void): void {
+    const index = tabsList.value.findIndex((item) => item.fullPath === targetRoute.fullPath);
+    delKeepAliveCompNames(
+      tabsList.value.filter((item, itemIndex) => itemIndex > index && !item.meta?.affix)
+    );
     tabsViewStore.closeRightTabs(targetRoute);
     updateActiveKey(targetRoute.fullPath);
     router.replace(targetRoute.fullPath);
@@ -93,6 +120,9 @@ export function useTabsOperations() {
    * 关闭其他标签页
    */
   function closeOther(targetRoute: RouteItem, updateActiveKey: (key: string) => void): void {
+    delKeepAliveCompNames(
+      tabsList.value.filter((item) => item.fullPath !== targetRoute.fullPath && !item.meta?.affix)
+    );
     tabsViewStore.closeOtherTabs(targetRoute);
     updateActiveKey(targetRoute.fullPath);
     router.replace(targetRoute.fullPath);
@@ -102,6 +132,7 @@ export function useTabsOperations() {
    * 关闭全部标签页
    */
   function closeAll(): void {
+    delKeepAliveCompNames(tabsList.value.filter((item) => !item.meta?.affix));
     tabsViewStore.closeAllTabs();
     router.replace(PageEnum.BASE_HOME);
   }
@@ -137,7 +168,7 @@ export function useTabsOperations() {
   const dropdownMenuOptions = computed(() => {
     const isDisabled = unref(tabsList).length <= 1;
     const isHome = PageEnum.BASE_HOME_REDIRECT === route.path;
-    
+
     return [
       {
         label: '刷新当前',

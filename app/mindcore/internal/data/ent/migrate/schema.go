@@ -16,24 +16,21 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "folder_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "model", Type: field.TypeString, Default: ""},
-		{Name: "tools_config", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "plugin_config", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "database_config", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "knowledge_config", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "workflow_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "model_config", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "avatar_uri", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "opening_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "suggested_questions_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "create_from", Type: field.TypeString, Default: "scratch"},
+		{Name: "bot_ext_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "knowledge_config", Type: field.TypeJSON},
 		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "published_version", Type: field.TypeInt32, Default: 0},
+		{Name: "published", Type: field.TypeBool, Default: false},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "is_default", Type: field.TypeBool, Default: false},
 	}
 	// AgentTable holds the schema information for the "agent" table.
 	AgentTable = &schema.Table{
@@ -47,629 +44,275 @@ var (
 				Columns: []*schema.Column{AgentColumns[3]},
 			},
 			{
-				Name:    "agent_tenant_id_folder_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentColumns[3], AgentColumns[5]},
-			},
-			{
-				Name:    "agent_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentColumns[3], AgentColumns[6]},
-			},
-			{
 				Name:    "agent_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{AgentColumns[3], AgentColumns[21]},
+				Columns: []*schema.Column{AgentColumns[3], AgentColumns[16]},
+			},
+			{
+				Name:    "agent_tenant_id_published_status",
+				Unique:  false,
+				Columns: []*schema.Column{AgentColumns[3], AgentColumns[17], AgentColumns[16]},
 			},
 			{
 				Name:    "agent_tenant_id_creator_id",
 				Unique:  false,
-				Columns: []*schema.Column{AgentColumns[3], AgentColumns[7]},
+				Columns: []*schema.Column{AgentColumns[3], AgentColumns[5]},
 			},
 			{
-				Name:    "agent_workflow_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentColumns[16]},
+				Name:    "agent_one_default_per_tenant",
+				Unique:  true,
+				Columns: []*schema.Column{AgentColumns[3]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "is_default = true AND deleted_at IS NULL",
+				},
 			},
 		},
 	}
-	// AgentToDatabaseColumns holds the columns for the "agent_to_database" table.
-	AgentToDatabaseColumns = []*schema.Column{
+	// AgentDatabaseColumns holds the columns for the "agent_database" table.
+	AgentDatabaseColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "is_draft", Type: field.TypeBool, Default: false},
+		{Name: "source_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "table_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "access_mode", Type: field.TypeString, Default: "read"},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "prompt_disable", Type: field.TypeBool, Default: false},
 		{Name: "agent_id", Type: field.TypeInt64},
-		{Name: "database_id", Type: field.TypeInt64},
 	}
-	// AgentToDatabaseTable holds the schema information for the "agent_to_database" table.
-	AgentToDatabaseTable = &schema.Table{
-		Name:       "agent_to_database",
-		Columns:    AgentToDatabaseColumns,
-		PrimaryKey: []*schema.Column{AgentToDatabaseColumns[0]},
+	// AgentDatabaseTable holds the schema information for the "agent_database" table.
+	AgentDatabaseTable = &schema.Table{
+		Name:       "agent_database",
+		Columns:    AgentDatabaseColumns,
+		PrimaryKey: []*schema.Column{AgentDatabaseColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "agent_to_database_agent_databases",
-				Columns:    []*schema.Column{AgentToDatabaseColumns[9]},
+				Symbol:     "agent_database_agent_database_bindings",
+				Columns:    []*schema.Column{AgentDatabaseColumns[10]},
 				RefColumns: []*schema.Column{AgentColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
-			{
-				Symbol:     "agent_to_database_databases_agents",
-				Columns:    []*schema.Column{AgentToDatabaseColumns[10]},
-				RefColumns: []*schema.Column{DatabasesColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "agenttodatabase_tenant_id",
+				Name:    "agentdatabase_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{AgentToDatabaseColumns[3]},
+				Columns: []*schema.Column{AgentDatabaseColumns[1]},
 			},
 			{
-				Name:    "agenttodatabase_tenant_id_agent_id",
+				Name:    "agentdatabase_tenant_id_agent_id",
 				Unique:  false,
-				Columns: []*schema.Column{AgentToDatabaseColumns[3], AgentToDatabaseColumns[9]},
+				Columns: []*schema.Column{AgentDatabaseColumns[1], AgentDatabaseColumns[10]},
 			},
 			{
-				Name:    "agenttodatabase_agent_id_database_id",
-				Unique:  true,
-				Columns: []*schema.Column{AgentToDatabaseColumns[9], AgentToDatabaseColumns[10]},
+				Name:    "agentdatabase_tenant_id_table_id",
+				Unique:  false,
+				Columns: []*schema.Column{AgentDatabaseColumns[1], AgentDatabaseColumns[6]},
 			},
 		},
 	}
-	// AgentToolDraftColumns holds the columns for the "agent_tool_draft" table.
-	AgentToolDraftColumns = []*schema.Column{
+	// AgentRunColumns holds the columns for the "agent_run" table.
+	AgentRunColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
-		{Name: "sub_url", Type: field.TypeString},
-		{Name: "method", Type: field.TypeString},
-		{Name: "tool_name", Type: field.TypeString},
-		{Name: "tool_version", Type: field.TypeString},
-		{Name: "operation", Type: field.TypeJSON, Nullable: true},
-		{Name: "source", Type: field.TypeInt32, Default: 0},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "sort", Type: field.TypeInt, Default: 0},
 		{Name: "agent_id", Type: field.TypeInt64},
-		{Name: "tool_id", Type: field.TypeInt64},
+		{Name: "session_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "workflow_execution_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "user_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "runtime_kind", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "input_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "output_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "token_usage_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "trace_id", Type: field.TypeString, Nullable: true, Size: 64, Default: ""},
+		{Name: "span_id", Type: field.TypeString, Nullable: true, Size: 32, Default: ""},
+		{Name: "agent_runs", Type: field.TypeInt64, Nullable: true},
 	}
-	// AgentToolDraftTable holds the schema information for the "agent_tool_draft" table.
-	AgentToolDraftTable = &schema.Table{
-		Name:       "agent_tool_draft",
-		Columns:    AgentToolDraftColumns,
-		PrimaryKey: []*schema.Column{AgentToolDraftColumns[0]},
+	// AgentRunTable holds the schema information for the "agent_run" table.
+	AgentRunTable = &schema.Table{
+		Name:       "agent_run",
+		Columns:    AgentRunColumns,
+		PrimaryKey: []*schema.Column{AgentRunColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "agent_tool_draft_agent_tool_drafts",
-				Columns:    []*schema.Column{AgentToolDraftColumns[14]},
+				Symbol:     "agent_run_agent_runs",
+				Columns:    []*schema.Column{AgentRunColumns[18]},
 				RefColumns: []*schema.Column{AgentColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "agent_tool_draft_tools_agent_drafts",
-				Columns:    []*schema.Column{AgentToolDraftColumns[15]},
-				RefColumns: []*schema.Column{ToolsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "agenttooldraft_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentToolDraftColumns[3]},
-			},
-			{
-				Name:    "agenttooldraft_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentToolDraftColumns[3], AgentToolDraftColumns[14]},
-			},
-			{
-				Name:    "agenttooldraft_agent_id_tool_id",
-				Unique:  true,
-				Columns: []*schema.Column{AgentToolDraftColumns[14], AgentToolDraftColumns[15]},
-			},
-		},
-	}
-	// AgentToolVersionColumns holds the columns for the "agent_tool_version" table.
-	AgentToolVersionColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
-		{Name: "agent_version", Type: field.TypeString},
-		{Name: "tool_name", Type: field.TypeString},
-		{Name: "tool_version", Type: field.TypeString},
-		{Name: "sub_url", Type: field.TypeString},
-		{Name: "method", Type: field.TypeString},
-		{Name: "operation", Type: field.TypeJSON, Nullable: true},
-		{Name: "source", Type: field.TypeInt32, Default: 0},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "sort", Type: field.TypeInt, Default: 0},
-		{Name: "agent_id", Type: field.TypeInt64},
-		{Name: "tool_id", Type: field.TypeInt64},
-	}
-	// AgentToolVersionTable holds the schema information for the "agent_tool_version" table.
-	AgentToolVersionTable = &schema.Table{
-		Name:       "agent_tool_version",
-		Columns:    AgentToolVersionColumns,
-		PrimaryKey: []*schema.Column{AgentToolVersionColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "agent_tool_version_agent_tool_versions",
-				Columns:    []*schema.Column{AgentToolVersionColumns[15]},
-				RefColumns: []*schema.Column{AgentColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "agent_tool_version_tools_agent_versions",
-				Columns:    []*schema.Column{AgentToolVersionColumns[16]},
-				RefColumns: []*schema.Column{ToolsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "agenttoolversion_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentToolVersionColumns[3]},
-			},
-			{
-				Name:    "agenttoolversion_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentToolVersionColumns[3], AgentToolVersionColumns[15]},
-			},
-			{
-				Name:    "agenttoolversion_agent_id_tool_id_agent_version",
-				Unique:  true,
-				Columns: []*schema.Column{AgentToolVersionColumns[15], AgentToolVersionColumns[16], AgentToolVersionColumns[6]},
-			},
-		},
-	}
-	// AppColumns holds the columns for the "app" table.
-	AppColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "folder_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "name", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "icon_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "owner_id", Type: field.TypeInt64, Default: 0},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "default_workflow_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "published_version", Type: field.TypeInt, Default: 0},
-	}
-	// AppTable holds the schema information for the "app" table.
-	AppTable = &schema.Table{
-		Name:       "app",
-		Columns:    AppColumns,
-		PrimaryKey: []*schema.Column{AppColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "app_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppColumns[3]},
-			},
-			{
-				Name:    "app_tenant_id_owner_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppColumns[3], AppColumns[9]},
-			},
-			{
-				Name:    "app_tenant_id_status",
-				Unique:  false,
-				Columns: []*schema.Column{AppColumns[3], AppColumns[10]},
-			},
-		},
-	}
-	// AppConversationTemplateDraftColumns holds the columns for the "app_conversation_template_draft" table.
-	AppConversationTemplateDraftColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "template_name", Type: field.TypeString},
-		{Name: "template_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "app_id", Type: field.TypeInt64},
-	}
-	// AppConversationTemplateDraftTable holds the schema information for the "app_conversation_template_draft" table.
-	AppConversationTemplateDraftTable = &schema.Table{
-		Name:       "app_conversation_template_draft",
-		Columns:    AppConversationTemplateDraftColumns,
-		PrimaryKey: []*schema.Column{AppConversationTemplateDraftColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_conversation_template_draft_app_conversation_template_drafts",
-				Columns:    []*schema.Column{AppConversationTemplateDraftColumns[8]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "appconversationtemplatedraft_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppConversationTemplateDraftColumns[3]},
-			},
-			{
-				Name:    "appconversationtemplatedraft_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppConversationTemplateDraftColumns[3], AppConversationTemplateDraftColumns[8]},
-			},
-		},
-	}
-	// AppConversationTemplateOnlineColumns holds the columns for the "app_conversation_template_online" table.
-	AppConversationTemplateOnlineColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "template_id", Type: field.TypeInt64},
-		{Name: "template_name", Type: field.TypeString},
-		{Name: "template_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "published_at", Type: field.TypeTime},
-		{Name: "app_id", Type: field.TypeInt64},
-	}
-	// AppConversationTemplateOnlineTable holds the schema information for the "app_conversation_template_online" table.
-	AppConversationTemplateOnlineTable = &schema.Table{
-		Name:       "app_conversation_template_online",
-		Columns:    AppConversationTemplateOnlineColumns,
-		PrimaryKey: []*schema.Column{AppConversationTemplateOnlineColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_conversation_template_online_app_conversation_template_online",
-				Columns:    []*schema.Column{AppConversationTemplateOnlineColumns[9]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "appconversationtemplateonline_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppConversationTemplateOnlineColumns[3]},
-			},
-			{
-				Name:    "appconversationtemplateonline_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppConversationTemplateOnlineColumns[3], AppConversationTemplateOnlineColumns[9]},
-			},
-			{
-				Name:    "appconversationtemplateonline_template_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppConversationTemplateOnlineColumns[5]},
-			},
-		},
-	}
-	// AppDynamicConversationDraftColumns holds the columns for the "app_dynamic_conversation_draft" table.
-	AppDynamicConversationDraftColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "connector_id", Type: field.TypeInt64},
-		{Name: "conversation_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "app_id", Type: field.TypeInt64},
-	}
-	// AppDynamicConversationDraftTable holds the schema information for the "app_dynamic_conversation_draft" table.
-	AppDynamicConversationDraftTable = &schema.Table{
-		Name:       "app_dynamic_conversation_draft",
-		Columns:    AppDynamicConversationDraftColumns,
-		PrimaryKey: []*schema.Column{AppDynamicConversationDraftColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_dynamic_conversation_draft_app_dynamic_conversation_drafts",
-				Columns:    []*schema.Column{AppDynamicConversationDraftColumns[8]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "appdynamicconversationdraft_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationDraftColumns[3]},
-			},
-			{
-				Name:    "appdynamicconversationdraft_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationDraftColumns[3], AppDynamicConversationDraftColumns[8]},
-			},
-			{
-				Name:    "appdynamicconversationdraft_connector_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationDraftColumns[5]},
-			},
-		},
-	}
-	// AppDynamicConversationOnlineColumns holds the columns for the "app_dynamic_conversation_online" table.
-	AppDynamicConversationOnlineColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "connector_id", Type: field.TypeInt64},
-		{Name: "draft_id", Type: field.TypeInt64},
-		{Name: "conversation_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "published_at", Type: field.TypeTime},
-		{Name: "app_id", Type: field.TypeInt64},
-	}
-	// AppDynamicConversationOnlineTable holds the schema information for the "app_dynamic_conversation_online" table.
-	AppDynamicConversationOnlineTable = &schema.Table{
-		Name:       "app_dynamic_conversation_online",
-		Columns:    AppDynamicConversationOnlineColumns,
-		PrimaryKey: []*schema.Column{AppDynamicConversationOnlineColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_dynamic_conversation_online_app_dynamic_conversation_online",
-				Columns:    []*schema.Column{AppDynamicConversationOnlineColumns[9]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "appdynamicconversationonline_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationOnlineColumns[3]},
-			},
-			{
-				Name:    "appdynamicconversationonline_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationOnlineColumns[3], AppDynamicConversationOnlineColumns[9]},
-			},
-			{
-				Name:    "appdynamicconversationonline_draft_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppDynamicConversationOnlineColumns[6]},
-			},
-		},
-	}
-	// AppReleaseRecordColumns holds the columns for the "app_release_record" table.
-	AppReleaseRecordColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "owner_id", Type: field.TypeInt64},
-		{Name: "icon_uri", Type: field.TypeString},
-		{Name: "name", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "connector_ids", Type: field.TypeJSON, Nullable: true},
-		{Name: "extra_info", Type: field.TypeJSON, Nullable: true},
-		{Name: "version", Type: field.TypeString},
-		{Name: "version_desc", Type: field.TypeString, Nullable: true},
-		{Name: "publish_status", Type: field.TypeInt32, Default: 0},
-		{Name: "publish_at", Type: field.TypeInt64},
-		{Name: "workflow_version", Type: field.TypeInt, Default: 0},
-		{Name: "published_by", Type: field.TypeInt64, Default: 0},
-		{Name: "change_log", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "app_id", Type: field.TypeInt64},
-		{Name: "workflow_id", Type: field.TypeInt64, Nullable: true},
-	}
-	// AppReleaseRecordTable holds the schema information for the "app_release_record" table.
-	AppReleaseRecordTable = &schema.Table{
-		Name:       "app_release_record",
-		Columns:    AppReleaseRecordColumns,
-		PrimaryKey: []*schema.Column{AppReleaseRecordColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_release_record_app_release_records",
-				Columns:    []*schema.Column{AppReleaseRecordColumns[18]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "app_release_record_workflow_release_records",
-				Columns:    []*schema.Column{AppReleaseRecordColumns[19]},
-				RefColumns: []*schema.Column{WorkflowColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "appreleaserecord_tenant_id",
+				Name:    "agentrun_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{AppReleaseRecordColumns[3]},
+				Columns: []*schema.Column{AgentRunColumns[1]},
 			},
 			{
-				Name:    "appreleaserecord_tenant_id_app_id",
+				Name:    "agentrun_tenant_id_agent_id",
 				Unique:  false,
-				Columns: []*schema.Column{AppReleaseRecordColumns[3], AppReleaseRecordColumns[18]},
+				Columns: []*schema.Column{AgentRunColumns[1], AgentRunColumns[4]},
 			},
 			{
-				Name:    "appreleaserecord_app_id_version",
+				Name:    "agentrun_tenant_id_session_id",
 				Unique:  false,
-				Columns: []*schema.Column{AppReleaseRecordColumns[18], AppReleaseRecordColumns[11]},
+				Columns: []*schema.Column{AgentRunColumns[1], AgentRunColumns[5]},
+			},
+			{
+				Name:    "agentrun_tenant_id_workflow_execution_id",
+				Unique:  false,
+				Columns: []*schema.Column{AgentRunColumns[1], AgentRunColumns[6]},
+			},
+			{
+				Name:    "agentrun_tenant_id_runtime_kind_status",
+				Unique:  false,
+				Columns: []*schema.Column{AgentRunColumns[1], AgentRunColumns[8], AgentRunColumns[9]},
 			},
 		},
 	}
-	// AppStaticConversationDraftColumns holds the columns for the "app_static_conversation_draft" table.
-	AppStaticConversationDraftColumns = []*schema.Column{
+	// AgentToolColumns holds the columns for the "agent_tool" table.
+	AgentToolColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "conversation_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "app_id", Type: field.TypeInt64},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "agent_id", Type: field.TypeInt64},
+		{Name: "tool_id", Type: field.TypeInt64},
 	}
-	// AppStaticConversationDraftTable holds the schema information for the "app_static_conversation_draft" table.
-	AppStaticConversationDraftTable = &schema.Table{
-		Name:       "app_static_conversation_draft",
-		Columns:    AppStaticConversationDraftColumns,
-		PrimaryKey: []*schema.Column{AppStaticConversationDraftColumns[0]},
+	// AgentToolTable holds the schema information for the "agent_tool" table.
+	AgentToolTable = &schema.Table{
+		Name:       "agent_tool",
+		Columns:    AgentToolColumns,
+		PrimaryKey: []*schema.Column{AgentToolColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "app_static_conversation_draft_app_static_conversation_drafts",
-				Columns:    []*schema.Column{AppStaticConversationDraftColumns[7]},
-				RefColumns: []*schema.Column{AppColumns[0]},
+				Symbol:     "agent_tool_agent_tool_bindings",
+				Columns:    []*schema.Column{AgentToolColumns[7]},
+				RefColumns: []*schema.Column{AgentColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "agent_tool_tool_agent_bindings",
+				Columns:    []*schema.Column{AgentToolColumns[8]},
+				RefColumns: []*schema.Column{ToolColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "appstaticconversationdraft_tenant_id",
+				Name:    "agenttool_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{AppStaticConversationDraftColumns[3]},
+				Columns: []*schema.Column{AgentToolColumns[1]},
 			},
 			{
-				Name:    "appstaticconversationdraft_tenant_id_app_id",
+				Name:    "agenttool_tenant_id_agent_id",
 				Unique:  false,
-				Columns: []*schema.Column{AppStaticConversationDraftColumns[3], AppStaticConversationDraftColumns[7]},
+				Columns: []*schema.Column{AgentToolColumns[1], AgentToolColumns[7]},
+			},
+			{
+				Name:    "agenttool_tenant_id_agent_id_tool_id",
+				Unique:  true,
+				Columns: []*schema.Column{AgentToolColumns[1], AgentToolColumns[7], AgentToolColumns[8]},
 			},
 		},
 	}
-	// AppStaticConversationOnlineColumns holds the columns for the "app_static_conversation_online" table.
-	AppStaticConversationOnlineColumns = []*schema.Column{
+	// AgentWorkflowColumns holds the columns for the "agent_workflow" table.
+	AgentWorkflowColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "draft_id", Type: field.TypeInt64},
-		{Name: "conversation_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "published_at", Type: field.TypeTime},
-		{Name: "app_id", Type: field.TypeInt64},
-	}
-	// AppStaticConversationOnlineTable holds the schema information for the "app_static_conversation_online" table.
-	AppStaticConversationOnlineTable = &schema.Table{
-		Name:       "app_static_conversation_online",
-		Columns:    AppStaticConversationOnlineColumns,
-		PrimaryKey: []*schema.Column{AppStaticConversationOnlineColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "app_static_conversation_online_app_static_conversation_online",
-				Columns:    []*schema.Column{AppStaticConversationOnlineColumns[8]},
-				RefColumns: []*schema.Column{AppColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "appstaticconversationonline_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppStaticConversationOnlineColumns[3]},
-			},
-			{
-				Name:    "appstaticconversationonline_tenant_id_app_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppStaticConversationOnlineColumns[3], AppStaticConversationOnlineColumns[8]},
-			},
-			{
-				Name:    "appstaticconversationonline_draft_id",
-				Unique:  false,
-				Columns: []*schema.Column{AppStaticConversationOnlineColumns[5]},
-			},
-		},
-	}
-	// ChatFlowRoleConfigColumns holds the columns for the "chat_flow_role_config" table.
-	ChatFlowRoleConfigColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "name", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "version", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "avatar_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "opening_message", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "suggested_questions_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "background_image_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "audio_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "user_input_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "connector_id", Type: field.TypeInt64, Nullable: true, Default: 0},
+		{Name: "role", Type: field.TypeString},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "agent_id", Type: field.TypeInt64},
 		{Name: "workflow_id", Type: field.TypeInt64},
 	}
-	// ChatFlowRoleConfigTable holds the schema information for the "chat_flow_role_config" table.
-	ChatFlowRoleConfigTable = &schema.Table{
-		Name:       "chat_flow_role_config",
-		Columns:    ChatFlowRoleConfigColumns,
-		PrimaryKey: []*schema.Column{ChatFlowRoleConfigColumns[0]},
+	// AgentWorkflowTable holds the schema information for the "agent_workflow" table.
+	AgentWorkflowTable = &schema.Table{
+		Name:       "agent_workflow",
+		Columns:    AgentWorkflowColumns,
+		PrimaryKey: []*schema.Column{AgentWorkflowColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "chat_flow_role_config_workflow_chatflow_role_config",
-				Columns:    []*schema.Column{ChatFlowRoleConfigColumns[16]},
+				Symbol:     "agent_workflow_agent_workflow_bindings",
+				Columns:    []*schema.Column{AgentWorkflowColumns[8]},
+				RefColumns: []*schema.Column{AgentColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "agent_workflow_workflow_agent_bindings",
+				Columns:    []*schema.Column{AgentWorkflowColumns[9]},
 				RefColumns: []*schema.Column{WorkflowColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "chatflowroleconfig_tenant_id",
+				Name:    "agentworkflow_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ChatFlowRoleConfigColumns[3]},
+				Columns: []*schema.Column{AgentWorkflowColumns[1]},
 			},
 			{
-				Name:    "chatflowroleconfig_tenant_id_workflow_id",
+				Name:    "agentworkflow_tenant_id_agent_id",
 				Unique:  false,
-				Columns: []*schema.Column{ChatFlowRoleConfigColumns[3], ChatFlowRoleConfigColumns[16]},
+				Columns: []*schema.Column{AgentWorkflowColumns[1], AgentWorkflowColumns[8]},
+			},
+			{
+				Name:    "agentworkflow_tenant_id_agent_id_workflow_id",
+				Unique:  true,
+				Columns: []*schema.Column{AgentWorkflowColumns[1], AgentWorkflowColumns[8], AgentWorkflowColumns[9]},
 			},
 		},
 	}
-	// ChatflowRoleColumns holds the columns for the "chatflow_role" table.
-	ChatflowRoleColumns = []*schema.Column{
+	// ArtifactColumns holds the columns for the "artifact" table.
+	ArtifactColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "role_name", Type: field.TypeString},
-		{Name: "role_config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "workflow_id", Type: field.TypeInt64},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "app_name", Type: field.TypeString},
+		{Name: "session_id", Type: field.TypeString},
+		{Name: "scope", Type: field.TypeString},
+		{Name: "name", Type: field.TypeString, Size: 512},
+		{Name: "version", Type: field.TypeInt},
+		{Name: "mime_type", Type: field.TypeString, Default: "application/octet-stream"},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "agent_id", Type: field.TypeInt64, Default: 0},
+		{Name: "run_id", Type: field.TypeInt64, Default: 0},
+		{Name: "storage_status", Type: field.TypeEnum, Enums: []string{"available", "missing", "deleted"}, Default: "available"},
 	}
-	// ChatflowRoleTable holds the schema information for the "chatflow_role" table.
-	ChatflowRoleTable = &schema.Table{
-		Name:       "chatflow_role",
-		Columns:    ChatflowRoleColumns,
-		PrimaryKey: []*schema.Column{ChatflowRoleColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "chatflow_role_workflow_chatflow_roles",
-				Columns:    []*schema.Column{ChatflowRoleColumns[7]},
-				RefColumns: []*schema.Column{WorkflowColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
+	// ArtifactTable holds the schema information for the "artifact" table.
+	ArtifactTable = &schema.Table{
+		Name:       "artifact",
+		Columns:    ArtifactColumns,
+		PrimaryKey: []*schema.Column{ArtifactColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "chatflowrole_tenant_id",
+				Name:    "artifact_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ChatflowRoleColumns[3]},
+				Columns: []*schema.Column{ArtifactColumns[3]},
 			},
 			{
-				Name:    "chatflowrole_tenant_id_workflow_id",
-				Unique:  false,
-				Columns: []*schema.Column{ChatflowRoleColumns[3], ChatflowRoleColumns[7]},
+				Name:    "artifact_tenant_id_user_id_app_name_scope_name_version",
+				Unique:  true,
+				Columns: []*schema.Column{ArtifactColumns[3], ArtifactColumns[4], ArtifactColumns[5], ArtifactColumns[7], ArtifactColumns[8], ArtifactColumns[9]},
 			},
 			{
-				Name:    "chatflowrole_role_name",
+				Name:    "artifact_tenant_id_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{ChatflowRoleColumns[5]},
+				Columns: []*schema.Column{ArtifactColumns[3], ArtifactColumns[4], ArtifactColumns[1]},
 			},
 		},
 	}
@@ -679,22 +322,51 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "knowledge_id", Type: field.TypeInt64},
-		{Name: "document_id", Type: field.TypeInt64},
-		{Name: "sequence", Type: field.TypeFloat64, Default: 0},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"text", "parent", "table", "image", "image_region", "audio_segment", "video_scene", "keyframe", "faq_canonical", "faq_similar", "faq_negative", "wiki"}, Default: "text"},
+		{Name: "sequence", Type: field.TypeInt, Default: 0},
 		{Name: "content", Type: field.TypeString, Size: 2147483647},
-		{Name: "metadata_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "embedding_status", Type: field.TypeInt32, Default: 0},
+		{Name: "embedding_content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "token_count", Type: field.TypeInt, Default: 0},
+		{Name: "content_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "locator", Type: field.TypeJSON},
+		{Name: "timeline_start_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "timeline_end_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "metadata", Type: field.TypeJSON},
+		{Name: "artifacts", Type: field.TypeJSON},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "ready", "failed"}, Default: "pending"},
 		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "status", Type: field.TypeInt32, Default: 0},
 		{Name: "fail_reason", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "hit", Type: field.TypeInt64, Default: 0},
+		{Name: "hit_count", Type: field.TypeInt64, Default: 0},
+		{Name: "parent_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "item_id", Type: field.TypeInt64},
 	}
 	// ChunkTable holds the schema information for the "chunk" table.
 	ChunkTable = &schema.Table{
 		Name:       "chunk",
 		Columns:    ChunkColumns,
 		PrimaryKey: []*schema.Column{ChunkColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "chunk_chunk_children",
+				Columns:    []*schema.Column{ChunkColumns[20]},
+				RefColumns: []*schema.Column{ChunkColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "chunk_knowledge_chunks",
+				Columns:    []*schema.Column{ChunkColumns[21]},
+				RefColumns: []*schema.Column{KnowledgeColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "chunk_knowledge_item_chunks",
+				Columns:    []*schema.Column{ChunkColumns[22]},
+				RefColumns: []*schema.Column{KnowledgeItemColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "chunk_tenant_id",
@@ -702,249 +374,470 @@ var (
 				Columns: []*schema.Column{ChunkColumns[3]},
 			},
 			{
-				Name:    "chunk_tenant_id_document_id",
+				Name:    "chunk_tenant_id_knowledge_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[5]},
+				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[21], ChunkColumns[16]},
 			},
 			{
-				Name:    "chunk_tenant_id_embedding_status",
+				Name:    "chunk_tenant_id_item_id_sequence",
 				Unique:  false,
-				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[9]},
+				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[22], ChunkColumns[5]},
+			},
+			{
+				Name:    "chunk_tenant_id_knowledge_id_item_id_status_enabled_timeline_start_ms_timeline_end_ms",
+				Unique:  false,
+				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[21], ChunkColumns[22], ChunkColumns[16], ChunkColumns[15], ChunkColumns[11], ChunkColumns[12]},
+			},
+			{
+				Name:    "chunk_tenant_id_item_id_parent_id",
+				Unique:  false,
+				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[22], ChunkColumns[20]},
+			},
+			{
+				Name:    "chunk_tenant_id_knowledge_id_content_hash",
+				Unique:  false,
+				Columns: []*schema.Column{ChunkColumns[3], ChunkColumns[21], ChunkColumns[9]},
 			},
 		},
 	}
-	// ConnectorWorkflowVersionColumns holds the columns for the "connector_workflow_version" table.
-	ConnectorWorkflowVersionColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "app_id", Type: field.TypeInt64},
-		{Name: "connector_id", Type: field.TypeInt64},
-		{Name: "workflow_id", Type: field.TypeInt64},
-		{Name: "version", Type: field.TypeString},
-	}
-	// ConnectorWorkflowVersionTable holds the schema information for the "connector_workflow_version" table.
-	ConnectorWorkflowVersionTable = &schema.Table{
-		Name:       "connector_workflow_version",
-		Columns:    ConnectorWorkflowVersionColumns,
-		PrimaryKey: []*schema.Column{ConnectorWorkflowVersionColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "connectorworkflowversion_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConnectorWorkflowVersionColumns[3]},
-			},
-			{
-				Name:    "connectorworkflowversion_connector_id_workflow_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConnectorWorkflowVersionColumns[5], ConnectorWorkflowVersionColumns[6]},
-			},
-		},
-	}
-	// ConversationColumns holds the columns for the "conversation" table.
-	ConversationColumns = []*schema.Column{
+	// CredentialColumns holds the columns for the "credential" table.
+	CredentialColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "connector_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "agent_id", Type: field.TypeInt64, Default: 0},
-		{Name: "workflow_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "scene", Type: field.TypeInt, Default: 0},
-		{Name: "section_id", Type: field.TypeInt64, Default: 0},
-		{Name: "user_id", Type: field.TypeString, Default: ""},
-		{Name: "creator_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "title", Type: field.TypeString, Default: ""},
-		{Name: "ext", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "context_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "credential_type", Type: field.TypeString, Size: 64},
+		{Name: "schema_key", Type: field.TypeString, Size: 128},
+		{Name: "schema_version", Type: field.TypeInt, Default: 1},
+		{Name: "encrypted_payload", Type: field.TypeString, Size: 2147483647},
+		{Name: "display_hint", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"unverified", "valid", "invalid", "expired", "disabled"}, Default: "unverified"},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_validated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "encryption_key_version", Type: field.TypeInt, Default: 1},
 	}
-	// ConversationTable holds the schema information for the "conversation" table.
-	ConversationTable = &schema.Table{
-		Name:       "conversation",
-		Columns:    ConversationColumns,
-		PrimaryKey: []*schema.Column{ConversationColumns[0]},
+	// CredentialTable holds the schema information for the "credential" table.
+	CredentialTable = &schema.Table{
+		Name:       "credential",
+		Columns:    CredentialColumns,
+		PrimaryKey: []*schema.Column{CredentialColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "conversation_tenant_id",
+				Name:    "credential_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3]},
+				Columns: []*schema.Column{CredentialColumns[3]},
 			},
 			{
-				Name:    "conversation_tenant_id_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[11]},
+				Name:    "credential_tenant_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{CredentialColumns[3], CredentialColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "conversation_tenant_id_app_id",
+				Name:    "credential_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[6]},
-			},
-			{
-				Name:    "conversation_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[7]},
-			},
-			{
-				Name:    "conversation_tenant_id_workflow_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[8]},
-			},
-			{
-				Name:    "conversation_tenant_id_connector_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[5]},
-			},
-			{
-				Name:    "conversation_tenant_id_section_id",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[10]},
-			},
-			{
-				Name:    "conversation_tenant_id_status",
-				Unique:  false,
-				Columns: []*schema.Column{ConversationColumns[3], ConversationColumns[15]},
+				Columns: []*schema.Column{CredentialColumns[3], CredentialColumns[12]},
 			},
 		},
 	}
-	// DataCopyTaskColumns holds the columns for the "data_copy_task" table.
-	DataCopyTaskColumns = []*schema.Column{
+	// DatabaseFieldColumns holds the columns for the "database_field" table.
+	DatabaseFieldColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "master_task_id", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "source_data_id", Type: field.TypeInt64, Default: 0},
-		{Name: "target_data_id", Type: field.TypeInt64, Default: 0},
-		{Name: "source_space_id", Type: field.TypeInt64, Default: 0},
-		{Name: "target_space_id", Type: field.TypeInt64, Default: 0},
-		{Name: "source_user_id", Type: field.TypeInt64, Default: 0},
-		{Name: "target_user_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "source_app_id", Type: field.TypeInt64, Default: 0},
-		{Name: "target_app_id", Type: field.TypeInt64, Default: 0},
-		{Name: "data_type", Type: field.TypeInt, Default: 1},
-		{Name: "ext_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "start_time", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "finish_time", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "error_message", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "created_by", Type: field.TypeInt64, Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "type", Type: field.TypeString, Size: 64},
+		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "required", Type: field.TypeBool, Default: false},
+		{Name: "writable", Type: field.TypeBool, Default: true},
+		{Name: "indexed", Type: field.TypeBool, Default: false},
+		{Name: "default_value", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "options_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "sort", Type: field.TypeInt, Default: 0},
+		{Name: "table_id", Type: field.TypeInt64},
 	}
-	// DataCopyTaskTable holds the schema information for the "data_copy_task" table.
-	DataCopyTaskTable = &schema.Table{
-		Name:       "data_copy_task",
-		Columns:    DataCopyTaskColumns,
-		PrimaryKey: []*schema.Column{DataCopyTaskColumns[0]},
+	// DatabaseFieldTable holds the schema information for the "database_field" table.
+	DatabaseFieldTable = &schema.Table{
+		Name:       "database_field",
+		Columns:    DatabaseFieldColumns,
+		PrimaryKey: []*schema.Column{DatabaseFieldColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "database_field_database_table_fields",
+				Columns:    []*schema.Column{DatabaseFieldColumns[14]},
+				RefColumns: []*schema.Column{DatabaseTableColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "datacopytask_tenant_id",
+				Name:    "databasefield_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[3]},
+				Columns: []*schema.Column{DatabaseFieldColumns[1]},
 			},
 			{
-				Name:    "datacopytask_tenant_id_source_space_id",
+				Name:    "databasefield_tenant_id_table_id",
 				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[3], DataCopyTaskColumns[8]},
+				Columns: []*schema.Column{DatabaseFieldColumns[1], DatabaseFieldColumns[14]},
 			},
 			{
-				Name:    "datacopytask_tenant_id_target_space_id",
-				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[3], DataCopyTaskColumns[9]},
-			},
-			{
-				Name:    "datacopytask_master_task_id",
-				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[5]},
-			},
-			{
-				Name:    "datacopytask_source_data_id",
-				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[6]},
-			},
-			{
-				Name:    "datacopytask_data_type",
-				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[14]},
-			},
-			{
-				Name:    "datacopytask_status",
-				Unique:  false,
-				Columns: []*schema.Column{DataCopyTaskColumns[18]},
+				Name:    "databasefield_tenant_id_table_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{DatabaseFieldColumns[1], DatabaseFieldColumns[14], DatabaseFieldColumns[5]},
 			},
 		},
 	}
-	// DatabasesColumns holds the columns for the "databases" table.
-	DatabasesColumns = []*schema.Column{
+	// DatabaseQueryLogColumns holds the columns for the "database_query_log" table.
+	DatabaseQueryLogColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "source_id", Type: field.TypeInt64, Default: 0},
+		{Name: "table_id", Type: field.TypeInt64, Default: 0},
+		{Name: "agent_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "workflow_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "execution_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "operation", Type: field.TypeString, Size: 64},
+		{Name: "query", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "input_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "output_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+	}
+	// DatabaseQueryLogTable holds the schema information for the "database_query_log" table.
+	DatabaseQueryLogTable = &schema.Table{
+		Name:       "database_query_log",
+		Columns:    DatabaseQueryLogColumns,
+		PrimaryKey: []*schema.Column{DatabaseQueryLogColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "databasequerylog_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseQueryLogColumns[1]},
+			},
+			{
+				Name:    "databasequerylog_tenant_id_source_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseQueryLogColumns[1], DatabaseQueryLogColumns[4]},
+			},
+			{
+				Name:    "databasequerylog_tenant_id_table_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseQueryLogColumns[1], DatabaseQueryLogColumns[5]},
+			},
+			{
+				Name:    "databasequerylog_tenant_id_execution_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseQueryLogColumns[1], DatabaseQueryLogColumns[8]},
+			},
+		},
+	}
+	// DatabaseRecordColumns holds the columns for the "database_record" table.
+	DatabaseRecordColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "data", Type: field.TypeJSON},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "table_id", Type: field.TypeInt64},
+	}
+	// DatabaseRecordTable holds the schema information for the "database_record" table.
+	DatabaseRecordTable = &schema.Table{
+		Name:       "database_record",
+		Columns:    DatabaseRecordColumns,
+		PrimaryKey: []*schema.Column{DatabaseRecordColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "database_record_database_table_records",
+				Columns:    []*schema.Column{DatabaseRecordColumns[7]},
+				RefColumns: []*schema.Column{DatabaseTableColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "databaserecord_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseRecordColumns[1]},
+			},
+			{
+				Name:    "databaserecord_tenant_id_table_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseRecordColumns[1], DatabaseRecordColumns[7]},
+			},
+		},
+	}
+	// DatabaseSourceColumns holds the columns for the "database_source" table.
+	DatabaseSourceColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "name", Type: field.TypeString, Size: 255},
-		{Name: "type", Type: field.TypeString, Size: 64},
-		{Name: "host", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
-		{Name: "port", Type: field.TypeInt, Default: 0},
-		{Name: "username", Type: field.TypeString, Nullable: true, Size: 128, Default: ""},
-		{Name: "password", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
+		{Name: "source_type", Type: field.TypeEnum, Enums: []string{"managed", "external"}},
+		{Name: "driver", Type: field.TypeString, Nullable: true, Size: 64, Default: ""},
 		{Name: "database", Type: field.TypeString, Nullable: true, Size: 128, Default: ""},
-		{Name: "table_desc", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "icon_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "field_list_json", Type: field.TypeString, Default: "[]"},
-		{Name: "records_json", Type: field.TypeString, Default: "[]"},
-		{Name: "rw_mode", Type: field.TypeInt, Default: 3},
-		{Name: "prompt_disabled", Type: field.TypeBool, Default: false},
+		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "secret_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "last_test_status", Type: field.TypeInt, Default: 0},
+		{Name: "last_test_message", Type: field.TypeString, Nullable: true, Default: ""},
 	}
-	// DatabasesTable holds the schema information for the "databases" table.
-	DatabasesTable = &schema.Table{
-		Name:       "databases",
-		Columns:    DatabasesColumns,
-		PrimaryKey: []*schema.Column{DatabasesColumns[0]},
+	// DatabaseSourceTable holds the schema information for the "database_source" table.
+	DatabaseSourceTable = &schema.Table{
+		Name:       "database_source",
+		Columns:    DatabaseSourceColumns,
+		PrimaryKey: []*schema.Column{DatabaseSourceColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "database_tenant_id",
+				Name:    "databasesource_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{DatabasesColumns[1]},
+				Columns: []*schema.Column{DatabaseSourceColumns[1]},
+			},
+			{
+				Name:    "databasesource_tenant_id_name",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseSourceColumns[1], DatabaseSourceColumns[5]},
+			},
+			{
+				Name:    "databasesource_tenant_id_source_type",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseSourceColumns[1], DatabaseSourceColumns[6]},
 			},
 		},
 	}
-	// ProjectFolderColumns holds the columns for the "project_folder" table.
-	ProjectFolderColumns = []*schema.Column{
+	// DatabaseTableColumns holds the columns for the "database_table" table.
+	DatabaseTableColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "physical_name", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
+		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "rw_mode", Type: field.TypeInt, Default: 1},
+		{Name: "runtime_access_disabled", Type: field.TypeBool, Default: false},
+		{Name: "extra_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "source_id", Type: field.TypeInt64},
+	}
+	// DatabaseTableTable holds the schema information for the "database_table" table.
+	DatabaseTableTable = &schema.Table{
+		Name:       "database_table",
+		Columns:    DatabaseTableColumns,
+		PrimaryKey: []*schema.Column{DatabaseTableColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "database_table_database_source_tables",
+				Columns:    []*schema.Column{DatabaseTableColumns[12]},
+				RefColumns: []*schema.Column{DatabaseSourceColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "databasetable_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseTableColumns[1]},
+			},
+			{
+				Name:    "databasetable_tenant_id_source_id",
+				Unique:  false,
+				Columns: []*schema.Column{DatabaseTableColumns[1], DatabaseTableColumns[12]},
+			},
+			{
+				Name:    "databasetable_tenant_id_source_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{DatabaseTableColumns[1], DatabaseTableColumns[12], DatabaseTableColumns[5]},
+			},
+		},
+	}
+	// EvaluationCaseColumns holds the columns for the "evaluation_case" table.
+	EvaluationCaseColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "input_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "expected_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "rubrics_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "tool_fixture_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "metadata_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "eval_set_id", Type: field.TypeInt64},
+	}
+	// EvaluationCaseTable holds the schema information for the "evaluation_case" table.
+	EvaluationCaseTable = &schema.Table{
+		Name:       "evaluation_case",
+		Columns:    EvaluationCaseColumns,
+		PrimaryKey: []*schema.Column{EvaluationCaseColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "evaluation_case_evaluation_set_cases",
+				Columns:    []*schema.Column{EvaluationCaseColumns[11]},
+				RefColumns: []*schema.Column{EvaluationSetColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "evaluationcase_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationCaseColumns[1]},
+			},
+			{
+				Name:    "evaluationcase_tenant_id_eval_set_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationCaseColumns[1], EvaluationCaseColumns[11]},
+			},
+			{
+				Name:    "evaluationcase_tenant_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationCaseColumns[1], EvaluationCaseColumns[10]},
+			},
+		},
+	}
+	// EvaluationRunColumns holds the columns for the "evaluation_run" table.
+	EvaluationRunColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "case_id", Type: field.TypeInt64, Default: 0},
+		{Name: "target_type", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "target_id", Type: field.TypeInt64, Default: 0},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "metric_results_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "result_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "tool_trajectory_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "trace_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "span_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "eval_set_id", Type: field.TypeInt64},
+	}
+	// EvaluationRunTable holds the schema information for the "evaluation_run" table.
+	EvaluationRunTable = &schema.Table{
+		Name:       "evaluation_run",
+		Columns:    EvaluationRunColumns,
+		PrimaryKey: []*schema.Column{EvaluationRunColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "evaluation_run_evaluation_set_runs",
+				Columns:    []*schema.Column{EvaluationRunColumns[15]},
+				RefColumns: []*schema.Column{EvaluationSetColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "evaluationrun_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationRunColumns[1]},
+			},
+			{
+				Name:    "evaluationrun_tenant_id_eval_set_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationRunColumns[1], EvaluationRunColumns[15]},
+			},
+			{
+				Name:    "evaluationrun_tenant_id_eval_set_id_case_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationRunColumns[1], EvaluationRunColumns[15], EvaluationRunColumns[4]},
+			},
+			{
+				Name:    "evaluationrun_tenant_id_target_type_target_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationRunColumns[1], EvaluationRunColumns[5], EvaluationRunColumns[6]},
+			},
+			{
+				Name:    "evaluationrun_status",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationRunColumns[7]},
+			},
+		},
+	}
+	// EvaluationSetColumns holds the columns for the "evaluation_set" table.
+	EvaluationSetColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "target_type", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "target_id", Type: field.TypeInt64, Default: 0},
+		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+	}
+	// EvaluationSetTable holds the schema information for the "evaluation_set" table.
+	EvaluationSetTable = &schema.Table{
+		Name:       "evaluation_set",
+		Columns:    EvaluationSetColumns,
+		PrimaryKey: []*schema.Column{EvaluationSetColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "evaluationset_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationSetColumns[1]},
+			},
+			{
+				Name:    "evaluationset_tenant_id_target_type_target_id",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationSetColumns[1], EvaluationSetColumns[6], EvaluationSetColumns[7]},
+			},
+			{
+				Name:    "evaluationset_tenant_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{EvaluationSetColumns[1], EvaluationSetColumns[9]},
+			},
+		},
+	}
+	// FavoriteColumns holds the columns for the "favorite" table.
+	FavoriteColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
-		{Name: "name", Type: field.TypeString},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "icon_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "resource_type", Type: field.TypeEnum, Enums: []string{"agent", "prompt_template", "skill", "knowledge"}},
+		{Name: "resource_id", Type: field.TypeInt64},
 	}
-	// ProjectFolderTable holds the schema information for the "project_folder" table.
-	ProjectFolderTable = &schema.Table{
-		Name:       "project_folder",
-		Columns:    ProjectFolderColumns,
-		PrimaryKey: []*schema.Column{ProjectFolderColumns[0]},
+	// FavoriteTable holds the schema information for the "favorite" table.
+	FavoriteTable = &schema.Table{
+		Name:       "favorite",
+		Columns:    FavoriteColumns,
+		PrimaryKey: []*schema.Column{FavoriteColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "folder_tenant_id",
+				Name:    "favorite_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ProjectFolderColumns[3]},
+				Columns: []*schema.Column{FavoriteColumns[3]},
 			},
 			{
-				Name:    "folder_tenant_id_parent_id",
-				Unique:  false,
-				Columns: []*schema.Column{ProjectFolderColumns[3], ProjectFolderColumns[5]},
+				Name:    "favorite_tenant_id_user_id_resource_type_resource_id",
+				Unique:  true,
+				Columns: []*schema.Column{FavoriteColumns[3], FavoriteColumns[4], FavoriteColumns[5], FavoriteColumns[6]},
 			},
 			{
-				Name:    "folder_tenant_id_status",
+				Name:    "favorite_tenant_id_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{ProjectFolderColumns[3], ProjectFolderColumns[7]},
+				Columns: []*schema.Column{FavoriteColumns[3], FavoriteColumns[4], FavoriteColumns[1]},
 			},
 		},
 	}
@@ -955,26 +848,35 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "category", Type: field.TypeEnum, Enums: []string{"internal", "external", "git"}},
-		{Name: "integration_type", Type: field.TypeEnum, Enums: []string{"model", "image_gen", "speech", "web_search", "content_processing", "feishu", "wechat", "wecom", "email", "figma", "github", "gitlab"}},
-		{Name: "provider_type", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "azure_openai", "deepseek", "zhipu", "moonshot", "minimax", "baidu_qianfan", "aliyun_dashscope", "ollama", "openai_compatible", "stability", "midjourney", "elevenlabs", "tavily", "bing_search", "google_search", "exa", "searxng", "feishu", "wechat", "wecom", "email_smtp", "figma", "github", "gitlab", "custom"}},
-		{Name: "provider_key", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "name", Type: field.TypeString},
+		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "template_key", Type: field.TypeString, Size: 128},
+		{Name: "provider_key", Type: field.TypeString, Size: 128},
+		{Name: "definition_version", Type: field.TypeInt, Default: 1},
+		{Name: "name", Type: field.TypeString, Size: 128},
 		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "config", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "secret", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 0},
-		{Name: "last_test_status", Type: field.TypeInt, Default: 0},
-		{Name: "last_test_message", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "endpoint", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "region", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "config", Type: field.TypeJSON},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "active", "disabled", "error"}, Default: "draft"},
+		{Name: "health_status", Type: field.TypeEnum, Enums: []string{"unknown", "healthy", "unhealthy"}, Default: "unknown"},
 		{Name: "last_test_at", Type: field.TypeTime, Nullable: true},
 		{Name: "last_error_code", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "metadata", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "last_error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "credential_id", Type: field.TypeInt64, Nullable: true},
 	}
 	// IntegrationTable holds the schema information for the "integration" table.
 	IntegrationTable = &schema.Table{
 		Name:       "integration",
 		Columns:    IntegrationColumns,
 		PrimaryKey: []*schema.Column{IntegrationColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "integration_credential_integrations",
+				Columns:    []*schema.Column{IntegrationColumns[19]},
+				RefColumns: []*schema.Column{CredentialColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "integration_tenant_id",
@@ -982,131 +884,199 @@ var (
 				Columns: []*schema.Column{IntegrationColumns[3]},
 			},
 			{
-				Name:    "integration_tenant_id_category",
-				Unique:  false,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[5]},
+				Name:    "integration_tenant_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "integration_tenant_id_integration_type",
-				Unique:  false,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[6]},
-			},
-			{
-				Name:    "integration_tenant_id_provider_type",
+				Name:    "integration_tenant_id_provider_key",
 				Unique:  false,
 				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[7]},
 			},
 			{
 				Name:    "integration_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[13]},
+				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[14]},
 			},
 			{
-				Name:    "integration_tenant_id_integration_type_status",
+				Name:    "integration_tenant_id_health_status",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[6], IntegrationColumns[13]},
+				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[15]},
 			},
 			{
-				Name:    "integration_tenant_id_integration_type_provider_type",
+				Name:    "integration_tenant_id_credential_id",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[6], IntegrationColumns[7]},
-			},
-			{
-				Name:    "integration_tenant_id_integration_type_provider_type_provider_key",
-				Unique:  true,
-				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[6], IntegrationColumns[7], IntegrationColumns[8]},
+				Columns: []*schema.Column{IntegrationColumns[3], IntegrationColumns[19]},
 			},
 		},
 	}
-	// IntegrationItemColumns holds the columns for the "integration_item" table.
-	IntegrationItemColumns = []*schema.Column{
+	// IntegrationCapabilityColumns holds the columns for the "integration_capability" table.
+	IntegrationCapabilityColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "item_key", Type: field.TypeString},
-		{Name: "name", Type: field.TypeString},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"model", "processor", "generation"}},
+		{Name: "capability_type", Type: field.TypeString, Size: 64},
+		{Name: "adapter_key", Type: field.TypeString, Size: 128, Default: "openai_compatible"},
+		{Name: "external_id", Type: field.TypeString, Size: 255},
+		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "execution_mode", Type: field.TypeEnum, Enums: []string{"sync", "async", "streaming"}, Default: "sync"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "disabled", "error"}, Default: "active"},
 		{Name: "is_default", Type: field.TypeBool, Default: false},
 		{Name: "priority", Type: field.TypeInt, Default: 0},
-		{Name: "data", Type: field.TypeJSON, Nullable: true},
+		{Name: "context_window", Type: field.TypeInt64, Nullable: true},
+		{Name: "max_output_tokens", Type: field.TypeInt64, Nullable: true},
+		{Name: "dimensions", Type: field.TypeInt64, Nullable: true},
+		{Name: "features", Type: field.TypeJSON},
+		{Name: "input_modalities", Type: field.TypeJSON},
+		{Name: "output_modalities", Type: field.TypeJSON},
+		{Name: "supported_formats", Type: field.TypeJSON},
+		{Name: "billing_rates", Type: field.TypeJSON},
+		{Name: "metadata_available", Type: field.TypeBool, Default: false},
 		{Name: "integration_id", Type: field.TypeInt64},
 	}
-	// IntegrationItemTable holds the schema information for the "integration_item" table.
-	IntegrationItemTable = &schema.Table{
-		Name:       "integration_item",
-		Columns:    IntegrationItemColumns,
-		PrimaryKey: []*schema.Column{IntegrationItemColumns[0]},
+	// IntegrationCapabilityTable holds the schema information for the "integration_capability" table.
+	IntegrationCapabilityTable = &schema.Table{
+		Name:       "integration_capability",
+		Columns:    IntegrationCapabilityColumns,
+		PrimaryKey: []*schema.Column{IntegrationCapabilityColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "integration_item_integration_items",
-				Columns:    []*schema.Column{IntegrationItemColumns[12]},
+				Symbol:     "integration_capability_integration_capabilities",
+				Columns:    []*schema.Column{IntegrationCapabilityColumns[24]},
 				RefColumns: []*schema.Column{IntegrationColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "integrationitem_tenant_id",
+				Name:    "integrationcapability_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationItemColumns[3]},
+				Columns: []*schema.Column{IntegrationCapabilityColumns[3]},
 			},
 			{
-				Name:    "integrationitem_tenant_id_integration_id",
+				Name:    "integrationcapability_tenant_id_integration_id",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationItemColumns[3], IntegrationItemColumns[12]},
+				Columns: []*schema.Column{IntegrationCapabilityColumns[3], IntegrationCapabilityColumns[24]},
 			},
 			{
-				Name:    "integrationitem_tenant_id_status",
+				Name:    "integrationcapability_tenant_id_category_capability_type_status",
 				Unique:  false,
-				Columns: []*schema.Column{IntegrationItemColumns[3], IntegrationItemColumns[8]},
+				Columns: []*schema.Column{IntegrationCapabilityColumns[3], IntegrationCapabilityColumns[5], IntegrationCapabilityColumns[6], IntegrationCapabilityColumns[12]},
 			},
 			{
-				Name:    "integrationitem_tenant_id_integration_id_status",
-				Unique:  false,
-				Columns: []*schema.Column{IntegrationItemColumns[3], IntegrationItemColumns[12], IntegrationItemColumns[8]},
-			},
-			{
-				Name:    "integrationitem_tenant_id_integration_id_item_key",
+				Name:    "integrationcapability_tenant_id_integration_id_category_capability_type_external_id",
 				Unique:  true,
-				Columns: []*schema.Column{IntegrationItemColumns[3], IntegrationItemColumns[12], IntegrationItemColumns[5]},
+				Columns: []*schema.Column{IntegrationCapabilityColumns[3], IntegrationCapabilityColumns[24], IntegrationCapabilityColumns[5], IntegrationCapabilityColumns[6], IntegrationCapabilityColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "integrationcapability_tenant_id_integration_id_capability_type",
+				Unique:  true,
+				Columns: []*schema.Column{IntegrationCapabilityColumns[3], IntegrationCapabilityColumns[24], IntegrationCapabilityColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "is_default = true AND deleted_at IS NULL",
+				},
 			},
 		},
 	}
-	// KvEntriesColumns holds the columns for the "kv_entries" table.
-	KvEntriesColumns = []*schema.Column{
+	// IntegrationUsageColumns holds the columns for the "integration_usage" table.
+	IntegrationUsageColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "namespace", Type: field.TypeString, Default: ""},
-		{Name: "key_data", Type: field.TypeString},
-		{Name: "value_data", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "source_type", Type: field.TypeString, Size: 32, Default: "api"},
+		{Name: "source_id", Type: field.TypeInt64, Default: 0},
+		{Name: "user_id", Type: field.TypeInt64, Default: 0},
+		{Name: "operation_key", Type: field.TypeString, Nullable: true, Size: 512, Default: ""},
+		{Name: "request_id", Type: field.TypeString, Size: 128},
+		{Name: "attempt", Type: field.TypeInt, Default: 1},
+		{Name: "provider_request_id", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
+		{Name: "trace_id", Type: field.TypeString, Nullable: true, Size: 64, Default: ""},
+		{Name: "span_id", Type: field.TypeString, Nullable: true, Size: 32, Default: ""},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"accepted", "succeeded", "failed"}, Default: "succeeded"},
+		{Name: "usage_source", Type: field.TypeEnum, Enums: []string{"provider", "estimated", "unavailable"}, Default: "unavailable"},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "output_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cached_input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "reasoning_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "total_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "image_count", Type: field.TypeInt64, Default: 0},
+		{Name: "video_count", Type: field.TypeInt64, Default: 0},
+		{Name: "audio_duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "character_count", Type: field.TypeInt64, Default: 0},
+		{Name: "document_page_count", Type: field.TypeInt64, Default: 0},
+		{Name: "cost_micros", Type: field.TypeInt64, Default: 0},
+		{Name: "currency", Type: field.TypeString, Nullable: true, Size: 8, Default: ""},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Size: 128, Default: ""},
+		{Name: "metadata", Type: field.TypeJSON},
+		{Name: "integration_id", Type: field.TypeInt64},
+		{Name: "capability_id", Type: field.TypeInt64},
 	}
-	// KvEntriesTable holds the schema information for the "kv_entries" table.
-	KvEntriesTable = &schema.Table{
-		Name:       "kv_entries",
-		Columns:    KvEntriesColumns,
-		PrimaryKey: []*schema.Column{KvEntriesColumns[0]},
+	// IntegrationUsageTable holds the schema information for the "integration_usage" table.
+	IntegrationUsageTable = &schema.Table{
+		Name:       "integration_usage",
+		Columns:    IntegrationUsageColumns,
+		PrimaryKey: []*schema.Column{IntegrationUsageColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "integration_usage_integration_usage",
+				Columns:    []*schema.Column{IntegrationUsageColumns[30]},
+				RefColumns: []*schema.Column{IntegrationColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "integration_usage_integration_capability_usage",
+				Columns:    []*schema.Column{IntegrationUsageColumns[31]},
+				RefColumns: []*schema.Column{IntegrationCapabilityColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "kventries_tenant_id",
+				Name:    "integrationusage_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{KvEntriesColumns[3]},
+				Columns: []*schema.Column{IntegrationUsageColumns[3]},
 			},
 			{
-				Name:    "kventries_tenant_id_namespace_key_data",
+				Name:    "integrationusage_tenant_id_capability_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrationUsageColumns[3], IntegrationUsageColumns[31], IntegrationUsageColumns[1]},
+			},
+			{
+				Name:    "integrationusage_tenant_id_integration_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrationUsageColumns[3], IntegrationUsageColumns[30], IntegrationUsageColumns[1]},
+			},
+			{
+				Name:    "integrationusage_tenant_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrationUsageColumns[3], IntegrationUsageColumns[1]},
+			},
+			{
+				Name:    "integrationusage_tenant_id_operation_key",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrationUsageColumns[3], IntegrationUsageColumns[7]},
+			},
+			{
+				Name:    "integrationusage_tenant_id_request_id_attempt",
 				Unique:  true,
-				Columns: []*schema.Column{KvEntriesColumns[3], KvEntriesColumns[5], KvEntriesColumns[6]},
+				Columns: []*schema.Column{IntegrationUsageColumns[3], IntegrationUsageColumns[8], IntegrationUsageColumns[9]},
 			},
 			{
-				Name:    "kventries_namespace",
+				Name:    "integrationusage_trace_id",
 				Unique:  false,
-				Columns: []*schema.Column{KvEntriesColumns[5]},
+				Columns: []*schema.Column{IntegrationUsageColumns[11]},
 			},
 		},
 	}
@@ -1118,16 +1088,14 @@ var (
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "name", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"corpus", "faq", "wiki"}, Default: "corpus"},
 		{Name: "owner_id", Type: field.TypeInt64, Default: 0},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true, Default: 0},
 		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "format_type", Type: field.TypeInt32, Default: 0},
-		{Name: "status", Type: field.TypeInt32, Default: 1},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "disabled"}, Default: "active"},
 		{Name: "icon_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "embedding_model", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "summary_model", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "extra_config", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "processing_config", Type: field.TypeJSON},
+		{Name: "model_bindings", Type: field.TypeJSON},
+		{Name: "metadata_schema", Type: field.TypeJSON},
 	}
 	// KnowledgeTable holds the schema information for the "knowledge" table.
 	KnowledgeTable = &schema.Table{
@@ -1148,237 +1116,246 @@ var (
 			{
 				Name:    "knowledge_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeColumns[3], KnowledgeColumns[11]},
+				Columns: []*schema.Column{KnowledgeColumns[3], KnowledgeColumns[9]},
 			},
 		},
 	}
-	// KnowledgeDocumentColumns holds the columns for the "knowledge_document" table.
-	KnowledgeDocumentColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
+	// KnowledgeGraphEntityColumns holds the columns for the "knowledge_graph_entity" table.
+	KnowledgeGraphEntityColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "key", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
-		{Name: "file_extension", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "document_type", Type: field.TypeInt32, Default: 0},
-		{Name: "uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "size", Type: field.TypeInt64, Default: 0},
-		{Name: "slice_count", Type: field.TypeInt64, Default: 0},
-		{Name: "char_count", Type: field.TypeInt64, Default: 0},
-		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "source_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "mime_type", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "status", Type: field.TypeInt32, Default: 0},
-		{Name: "parse_status", Type: field.TypeInt32, Default: 0},
-		{Name: "source_type", Type: field.TypeInt32, Default: 0},
-		{Name: "fail_reason", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "parse_rule", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "table_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "chunk_count", Type: field.TypeInt, Default: 0},
+		{Name: "entity_type", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "token_count", Type: field.TypeInt, Default: 0},
+		{Name: "properties_json", Type: field.TypeJSON},
 	}
-	// KnowledgeDocumentTable holds the schema information for the "knowledge_document" table.
-	KnowledgeDocumentTable = &schema.Table{
-		Name:       "knowledge_document",
-		Columns:    KnowledgeDocumentColumns,
-		PrimaryKey: []*schema.Column{KnowledgeDocumentColumns[0]},
+	// KnowledgeGraphEntityTable holds the schema information for the "knowledge_graph_entity" table.
+	KnowledgeGraphEntityTable = &schema.Table{
+		Name:       "knowledge_graph_entity",
+		Columns:    KnowledgeGraphEntityColumns,
+		PrimaryKey: []*schema.Column{KnowledgeGraphEntityColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "knowledgedocument_tenant_id",
+				Name:    "knowledgegraphentity_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentColumns[3]},
+				Columns: []*schema.Column{KnowledgeGraphEntityColumns[3]},
 			},
 			{
-				Name:    "knowledgedocument_tenant_id_knowledge_id",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentColumns[3], KnowledgeDocumentColumns[5]},
-			},
-			{
-				Name:    "knowledgedocument_tenant_id_status",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentColumns[3], KnowledgeDocumentColumns[16]},
-			},
-		},
-	}
-	// KnowledgeDocumentReviewColumns holds the columns for the "knowledge_document_review" table.
-	KnowledgeDocumentReviewColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "knowledge_id", Type: field.TypeInt64},
-		{Name: "document_id", Type: field.TypeInt64},
-		{Name: "name", Type: field.TypeString},
-		{Name: "type", Type: field.TypeString, Default: ""},
-		{Name: "uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "format_type", Type: field.TypeInt32, Default: 0},
-		{Name: "status", Type: field.TypeInt32, Default: 0},
-		{Name: "chunk_resp_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "reviewer_id", Type: field.TypeInt64, Default: 0},
-		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "comments", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-	}
-	// KnowledgeDocumentReviewTable holds the schema information for the "knowledge_document_review" table.
-	KnowledgeDocumentReviewTable = &schema.Table{
-		Name:       "knowledge_document_review",
-		Columns:    KnowledgeDocumentReviewColumns,
-		PrimaryKey: []*schema.Column{KnowledgeDocumentReviewColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "knowledgedocumentreview_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentReviewColumns[3]},
-			},
-			{
-				Name:    "knowledgedocumentreview_tenant_id_document_id",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentReviewColumns[3], KnowledgeDocumentReviewColumns[6]},
-			},
-			{
-				Name:    "knowledgedocumentreview_reviewer_id",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentReviewColumns[13]},
-			},
-		},
-	}
-	// VariableInstanceColumns holds the columns for the "variable_instance" table.
-	VariableInstanceColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "biz_type", Type: field.TypeInt32},
-		{Name: "biz_id", Type: field.TypeString},
-		{Name: "version", Type: field.TypeString, Default: ""},
-		{Name: "keyword", Type: field.TypeString},
-		{Name: "var_type", Type: field.TypeInt, Default: 1},
-		{Name: "content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "channel_id", Type: field.TypeInt64, Default: 0},
-		{Name: "channel_uid", Type: field.TypeString, Nullable: true, Default: ""},
-	}
-	// VariableInstanceTable holds the schema information for the "variable_instance" table.
-	VariableInstanceTable = &schema.Table{
-		Name:       "variable_instance",
-		Columns:    VariableInstanceColumns,
-		PrimaryKey: []*schema.Column{VariableInstanceColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "memoryvariable_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{VariableInstanceColumns[3]},
-			},
-			{
-				Name:    "memoryvariable_tenant_id_biz_type_biz_id",
-				Unique:  false,
-				Columns: []*schema.Column{VariableInstanceColumns[3], VariableInstanceColumns[5], VariableInstanceColumns[6]},
-			},
-			{
-				Name:    "memoryvariable_biz_type_biz_id_version_channel_uid_channel_id_keyword",
-				Unique:  false,
-				Columns: []*schema.Column{VariableInstanceColumns[5], VariableInstanceColumns[6], VariableInstanceColumns[7], VariableInstanceColumns[12], VariableInstanceColumns[11], VariableInstanceColumns[8]},
-			},
-		},
-	}
-	// VariablesMetaColumns holds the columns for the "variables_meta" table.
-	VariablesMetaColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "biz_type", Type: field.TypeInt32},
-		{Name: "biz_id", Type: field.TypeString},
-		{Name: "version", Type: field.TypeString, Default: ""},
-		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "variable_list", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-	}
-	// VariablesMetaTable holds the schema information for the "variables_meta" table.
-	VariablesMetaTable = &schema.Table{
-		Name:       "variables_meta",
-		Columns:    VariablesMetaColumns,
-		PrimaryKey: []*schema.Column{VariablesMetaColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "memoryvariablemeta_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{VariablesMetaColumns[3]},
-			},
-			{
-				Name:    "memoryvariablemeta_tenant_id_biz_type_biz_id_version",
+				Name:    "knowledgegraphentity_tenant_id_knowledge_id_key",
 				Unique:  true,
-				Columns: []*schema.Column{VariablesMetaColumns[3], VariablesMetaColumns[5], VariablesMetaColumns[6], VariablesMetaColumns[7]},
+				Columns: []*schema.Column{KnowledgeGraphEntityColumns[3], KnowledgeGraphEntityColumns[4], KnowledgeGraphEntityColumns[5]},
 			},
 		},
 	}
-	// MessageColumns holds the columns for the "message" table.
-	MessageColumns = []*schema.Column{
+	// KnowledgeGraphEvidenceColumns holds the columns for the "knowledge_graph_evidence" table.
+	KnowledgeGraphEvidenceColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "item_id", Type: field.TypeInt64},
+		{Name: "chunk_id", Type: field.TypeInt64},
+		{Name: "relation_key", Type: field.TypeString},
+		{Name: "contribution_id", Type: field.TypeString},
+		{Name: "confidence", Type: field.TypeFloat64, Default: 0},
+		{Name: "strength", Type: field.TypeFloat64, Default: 0},
+		{Name: "prior_weight", Type: field.TypeFloat64, Default: 1},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// KnowledgeGraphEvidenceTable holds the schema information for the "knowledge_graph_evidence" table.
+	KnowledgeGraphEvidenceTable = &schema.Table{
+		Name:       "knowledge_graph_evidence",
+		Columns:    KnowledgeGraphEvidenceColumns,
+		PrimaryKey: []*schema.Column{KnowledgeGraphEvidenceColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "knowledgegraphevidence_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphEvidenceColumns[1]},
+			},
+			{
+				Name:    "knowledgegraphevidence_tenant_id_knowledge_id_relation_key",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphEvidenceColumns[1], KnowledgeGraphEvidenceColumns[2], KnowledgeGraphEvidenceColumns[5]},
+			},
+			{
+				Name:    "knowledgegraphevidence_tenant_id_knowledge_id_item_id_chunk_id",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphEvidenceColumns[1], KnowledgeGraphEvidenceColumns[2], KnowledgeGraphEvidenceColumns[3], KnowledgeGraphEvidenceColumns[4]},
+			},
+		},
+	}
+	// KnowledgeGraphRelationColumns holds the columns for the "knowledge_graph_relation" table.
+	KnowledgeGraphRelationColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "key", Type: field.TypeString},
+		{Name: "source_key", Type: field.TypeString},
+		{Name: "target_key", Type: field.TypeString},
+		{Name: "relation_type", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "token_count", Type: field.TypeInt, Default: 0},
+		{Name: "confidence", Type: field.TypeFloat64, Default: 0},
+		{Name: "strength", Type: field.TypeFloat64, Default: 0},
+		{Name: "prior_weight", Type: field.TypeFloat64, Default: 1},
+		{Name: "properties_json", Type: field.TypeJSON},
+	}
+	// KnowledgeGraphRelationTable holds the schema information for the "knowledge_graph_relation" table.
+	KnowledgeGraphRelationTable = &schema.Table{
+		Name:       "knowledge_graph_relation",
+		Columns:    KnowledgeGraphRelationColumns,
+		PrimaryKey: []*schema.Column{KnowledgeGraphRelationColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "knowledgegraphrelation_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphRelationColumns[3]},
+			},
+			{
+				Name:    "knowledgegraphrelation_tenant_id_knowledge_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{KnowledgeGraphRelationColumns[3], KnowledgeGraphRelationColumns[4], KnowledgeGraphRelationColumns[5]},
+			},
+			{
+				Name:    "knowledgegraphrelation_tenant_id_knowledge_id_source_key",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphRelationColumns[3], KnowledgeGraphRelationColumns[4], KnowledgeGraphRelationColumns[6]},
+			},
+			{
+				Name:    "knowledgegraphrelation_tenant_id_knowledge_id_target_key",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeGraphRelationColumns[3], KnowledgeGraphRelationColumns[4], KnowledgeGraphRelationColumns[7]},
+			},
+		},
+	}
+	// KnowledgeItemColumns holds the columns for the "knowledge_item" table.
+	KnowledgeItemColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "run_id", Type: field.TypeInt64, Default: 0},
-		{Name: "conversation_id", Type: field.TypeInt64},
-		{Name: "user_id", Type: field.TypeString, Default: ""},
-		{Name: "agent_id", Type: field.TypeInt64, Default: 0},
-		{Name: "role", Type: field.TypeString},
-		{Name: "content_type", Type: field.TypeString, Default: "1"},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"document", "web", "manual", "faq", "wiki", "image", "audio", "video"}},
+		{Name: "title", Type: field.TypeString},
 		{Name: "content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "message_type", Type: field.TypeString, Default: ""},
-		{Name: "display_content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "ext", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "section_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "broken_position", Type: field.TypeInt, Nullable: true, Default: -1},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "model_content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "meta_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "reasoning_content", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "tool_call_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "token_usage_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "slug", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "sort_order", Type: field.TypeInt, Default: 0},
+		{Name: "source_uri", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "object_key", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "mime_type", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "size_bytes", Type: field.TypeInt64, Default: 0},
+		{Name: "content_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "media_info", Type: field.TypeJSON},
+		{Name: "artifacts", Type: field.TypeJSON},
+		{Name: "custom_metadata", Type: field.TypeJSON},
+		{Name: "source_refs", Type: field.TypeJSON},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "processing", "ready", "failed", "disabled"}, Default: "pending"},
+		{Name: "hatchet_run_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "fail_reason", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "parent_id", Type: field.TypeInt64, Nullable: true},
 	}
-	// MessageTable holds the schema information for the "message" table.
-	MessageTable = &schema.Table{
-		Name:       "message",
-		Columns:    MessageColumns,
-		PrimaryKey: []*schema.Column{MessageColumns[0]},
+	// KnowledgeItemTable holds the schema information for the "knowledge_item" table.
+	KnowledgeItemTable = &schema.Table{
+		Name:       "knowledge_item",
+		Columns:    KnowledgeItemColumns,
+		PrimaryKey: []*schema.Column{KnowledgeItemColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "knowledge_item_knowledge_items",
+				Columns:    []*schema.Column{KnowledgeItemColumns[23]},
+				RefColumns: []*schema.Column{KnowledgeColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "knowledge_item_knowledge_item_children",
+				Columns:    []*schema.Column{KnowledgeItemColumns[24]},
+				RefColumns: []*schema.Column{KnowledgeItemColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "message_tenant_id",
+				Name:    "knowledgeitem_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[3]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3]},
 			},
 			{
-				Name:    "message_tenant_id_conversation_id_created_at",
+				Name:    "knowledgeitem_tenant_id_knowledge_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[3], MessageColumns[6], MessageColumns[1]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3], KnowledgeItemColumns[23], KnowledgeItemColumns[19]},
 			},
 			{
-				Name:    "message_tenant_id_conversation_id",
+				Name:    "knowledgeitem_tenant_id_knowledge_id_kind",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[3], MessageColumns[6]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3], KnowledgeItemColumns[23], KnowledgeItemColumns[5]},
 			},
 			{
-				Name:    "message_run_id",
+				Name:    "knowledgeitem_tenant_id_knowledge_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[5]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3], KnowledgeItemColumns[23], KnowledgeItemColumns[24]},
 			},
 			{
-				Name:    "message_agent_id",
+				Name:    "knowledgeitem_tenant_id_knowledge_id_content_hash",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[8]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3], KnowledgeItemColumns[23], KnowledgeItemColumns[14]},
 			},
 			{
-				Name:    "message_section_id",
+				Name:    "knowledgeitem_tenant_id_knowledge_id_slug",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[15]},
+				Columns: []*schema.Column{KnowledgeItemColumns[3], KnowledgeItemColumns[23], KnowledgeItemColumns[8]},
+			},
+		},
+	}
+	// KnowledgeVectorPointColumns holds the columns for the "knowledge_vector_point" table.
+	KnowledgeVectorPointColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "capability_id", Type: field.TypeInt64},
+		{Name: "namespace", Type: field.TypeString},
+		{Name: "point_key", Type: field.TypeString},
+		{Name: "chunk_id", Type: field.TypeInt64, Default: 0},
+		{Name: "item_id", Type: field.TypeInt64, Default: 0},
+		{Name: "token_count", Type: field.TypeInt, Default: 0},
+		{Name: "metadata_json", Type: field.TypeJSON, Nullable: true},
+		{Name: "embedding", Type: field.TypeJSON},
+	}
+	// KnowledgeVectorPointTable holds the schema information for the "knowledge_vector_point" table.
+	KnowledgeVectorPointTable = &schema.Table{
+		Name:       "knowledge_vector_point",
+		Columns:    KnowledgeVectorPointColumns,
+		PrimaryKey: []*schema.Column{KnowledgeVectorPointColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "knowledgevectorpoint_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeVectorPointColumns[3]},
 			},
 			{
-				Name:    "message_status",
+				Name:    "knowledgevectorpoint_tenant_id_knowledge_id_capability_id_namespace_point_key",
+				Unique:  true,
+				Columns: []*schema.Column{KnowledgeVectorPointColumns[3], KnowledgeVectorPointColumns[4], KnowledgeVectorPointColumns[5], KnowledgeVectorPointColumns[6], KnowledgeVectorPointColumns[7]},
+			},
+			{
+				Name:    "knowledgevectorpoint_tenant_id_knowledge_id_capability_id_namespace",
 				Unique:  false,
-				Columns: []*schema.Column{MessageColumns[17]},
+				Columns: []*schema.Column{KnowledgeVectorPointColumns[3], KnowledgeVectorPointColumns[4], KnowledgeVectorPointColumns[5], KnowledgeVectorPointColumns[6]},
+			},
+			{
+				Name:    "knowledgevectorpoint_tenant_id_knowledge_id_item_id_chunk_id",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeVectorPointColumns[3], KnowledgeVectorPointColumns[4], KnowledgeVectorPointColumns[9], KnowledgeVectorPointColumns[8]},
 			},
 		},
 	}
@@ -1388,6 +1365,9 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "execution_key", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "invocation_id", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
+		{Name: "graph_step", Type: field.TypeInt, Default: 0},
 		{Name: "node_id", Type: field.TypeString},
 		{Name: "node_name", Type: field.TypeString},
 		{Name: "node_type", Type: field.TypeString},
@@ -1415,7 +1395,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "node_execution_workflow_execution_node_executions",
-				Columns:    []*schema.Column{NodeExecutionColumns[21]},
+				Columns:    []*schema.Column{NodeExecutionColumns[24]},
 				RefColumns: []*schema.Column{WorkflowExecutionColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1429,77 +1409,43 @@ var (
 			{
 				Name:    "nodeexecution_tenant_id_execute_id",
 				Unique:  false,
-				Columns: []*schema.Column{NodeExecutionColumns[3], NodeExecutionColumns[21]},
+				Columns: []*schema.Column{NodeExecutionColumns[3], NodeExecutionColumns[24]},
+			},
+			{
+				Name:    "nodeexecution_tenant_id_execute_id_execution_key",
+				Unique:  true,
+				Columns: []*schema.Column{NodeExecutionColumns[3], NodeExecutionColumns[24], NodeExecutionColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "execution_key <> ''",
+				},
 			},
 			{
 				Name:    "nodeexecution_node_id",
 				Unique:  false,
-				Columns: []*schema.Column{NodeExecutionColumns[4]},
+				Columns: []*schema.Column{NodeExecutionColumns[7]},
 			},
 			{
 				Name:    "nodeexecution_status",
 				Unique:  false,
-				Columns: []*schema.Column{NodeExecutionColumns[7]},
+				Columns: []*schema.Column{NodeExecutionColumns[10]},
 			},
 		},
 	}
-	// OnlineDatabasesColumns holds the columns for the "online_databases" table.
-	OnlineDatabasesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "database_id", Type: field.TypeInt64},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "table_fields_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "physical_table_name", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "published_at", Type: field.TypeTime},
-	}
-	// OnlineDatabasesTable holds the schema information for the "online_databases" table.
-	OnlineDatabasesTable = &schema.Table{
-		Name:       "online_databases",
-		Columns:    OnlineDatabasesColumns,
-		PrimaryKey: []*schema.Column{OnlineDatabasesColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "onlinedatabase_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{OnlineDatabasesColumns[3]},
-			},
-			{
-				Name:    "onlinedatabase_tenant_id_database_id",
-				Unique:  false,
-				Columns: []*schema.Column{OnlineDatabasesColumns[3], OnlineDatabasesColumns[5]},
-			},
-			{
-				Name:    "onlinedatabase_database_id",
-				Unique:  false,
-				Columns: []*schema.Column{OnlineDatabasesColumns[5]},
-			},
-		},
-	}
-	// PluginsColumns holds the columns for the "plugins" table.
-	PluginsColumns = []*schema.Column{
+	// PluginColumns holds the columns for the "plugin" table.
+	PluginColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "developer_id", Type: field.TypeInt64},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "description", Type: field.TypeString, Nullable: true},
 		{Name: "icon_uri", Type: field.TypeString, Nullable: true},
 		{Name: "icon_url", Type: field.TypeString, Nullable: true},
 		{Name: "server_url", Type: field.TypeString, Nullable: true},
 		{Name: "plugin_type", Type: field.TypeInt32, Default: 1},
-		{Name: "status", Type: field.TypeInt32, Default: 0},
-		{Name: "version", Type: field.TypeString, Nullable: true},
-		{Name: "version_ts", Type: field.TypeString, Nullable: true},
-		{Name: "version_name", Type: field.TypeString, Nullable: true},
-		{Name: "version_desc", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeInt32, Default: 1},
 		{Name: "auth_type", Type: field.TypeInt32, Default: 0},
 		{Name: "auth_sub_type", Type: field.TypeInt32, Default: 0},
 		{Name: "auth_location", Type: field.TypeInt32, Default: 1},
@@ -1509,70 +1455,18 @@ var (
 		{Name: "auth_config_json", Type: field.TypeString, Nullable: true},
 		{Name: "manifest", Type: field.TypeJSON, Nullable: true},
 		{Name: "openapi_doc", Type: field.TypeJSON, Nullable: true},
-		{Name: "creation_method", Type: field.TypeInt32, Default: 0},
-		{Name: "is_official", Type: field.TypeBool, Default: false},
-		{Name: "project_id", Type: field.TypeString, Nullable: true},
-		{Name: "product_status", Type: field.TypeInt32, Default: 0},
 		{Name: "common_params", Type: field.TypeJSON, Nullable: true},
 	}
-	// PluginsTable holds the schema information for the "plugins" table.
-	PluginsTable = &schema.Table{
-		Name:       "plugins",
-		Columns:    PluginsColumns,
-		PrimaryKey: []*schema.Column{PluginsColumns[0]},
+	// PluginTable holds the schema information for the "plugin" table.
+	PluginTable = &schema.Table{
+		Name:       "plugin",
+		Columns:    PluginColumns,
+		PrimaryKey: []*schema.Column{PluginColumns[0]},
 		Indexes: []*schema.Index{
 			{
 				Name:    "plugin_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{PluginsColumns[1]},
-			},
-		},
-	}
-	// PluginDraftColumns holds the columns for the "plugin_draft" table.
-	PluginDraftColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "developer_id", Type: field.TypeInt64},
-		{Name: "app_id", Type: field.TypeInt64},
-		{Name: "icon_uri", Type: field.TypeString},
-		{Name: "server_url", Type: field.TypeString},
-		{Name: "plugin_type", Type: field.TypeInt32, Default: 1},
-		{Name: "manifest_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "openapi_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "plugin_id", Type: field.TypeInt64},
-	}
-	// PluginDraftTable holds the schema information for the "plugin_draft" table.
-	PluginDraftTable = &schema.Table{
-		Name:       "plugin_draft",
-		Columns:    PluginDraftColumns,
-		PrimaryKey: []*schema.Column{PluginDraftColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "plugin_draft_plugins_drafts",
-				Columns:    []*schema.Column{PluginDraftColumns[13]},
-				RefColumns: []*schema.Column{PluginsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "plugindraft_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{PluginDraftColumns[3]},
-			},
-			{
-				Name:    "plugindraft_tenant_id_plugin_id",
-				Unique:  false,
-				Columns: []*schema.Column{PluginDraftColumns[3], PluginDraftColumns[13]},
-			},
-			{
-				Name:    "plugindraft_plugin_id",
-				Unique:  true,
-				Columns: []*schema.Column{PluginDraftColumns[13]},
+				Columns: []*schema.Column{PluginColumns[1]},
 			},
 		},
 	}
@@ -1585,10 +1479,9 @@ var (
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "user_id", Type: field.TypeString},
 		{Name: "plugin_id", Type: field.TypeInt64},
-		{Name: "is_draft", Type: field.TypeBool, Default: false},
 		{Name: "oauth_config", Type: field.TypeJSON, Nullable: true},
 		{Name: "access_token", Type: field.TypeString},
-		{Name: "refresh_token", Type: field.TypeString},
+		{Name: "refresh_token", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "token_expired_at", Type: field.TypeInt64, Nullable: true},
 		{Name: "next_token_refresh_at", Type: field.TypeInt64, Nullable: true},
 		{Name: "last_active_at", Type: field.TypeInt64, Nullable: true},
@@ -1616,443 +1509,93 @@ var (
 			},
 		},
 	}
-	// PluginVersionColumns holds the columns for the "plugin_version" table.
-	PluginVersionColumns = []*schema.Column{
+	// PromptTemplateColumns holds the columns for the "prompt_template" table.
+	PromptTemplateColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "developer_id", Type: field.TypeInt64},
-		{Name: "app_id", Type: field.TypeInt64},
-		{Name: "icon_uri", Type: field.TypeString},
-		{Name: "server_url", Type: field.TypeString},
-		{Name: "plugin_type", Type: field.TypeInt32, Default: 1},
-		{Name: "version", Type: field.TypeString},
-		{Name: "version_desc", Type: field.TypeString, Nullable: true},
-		{Name: "manifest_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "openapi_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "change_log", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "published_by", Type: field.TypeInt64, Default: 0},
-		{Name: "published_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
+		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "name", Type: field.TypeString},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeInt32, Default: 1},
 	}
-	// PluginVersionTable holds the schema information for the "plugin_version" table.
-	PluginVersionTable = &schema.Table{
-		Name:       "plugin_version",
-		Columns:    PluginVersionColumns,
-		PrimaryKey: []*schema.Column{PluginVersionColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "plugin_version_plugins_versions",
-				Columns:    []*schema.Column{PluginVersionColumns[17]},
-				RefColumns: []*schema.Column{PluginsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
+	// PromptTemplateTable holds the schema information for the "prompt_template" table.
+	PromptTemplateTable = &schema.Table{
+		Name:       "prompt_template",
+		Columns:    PromptTemplateColumns,
+		PrimaryKey: []*schema.Column{PromptTemplateColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "pluginversion_tenant_id",
+				Name:    "prompttemplate_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{PluginVersionColumns[3]},
+				Columns: []*schema.Column{PromptTemplateColumns[3]},
 			},
 			{
-				Name:    "pluginversion_tenant_id_plugin_id",
-				Unique:  false,
-				Columns: []*schema.Column{PluginVersionColumns[3], PluginVersionColumns[17]},
-			},
-			{
-				Name:    "pluginversion_plugin_id_version",
+				Name:    "prompttemplate_tenant_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{PluginVersionColumns[17], PluginVersionColumns[10]},
+				Columns: []*schema.Column{PromptTemplateColumns[3], PromptTemplateColumns[6]},
 			},
-		},
-	}
-	// PromptsColumns holds the columns for the "prompts" table.
-	PromptsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Size: 255},
-		{Name: "description", Type: field.TypeString, Default: ""},
-		{Name: "prompt_text", Type: field.TypeString, Size: 2147483647},
-		{Name: "owner_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "creator_id", Type: field.TypeInt},
-	}
-	// PromptsTable holds the schema information for the "prompts" table.
-	PromptsTable = &schema.Table{
-		Name:       "prompts",
-		Columns:    PromptsColumns,
-		PrimaryKey: []*schema.Column{PromptsColumns[0]},
-		Indexes: []*schema.Index{
 			{
-				Name:    "prompt_tenant_id",
+				Name:    "prompttemplate_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{PromptsColumns[1]},
+				Columns: []*schema.Column{PromptTemplateColumns[3], PromptTemplateColumns[8]},
 			},
 		},
 	}
-	// ResourceCopyTaskColumns holds the columns for the "resource_copy_task" table.
-	ResourceCopyTaskColumns = []*schema.Column{
+	// SkillColumns holds the columns for the "skill" table.
+	SkillColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "source_id", Type: field.TypeInt64},
-		{Name: "target_id", Type: field.TypeInt64},
-		{Name: "copy_type", Type: field.TypeString},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "progress", Type: field.TypeInt, Default: 0},
-		{Name: "error_message", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "created_by", Type: field.TypeInt64, Default: 0},
-	}
-	// ResourceCopyTaskTable holds the schema information for the "resource_copy_task" table.
-	ResourceCopyTaskTable = &schema.Table{
-		Name:       "resource_copy_task",
-		Columns:    ResourceCopyTaskColumns,
-		PrimaryKey: []*schema.Column{ResourceCopyTaskColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "resourcecopytask_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{ResourceCopyTaskColumns[3]},
-			},
-			{
-				Name:    "resourcecopytask_tenant_id_source_id",
-				Unique:  false,
-				Columns: []*schema.Column{ResourceCopyTaskColumns[3], ResourceCopyTaskColumns[5]},
-			},
-			{
-				Name:    "resourcecopytask_status",
-				Unique:  false,
-				Columns: []*schema.Column{ResourceCopyTaskColumns[8]},
-			},
-		},
-	}
-	// RunRecordColumns holds the columns for the "run_record" table.
-	RunRecordColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "conversation_id", Type: field.TypeInt64},
-		{Name: "section_id", Type: field.TypeInt64},
-		{Name: "user_id", Type: field.TypeString},
-		{Name: "source", Type: field.TypeInt32, Default: 0},
-		{Name: "status", Type: field.TypeString, Default: "created"},
-		{Name: "creator_id", Type: field.TypeInt64},
-		{Name: "failed_at", Type: field.TypeInt64, Default: 0},
-		{Name: "last_error", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "completed_at", Type: field.TypeInt64, Default: 0},
-		{Name: "chat_request", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "ext", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "usage_json", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "agent_id", Type: field.TypeInt64},
-	}
-	// RunRecordTable holds the schema information for the "run_record" table.
-	RunRecordTable = &schema.Table{
-		Name:       "run_record",
-		Columns:    RunRecordColumns,
-		PrimaryKey: []*schema.Column{RunRecordColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "run_record_agent_run_records",
-				Columns:    []*schema.Column{RunRecordColumns[16]},
-				RefColumns: []*schema.Column{AgentColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "runrecord_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{RunRecordColumns[3]},
-			},
-			{
-				Name:    "runrecord_tenant_id_conversation_id",
-				Unique:  false,
-				Columns: []*schema.Column{RunRecordColumns[3], RunRecordColumns[4]},
-			},
-			{
-				Name:    "runrecord_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{RunRecordColumns[3], RunRecordColumns[16]},
-			},
-			{
-				Name:    "runrecord_tenant_id_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{RunRecordColumns[3], RunRecordColumns[6]},
-			},
-			{
-				Name:    "runrecord_status",
-				Unique:  false,
-				Columns: []*schema.Column{RunRecordColumns[8]},
-			},
-		},
-	}
-	// ShortcutCommandColumns holds the columns for the "shortcut_command" table.
-	ShortcutCommandColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "object_id", Type: field.TypeInt64, Default: 0},
-		{Name: "command_id", Type: field.TypeInt64, Default: 0},
-		{Name: "command_name", Type: field.TypeString, Default: ""},
-		{Name: "shortcut_command", Type: field.TypeString, Default: ""},
-		{Name: "description", Type: field.TypeString, Default: ""},
-		{Name: "send_type", Type: field.TypeInt, Default: 0},
-		{Name: "tool_type", Type: field.TypeInt, Default: 1},
-		{Name: "work_flow_id", Type: field.TypeInt64, Default: 0},
-		{Name: "plugin_id", Type: field.TypeInt64, Default: 0},
-		{Name: "plugin_tool_name", Type: field.TypeString, Default: ""},
-		{Name: "template_query", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "components", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "card_schema", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "tool_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "creator_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "is_online", Type: field.TypeInt, Default: 0},
-		{Name: "shortcut_icon", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "plugin_tool_id", Type: field.TypeInt64, Default: 0},
-		{Name: "source", Type: field.TypeInt, Default: 0},
-		{Name: "trigger_keywords", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "command_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "agent_id", Type: field.TypeInt64, Default: 0},
-	}
-	// ShortcutCommandTable holds the schema information for the "shortcut_command" table.
-	ShortcutCommandTable = &schema.Table{
-		Name:       "shortcut_command",
-		Columns:    ShortcutCommandColumns,
-		PrimaryKey: []*schema.Column{ShortcutCommandColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "shortcut_command_agent_shortcut_commands",
-				Columns:    []*schema.Column{ShortcutCommandColumns[27]},
-				RefColumns: []*schema.Column{AgentColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "shortcutcommand_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[3]},
-			},
-			{
-				Name:    "shortcutcommand_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[3], ShortcutCommandColumns[27]},
-			},
-			{
-				Name:    "shortcutcommand_object_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[5]},
-			},
-			{
-				Name:    "shortcutcommand_command_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[6]},
-			},
-			{
-				Name:    "shortcutcommand_work_flow_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[12]},
-			},
-			{
-				Name:    "shortcutcommand_plugin_id",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[13]},
-			},
-			{
-				Name:    "shortcutcommand_command_name",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[7]},
-			},
-			{
-				Name:    "shortcutcommand_status",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[19]},
-			},
-			{
-				Name:    "shortcutcommand_is_online",
-				Unique:  false,
-				Columns: []*schema.Column{ShortcutCommandColumns[21]},
-			},
-		},
-	}
-	// SingleAgentPublishColumns holds the columns for the "single_agent_publish" table.
-	SingleAgentPublishColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "agent_id", Type: field.TypeInt64},
-		{Name: "version_id", Type: field.TypeInt64},
-		{Name: "published_by", Type: field.TypeInt64, Default: 0},
-		{Name: "published_at", Type: field.TypeTime},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-	}
-	// SingleAgentPublishTable holds the schema information for the "single_agent_publish" table.
-	SingleAgentPublishTable = &schema.Table{
-		Name:       "single_agent_publish",
-		Columns:    SingleAgentPublishColumns,
-		PrimaryKey: []*schema.Column{SingleAgentPublishColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "singleagentpublish_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentPublishColumns[3]},
-			},
-			{
-				Name:    "singleagentpublish_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentPublishColumns[3], SingleAgentPublishColumns[5]},
-			},
-			{
-				Name:    "singleagentpublish_version_id",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentPublishColumns[6]},
-			},
-		},
-	}
-	// SingleAgentVersionColumns holds the columns for the "single_agent_version" table.
-	SingleAgentVersionColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "connector_id", Type: field.TypeInt64, Default: 0},
-		{Name: "version_number", Type: field.TypeInt},
-		{Name: "version_name", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "change_log", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "published_by", Type: field.TypeInt64, Default: 0},
-		{Name: "published_at", Type: field.TypeTime},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "agent_id", Type: field.TypeInt64},
-	}
-	// SingleAgentVersionTable holds the schema information for the "single_agent_version" table.
-	SingleAgentVersionTable = &schema.Table{
-		Name:       "single_agent_version",
-		Columns:    SingleAgentVersionColumns,
-		PrimaryKey: []*schema.Column{SingleAgentVersionColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "single_agent_version_agent_versions",
-				Columns:    []*schema.Column{SingleAgentVersionColumns[13]},
-				RefColumns: []*schema.Column{AgentColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "singleagentversion_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentVersionColumns[3]},
-			},
-			{
-				Name:    "singleagentversion_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentVersionColumns[3], SingleAgentVersionColumns[13]},
-			},
-			{
-				Name:    "singleagentversion_agent_id_connector_id_version_number",
-				Unique:  true,
-				Columns: []*schema.Column{SingleAgentVersionColumns[13], SingleAgentVersionColumns[5], SingleAgentVersionColumns[6]},
-			},
-			{
-				Name:    "singleagentversion_tenant_id_agent_id_connector_id_version_name",
-				Unique:  false,
-				Columns: []*schema.Column{SingleAgentVersionColumns[3], SingleAgentVersionColumns[13], SingleAgentVersionColumns[5], SingleAgentVersionColumns[7]},
-			},
-		},
-	}
-	// TemplateColumns holds the columns for the "template" table.
-	TemplateColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "agent_id", Type: field.TypeInt64, Default: 0},
-		{Name: "heat", Type: field.TypeInt64, Default: 0},
-		{Name: "product_entity_type", Type: field.TypeInt64, Default: 0},
-		{Name: "meta_info", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "plugin_extra", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "agent_extra", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "workflow_extra", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "project_extra", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "name", Type: field.TypeString, Default: ""},
+		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "category", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "template_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "preview_uri", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "owner_id", Type: field.TypeInt64, Default: 0},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "docs_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: "[]"},
+		{Name: "status", Type: field.TypeInt32, Default: 1},
 	}
-	// TemplateTable holds the schema information for the "template" table.
-	TemplateTable = &schema.Table{
-		Name:       "template",
-		Columns:    TemplateColumns,
-		PrimaryKey: []*schema.Column{TemplateColumns[0]},
+	// SkillTable holds the schema information for the "skill" table.
+	SkillTable = &schema.Table{
+		Name:       "skill",
+		Columns:    SkillColumns,
+		PrimaryKey: []*schema.Column{SkillColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "template_tenant_id",
+				Name:    "skill_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[3]},
+				Columns: []*schema.Column{SkillColumns[3]},
 			},
 			{
-				Name:    "template_tenant_id_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[3], TemplateColumns[5]},
+				Name:    "skill_tenant_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{SkillColumns[3], SkillColumns[6]},
 			},
 			{
-				Name:    "template_tenant_id_owner_id",
+				Name:    "skill_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[3], TemplateColumns[19]},
-			},
-			{
-				Name:    "template_product_entity_type",
-				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[7]},
-			},
-			{
-				Name:    "template_category",
-				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[15]},
-			},
-			{
-				Name:    "template_status",
-				Unique:  false,
-				Columns: []*schema.Column{TemplateColumns[18]},
+				Columns: []*schema.Column{SkillColumns[3], SkillColumns[10]},
 			},
 		},
 	}
-	// ToolsColumns holds the columns for the "tools" table.
-	ToolsColumns = []*schema.Column{
+	// ToolColumns holds the columns for the "tool" table.
+	ToolColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
 		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "version", Type: field.TypeString, Nullable: true},
 		{Name: "sub_url", Type: field.TypeString, Nullable: true},
 		{Name: "method", Type: field.TypeInt32, Default: 1},
 		{Name: "request_params", Type: field.TypeJSON, Nullable: true},
 		{Name: "response_params", Type: field.TypeJSON, Nullable: true},
 		{Name: "operation", Type: field.TypeJSON, Nullable: true},
 		{Name: "api_schema_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: "{}"},
-		{Name: "online_status", Type: field.TypeInt32, Default: 0},
 		{Name: "debug_status", Type: field.TypeInt32, Default: 0},
 		{Name: "activated_status", Type: field.TypeInt32, Default: 0},
 		{Name: "status", Type: field.TypeInt32, Default: 1},
@@ -2060,114 +1603,83 @@ var (
 		{Name: "auth_mode", Type: field.TypeInt32, Default: 0},
 		{Name: "run_mode", Type: field.TypeInt32, Default: 0},
 		{Name: "function_name", Type: field.TypeString, Nullable: true},
+		{Name: "plugin_id", Type: field.TypeInt64},
 	}
-	// ToolsTable holds the schema information for the "tools" table.
-	ToolsTable = &schema.Table{
-		Name:       "tools",
-		Columns:    ToolsColumns,
-		PrimaryKey: []*schema.Column{ToolsColumns[0]},
+	// ToolTable holds the schema information for the "tool" table.
+	ToolTable = &schema.Table{
+		Name:       "tool",
+		Columns:    ToolColumns,
+		PrimaryKey: []*schema.Column{ToolColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "tool_plugin_tools",
+				Columns:    []*schema.Column{ToolColumns[20]},
+				RefColumns: []*schema.Column{PluginColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "tool_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ToolsColumns[1]},
+				Columns: []*schema.Column{ToolColumns[1]},
 			},
 		},
 	}
-	// ToolDraftColumns holds the columns for the "tool_draft" table.
-	ToolDraftColumns = []*schema.Column{
+	// ToolExecutionColumns holds the columns for the "tool_execution" table.
+	ToolExecutionColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
-		{Name: "sub_url", Type: field.TypeString},
-		{Name: "method", Type: field.TypeString},
-		{Name: "operation", Type: field.TypeJSON, Nullable: true},
-		{Name: "debug_status", Type: field.TypeInt32, Default: 0},
-		{Name: "activated_status", Type: field.TypeInt32, Default: 0},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "tool_id", Type: field.TypeInt64, Default: 0},
+		{Name: "plugin_id", Type: field.TypeInt64, Default: 0},
+		{Name: "agent_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "workflow_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "execution_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "execution_key", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "tool_call_id", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
+		{Name: "tool_name", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "request_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "response_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "tool_id", Type: field.TypeInt64},
+		{Name: "error_code", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
 	}
-	// ToolDraftTable holds the schema information for the "tool_draft" table.
-	ToolDraftTable = &schema.Table{
-		Name:       "tool_draft",
-		Columns:    ToolDraftColumns,
-		PrimaryKey: []*schema.Column{ToolDraftColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "tool_draft_tools_drafts",
-				Columns:    []*schema.Column{ToolDraftColumns[13]},
-				RefColumns: []*schema.Column{ToolsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
+	// ToolExecutionTable holds the schema information for the "tool_execution" table.
+	ToolExecutionTable = &schema.Table{
+		Name:       "tool_execution",
+		Columns:    ToolExecutionColumns,
+		PrimaryKey: []*schema.Column{ToolExecutionColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "tooldraft_tenant_id",
+				Name:    "toolexecution_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ToolDraftColumns[3]},
+				Columns: []*schema.Column{ToolExecutionColumns[1]},
 			},
 			{
-				Name:    "tooldraft_tenant_id_tool_id",
+				Name:    "toolexecution_tenant_id_tool_id",
 				Unique:  false,
-				Columns: []*schema.Column{ToolDraftColumns[3], ToolDraftColumns[13]},
+				Columns: []*schema.Column{ToolExecutionColumns[1], ToolExecutionColumns[4]},
 			},
 			{
-				Name:    "tooldraft_tool_id",
+				Name:    "toolexecution_tenant_id_execution_id",
+				Unique:  false,
+				Columns: []*schema.Column{ToolExecutionColumns[1], ToolExecutionColumns[8]},
+			},
+			{
+				Name:    "toolexecution_tenant_id_execution_key",
 				Unique:  true,
-				Columns: []*schema.Column{ToolDraftColumns[13]},
+				Columns: []*schema.Column{ToolExecutionColumns[1], ToolExecutionColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "execution_key <> ''",
+				},
 			},
-		},
-	}
-	// ToolVersionColumns holds the columns for the "tool_version" table.
-	ToolVersionColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "plugin_id", Type: field.TypeInt64},
-		{Name: "version", Type: field.TypeString},
-		{Name: "sub_url", Type: field.TypeString},
-		{Name: "method", Type: field.TypeString},
-		{Name: "operation", Type: field.TypeJSON, Nullable: true},
-		{Name: "config_json", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "change_log", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "published_by", Type: field.TypeInt64, Default: 0},
-		{Name: "published_at", Type: field.TypeTime, Nullable: true},
-		{Name: "tool_id", Type: field.TypeInt64},
-	}
-	// ToolVersionTable holds the schema information for the "tool_version" table.
-	ToolVersionTable = &schema.Table{
-		Name:       "tool_version",
-		Columns:    ToolVersionColumns,
-		PrimaryKey: []*schema.Column{ToolVersionColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "tool_version_tools_versions",
-				Columns:    []*schema.Column{ToolVersionColumns[14]},
-				RefColumns: []*schema.Column{ToolsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "toolversion_tenant_id",
+				Name:    "toolexecution_status",
 				Unique:  false,
-				Columns: []*schema.Column{ToolVersionColumns[3]},
-			},
-			{
-				Name:    "toolversion_tenant_id_tool_id",
-				Unique:  false,
-				Columns: []*schema.Column{ToolVersionColumns[3], ToolVersionColumns[14]},
-			},
-			{
-				Name:    "toolversion_tool_id_version",
-				Unique:  true,
-				Columns: []*schema.Column{ToolVersionColumns[14], ToolVersionColumns[6]},
+				Columns: []*schema.Column{ToolExecutionColumns[14]},
 			},
 		},
 	}
@@ -2184,28 +1696,11 @@ var (
 		{Name: "canvas", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "input_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 		{Name: "output_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "draft_definition", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "current_version", Type: field.TypeInt, Default: 0},
-		{Name: "status", Type: field.TypeInt32, Default: 0},
-		{Name: "flow_mode", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "status", Type: field.TypeInt32, Default: 1},
 		{Name: "schema_type", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "collaborator_mode", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "author_id", Type: field.TypeInt64, Default: 0},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "source_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "content_type", Type: field.TypeString, Default: "user"},
-		{Name: "tag", Type: field.TypeInt32, Nullable: true, Default: 0},
-		{Name: "mode", Type: field.TypeInt32, Default: 0},
 		{Name: "icon_uri", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "updater_id", Type: field.TypeInt64, Nullable: true, Default: 0},
-		{Name: "latest_version", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "latest_version_ts", Type: field.TypeInt64, Default: 0},
-		{Name: "draft_input_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "draft_output_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "commit_id", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "draft_modified", Type: field.TypeBool, Default: true},
-		{Name: "draft_test_run_success", Type: field.TypeBool, Default: false},
 	}
 	// WorkflowTable holds the schema information for the "workflow" table.
 	WorkflowTable = &schema.Table{
@@ -2226,7 +1721,54 @@ var (
 			{
 				Name:    "workflow_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{WorkflowColumns[3], WorkflowColumns[13]},
+				Columns: []*schema.Column{WorkflowColumns[3], WorkflowColumns[11]},
+			},
+		},
+	}
+	// WorkflowCheckpointColumns holds the columns for the "workflow_checkpoint" table.
+	WorkflowCheckpointColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "workflow_id", Type: field.TypeInt64, Default: 0},
+		{Name: "execution_id", Type: field.TypeInt64, Default: 0},
+		{Name: "definition_hash", Type: field.TypeString, Default: ""},
+		{Name: "lineage_id", Type: field.TypeString},
+		{Name: "checkpoint_namespace", Type: field.TypeString, Default: ""},
+		{Name: "checkpoint_id", Type: field.TypeString},
+		{Name: "parent_checkpoint_id", Type: field.TypeString, Default: ""},
+		{Name: "checkpoint", Type: field.TypeJSON},
+		{Name: "metadata", Type: field.TypeJSON},
+		{Name: "pending_writes", Type: field.TypeJSON},
+		{Name: "checkpoint_ts", Type: field.TypeTime},
+		{Name: "revision", Type: field.TypeInt64, Default: 0},
+	}
+	// WorkflowCheckpointTable holds the schema information for the "workflow_checkpoint" table.
+	WorkflowCheckpointTable = &schema.Table{
+		Name:       "workflow_checkpoint",
+		Columns:    WorkflowCheckpointColumns,
+		PrimaryKey: []*schema.Column{WorkflowCheckpointColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "workflowcheckpoint_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkflowCheckpointColumns[3]},
+			},
+			{
+				Name:    "workflowcheckpoint_tenant_id_lineage_id_checkpoint_namespace_checkpoint_id",
+				Unique:  true,
+				Columns: []*schema.Column{WorkflowCheckpointColumns[3], WorkflowCheckpointColumns[7], WorkflowCheckpointColumns[8], WorkflowCheckpointColumns[9]},
+			},
+			{
+				Name:    "workflowcheckpoint_tenant_id_execution_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkflowCheckpointColumns[3], WorkflowCheckpointColumns[5]},
+			},
+			{
+				Name:    "workflowcheckpoint_tenant_id_lineage_id_checkpoint_namespace_checkpoint_ts",
+				Unique:  false,
+				Columns: []*schema.Column{WorkflowCheckpointColumns[3], WorkflowCheckpointColumns[7], WorkflowCheckpointColumns[8], WorkflowCheckpointColumns[14]},
 			},
 		},
 	}
@@ -2236,11 +1778,8 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "version", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "mode", Type: field.TypeInt32, Default: 1},
 		{Name: "operator_id", Type: field.TypeInt64},
-		{Name: "connector_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "connector_uid", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "log_id", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "status", Type: field.TypeInt32, Default: 1},
 		{Name: "duration", Type: field.TypeInt64, Default: 0},
@@ -2252,12 +1791,22 @@ var (
 		{Name: "output_tokens", Type: field.TypeInt64, Default: 0},
 		{Name: "root_execution_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "parent_node_id", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "app_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "node_count", Type: field.TypeInt32, Default: 0},
 		{Name: "resume_event_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "agent_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "sync_pattern", Type: field.TypeInt32, Default: 1},
-		{Name: "commit_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "runtime_engine", Type: field.TypeString, Default: "trpc_graph"},
+		{Name: "definition_hash", Type: field.TypeString, Default: ""},
+		{Name: "definition_snapshot", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "runtime_context", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "checkpoint_lineage_id", Type: field.TypeString, Default: ""},
+		{Name: "checkpoint_namespace", Type: field.TypeString, Default: ""},
+		{Name: "current_checkpoint_id", Type: field.TypeString, Default: ""},
+		{Name: "control_action", Type: field.TypeString, Default: ""},
+		{Name: "control_requested_at", Type: field.TypeTime, Nullable: true},
+		{Name: "runtime_owner", Type: field.TypeString, Default: ""},
+		{Name: "runtime_lease_kind", Type: field.TypeString, Default: ""},
+		{Name: "runtime_lease_expires_at", Type: field.TypeTime, Nullable: true},
 		{Name: "workflow_id", Type: field.TypeInt64},
 	}
 	// WorkflowExecutionTable holds the schema information for the "workflow_execution" table.
@@ -2268,7 +1817,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "workflow_execution_workflow_executions",
-				Columns:    []*schema.Column{WorkflowExecutionColumns[26]},
+				Columns:    []*schema.Column{WorkflowExecutionColumns[33]},
 				RefColumns: []*schema.Column{WorkflowColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2282,22 +1831,27 @@ var (
 			{
 				Name:    "workflowexecution_tenant_id_workflow_id",
 				Unique:  false,
-				Columns: []*schema.Column{WorkflowExecutionColumns[3], WorkflowExecutionColumns[26]},
+				Columns: []*schema.Column{WorkflowExecutionColumns[3], WorkflowExecutionColumns[33]},
 			},
 			{
 				Name:    "workflowexecution_tenant_id_operator_id",
 				Unique:  false,
-				Columns: []*schema.Column{WorkflowExecutionColumns[3], WorkflowExecutionColumns[6]},
+				Columns: []*schema.Column{WorkflowExecutionColumns[3], WorkflowExecutionColumns[5]},
 			},
 			{
 				Name:    "workflowexecution_status",
 				Unique:  false,
-				Columns: []*schema.Column{WorkflowExecutionColumns[10]},
+				Columns: []*schema.Column{WorkflowExecutionColumns[7]},
+			},
+			{
+				Name:    "workflowexecution_status_runtime_lease_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{WorkflowExecutionColumns[7], WorkflowExecutionColumns[32]},
 			},
 			{
 				Name:    "workflowexecution_root_execution_id",
 				Unique:  false,
-				Columns: []*schema.Column{WorkflowExecutionColumns[18]},
+				Columns: []*schema.Column{WorkflowExecutionColumns[15]},
 			},
 		},
 	}
@@ -2383,135 +1937,46 @@ var (
 			},
 		},
 	}
-	// WorkflowSnapshotColumns holds the columns for the "workflow_snapshot" table.
-	WorkflowSnapshotColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "workflow_id", Type: field.TypeInt64},
-		{Name: "run_id", Type: field.TypeInt64},
-		{Name: "commit_id", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "canvas", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "input_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "output_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-	}
-	// WorkflowSnapshotTable holds the schema information for the "workflow_snapshot" table.
-	WorkflowSnapshotTable = &schema.Table{
-		Name:       "workflow_snapshot",
-		Columns:    WorkflowSnapshotColumns,
-		PrimaryKey: []*schema.Column{WorkflowSnapshotColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "workflowsnapshot_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{WorkflowSnapshotColumns[3]},
-			},
-			{
-				Name:    "workflowsnapshot_tenant_id_run_id",
-				Unique:  false,
-				Columns: []*schema.Column{WorkflowSnapshotColumns[3], WorkflowSnapshotColumns[6]},
-			},
-			{
-				Name:    "workflowsnapshot_run_id",
-				Unique:  false,
-				Columns: []*schema.Column{WorkflowSnapshotColumns[6]},
-			},
-		},
-	}
-	// WorkflowVersionColumns holds the columns for the "workflow_version" table.
-	WorkflowVersionColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "workflow_id", Type: field.TypeInt64},
-		{Name: "version", Type: field.TypeString},
-		{Name: "version_description", Type: field.TypeString, Nullable: true, Default: ""},
-		{Name: "canvas", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "input_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "output_params", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
-		{Name: "creator_id", Type: field.TypeInt64, Default: 0},
-		{Name: "commit_id", Type: field.TypeString, Nullable: true, Default: ""},
-	}
-	// WorkflowVersionTable holds the schema information for the "workflow_version" table.
-	WorkflowVersionTable = &schema.Table{
-		Name:       "workflow_version",
-		Columns:    WorkflowVersionColumns,
-		PrimaryKey: []*schema.Column{WorkflowVersionColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "workflowversion_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{WorkflowVersionColumns[3]},
-			},
-			{
-				Name:    "workflowversion_workflow_id_version",
-				Unique:  true,
-				Columns: []*schema.Column{WorkflowVersionColumns[5], WorkflowVersionColumns[6]},
-			},
-			{
-				Name:    "workflowversion_workflow_id",
-				Unique:  false,
-				Columns: []*schema.Column{WorkflowVersionColumns[5]},
-			},
-		},
-	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AgentTable,
-		AgentToDatabaseTable,
-		AgentToolDraftTable,
-		AgentToolVersionTable,
-		AppTable,
-		AppConversationTemplateDraftTable,
-		AppConversationTemplateOnlineTable,
-		AppDynamicConversationDraftTable,
-		AppDynamicConversationOnlineTable,
-		AppReleaseRecordTable,
-		AppStaticConversationDraftTable,
-		AppStaticConversationOnlineTable,
-		ChatFlowRoleConfigTable,
-		ChatflowRoleTable,
+		AgentDatabaseTable,
+		AgentRunTable,
+		AgentToolTable,
+		AgentWorkflowTable,
+		ArtifactTable,
 		ChunkTable,
-		ConnectorWorkflowVersionTable,
-		ConversationTable,
-		DataCopyTaskTable,
-		DatabasesTable,
-		ProjectFolderTable,
+		CredentialTable,
+		DatabaseFieldTable,
+		DatabaseQueryLogTable,
+		DatabaseRecordTable,
+		DatabaseSourceTable,
+		DatabaseTableTable,
+		EvaluationCaseTable,
+		EvaluationRunTable,
+		EvaluationSetTable,
+		FavoriteTable,
 		IntegrationTable,
-		IntegrationItemTable,
-		KvEntriesTable,
+		IntegrationCapabilityTable,
+		IntegrationUsageTable,
 		KnowledgeTable,
-		KnowledgeDocumentTable,
-		KnowledgeDocumentReviewTable,
-		VariableInstanceTable,
-		VariablesMetaTable,
-		MessageTable,
+		KnowledgeGraphEntityTable,
+		KnowledgeGraphEvidenceTable,
+		KnowledgeGraphRelationTable,
+		KnowledgeItemTable,
+		KnowledgeVectorPointTable,
 		NodeExecutionTable,
-		OnlineDatabasesTable,
-		PluginsTable,
-		PluginDraftTable,
+		PluginTable,
 		PluginOauthAuthTable,
-		PluginVersionTable,
-		PromptsTable,
-		ResourceCopyTaskTable,
-		RunRecordTable,
-		ShortcutCommandTable,
-		SingleAgentPublishTable,
-		SingleAgentVersionTable,
-		TemplateTable,
-		ToolsTable,
-		ToolDraftTable,
-		ToolVersionTable,
+		PromptTemplateTable,
+		SkillTable,
+		ToolTable,
+		ToolExecutionTable,
 		WorkflowTable,
+		WorkflowCheckpointTable,
 		WorkflowExecutionTable,
 		WorkflowReferenceTable,
 		WorkflowRunEventTable,
-		WorkflowSnapshotTable,
-		WorkflowVersionTable,
 	}
 )
 
@@ -2519,159 +1984,129 @@ func init() {
 	AgentTable.Annotation = &entsql.Annotation{
 		Table: "agent",
 	}
-	AgentToDatabaseTable.ForeignKeys[0].RefTable = AgentTable
-	AgentToDatabaseTable.ForeignKeys[1].RefTable = DatabasesTable
-	AgentToDatabaseTable.Annotation = &entsql.Annotation{
-		Table: "agent_to_database",
+	AgentDatabaseTable.ForeignKeys[0].RefTable = AgentTable
+	AgentDatabaseTable.Annotation = &entsql.Annotation{
+		Table: "agent_database",
 	}
-	AgentToolDraftTable.ForeignKeys[0].RefTable = AgentTable
-	AgentToolDraftTable.ForeignKeys[1].RefTable = ToolsTable
-	AgentToolDraftTable.Annotation = &entsql.Annotation{
-		Table: "agent_tool_draft",
+	AgentRunTable.ForeignKeys[0].RefTable = AgentTable
+	AgentRunTable.Annotation = &entsql.Annotation{
+		Table: "agent_run",
 	}
-	AgentToolVersionTable.ForeignKeys[0].RefTable = AgentTable
-	AgentToolVersionTable.ForeignKeys[1].RefTable = ToolsTable
-	AgentToolVersionTable.Annotation = &entsql.Annotation{
-		Table: "agent_tool_version",
+	AgentToolTable.ForeignKeys[0].RefTable = AgentTable
+	AgentToolTable.ForeignKeys[1].RefTable = ToolTable
+	AgentToolTable.Annotation = &entsql.Annotation{
+		Table: "agent_tool",
 	}
-	AppTable.Annotation = &entsql.Annotation{
-		Table: "app",
+	AgentWorkflowTable.ForeignKeys[0].RefTable = AgentTable
+	AgentWorkflowTable.ForeignKeys[1].RefTable = WorkflowTable
+	AgentWorkflowTable.Annotation = &entsql.Annotation{
+		Table: "agent_workflow",
 	}
-	AppConversationTemplateDraftTable.ForeignKeys[0].RefTable = AppTable
-	AppConversationTemplateDraftTable.Annotation = &entsql.Annotation{
-		Table: "app_conversation_template_draft",
+	ArtifactTable.Annotation = &entsql.Annotation{
+		Table: "artifact",
 	}
-	AppConversationTemplateOnlineTable.ForeignKeys[0].RefTable = AppTable
-	AppConversationTemplateOnlineTable.Annotation = &entsql.Annotation{
-		Table: "app_conversation_template_online",
-	}
-	AppDynamicConversationDraftTable.ForeignKeys[0].RefTable = AppTable
-	AppDynamicConversationDraftTable.Annotation = &entsql.Annotation{
-		Table: "app_dynamic_conversation_draft",
-	}
-	AppDynamicConversationOnlineTable.ForeignKeys[0].RefTable = AppTable
-	AppDynamicConversationOnlineTable.Annotation = &entsql.Annotation{
-		Table: "app_dynamic_conversation_online",
-	}
-	AppReleaseRecordTable.ForeignKeys[0].RefTable = AppTable
-	AppReleaseRecordTable.ForeignKeys[1].RefTable = WorkflowTable
-	AppReleaseRecordTable.Annotation = &entsql.Annotation{
-		Table: "app_release_record",
-	}
-	AppStaticConversationDraftTable.ForeignKeys[0].RefTable = AppTable
-	AppStaticConversationDraftTable.Annotation = &entsql.Annotation{
-		Table: "app_static_conversation_draft",
-	}
-	AppStaticConversationOnlineTable.ForeignKeys[0].RefTable = AppTable
-	AppStaticConversationOnlineTable.Annotation = &entsql.Annotation{
-		Table: "app_static_conversation_online",
-	}
-	ChatFlowRoleConfigTable.ForeignKeys[0].RefTable = WorkflowTable
-	ChatFlowRoleConfigTable.Annotation = &entsql.Annotation{
-		Table: "chat_flow_role_config",
-	}
-	ChatflowRoleTable.ForeignKeys[0].RefTable = WorkflowTable
-	ChatflowRoleTable.Annotation = &entsql.Annotation{
-		Table: "chatflow_role",
-	}
+	ChunkTable.ForeignKeys[0].RefTable = ChunkTable
+	ChunkTable.ForeignKeys[1].RefTable = KnowledgeTable
+	ChunkTable.ForeignKeys[2].RefTable = KnowledgeItemTable
 	ChunkTable.Annotation = &entsql.Annotation{
 		Table: "chunk",
 	}
-	ConnectorWorkflowVersionTable.Annotation = &entsql.Annotation{
-		Table: "connector_workflow_version",
+	CredentialTable.Annotation = &entsql.Annotation{
+		Table: "credential",
 	}
-	ConversationTable.Annotation = &entsql.Annotation{
-		Table: "conversation",
+	DatabaseFieldTable.ForeignKeys[0].RefTable = DatabaseTableTable
+	DatabaseFieldTable.Annotation = &entsql.Annotation{
+		Table: "database_field",
 	}
-	DataCopyTaskTable.Annotation = &entsql.Annotation{
-		Table: "data_copy_task",
+	DatabaseQueryLogTable.Annotation = &entsql.Annotation{
+		Table: "database_query_log",
 	}
-	DatabasesTable.Annotation = &entsql.Annotation{
-		Table: "databases",
+	DatabaseRecordTable.ForeignKeys[0].RefTable = DatabaseTableTable
+	DatabaseRecordTable.Annotation = &entsql.Annotation{
+		Table: "database_record",
 	}
-	ProjectFolderTable.Annotation = &entsql.Annotation{
-		Table: "project_folder",
+	DatabaseSourceTable.Annotation = &entsql.Annotation{
+		Table: "database_source",
 	}
+	DatabaseTableTable.ForeignKeys[0].RefTable = DatabaseSourceTable
+	DatabaseTableTable.Annotation = &entsql.Annotation{
+		Table: "database_table",
+	}
+	EvaluationCaseTable.ForeignKeys[0].RefTable = EvaluationSetTable
+	EvaluationCaseTable.Annotation = &entsql.Annotation{
+		Table: "evaluation_case",
+	}
+	EvaluationRunTable.ForeignKeys[0].RefTable = EvaluationSetTable
+	EvaluationRunTable.Annotation = &entsql.Annotation{
+		Table: "evaluation_run",
+	}
+	EvaluationSetTable.Annotation = &entsql.Annotation{
+		Table: "evaluation_set",
+	}
+	FavoriteTable.Annotation = &entsql.Annotation{
+		Table: "favorite",
+	}
+	IntegrationTable.ForeignKeys[0].RefTable = CredentialTable
 	IntegrationTable.Annotation = &entsql.Annotation{
 		Table: "integration",
 	}
-	IntegrationItemTable.ForeignKeys[0].RefTable = IntegrationTable
-	IntegrationItemTable.Annotation = &entsql.Annotation{
-		Table: "integration_item",
+	IntegrationCapabilityTable.ForeignKeys[0].RefTable = IntegrationTable
+	IntegrationCapabilityTable.Annotation = &entsql.Annotation{
+		Table: "integration_capability",
 	}
-	KvEntriesTable.Annotation = &entsql.Annotation{
-		Table: "kv_entries",
+	IntegrationUsageTable.ForeignKeys[0].RefTable = IntegrationTable
+	IntegrationUsageTable.ForeignKeys[1].RefTable = IntegrationCapabilityTable
+	IntegrationUsageTable.Annotation = &entsql.Annotation{
+		Table: "integration_usage",
 	}
 	KnowledgeTable.Annotation = &entsql.Annotation{
 		Table: "knowledge",
 	}
-	KnowledgeDocumentTable.Annotation = &entsql.Annotation{
-		Table: "knowledge_document",
+	KnowledgeGraphEntityTable.Annotation = &entsql.Annotation{
+		Table: "knowledge_graph_entity",
 	}
-	KnowledgeDocumentReviewTable.Annotation = &entsql.Annotation{
-		Table: "knowledge_document_review",
+	KnowledgeGraphEvidenceTable.Annotation = &entsql.Annotation{
+		Table: "knowledge_graph_evidence",
 	}
-	VariableInstanceTable.Annotation = &entsql.Annotation{
-		Table: "variable_instance",
+	KnowledgeGraphRelationTable.Annotation = &entsql.Annotation{
+		Table: "knowledge_graph_relation",
 	}
-	VariablesMetaTable.Annotation = &entsql.Annotation{
-		Table: "variables_meta",
+	KnowledgeItemTable.ForeignKeys[0].RefTable = KnowledgeTable
+	KnowledgeItemTable.ForeignKeys[1].RefTable = KnowledgeItemTable
+	KnowledgeItemTable.Annotation = &entsql.Annotation{
+		Table: "knowledge_item",
 	}
-	MessageTable.Annotation = &entsql.Annotation{
-		Table: "message",
+	KnowledgeVectorPointTable.Annotation = &entsql.Annotation{
+		Table: "knowledge_vector_point",
 	}
 	NodeExecutionTable.ForeignKeys[0].RefTable = WorkflowExecutionTable
 	NodeExecutionTable.Annotation = &entsql.Annotation{
 		Table: "node_execution",
 	}
-	OnlineDatabasesTable.Annotation = &entsql.Annotation{
-		Table: "online_databases",
-	}
-	PluginDraftTable.ForeignKeys[0].RefTable = PluginsTable
-	PluginDraftTable.Annotation = &entsql.Annotation{
-		Table: "plugin_draft",
+	PluginTable.Annotation = &entsql.Annotation{
+		Table: "plugin",
 	}
 	PluginOauthAuthTable.Annotation = &entsql.Annotation{
 		Table: "plugin_oauth_auth",
 	}
-	PluginVersionTable.ForeignKeys[0].RefTable = PluginsTable
-	PluginVersionTable.Annotation = &entsql.Annotation{
-		Table: "plugin_version",
+	PromptTemplateTable.Annotation = &entsql.Annotation{
+		Table: "prompt_template",
 	}
-	PromptsTable.Annotation = &entsql.Annotation{
-		Table: "prompts",
+	SkillTable.Annotation = &entsql.Annotation{
+		Table: "skill",
 	}
-	ResourceCopyTaskTable.Annotation = &entsql.Annotation{
-		Table: "resource_copy_task",
+	ToolTable.ForeignKeys[0].RefTable = PluginTable
+	ToolTable.Annotation = &entsql.Annotation{
+		Table: "tool",
 	}
-	RunRecordTable.ForeignKeys[0].RefTable = AgentTable
-	RunRecordTable.Annotation = &entsql.Annotation{
-		Table: "run_record",
-	}
-	ShortcutCommandTable.ForeignKeys[0].RefTable = AgentTable
-	ShortcutCommandTable.Annotation = &entsql.Annotation{
-		Table: "shortcut_command",
-	}
-	SingleAgentPublishTable.Annotation = &entsql.Annotation{
-		Table: "single_agent_publish",
-	}
-	SingleAgentVersionTable.ForeignKeys[0].RefTable = AgentTable
-	SingleAgentVersionTable.Annotation = &entsql.Annotation{
-		Table: "single_agent_version",
-	}
-	TemplateTable.Annotation = &entsql.Annotation{
-		Table: "template",
-	}
-	ToolDraftTable.ForeignKeys[0].RefTable = ToolsTable
-	ToolDraftTable.Annotation = &entsql.Annotation{
-		Table: "tool_draft",
-	}
-	ToolVersionTable.ForeignKeys[0].RefTable = ToolsTable
-	ToolVersionTable.Annotation = &entsql.Annotation{
-		Table: "tool_version",
+	ToolExecutionTable.Annotation = &entsql.Annotation{
+		Table: "tool_execution",
 	}
 	WorkflowTable.Annotation = &entsql.Annotation{
 		Table: "workflow",
+	}
+	WorkflowCheckpointTable.Annotation = &entsql.Annotation{
+		Table: "workflow_checkpoint",
 	}
 	WorkflowExecutionTable.ForeignKeys[0].RefTable = WorkflowTable
 	WorkflowExecutionTable.Annotation = &entsql.Annotation{
@@ -2683,11 +2118,5 @@ func init() {
 	WorkflowRunEventTable.ForeignKeys[0].RefTable = WorkflowExecutionTable
 	WorkflowRunEventTable.Annotation = &entsql.Annotation{
 		Table: "workflow_run_event",
-	}
-	WorkflowSnapshotTable.Annotation = &entsql.Annotation{
-		Table: "workflow_snapshot",
-	}
-	WorkflowVersionTable.Annotation = &entsql.Annotation{
-		Table: "workflow_version",
 	}
 }

@@ -64,44 +64,49 @@ func UserID(v int64) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldEQ(FieldUserID, v))
 }
 
-// Action applies equality check predicate on the "action" field. It's identical to ActionEQ.
-func Action(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldAction, v))
+// Username applies equality check predicate on the "username" field. It's identical to UsernameEQ.
+func Username(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldUsername, v))
 }
 
-// ResourceType applies equality check predicate on the "resource_type" field. It's identical to ResourceTypeEQ.
-func ResourceType(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceType, v))
+// LogType applies equality check predicate on the "log_type" field. It's identical to LogTypeEQ.
+func LogType(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldLogType, v))
 }
 
-// ResourceID applies equality check predicate on the "resource_id" field. It's identical to ResourceIDEQ.
-func ResourceID(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceID, v))
+// Level applies equality check predicate on the "level" field. It's identical to LevelEQ.
+func Level(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldLevel, v))
 }
 
-// ResourceName applies equality check predicate on the "resource_name" field. It's identical to ResourceNameEQ.
-func ResourceName(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceName, v))
+// Service applies equality check predicate on the "service" field. It's identical to ServiceEQ.
+func Service(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldService, v))
 }
 
-// Details applies equality check predicate on the "details" field. It's identical to DetailsEQ.
-func Details(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldDetails, v))
+// Method applies equality check predicate on the "method" field. It's identical to MethodEQ.
+func Method(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldMethod, v))
 }
 
-// OldValues applies equality check predicate on the "old_values" field. It's identical to OldValuesEQ.
-func OldValues(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldOldValues, v))
+// URL applies equality check predicate on the "url" field. It's identical to URLEQ.
+func URL(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldURL, v))
 }
 
-// NewValues applies equality check predicate on the "new_values" field. It's identical to NewValuesEQ.
-func NewValues(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldNewValues, v))
+// IP applies equality check predicate on the "ip" field. It's identical to IPEQ.
+func IP(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldIP, v))
 }
 
-// IPAddress applies equality check predicate on the "ip_address" field. It's identical to IPAddressEQ.
-func IPAddress(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldIPAddress, v))
+// StatusCode applies equality check predicate on the "status_code" field. It's identical to StatusCodeEQ.
+func StatusCode(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldStatusCode, v))
+}
+
+// TakeUpTime applies equality check predicate on the "take_up_time" field. It's identical to TakeUpTimeEQ.
+func TakeUpTime(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldTakeUpTime, v))
 }
 
 // UserAgent applies equality check predicate on the "user_agent" field. It's identical to UserAgentEQ.
@@ -109,19 +114,14 @@ func UserAgent(v string) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldEQ(FieldUserAgent, v))
 }
 
-// RequestID applies equality check predicate on the "request_id" field. It's identical to RequestIDEQ.
-func RequestID(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldRequestID, v))
+// TraceID applies equality check predicate on the "trace_id" field. It's identical to TraceIDEQ.
+func TraceID(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldTraceID, v))
 }
 
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldStatus, v))
-}
-
-// ErrorMessage applies equality check predicate on the "error_message" field. It's identical to ErrorMessageEQ.
-func ErrorMessage(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldErrorMessage, v))
+// Message applies equality check predicate on the "message" field. It's identical to MessageEQ.
+func Message(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldMessage, v))
 }
 
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
@@ -209,569 +209,539 @@ func UserIDLTE(v int64) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldLTE(FieldUserID, v))
 }
 
-// UserIDIsNil applies the IsNil predicate on the "user_id" field.
-func UserIDIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldUserID))
+// UsernameEQ applies the EQ predicate on the "username" field.
+func UsernameEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldUsername, v))
 }
 
-// UserIDNotNil applies the NotNil predicate on the "user_id" field.
-func UserIDNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldUserID))
+// UsernameNEQ applies the NEQ predicate on the "username" field.
+func UsernameNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldUsername, v))
 }
 
-// ActionEQ applies the EQ predicate on the "action" field.
-func ActionEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldAction, v))
+// UsernameIn applies the In predicate on the "username" field.
+func UsernameIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldUsername, vs...))
 }
 
-// ActionNEQ applies the NEQ predicate on the "action" field.
-func ActionNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldAction, v))
+// UsernameNotIn applies the NotIn predicate on the "username" field.
+func UsernameNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldUsername, vs...))
 }
 
-// ActionIn applies the In predicate on the "action" field.
-func ActionIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldAction, vs...))
+// UsernameGT applies the GT predicate on the "username" field.
+func UsernameGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldUsername, v))
 }
 
-// ActionNotIn applies the NotIn predicate on the "action" field.
-func ActionNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldAction, vs...))
+// UsernameGTE applies the GTE predicate on the "username" field.
+func UsernameGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldUsername, v))
 }
 
-// ActionGT applies the GT predicate on the "action" field.
-func ActionGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldAction, v))
+// UsernameLT applies the LT predicate on the "username" field.
+func UsernameLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldUsername, v))
 }
 
-// ActionGTE applies the GTE predicate on the "action" field.
-func ActionGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldAction, v))
+// UsernameLTE applies the LTE predicate on the "username" field.
+func UsernameLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldUsername, v))
 }
 
-// ActionLT applies the LT predicate on the "action" field.
-func ActionLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldAction, v))
+// UsernameContains applies the Contains predicate on the "username" field.
+func UsernameContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldUsername, v))
 }
 
-// ActionLTE applies the LTE predicate on the "action" field.
-func ActionLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldAction, v))
+// UsernameHasPrefix applies the HasPrefix predicate on the "username" field.
+func UsernameHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldUsername, v))
 }
 
-// ActionContains applies the Contains predicate on the "action" field.
-func ActionContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldAction, v))
+// UsernameHasSuffix applies the HasSuffix predicate on the "username" field.
+func UsernameHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldUsername, v))
 }
 
-// ActionHasPrefix applies the HasPrefix predicate on the "action" field.
-func ActionHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldAction, v))
+// UsernameEqualFold applies the EqualFold predicate on the "username" field.
+func UsernameEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldUsername, v))
 }
 
-// ActionHasSuffix applies the HasSuffix predicate on the "action" field.
-func ActionHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldAction, v))
+// UsernameContainsFold applies the ContainsFold predicate on the "username" field.
+func UsernameContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldUsername, v))
 }
 
-// ActionEqualFold applies the EqualFold predicate on the "action" field.
-func ActionEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldAction, v))
+// LogTypeEQ applies the EQ predicate on the "log_type" field.
+func LogTypeEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldLogType, v))
 }
 
-// ActionContainsFold applies the ContainsFold predicate on the "action" field.
-func ActionContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldAction, v))
+// LogTypeNEQ applies the NEQ predicate on the "log_type" field.
+func LogTypeNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldLogType, v))
 }
 
-// ResourceTypeEQ applies the EQ predicate on the "resource_type" field.
-func ResourceTypeEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceType, v))
+// LogTypeIn applies the In predicate on the "log_type" field.
+func LogTypeIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldLogType, vs...))
 }
 
-// ResourceTypeNEQ applies the NEQ predicate on the "resource_type" field.
-func ResourceTypeNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldResourceType, v))
+// LogTypeNotIn applies the NotIn predicate on the "log_type" field.
+func LogTypeNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldLogType, vs...))
 }
 
-// ResourceTypeIn applies the In predicate on the "resource_type" field.
-func ResourceTypeIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldResourceType, vs...))
+// LogTypeGT applies the GT predicate on the "log_type" field.
+func LogTypeGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldLogType, v))
 }
 
-// ResourceTypeNotIn applies the NotIn predicate on the "resource_type" field.
-func ResourceTypeNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldResourceType, vs...))
+// LogTypeGTE applies the GTE predicate on the "log_type" field.
+func LogTypeGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldLogType, v))
 }
 
-// ResourceTypeGT applies the GT predicate on the "resource_type" field.
-func ResourceTypeGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldResourceType, v))
+// LogTypeLT applies the LT predicate on the "log_type" field.
+func LogTypeLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldLogType, v))
 }
 
-// ResourceTypeGTE applies the GTE predicate on the "resource_type" field.
-func ResourceTypeGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldResourceType, v))
+// LogTypeLTE applies the LTE predicate on the "log_type" field.
+func LogTypeLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldLogType, v))
 }
 
-// ResourceTypeLT applies the LT predicate on the "resource_type" field.
-func ResourceTypeLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldResourceType, v))
+// LogTypeContains applies the Contains predicate on the "log_type" field.
+func LogTypeContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldLogType, v))
 }
 
-// ResourceTypeLTE applies the LTE predicate on the "resource_type" field.
-func ResourceTypeLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldResourceType, v))
+// LogTypeHasPrefix applies the HasPrefix predicate on the "log_type" field.
+func LogTypeHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldLogType, v))
 }
 
-// ResourceTypeContains applies the Contains predicate on the "resource_type" field.
-func ResourceTypeContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldResourceType, v))
+// LogTypeHasSuffix applies the HasSuffix predicate on the "log_type" field.
+func LogTypeHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldLogType, v))
 }
 
-// ResourceTypeHasPrefix applies the HasPrefix predicate on the "resource_type" field.
-func ResourceTypeHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldResourceType, v))
+// LogTypeEqualFold applies the EqualFold predicate on the "log_type" field.
+func LogTypeEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldLogType, v))
 }
 
-// ResourceTypeHasSuffix applies the HasSuffix predicate on the "resource_type" field.
-func ResourceTypeHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldResourceType, v))
+// LogTypeContainsFold applies the ContainsFold predicate on the "log_type" field.
+func LogTypeContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldLogType, v))
 }
 
-// ResourceTypeEqualFold applies the EqualFold predicate on the "resource_type" field.
-func ResourceTypeEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldResourceType, v))
+// LevelEQ applies the EQ predicate on the "level" field.
+func LevelEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldLevel, v))
 }
 
-// ResourceTypeContainsFold applies the ContainsFold predicate on the "resource_type" field.
-func ResourceTypeContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldResourceType, v))
+// LevelNEQ applies the NEQ predicate on the "level" field.
+func LevelNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldLevel, v))
 }
 
-// ResourceIDEQ applies the EQ predicate on the "resource_id" field.
-func ResourceIDEQ(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceID, v))
+// LevelIn applies the In predicate on the "level" field.
+func LevelIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldLevel, vs...))
 }
 
-// ResourceIDNEQ applies the NEQ predicate on the "resource_id" field.
-func ResourceIDNEQ(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldResourceID, v))
+// LevelNotIn applies the NotIn predicate on the "level" field.
+func LevelNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldLevel, vs...))
 }
 
-// ResourceIDIn applies the In predicate on the "resource_id" field.
-func ResourceIDIn(vs ...int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldResourceID, vs...))
+// LevelGT applies the GT predicate on the "level" field.
+func LevelGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldLevel, v))
 }
 
-// ResourceIDNotIn applies the NotIn predicate on the "resource_id" field.
-func ResourceIDNotIn(vs ...int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldResourceID, vs...))
+// LevelGTE applies the GTE predicate on the "level" field.
+func LevelGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldLevel, v))
 }
 
-// ResourceIDGT applies the GT predicate on the "resource_id" field.
-func ResourceIDGT(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldResourceID, v))
+// LevelLT applies the LT predicate on the "level" field.
+func LevelLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldLevel, v))
 }
 
-// ResourceIDGTE applies the GTE predicate on the "resource_id" field.
-func ResourceIDGTE(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldResourceID, v))
+// LevelLTE applies the LTE predicate on the "level" field.
+func LevelLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldLevel, v))
 }
 
-// ResourceIDLT applies the LT predicate on the "resource_id" field.
-func ResourceIDLT(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldResourceID, v))
+// LevelContains applies the Contains predicate on the "level" field.
+func LevelContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldLevel, v))
 }
 
-// ResourceIDLTE applies the LTE predicate on the "resource_id" field.
-func ResourceIDLTE(v int64) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldResourceID, v))
+// LevelHasPrefix applies the HasPrefix predicate on the "level" field.
+func LevelHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldLevel, v))
 }
 
-// ResourceIDIsNil applies the IsNil predicate on the "resource_id" field.
-func ResourceIDIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldResourceID))
+// LevelHasSuffix applies the HasSuffix predicate on the "level" field.
+func LevelHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldLevel, v))
 }
 
-// ResourceIDNotNil applies the NotNil predicate on the "resource_id" field.
-func ResourceIDNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldResourceID))
+// LevelEqualFold applies the EqualFold predicate on the "level" field.
+func LevelEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldLevel, v))
 }
 
-// ResourceNameEQ applies the EQ predicate on the "resource_name" field.
-func ResourceNameEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldResourceName, v))
+// LevelContainsFold applies the ContainsFold predicate on the "level" field.
+func LevelContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldLevel, v))
 }
 
-// ResourceNameNEQ applies the NEQ predicate on the "resource_name" field.
-func ResourceNameNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldResourceName, v))
+// ServiceEQ applies the EQ predicate on the "service" field.
+func ServiceEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldService, v))
 }
 
-// ResourceNameIn applies the In predicate on the "resource_name" field.
-func ResourceNameIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldResourceName, vs...))
+// ServiceNEQ applies the NEQ predicate on the "service" field.
+func ServiceNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldService, v))
 }
 
-// ResourceNameNotIn applies the NotIn predicate on the "resource_name" field.
-func ResourceNameNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldResourceName, vs...))
+// ServiceIn applies the In predicate on the "service" field.
+func ServiceIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldService, vs...))
 }
 
-// ResourceNameGT applies the GT predicate on the "resource_name" field.
-func ResourceNameGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldResourceName, v))
+// ServiceNotIn applies the NotIn predicate on the "service" field.
+func ServiceNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldService, vs...))
 }
 
-// ResourceNameGTE applies the GTE predicate on the "resource_name" field.
-func ResourceNameGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldResourceName, v))
+// ServiceGT applies the GT predicate on the "service" field.
+func ServiceGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldService, v))
 }
 
-// ResourceNameLT applies the LT predicate on the "resource_name" field.
-func ResourceNameLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldResourceName, v))
+// ServiceGTE applies the GTE predicate on the "service" field.
+func ServiceGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldService, v))
 }
 
-// ResourceNameLTE applies the LTE predicate on the "resource_name" field.
-func ResourceNameLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldResourceName, v))
+// ServiceLT applies the LT predicate on the "service" field.
+func ServiceLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldService, v))
 }
 
-// ResourceNameContains applies the Contains predicate on the "resource_name" field.
-func ResourceNameContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldResourceName, v))
+// ServiceLTE applies the LTE predicate on the "service" field.
+func ServiceLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldService, v))
 }
 
-// ResourceNameHasPrefix applies the HasPrefix predicate on the "resource_name" field.
-func ResourceNameHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldResourceName, v))
+// ServiceContains applies the Contains predicate on the "service" field.
+func ServiceContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldService, v))
 }
 
-// ResourceNameHasSuffix applies the HasSuffix predicate on the "resource_name" field.
-func ResourceNameHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldResourceName, v))
+// ServiceHasPrefix applies the HasPrefix predicate on the "service" field.
+func ServiceHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldService, v))
 }
 
-// ResourceNameIsNil applies the IsNil predicate on the "resource_name" field.
-func ResourceNameIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldResourceName))
+// ServiceHasSuffix applies the HasSuffix predicate on the "service" field.
+func ServiceHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldService, v))
 }
 
-// ResourceNameNotNil applies the NotNil predicate on the "resource_name" field.
-func ResourceNameNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldResourceName))
+// ServiceEqualFold applies the EqualFold predicate on the "service" field.
+func ServiceEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldService, v))
 }
 
-// ResourceNameEqualFold applies the EqualFold predicate on the "resource_name" field.
-func ResourceNameEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldResourceName, v))
+// ServiceContainsFold applies the ContainsFold predicate on the "service" field.
+func ServiceContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldService, v))
 }
 
-// ResourceNameContainsFold applies the ContainsFold predicate on the "resource_name" field.
-func ResourceNameContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldResourceName, v))
+// MethodEQ applies the EQ predicate on the "method" field.
+func MethodEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldMethod, v))
 }
 
-// DetailsEQ applies the EQ predicate on the "details" field.
-func DetailsEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldDetails, v))
+// MethodNEQ applies the NEQ predicate on the "method" field.
+func MethodNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldMethod, v))
 }
 
-// DetailsNEQ applies the NEQ predicate on the "details" field.
-func DetailsNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldDetails, v))
+// MethodIn applies the In predicate on the "method" field.
+func MethodIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldMethod, vs...))
 }
 
-// DetailsIn applies the In predicate on the "details" field.
-func DetailsIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldDetails, vs...))
+// MethodNotIn applies the NotIn predicate on the "method" field.
+func MethodNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldMethod, vs...))
 }
 
-// DetailsNotIn applies the NotIn predicate on the "details" field.
-func DetailsNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldDetails, vs...))
+// MethodGT applies the GT predicate on the "method" field.
+func MethodGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldMethod, v))
 }
 
-// DetailsGT applies the GT predicate on the "details" field.
-func DetailsGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldDetails, v))
+// MethodGTE applies the GTE predicate on the "method" field.
+func MethodGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldMethod, v))
 }
 
-// DetailsGTE applies the GTE predicate on the "details" field.
-func DetailsGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldDetails, v))
+// MethodLT applies the LT predicate on the "method" field.
+func MethodLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldMethod, v))
 }
 
-// DetailsLT applies the LT predicate on the "details" field.
-func DetailsLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldDetails, v))
+// MethodLTE applies the LTE predicate on the "method" field.
+func MethodLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldMethod, v))
 }
 
-// DetailsLTE applies the LTE predicate on the "details" field.
-func DetailsLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldDetails, v))
+// MethodContains applies the Contains predicate on the "method" field.
+func MethodContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldMethod, v))
 }
 
-// DetailsContains applies the Contains predicate on the "details" field.
-func DetailsContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldDetails, v))
+// MethodHasPrefix applies the HasPrefix predicate on the "method" field.
+func MethodHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldMethod, v))
 }
 
-// DetailsHasPrefix applies the HasPrefix predicate on the "details" field.
-func DetailsHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldDetails, v))
+// MethodHasSuffix applies the HasSuffix predicate on the "method" field.
+func MethodHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldMethod, v))
 }
 
-// DetailsHasSuffix applies the HasSuffix predicate on the "details" field.
-func DetailsHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldDetails, v))
+// MethodEqualFold applies the EqualFold predicate on the "method" field.
+func MethodEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldMethod, v))
 }
 
-// DetailsIsNil applies the IsNil predicate on the "details" field.
-func DetailsIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldDetails))
+// MethodContainsFold applies the ContainsFold predicate on the "method" field.
+func MethodContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldMethod, v))
 }
 
-// DetailsNotNil applies the NotNil predicate on the "details" field.
-func DetailsNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldDetails))
+// URLEQ applies the EQ predicate on the "url" field.
+func URLEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldURL, v))
 }
 
-// DetailsEqualFold applies the EqualFold predicate on the "details" field.
-func DetailsEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldDetails, v))
+// URLNEQ applies the NEQ predicate on the "url" field.
+func URLNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldURL, v))
 }
 
-// DetailsContainsFold applies the ContainsFold predicate on the "details" field.
-func DetailsContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldDetails, v))
+// URLIn applies the In predicate on the "url" field.
+func URLIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldURL, vs...))
 }
 
-// OldValuesEQ applies the EQ predicate on the "old_values" field.
-func OldValuesEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldOldValues, v))
+// URLNotIn applies the NotIn predicate on the "url" field.
+func URLNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldURL, vs...))
 }
 
-// OldValuesNEQ applies the NEQ predicate on the "old_values" field.
-func OldValuesNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldOldValues, v))
+// URLGT applies the GT predicate on the "url" field.
+func URLGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldURL, v))
 }
 
-// OldValuesIn applies the In predicate on the "old_values" field.
-func OldValuesIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldOldValues, vs...))
+// URLGTE applies the GTE predicate on the "url" field.
+func URLGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldURL, v))
 }
 
-// OldValuesNotIn applies the NotIn predicate on the "old_values" field.
-func OldValuesNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldOldValues, vs...))
+// URLLT applies the LT predicate on the "url" field.
+func URLLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldURL, v))
 }
 
-// OldValuesGT applies the GT predicate on the "old_values" field.
-func OldValuesGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldOldValues, v))
+// URLLTE applies the LTE predicate on the "url" field.
+func URLLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldURL, v))
 }
 
-// OldValuesGTE applies the GTE predicate on the "old_values" field.
-func OldValuesGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldOldValues, v))
+// URLContains applies the Contains predicate on the "url" field.
+func URLContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldURL, v))
 }
 
-// OldValuesLT applies the LT predicate on the "old_values" field.
-func OldValuesLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldOldValues, v))
+// URLHasPrefix applies the HasPrefix predicate on the "url" field.
+func URLHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldURL, v))
 }
 
-// OldValuesLTE applies the LTE predicate on the "old_values" field.
-func OldValuesLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldOldValues, v))
+// URLHasSuffix applies the HasSuffix predicate on the "url" field.
+func URLHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldURL, v))
 }
 
-// OldValuesContains applies the Contains predicate on the "old_values" field.
-func OldValuesContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldOldValues, v))
+// URLEqualFold applies the EqualFold predicate on the "url" field.
+func URLEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldURL, v))
 }
 
-// OldValuesHasPrefix applies the HasPrefix predicate on the "old_values" field.
-func OldValuesHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldOldValues, v))
+// URLContainsFold applies the ContainsFold predicate on the "url" field.
+func URLContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldURL, v))
 }
 
-// OldValuesHasSuffix applies the HasSuffix predicate on the "old_values" field.
-func OldValuesHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldOldValues, v))
+// IPEQ applies the EQ predicate on the "ip" field.
+func IPEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldIP, v))
 }
 
-// OldValuesIsNil applies the IsNil predicate on the "old_values" field.
-func OldValuesIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldOldValues))
+// IPNEQ applies the NEQ predicate on the "ip" field.
+func IPNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldIP, v))
 }
 
-// OldValuesNotNil applies the NotNil predicate on the "old_values" field.
-func OldValuesNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldOldValues))
+// IPIn applies the In predicate on the "ip" field.
+func IPIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldIP, vs...))
 }
 
-// OldValuesEqualFold applies the EqualFold predicate on the "old_values" field.
-func OldValuesEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldOldValues, v))
+// IPNotIn applies the NotIn predicate on the "ip" field.
+func IPNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldIP, vs...))
 }
 
-// OldValuesContainsFold applies the ContainsFold predicate on the "old_values" field.
-func OldValuesContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldOldValues, v))
+// IPGT applies the GT predicate on the "ip" field.
+func IPGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldIP, v))
 }
 
-// NewValuesEQ applies the EQ predicate on the "new_values" field.
-func NewValuesEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldNewValues, v))
+// IPGTE applies the GTE predicate on the "ip" field.
+func IPGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldIP, v))
 }
 
-// NewValuesNEQ applies the NEQ predicate on the "new_values" field.
-func NewValuesNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldNewValues, v))
+// IPLT applies the LT predicate on the "ip" field.
+func IPLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldIP, v))
 }
 
-// NewValuesIn applies the In predicate on the "new_values" field.
-func NewValuesIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldNewValues, vs...))
+// IPLTE applies the LTE predicate on the "ip" field.
+func IPLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldIP, v))
 }
 
-// NewValuesNotIn applies the NotIn predicate on the "new_values" field.
-func NewValuesNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldNewValues, vs...))
+// IPContains applies the Contains predicate on the "ip" field.
+func IPContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldIP, v))
 }
 
-// NewValuesGT applies the GT predicate on the "new_values" field.
-func NewValuesGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldNewValues, v))
+// IPHasPrefix applies the HasPrefix predicate on the "ip" field.
+func IPHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldIP, v))
 }
 
-// NewValuesGTE applies the GTE predicate on the "new_values" field.
-func NewValuesGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldNewValues, v))
+// IPHasSuffix applies the HasSuffix predicate on the "ip" field.
+func IPHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldIP, v))
 }
 
-// NewValuesLT applies the LT predicate on the "new_values" field.
-func NewValuesLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldNewValues, v))
+// IPEqualFold applies the EqualFold predicate on the "ip" field.
+func IPEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldIP, v))
 }
 
-// NewValuesLTE applies the LTE predicate on the "new_values" field.
-func NewValuesLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldNewValues, v))
+// IPContainsFold applies the ContainsFold predicate on the "ip" field.
+func IPContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldIP, v))
 }
 
-// NewValuesContains applies the Contains predicate on the "new_values" field.
-func NewValuesContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldNewValues, v))
+// StatusCodeEQ applies the EQ predicate on the "status_code" field.
+func StatusCodeEQ(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldStatusCode, v))
 }
 
-// NewValuesHasPrefix applies the HasPrefix predicate on the "new_values" field.
-func NewValuesHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldNewValues, v))
+// StatusCodeNEQ applies the NEQ predicate on the "status_code" field.
+func StatusCodeNEQ(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldStatusCode, v))
 }
 
-// NewValuesHasSuffix applies the HasSuffix predicate on the "new_values" field.
-func NewValuesHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldNewValues, v))
+// StatusCodeIn applies the In predicate on the "status_code" field.
+func StatusCodeIn(vs ...int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldStatusCode, vs...))
 }
 
-// NewValuesIsNil applies the IsNil predicate on the "new_values" field.
-func NewValuesIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldNewValues))
+// StatusCodeNotIn applies the NotIn predicate on the "status_code" field.
+func StatusCodeNotIn(vs ...int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldStatusCode, vs...))
 }
 
-// NewValuesNotNil applies the NotNil predicate on the "new_values" field.
-func NewValuesNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldNewValues))
+// StatusCodeGT applies the GT predicate on the "status_code" field.
+func StatusCodeGT(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldStatusCode, v))
 }
 
-// NewValuesEqualFold applies the EqualFold predicate on the "new_values" field.
-func NewValuesEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldNewValues, v))
+// StatusCodeGTE applies the GTE predicate on the "status_code" field.
+func StatusCodeGTE(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldStatusCode, v))
 }
 
-// NewValuesContainsFold applies the ContainsFold predicate on the "new_values" field.
-func NewValuesContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldNewValues, v))
+// StatusCodeLT applies the LT predicate on the "status_code" field.
+func StatusCodeLT(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldStatusCode, v))
 }
 
-// IPAddressEQ applies the EQ predicate on the "ip_address" field.
-func IPAddressEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldIPAddress, v))
+// StatusCodeLTE applies the LTE predicate on the "status_code" field.
+func StatusCodeLTE(v int) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldStatusCode, v))
 }
 
-// IPAddressNEQ applies the NEQ predicate on the "ip_address" field.
-func IPAddressNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldIPAddress, v))
+// TakeUpTimeEQ applies the EQ predicate on the "take_up_time" field.
+func TakeUpTimeEQ(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldTakeUpTime, v))
 }
 
-// IPAddressIn applies the In predicate on the "ip_address" field.
-func IPAddressIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldIPAddress, vs...))
+// TakeUpTimeNEQ applies the NEQ predicate on the "take_up_time" field.
+func TakeUpTimeNEQ(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldTakeUpTime, v))
 }
 
-// IPAddressNotIn applies the NotIn predicate on the "ip_address" field.
-func IPAddressNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldIPAddress, vs...))
+// TakeUpTimeIn applies the In predicate on the "take_up_time" field.
+func TakeUpTimeIn(vs ...int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldTakeUpTime, vs...))
 }
 
-// IPAddressGT applies the GT predicate on the "ip_address" field.
-func IPAddressGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldIPAddress, v))
+// TakeUpTimeNotIn applies the NotIn predicate on the "take_up_time" field.
+func TakeUpTimeNotIn(vs ...int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldTakeUpTime, vs...))
 }
 
-// IPAddressGTE applies the GTE predicate on the "ip_address" field.
-func IPAddressGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldIPAddress, v))
+// TakeUpTimeGT applies the GT predicate on the "take_up_time" field.
+func TakeUpTimeGT(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldTakeUpTime, v))
 }
 
-// IPAddressLT applies the LT predicate on the "ip_address" field.
-func IPAddressLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldIPAddress, v))
+// TakeUpTimeGTE applies the GTE predicate on the "take_up_time" field.
+func TakeUpTimeGTE(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldTakeUpTime, v))
 }
 
-// IPAddressLTE applies the LTE predicate on the "ip_address" field.
-func IPAddressLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldIPAddress, v))
+// TakeUpTimeLT applies the LT predicate on the "take_up_time" field.
+func TakeUpTimeLT(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldTakeUpTime, v))
 }
 
-// IPAddressContains applies the Contains predicate on the "ip_address" field.
-func IPAddressContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldIPAddress, v))
-}
-
-// IPAddressHasPrefix applies the HasPrefix predicate on the "ip_address" field.
-func IPAddressHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldIPAddress, v))
-}
-
-// IPAddressHasSuffix applies the HasSuffix predicate on the "ip_address" field.
-func IPAddressHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldIPAddress, v))
-}
-
-// IPAddressIsNil applies the IsNil predicate on the "ip_address" field.
-func IPAddressIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldIPAddress))
-}
-
-// IPAddressNotNil applies the NotNil predicate on the "ip_address" field.
-func IPAddressNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldIPAddress))
-}
-
-// IPAddressEqualFold applies the EqualFold predicate on the "ip_address" field.
-func IPAddressEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldIPAddress, v))
-}
-
-// IPAddressContainsFold applies the ContainsFold predicate on the "ip_address" field.
-func IPAddressContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldIPAddress, v))
+// TakeUpTimeLTE applies the LTE predicate on the "take_up_time" field.
+func TakeUpTimeLTE(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldTakeUpTime, v))
 }
 
 // UserAgentEQ applies the EQ predicate on the "user_agent" field.
@@ -829,16 +799,6 @@ func UserAgentHasSuffix(v string) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldHasSuffix(FieldUserAgent, v))
 }
 
-// UserAgentIsNil applies the IsNil predicate on the "user_agent" field.
-func UserAgentIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldUserAgent))
-}
-
-// UserAgentNotNil applies the NotNil predicate on the "user_agent" field.
-func UserAgentNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldUserAgent))
-}
-
 // UserAgentEqualFold applies the EqualFold predicate on the "user_agent" field.
 func UserAgentEqualFold(v string) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldEqualFold(FieldUserAgent, v))
@@ -849,219 +809,144 @@ func UserAgentContainsFold(v string) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldContainsFold(FieldUserAgent, v))
 }
 
-// RequestIDEQ applies the EQ predicate on the "request_id" field.
-func RequestIDEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldRequestID, v))
+// TraceIDEQ applies the EQ predicate on the "trace_id" field.
+func TraceIDEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldTraceID, v))
 }
 
-// RequestIDNEQ applies the NEQ predicate on the "request_id" field.
-func RequestIDNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldRequestID, v))
+// TraceIDNEQ applies the NEQ predicate on the "trace_id" field.
+func TraceIDNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldTraceID, v))
 }
 
-// RequestIDIn applies the In predicate on the "request_id" field.
-func RequestIDIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldRequestID, vs...))
+// TraceIDIn applies the In predicate on the "trace_id" field.
+func TraceIDIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldTraceID, vs...))
 }
 
-// RequestIDNotIn applies the NotIn predicate on the "request_id" field.
-func RequestIDNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldRequestID, vs...))
+// TraceIDNotIn applies the NotIn predicate on the "trace_id" field.
+func TraceIDNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldTraceID, vs...))
 }
 
-// RequestIDGT applies the GT predicate on the "request_id" field.
-func RequestIDGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldRequestID, v))
+// TraceIDGT applies the GT predicate on the "trace_id" field.
+func TraceIDGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldTraceID, v))
 }
 
-// RequestIDGTE applies the GTE predicate on the "request_id" field.
-func RequestIDGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldRequestID, v))
+// TraceIDGTE applies the GTE predicate on the "trace_id" field.
+func TraceIDGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldTraceID, v))
 }
 
-// RequestIDLT applies the LT predicate on the "request_id" field.
-func RequestIDLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldRequestID, v))
+// TraceIDLT applies the LT predicate on the "trace_id" field.
+func TraceIDLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldTraceID, v))
 }
 
-// RequestIDLTE applies the LTE predicate on the "request_id" field.
-func RequestIDLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldRequestID, v))
+// TraceIDLTE applies the LTE predicate on the "trace_id" field.
+func TraceIDLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldTraceID, v))
 }
 
-// RequestIDContains applies the Contains predicate on the "request_id" field.
-func RequestIDContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldRequestID, v))
+// TraceIDContains applies the Contains predicate on the "trace_id" field.
+func TraceIDContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldTraceID, v))
 }
 
-// RequestIDHasPrefix applies the HasPrefix predicate on the "request_id" field.
-func RequestIDHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldRequestID, v))
+// TraceIDHasPrefix applies the HasPrefix predicate on the "trace_id" field.
+func TraceIDHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldTraceID, v))
 }
 
-// RequestIDHasSuffix applies the HasSuffix predicate on the "request_id" field.
-func RequestIDHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldRequestID, v))
+// TraceIDHasSuffix applies the HasSuffix predicate on the "trace_id" field.
+func TraceIDHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldTraceID, v))
 }
 
-// RequestIDIsNil applies the IsNil predicate on the "request_id" field.
-func RequestIDIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldRequestID))
+// TraceIDEqualFold applies the EqualFold predicate on the "trace_id" field.
+func TraceIDEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldTraceID, v))
 }
 
-// RequestIDNotNil applies the NotNil predicate on the "request_id" field.
-func RequestIDNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldRequestID))
+// TraceIDContainsFold applies the ContainsFold predicate on the "trace_id" field.
+func TraceIDContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldTraceID, v))
 }
 
-// RequestIDEqualFold applies the EqualFold predicate on the "request_id" field.
-func RequestIDEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldRequestID, v))
+// MessageEQ applies the EQ predicate on the "message" field.
+func MessageEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldMessage, v))
 }
 
-// RequestIDContainsFold applies the ContainsFold predicate on the "request_id" field.
-func RequestIDContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldRequestID, v))
+// MessageNEQ applies the NEQ predicate on the "message" field.
+func MessageNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldMessage, v))
 }
 
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldStatus, v))
+// MessageIn applies the In predicate on the "message" field.
+func MessageIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldMessage, vs...))
 }
 
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldStatus, v))
+// MessageNotIn applies the NotIn predicate on the "message" field.
+func MessageNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldMessage, vs...))
 }
 
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldStatus, vs...))
+// MessageGT applies the GT predicate on the "message" field.
+func MessageGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldMessage, v))
 }
 
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldStatus, vs...))
+// MessageGTE applies the GTE predicate on the "message" field.
+func MessageGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldMessage, v))
 }
 
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldStatus, v))
+// MessageLT applies the LT predicate on the "message" field.
+func MessageLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldMessage, v))
 }
 
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldStatus, v))
+// MessageLTE applies the LTE predicate on the "message" field.
+func MessageLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldMessage, v))
 }
 
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldStatus, v))
+// MessageContains applies the Contains predicate on the "message" field.
+func MessageContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldMessage, v))
 }
 
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldStatus, v))
+// MessageHasPrefix applies the HasPrefix predicate on the "message" field.
+func MessageHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldMessage, v))
 }
 
-// StatusContains applies the Contains predicate on the "status" field.
-func StatusContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldStatus, v))
+// MessageHasSuffix applies the HasSuffix predicate on the "message" field.
+func MessageHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldMessage, v))
 }
 
-// StatusHasPrefix applies the HasPrefix predicate on the "status" field.
-func StatusHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldStatus, v))
+// MessageEqualFold applies the EqualFold predicate on the "message" field.
+func MessageEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldMessage, v))
 }
 
-// StatusHasSuffix applies the HasSuffix predicate on the "status" field.
-func StatusHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldStatus, v))
+// MessageContainsFold applies the ContainsFold predicate on the "message" field.
+func MessageContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldMessage, v))
 }
 
-// StatusEqualFold applies the EqualFold predicate on the "status" field.
-func StatusEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldStatus, v))
+// MetadataIsNil applies the IsNil predicate on the "metadata" field.
+func MetadataIsNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIsNull(FieldMetadata))
 }
 
-// StatusContainsFold applies the ContainsFold predicate on the "status" field.
-func StatusContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldStatus, v))
-}
-
-// ErrorMessageEQ applies the EQ predicate on the "error_message" field.
-func ErrorMessageEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEQ(FieldErrorMessage, v))
-}
-
-// ErrorMessageNEQ applies the NEQ predicate on the "error_message" field.
-func ErrorMessageNEQ(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNEQ(FieldErrorMessage, v))
-}
-
-// ErrorMessageIn applies the In predicate on the "error_message" field.
-func ErrorMessageIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIn(FieldErrorMessage, vs...))
-}
-
-// ErrorMessageNotIn applies the NotIn predicate on the "error_message" field.
-func ErrorMessageNotIn(vs ...string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotIn(FieldErrorMessage, vs...))
-}
-
-// ErrorMessageGT applies the GT predicate on the "error_message" field.
-func ErrorMessageGT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGT(FieldErrorMessage, v))
-}
-
-// ErrorMessageGTE applies the GTE predicate on the "error_message" field.
-func ErrorMessageGTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldGTE(FieldErrorMessage, v))
-}
-
-// ErrorMessageLT applies the LT predicate on the "error_message" field.
-func ErrorMessageLT(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLT(FieldErrorMessage, v))
-}
-
-// ErrorMessageLTE applies the LTE predicate on the "error_message" field.
-func ErrorMessageLTE(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldLTE(FieldErrorMessage, v))
-}
-
-// ErrorMessageContains applies the Contains predicate on the "error_message" field.
-func ErrorMessageContains(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContains(FieldErrorMessage, v))
-}
-
-// ErrorMessageHasPrefix applies the HasPrefix predicate on the "error_message" field.
-func ErrorMessageHasPrefix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasPrefix(FieldErrorMessage, v))
-}
-
-// ErrorMessageHasSuffix applies the HasSuffix predicate on the "error_message" field.
-func ErrorMessageHasSuffix(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldHasSuffix(FieldErrorMessage, v))
-}
-
-// ErrorMessageIsNil applies the IsNil predicate on the "error_message" field.
-func ErrorMessageIsNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldIsNull(FieldErrorMessage))
-}
-
-// ErrorMessageNotNil applies the NotNil predicate on the "error_message" field.
-func ErrorMessageNotNil() predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldNotNull(FieldErrorMessage))
-}
-
-// ErrorMessageEqualFold applies the EqualFold predicate on the "error_message" field.
-func ErrorMessageEqualFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldEqualFold(FieldErrorMessage, v))
-}
-
-// ErrorMessageContainsFold applies the ContainsFold predicate on the "error_message" field.
-func ErrorMessageContainsFold(v string) predicate.AuditLog {
-	return predicate.AuditLog(sql.FieldContainsFold(FieldErrorMessage, v))
+// MetadataNotNil applies the NotNil predicate on the "metadata" field.
+func MetadataNotNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotNull(FieldMetadata))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

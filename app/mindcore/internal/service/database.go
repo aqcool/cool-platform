@@ -3,19 +3,20 @@ package service
 import (
 	"context"
 
-	v1 "github.com/aqcool/cool-platform/api/mindcore/v1"
+	"log/slog"
+
+	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 type DatabaseService struct {
 	v1.UnimplementedDatabaseServiceServer
 	uc  *biz.DatabaseUsecase
-	log *log.Helper
+	log *slog.Logger
 }
 
-func NewDatabaseService(uc *biz.DatabaseUsecase, logger log.Logger) *DatabaseService {
-	return &DatabaseService{uc: uc, log: log.NewHelper(logger)}
+func NewDatabaseService(uc *biz.DatabaseUsecase, logger *slog.Logger) *DatabaseService {
+	return &DatabaseService{uc: uc, log: logger}
 }
 
 func (s *DatabaseService) CreateDatabase(ctx context.Context, req *v1.CreateDatabaseRequest) (*v1.Database, error) {
@@ -56,6 +57,10 @@ func (s *DatabaseService) UpdateDatabaseRecords(ctx context.Context, req *v1.Upd
 
 func (s *DatabaseService) ResetDatabaseRecords(ctx context.Context, req *v1.ResetDatabaseRecordsRequest) (*v1.ListDatabaseRecordsResponse, error) {
 	return s.uc.ResetDatabaseRecords(ctx, req)
+}
+
+func (s *DatabaseService) RunDatabaseValidation(ctx context.Context, req *v1.RunDatabaseValidationRequest) (*v1.RunDatabaseValidationResponse, error) {
+	return s.uc.RunDatabaseValidation(ctx, req)
 }
 
 func (s *DatabaseService) ListDatabasesByAgent(ctx context.Context, req *v1.ListDatabasesByAgentRequest) (*v1.ListDatabasesByAgentResponse, error) {

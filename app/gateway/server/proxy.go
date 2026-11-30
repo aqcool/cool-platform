@@ -3,20 +3,23 @@ package server
 import (
 	"context"
 	"errors"
-	"math"
+	"fmt"
 	"net/http"
 	"os"
 	"time"
 
-	"github.com/go-kratos/kratos/v2/log"
+	"log/slog"
+
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 )
 
+const defaultMaxConcurrentStreams uint32 = 256
+
 var (
 	readHeaderTimeout = time.Second * 10
-	readTimeout       = time.Second * 15
-	writeTimeout      = time.Second * 15
+	readTimeout       = time.Second * 180
+	writeTimeout      = time.Second * 180
 	idleTimeout       = time.Second * 120
 )
 
@@ -56,7 +59,7 @@ func NewProxy(handler http.Handler, addr string) *ProxyServer {
 			Addr: addr,
 			Handler: h2c.NewHandler(handler, &http2.Server{
 				IdleTimeout:          idleTimeout,
-				MaxConcurrentStreams: math.MaxUint32,
+				MaxConcurrentStreams: defaultMaxConcurrentStreams,
 			}),
 			ReadTimeout:       readTimeout,
 			ReadHeaderTimeout: readHeaderTimeout,
@@ -68,7 +71,7 @@ func NewProxy(handler http.Handler, addr string) *ProxyServer {
 
 // Start the server.
 func (s *ProxyServer) Start(ctx context.Context) error {
-	log.Infof("proxy listening on %s", s.Addr)
+	slog.Info(fmt.Sprintf("proxy listening on %s", s.Addr))
 	err := s.ListenAndServe()
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
@@ -78,6 +81,6 @@ func (s *ProxyServer) Start(ctx context.Context) error {
 
 // Stop the server.
 func (s *ProxyServer) Stop(ctx context.Context) error {
-	log.Info("proxy stopping")
+	slog.Info("proxy stopping")
 	return s.Shutdown(ctx)
 }

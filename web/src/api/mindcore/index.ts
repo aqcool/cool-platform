@@ -2,5 +2,5 @@
 // v1: 对应后端 api/mindcore/v1 的新版 API (REST)
 export * from './v1';
 
-// 已移除旧API导出: knowledgebase.ts/session.ts/chat-message.ts 已删除
-// 这些是旧 /knowledgebases/* API,已迁移到MindCore原生API
+// MindCore 只导出 AI 中台运行资产 API。
+// session.ts 对接 trpc-agent-go 会话管理，不再维护 MindCore 自有消息历史表。

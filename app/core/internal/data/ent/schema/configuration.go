@@ -19,6 +19,7 @@ type Configuration struct {
 func (Configuration) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "configuration"},
+		schema.Comment("系统配置表"),
 	}
 }
 

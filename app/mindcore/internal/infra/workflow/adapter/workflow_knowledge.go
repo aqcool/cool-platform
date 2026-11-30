@@ -2,90 +2,135 @@ package adapter
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/agent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 )
 
-// workflowKnowledge adapts KnowledgeRepo to external.Knowledge.
 type workflowKnowledge struct {
-	repo     biz.KnowledgeRepo
-	tenantID TenantIDFromContext
+	repo         knowledgebiz.KnowledgeRepo
+	retriever    knowledgebiz.KnowledgeRetriever
+	tenantID     TenantIDFromContext
+	toolRecorder agent.ToolRecorder
 }
 
-func newWorkflowKnowledge(repo biz.KnowledgeRepo, tenantID TenantIDFromContext) external.Knowledge {
-	return &workflowKnowledge{repo: repo, tenantID: tenantID}
+func newWorkflowKnowledge(repo knowledgebiz.KnowledgeRepo, retriever knowledgebiz.KnowledgeRetriever, tenantID TenantIDFromContext) external.Knowledge {
+	return &workflowKnowledge{repo: repo, retriever: retriever, tenantID: tenantID}
 }
 
-func (k *workflowKnowledge) SearchByKnowledgeID(ctx context.Context, knowledgeID int64, query string, topK int) ([]*external.RetrievedChunk, error) {
-	chunks, err := k.repo.SearchByKeyword(ctx, knowledgeID, query, topK)
-	if err != nil {
+func (k *workflowKnowledge) Search(ctx context.Context, req external.KnowledgeSearchRequest) ([]*external.RetrievedChunk, error) {
+	start := time.Now()
+	if err := k.ensureRuntimeKnowledge(ctx, req.KnowledgeID); err != nil {
+		k.recordKnowledgeRetrieval(ctx, req, nil, err, time.Since(start))
 		return nil, err
 	}
-	results := make([]*external.RetrievedChunk, 0, len(chunks))
-	for i, c := range chunks {
-		results = append(results, &external.RetrievedChunk{
-			ID:      c.ID,
-			Content: c.Content,
-			Score:   float64(len(chunks) - i),
-		})
-	}
-	return results, nil
+	req.TenantID = k.tenantID(ctx)
+	results, err := k.retriever.Retrieve(ctx, req)
+	k.recordKnowledgeRetrieval(ctx, req, results, err, time.Since(start))
+	return results, err
 }
 
-func (k *workflowKnowledge) IndexText(ctx context.Context, knowledgeID int64, documentName, text string) (int64, int, error) {
-	if _, err := k.repo.FindByID(ctx, knowledgeID); err != nil {
+func (k *workflowKnowledge) IndexText(ctx context.Context, knowledgeID int64, itemTitle, text string) (int64, int, error) {
+	if err := k.ensureRuntimeKnowledge(ctx, knowledgeID); err != nil {
 		return 0, 0, err
 	}
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return 0, 0, fmt.Errorf("index text is empty")
+		return 0, 0, fmt.Errorf("knowledge item content is empty")
 	}
-	if documentName == "" {
-		documentName = fmt.Sprintf("workflow-index-%d", knowledgeID)
+	if strings.TrimSpace(itemTitle) == "" {
+		itemTitle = "工作流写入"
 	}
-	tenantID := k.tenantID(ctx)
-	doc := &ent.KnowledgeDocument{
-		TenantID:    tenantID,
+	item, err := k.repo.CreateItem(ctx, &ent.KnowledgeItem{
+		TenantID:    k.tenantID(ctx),
 		KnowledgeID: knowledgeID,
-		Name:        documentName,
-		MimeType:    "text/plain",
-		Status:      1,
-		ParseStatus: 2,
-	}
-	created, err := k.repo.CreateDocument(ctx, doc)
+		Kind:        knowledgeitem.KindManual,
+		Title:       itemTitle,
+		Content:     text,
+		MimeType:    "text/markdown",
+		Status:      knowledgeitem.StatusReady,
+	})
 	if err != nil {
 		return 0, 0, err
 	}
-
 	parts := chunkWorkflowText(text, 500)
-	entChunks := make([]*ent.Chunk, 0, len(parts))
+	chunks := make([]*ent.Chunk, 0, len(parts))
 	for i, part := range parts {
-		meta, _ := json.Marshal(map[string]any{
-			"index":        i,
-			"knowledge_id": knowledgeID,
-			"source":       "workflow_indexer",
-		})
-		entChunks = append(entChunks, &ent.Chunk{
-			DocumentID:   created.ID,
-			Content:      part,
-			MetadataJSON: string(meta),
+		digest := sha256.Sum256([]byte(part))
+		chunks = append(chunks, &ent.Chunk{
+			TenantID:         item.TenantID,
+			KnowledgeID:      knowledgeID,
+			ItemID:           item.ID,
+			Kind:             chunk.KindText,
+			Sequence:         i,
+			Content:          part,
+			EmbeddingContent: part,
+			ContentHash:      hex.EncodeToString(digest[:]),
+			Metadata:         map[string]any{"source": "workflow"},
+			Enabled:          true,
+			Status:           chunk.StatusReady,
 		})
 	}
-	if err := k.repo.CreateChunks(ctx, entChunks); err != nil {
+	if err := k.repo.CreateChunks(ctx, chunks); err != nil {
+		_ = k.repo.DeleteItem(ctx, knowledgeID, item.ID)
 		return 0, 0, err
 	}
-	created.ChunkCount = len(entChunks)
-	_, _ = k.repo.UpdateDocument(ctx, created)
-	return created.ID, len(entChunks), nil
+	return item.ID, len(chunks), nil
 }
 
-func (k *workflowKnowledge) DeleteDocument(ctx context.Context, knowledgeID, documentID int64) error {
-	return k.repo.DeleteDocument(ctx, knowledgeID, documentID)
+func (k *workflowKnowledge) DeleteItem(ctx context.Context, knowledgeID, itemID int64) error {
+	if err := k.ensureRuntimeKnowledge(ctx, knowledgeID); err != nil {
+		return err
+	}
+	return k.repo.DeleteItem(ctx, knowledgeID, itemID)
+}
+
+func (k *workflowKnowledge) ensureRuntimeKnowledge(ctx context.Context, knowledgeID int64) error {
+	po, err := k.repo.FindByID(ctx, knowledgeID)
+	if err != nil {
+		return err
+	}
+	if po.Status != knowledge.StatusActive {
+		return fmt.Errorf("knowledge %d is disabled for runtime calls", knowledgeID)
+	}
+	return nil
+}
+
+func (k *workflowKnowledge) recordKnowledgeRetrieval(ctx context.Context, req external.KnowledgeSearchRequest, chunks []*external.RetrievedChunk, callErr error, duration time.Duration) {
+	if k == nil || k.toolRecorder == nil {
+		return
+	}
+	status, errMsg := 1, ""
+	if callErr != nil {
+		status, errMsg = 2, callErr.Error()
+	}
+	_, _ = k.toolRecorder.RecordAgentToolCall(ctx, &agent.ToolCallRecord{
+		ToolName: fmt.Sprintf("knowledge_retrieval_%d", req.KnowledgeID),
+		RequestJSON: marshalKnowledgeAuditJSON(map[string]any{
+			"knowledge_id": req.KnowledgeID, "query": req.Query, "config": req.Config,
+		}),
+		ResponseJSON: marshalKnowledgeAuditJSON(chunks),
+		Status:       status, ErrorMessage: errMsg, DurationMs: duration.Milliseconds(),
+	})
+}
+
+func marshalKnowledgeAuditJSON(value any) string {
+	payload, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprint(value)
+	}
+	return string(payload)
 }
 
 func chunkWorkflowText(text string, maxSize int) []string {
@@ -93,38 +138,30 @@ func chunkWorkflowText(text string, maxSize int) []string {
 		maxSize = 500
 	}
 	paragraphs := strings.Split(text, "\n")
-	var chunks []string
-	var buf string
-	for _, p := range paragraphs {
-		p = strings.TrimSpace(p)
-		if p == "" {
+	chunks, current := make([]string, 0), ""
+	for _, paragraph := range paragraphs {
+		paragraph = strings.TrimSpace(paragraph)
+		if paragraph == "" {
 			continue
 		}
-		if len(buf) > 0 && len(buf)+len(p)+1 > maxSize {
-			chunks = append(chunks, buf)
-			buf = ""
+		if current != "" && len(current)+len(paragraph)+1 > maxSize {
+			chunks, current = append(chunks, current), ""
 		}
-		if len(p) > maxSize {
-			for len(p) > maxSize {
-				chunks = append(chunks, p[:maxSize])
-				p = p[maxSize:]
-			}
-			if p != "" {
-				buf = p
-			}
-			continue
+		for len(paragraph) > maxSize {
+			chunks = append(chunks, paragraph[:maxSize])
+			paragraph = paragraph[maxSize:]
 		}
-		if buf == "" {
-			buf = p
-		} else {
-			buf += "\n" + p
+		if current == "" {
+			current = paragraph
+		} else if paragraph != "" {
+			current += "\n" + paragraph
 		}
 	}
-	if buf != "" {
-		chunks = append(chunks, buf)
+	if current != "" {
+		chunks = append(chunks, current)
 	}
 	if len(chunks) == 0 {
-		chunks = []string{text}
+		return []string{text}
 	}
 	return chunks
 }

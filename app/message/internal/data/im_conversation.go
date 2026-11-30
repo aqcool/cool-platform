@@ -2,27 +2,28 @@ package data
 
 import (
 	"context"
+	"log/slog"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imconversation"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imparticipant"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // imConversationRepo implements biz.ImConversationRepo.
 type imConversationRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewImConversationRepo creates a new ImConversationRepo.
-func NewImConversationRepo(data *Data, logger log.Logger) biz.ImConversationRepo {
+func NewImConversationRepo(data *Data, logger *slog.Logger) imbiz.ImConversationRepo {
 	return &imConversationRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -50,7 +51,7 @@ func (r *imConversationRepo) FindByID(ctx context.Context, id int64) (*ent.ImCon
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrConversationNotFound
+			return nil, imbiz.ErrConversationNotFound
 		}
 		return nil, err
 	}
@@ -87,7 +88,7 @@ func (r *imConversationRepo) ListByUser(ctx context.Context, tenantID, userID in
 		Where(
 			imconversation.TenantIDEQ(tenantID),
 			imconversation.IDIn(conversationIDs...),
-			imconversation.StatusEQ(int(biz.ConversationStatusActive)),
+			imconversation.StatusEQ(int(imbiz.ConversationStatusActive)),
 		)
 
 	// Default ordering by last message time
@@ -130,7 +131,7 @@ func (r *imConversationRepo) Update(ctx context.Context, conv *ent.ImConversatio
 	po, err := update.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrConversationNotFound
+			return nil, imbiz.ErrConversationNotFound
 		}
 		return nil, err
 	}

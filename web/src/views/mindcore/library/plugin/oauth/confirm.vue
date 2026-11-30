@@ -75,7 +75,7 @@ function onCancel() {
 
       <div v-else class="space-y-6">
         <div class="flex flex-col items-center gap-3 text-center">
-          <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-purple-600 text-white">
+          <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-950 text-white">
             <img v-if="pluginIcon" :src="pluginIcon" alt="" class="h-full w-full rounded-xl object-cover" />
             <Plug v-else class="h-7 w-7" />
           </div>
@@ -87,7 +87,7 @@ function onCancel() {
 
         <div class="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
           <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" />
-          <span>授权后可在智能体与工作流中调用该插件工具</span>
+          <span>授权后可在智能体与工作流中调用该插件</span>
         </div>
 
         <div class="flex gap-3">

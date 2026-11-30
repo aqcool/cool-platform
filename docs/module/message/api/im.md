@@ -12,6 +12,36 @@
 - 文件传输（上传、下载）
 - 消息固定
 
+## Socket.IO 连接与认证
+
+浏览器连接同源 `/socket.io/`，使用平台已有的 Access Token，无需单独申请 IM Token：
+
+```ts
+io(window.location.origin, {
+  transports: ['polling', 'websocket'],
+  rememberUpgrade: false,
+  forceNew: true,
+  extraHeaders: { Authorization: `Bearer ${accessToken}` },
+})
+```
+
+首个 polling 请求经 Gateway 验证后，由 Message 读取可信的用户、租户和 Token 到期时间。浏览器 WebSocket 无法添加 Authorization Header，因此不能配置为仅 WebSocket。客户端提交的 `auth.token`、Query Token 或自报身份头均不能代替此认证。
+
+身份与到期时间绑定初始 Engine.IO 会话；升级不会重新绑定身份或延长有效期。Service 将该身份、租户和连接期限传入 Biz，订阅会话仍必须通过 Biz 的成员校验。Socket.IO 事件中的 ID 接受正的 JSON 安全整数或十进制 int64 字符串；`reply_to_id` 可以省略或为 0。
+
+| 情况 | 响应 / 行为 |
+|------|-------------|
+| Gateway 收到无效、过期或已吊销 Token | HTTP 401，拒绝此次请求 |
+| 缺少完整用户身份、租户或到期信息，或主体非用户 | `connect_error`，`data.code = AUTH_REQUIRED` |
+| 命名空间认证时 Token 已到期 | `connect_error`，`data.code = AUTH_EXPIRED` |
+| 已建立连接的 Token 到期 | `auth:expired`，随后关闭连接 |
+| 网络或临时服务故障 | 前端退避重试最多 10 次，间隔从 1 秒增加至最多 30 秒 |
+| 退出、账号/租户切换、销毁 | 前端清理连接、监听器及重试，不因待完成的刷新重新连接 |
+
+前端使用 `useSocketIO` 管理生命周期：401 / `AUTH_EXPIRED` / `auth:expired` 复用普通 HTTP 请求的刷新锁，刷新后以最新 Token 创建新会话；同一连接尝试刷新后仍认证失败时停止。成功连接触发 `onConnect`，由 IM Store 恢复当前会话订阅。403 / `AUTH_REQUIRED` 停止重试。
+
+已升级的 WebSocket 不会为每条业务事件重新查询 Gateway 吊销状态；服务端在 Token 到期时强制关闭，尚未实现吊销事件主动踢下线。Message 端口必须处于可信网络。多实例部署还需为 Engine.IO 配置会话粘滞。
+
 ## 会话类型
 
 | 类型值 | 说明 |
@@ -142,6 +172,8 @@ GET /v1/conversation/list?page=1&page_size=20&filter=type=2&order_by=last_messag
 ```
 
 #### 加入会话
+
+> **权限与范围约束**：仅允许同租户用户加入**正常状态（`status=1`）的群聊（`type=2`）或广播（`type=3`）**会话；禁止强行加入单聊/私密会话（`type=1`）或禁用/已删除会话，跨租户或违规加入返回 `403 Forbidden`。
 
 ```http
 POST /v1/conversation/join
@@ -318,6 +350,8 @@ Content-Type: application/json
 
 #### 搜索消息
 
+> **隔离约束**：搜索结果强制按当前登录用户的 `tenant_id` 与**已参与的有效会话**隔离；若指定 `conversation_id`，会先校验当前用户为该租户下该会话的有效参与者，非成员或跨租户返回错误。
+
 ```http
 GET /v1/message/search?query=关键词&conversation_id=1&sender_id=123&page=1&page_size=20
 ```
@@ -413,6 +447,8 @@ GET /v1/conversation/presence?conversation_id=1
 ```
 
 #### 获取用户在线状态
+
+> **租户隔离约束**：仅允许查询本人或**同租户**用户的在线状态；查询其他租户用户返回 `403 Forbidden`。
 
 ```http
 GET /v1/user/presence?user_id=123
@@ -522,26 +558,26 @@ Content-Type: application/json
 
 #### 生成 IM Token
 
+签发短时内部 JWT 连接令牌（`GenerateImToken`），默认有效期 **5 分钟**（且不超过当前 Access Token 的到期时间）。仅允许已登录用户为本人签发；若传入非本人的 `user_id`，返回 `403 Forbidden`（禁止代他人签发）。
+
 ```http
 POST /v1/im/token
 Content-Type: application/json
 
-{
-  "user_id": 123
-}
+{}
 ```
 
 **请求参数**：
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `user_id` | int64 | 否 | 用户 ID（系统内部调用时使用） |
+| `user_id` | int64 | 否 | 留空或必须等于当前登录用户 ID；传入其他用户 ID 将返回 `403 Forbidden` |
 
 **响应**：
 
 ```json
 {
-  "token": "REPLACE_ME",
+  "token": "eyJhbGciOiJIUzI1NiIs...",
   "expires_at": 1717920000
 }
 ```
@@ -598,4 +634,4 @@ curl -X POST http://localhost:8000/v1/message/recall \
 
 ---
 
-**更新时间**: 2026-06-09
+**更新时间**: 2026-11-27

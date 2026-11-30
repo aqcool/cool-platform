@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/sessionevent"
 )
 
-// SessionEvent is the model entity for the SessionEvent schema.
+// 会话事件表
 type SessionEvent struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -27,6 +27,8 @@ type SessionEvent struct {
 	UserID int64 `json:"user_id,omitempty"`
 	// 租户ID
 	TenantID int64 `json:"tenant_id,omitempty"`
+	// 登录身份快照（用户名/邮箱/手机号）
+	Identity string `json:"identity,omitempty"`
 	// IP地址
 	IPAddress string `json:"ip_address,omitempty"`
 	// User Agent
@@ -41,12 +43,14 @@ type SessionEvent struct {
 	GeoLatitude float64 `json:"geo_latitude,omitempty"`
 	// 经度
 	GeoLongitude float64 `json:"geo_longitude,omitempty"`
-	// 认证方式: password/totp/webauthn/oauth/saml
+	// 认证方式: password/totp/webauthn/oauth
 	AuthMethod string `json:"auth_method,omitempty"`
 	// 风险分数 0-100
 	RiskScore int `json:"risk_score,omitempty"`
 	// 风险等级: low/medium/high
 	RiskLevel string `json:"risk_level,omitempty"`
+	// OpenTelemetry Trace ID
+	TraceID string `json:"trace_id,omitempty"`
 	// 扩展元数据
 	Metadata map[string]interface{} `json:"metadata,omitempty"`
 	// 创建时间
@@ -65,7 +69,7 @@ func (*SessionEvent) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case sessionevent.FieldID, sessionevent.FieldSessionID, sessionevent.FieldUserID, sessionevent.FieldTenantID, sessionevent.FieldRiskScore:
 			values[i] = new(sql.NullInt64)
-		case sessionevent.FieldEventType, sessionevent.FieldIPAddress, sessionevent.FieldUserAgent, sessionevent.FieldDeviceFingerprint, sessionevent.FieldGeoCity, sessionevent.FieldGeoCountry, sessionevent.FieldAuthMethod, sessionevent.FieldRiskLevel:
+		case sessionevent.FieldEventType, sessionevent.FieldIdentity, sessionevent.FieldIPAddress, sessionevent.FieldUserAgent, sessionevent.FieldDeviceFingerprint, sessionevent.FieldGeoCity, sessionevent.FieldGeoCountry, sessionevent.FieldAuthMethod, sessionevent.FieldRiskLevel, sessionevent.FieldTraceID:
 			values[i] = new(sql.NullString)
 		case sessionevent.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -113,6 +117,12 @@ func (_m *SessionEvent) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value.Valid {
 				_m.TenantID = value.Int64
+			}
+		case sessionevent.FieldIdentity:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field identity", values[i])
+			} else if value.Valid {
+				_m.Identity = value.String
 			}
 		case sessionevent.FieldIPAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -173,6 +183,12 @@ func (_m *SessionEvent) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field risk_level", values[i])
 			} else if value.Valid {
 				_m.RiskLevel = value.String
+			}
+		case sessionevent.FieldTraceID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field trace_id", values[i])
+			} else if value.Valid {
+				_m.TraceID = value.String
 			}
 		case sessionevent.FieldMetadata:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -236,6 +252,9 @@ func (_m *SessionEvent) String() string {
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
+	builder.WriteString("identity=")
+	builder.WriteString(_m.Identity)
+	builder.WriteString(", ")
 	builder.WriteString("ip_address=")
 	builder.WriteString(_m.IPAddress)
 	builder.WriteString(", ")
@@ -265,6 +284,9 @@ func (_m *SessionEvent) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("risk_level=")
 	builder.WriteString(_m.RiskLevel)
+	builder.WriteString(", ")
+	builder.WriteString("trace_id=")
+	builder.WriteString(_m.TraceID)
 	builder.WriteString(", ")
 	builder.WriteString("metadata=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Metadata))

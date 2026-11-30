@@ -11,9 +11,10 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
-// Role is the model entity for the Role schema.
+// 角色表
 type Role struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -41,6 +42,8 @@ type Role struct {
 	Sort int `json:"sort,omitempty"`
 	// 角色状态
 	Status int `json:"status,omitempty"`
+	// 访问策略（时间/IP/地域限制）
+	AccessPolicy *authz.AccessPolicy `json:"access_policy,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
@@ -53,7 +56,7 @@ func (*Role) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case role.FieldCustomDept:
+		case role.FieldCustomDept, role.FieldAccessPolicy:
 			values[i] = new([]byte)
 		case role.FieldID, role.FieldTenantID, role.FieldDataScope, role.FieldPid, role.FieldLevel, role.FieldSort, role.FieldStatus:
 			values[i] = new(sql.NullInt64)
@@ -150,6 +153,14 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = int(value.Int64)
 			}
+		case role.FieldAccessPolicy:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field access_policy", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AccessPolicy); err != nil {
+					return fmt.Errorf("unmarshal field access_policy: %w", err)
+				}
+			}
 		case role.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -230,6 +241,9 @@ func (_m *Role) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("access_policy=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AccessPolicy))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

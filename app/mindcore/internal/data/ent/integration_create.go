@@ -10,8 +10,10 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/credential"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integration"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationitem"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationcapability"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationusage"
 )
 
 // IntegrationCreate is the builder for creating a Integration entity.
@@ -77,21 +79,37 @@ func (_c *IntegrationCreate) SetNillableDeletedAt(v *time.Time) *IntegrationCrea
 	return _c
 }
 
-// SetCategory sets the "category" field.
-func (_c *IntegrationCreate) SetCategory(v integration.Category) *IntegrationCreate {
-	_c.mutation.SetCategory(v)
+// SetCreatorID sets the "creator_id" field.
+func (_c *IntegrationCreate) SetCreatorID(v int64) *IntegrationCreate {
+	_c.mutation.SetCreatorID(v)
 	return _c
 }
 
-// SetIntegrationType sets the "integration_type" field.
-func (_c *IntegrationCreate) SetIntegrationType(v integration.IntegrationType) *IntegrationCreate {
-	_c.mutation.SetIntegrationType(v)
+// SetNillableCreatorID sets the "creator_id" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableCreatorID(v *int64) *IntegrationCreate {
+	if v != nil {
+		_c.SetCreatorID(*v)
+	}
 	return _c
 }
 
-// SetProviderType sets the "provider_type" field.
-func (_c *IntegrationCreate) SetProviderType(v integration.ProviderType) *IntegrationCreate {
-	_c.mutation.SetProviderType(v)
+// SetCredentialID sets the "credential_id" field.
+func (_c *IntegrationCreate) SetCredentialID(v int64) *IntegrationCreate {
+	_c.mutation.SetCredentialID(v)
+	return _c
+}
+
+// SetNillableCredentialID sets the "credential_id" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableCredentialID(v *int64) *IntegrationCreate {
+	if v != nil {
+		_c.SetCredentialID(*v)
+	}
+	return _c
+}
+
+// SetTemplateKey sets the "template_key" field.
+func (_c *IntegrationCreate) SetTemplateKey(v string) *IntegrationCreate {
+	_c.mutation.SetTemplateKey(v)
 	return _c
 }
 
@@ -101,10 +119,16 @@ func (_c *IntegrationCreate) SetProviderKey(v string) *IntegrationCreate {
 	return _c
 }
 
-// SetNillableProviderKey sets the "provider_key" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableProviderKey(v *string) *IntegrationCreate {
+// SetDefinitionVersion sets the "definition_version" field.
+func (_c *IntegrationCreate) SetDefinitionVersion(v int) *IntegrationCreate {
+	_c.mutation.SetDefinitionVersion(v)
+	return _c
+}
+
+// SetNillableDefinitionVersion sets the "definition_version" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableDefinitionVersion(v *int) *IntegrationCreate {
 	if v != nil {
-		_c.SetProviderKey(*v)
+		_c.SetDefinitionVersion(*v)
 	}
 	return _c
 }
@@ -129,72 +153,64 @@ func (_c *IntegrationCreate) SetNillableDescription(v *string) *IntegrationCreat
 	return _c
 }
 
+// SetEndpoint sets the "endpoint" field.
+func (_c *IntegrationCreate) SetEndpoint(v string) *IntegrationCreate {
+	_c.mutation.SetEndpoint(v)
+	return _c
+}
+
+// SetNillableEndpoint sets the "endpoint" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableEndpoint(v *string) *IntegrationCreate {
+	if v != nil {
+		_c.SetEndpoint(*v)
+	}
+	return _c
+}
+
+// SetRegion sets the "region" field.
+func (_c *IntegrationCreate) SetRegion(v string) *IntegrationCreate {
+	_c.mutation.SetRegion(v)
+	return _c
+}
+
+// SetNillableRegion sets the "region" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableRegion(v *string) *IntegrationCreate {
+	if v != nil {
+		_c.SetRegion(*v)
+	}
+	return _c
+}
+
 // SetConfig sets the "config" field.
-func (_c *IntegrationCreate) SetConfig(v string) *IntegrationCreate {
+func (_c *IntegrationCreate) SetConfig(v map[string]interface{}) *IntegrationCreate {
 	_c.mutation.SetConfig(v)
 	return _c
 }
 
-// SetNillableConfig sets the "config" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableConfig(v *string) *IntegrationCreate {
-	if v != nil {
-		_c.SetConfig(*v)
-	}
-	return _c
-}
-
-// SetSecret sets the "secret" field.
-func (_c *IntegrationCreate) SetSecret(v string) *IntegrationCreate {
-	_c.mutation.SetSecret(v)
-	return _c
-}
-
-// SetNillableSecret sets the "secret" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableSecret(v *string) *IntegrationCreate {
-	if v != nil {
-		_c.SetSecret(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
-func (_c *IntegrationCreate) SetStatus(v int) *IntegrationCreate {
+func (_c *IntegrationCreate) SetStatus(v integration.Status) *IntegrationCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableStatus(v *int) *IntegrationCreate {
+func (_c *IntegrationCreate) SetNillableStatus(v *integration.Status) *IntegrationCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
 	return _c
 }
 
-// SetLastTestStatus sets the "last_test_status" field.
-func (_c *IntegrationCreate) SetLastTestStatus(v int) *IntegrationCreate {
-	_c.mutation.SetLastTestStatus(v)
+// SetHealthStatus sets the "health_status" field.
+func (_c *IntegrationCreate) SetHealthStatus(v integration.HealthStatus) *IntegrationCreate {
+	_c.mutation.SetHealthStatus(v)
 	return _c
 }
 
-// SetNillableLastTestStatus sets the "last_test_status" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableLastTestStatus(v *int) *IntegrationCreate {
+// SetNillableHealthStatus sets the "health_status" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableHealthStatus(v *integration.HealthStatus) *IntegrationCreate {
 	if v != nil {
-		_c.SetLastTestStatus(*v)
-	}
-	return _c
-}
-
-// SetLastTestMessage sets the "last_test_message" field.
-func (_c *IntegrationCreate) SetLastTestMessage(v string) *IntegrationCreate {
-	_c.mutation.SetLastTestMessage(v)
-	return _c
-}
-
-// SetNillableLastTestMessage sets the "last_test_message" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableLastTestMessage(v *string) *IntegrationCreate {
-	if v != nil {
-		_c.SetLastTestMessage(*v)
+		_c.SetHealthStatus(*v)
 	}
 	return _c
 }
@@ -227,16 +243,16 @@ func (_c *IntegrationCreate) SetNillableLastErrorCode(v *string) *IntegrationCre
 	return _c
 }
 
-// SetMetadata sets the "metadata" field.
-func (_c *IntegrationCreate) SetMetadata(v string) *IntegrationCreate {
-	_c.mutation.SetMetadata(v)
+// SetLastErrorMessage sets the "last_error_message" field.
+func (_c *IntegrationCreate) SetLastErrorMessage(v string) *IntegrationCreate {
+	_c.mutation.SetLastErrorMessage(v)
 	return _c
 }
 
-// SetNillableMetadata sets the "metadata" field if the given value is not nil.
-func (_c *IntegrationCreate) SetNillableMetadata(v *string) *IntegrationCreate {
+// SetNillableLastErrorMessage sets the "last_error_message" field if the given value is not nil.
+func (_c *IntegrationCreate) SetNillableLastErrorMessage(v *string) *IntegrationCreate {
 	if v != nil {
-		_c.SetMetadata(*v)
+		_c.SetLastErrorMessage(*v)
 	}
 	return _c
 }
@@ -247,19 +263,39 @@ func (_c *IntegrationCreate) SetID(v int64) *IntegrationCreate {
 	return _c
 }
 
-// AddItemIDs adds the "items" edge to the IntegrationItem entity by IDs.
-func (_c *IntegrationCreate) AddItemIDs(ids ...int64) *IntegrationCreate {
-	_c.mutation.AddItemIDs(ids...)
+// SetCredential sets the "credential" edge to the Credential entity.
+func (_c *IntegrationCreate) SetCredential(v *Credential) *IntegrationCreate {
+	return _c.SetCredentialID(v.ID)
+}
+
+// AddCapabilityIDs adds the "capabilities" edge to the IntegrationCapability entity by IDs.
+func (_c *IntegrationCreate) AddCapabilityIDs(ids ...int64) *IntegrationCreate {
+	_c.mutation.AddCapabilityIDs(ids...)
 	return _c
 }
 
-// AddItems adds the "items" edges to the IntegrationItem entity.
-func (_c *IntegrationCreate) AddItems(v ...*IntegrationItem) *IntegrationCreate {
+// AddCapabilities adds the "capabilities" edges to the IntegrationCapability entity.
+func (_c *IntegrationCreate) AddCapabilities(v ...*IntegrationCapability) *IntegrationCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddItemIDs(ids...)
+	return _c.AddCapabilityIDs(ids...)
+}
+
+// AddUsageIDs adds the "usage" edge to the IntegrationUsage entity by IDs.
+func (_c *IntegrationCreate) AddUsageIDs(ids ...int64) *IntegrationCreate {
+	_c.mutation.AddUsageIDs(ids...)
+	return _c
+}
+
+// AddUsage adds the "usage" edges to the IntegrationUsage entity.
+func (_c *IntegrationCreate) AddUsage(v ...*IntegrationUsage) *IntegrationCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddUsageIDs(ids...)
 }
 
 // Mutation returns the IntegrationMutation object of the builder.
@@ -309,41 +345,45 @@ func (_c *IntegrationCreate) defaults() {
 		v := integration.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
-	if _, ok := _c.mutation.ProviderKey(); !ok {
-		v := integration.DefaultProviderKey
-		_c.mutation.SetProviderKey(v)
+	if _, ok := _c.mutation.CreatorID(); !ok {
+		v := integration.DefaultCreatorID
+		_c.mutation.SetCreatorID(v)
+	}
+	if _, ok := _c.mutation.DefinitionVersion(); !ok {
+		v := integration.DefaultDefinitionVersion
+		_c.mutation.SetDefinitionVersion(v)
 	}
 	if _, ok := _c.mutation.Description(); !ok {
 		v := integration.DefaultDescription
 		_c.mutation.SetDescription(v)
 	}
+	if _, ok := _c.mutation.Endpoint(); !ok {
+		v := integration.DefaultEndpoint
+		_c.mutation.SetEndpoint(v)
+	}
+	if _, ok := _c.mutation.Region(); !ok {
+		v := integration.DefaultRegion
+		_c.mutation.SetRegion(v)
+	}
 	if _, ok := _c.mutation.Config(); !ok {
 		v := integration.DefaultConfig
 		_c.mutation.SetConfig(v)
-	}
-	if _, ok := _c.mutation.Secret(); !ok {
-		v := integration.DefaultSecret
-		_c.mutation.SetSecret(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := integration.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	if _, ok := _c.mutation.LastTestStatus(); !ok {
-		v := integration.DefaultLastTestStatus
-		_c.mutation.SetLastTestStatus(v)
-	}
-	if _, ok := _c.mutation.LastTestMessage(); !ok {
-		v := integration.DefaultLastTestMessage
-		_c.mutation.SetLastTestMessage(v)
+	if _, ok := _c.mutation.HealthStatus(); !ok {
+		v := integration.DefaultHealthStatus
+		_c.mutation.SetHealthStatus(v)
 	}
 	if _, ok := _c.mutation.LastErrorCode(); !ok {
 		v := integration.DefaultLastErrorCode
 		_c.mutation.SetLastErrorCode(v)
 	}
-	if _, ok := _c.mutation.Metadata(); !ok {
-		v := integration.DefaultMetadata
-		_c.mutation.SetMetadata(v)
+	if _, ok := _c.mutation.LastErrorMessage(); !ok {
+		v := integration.DefaultLastErrorMessage
+		_c.mutation.SetLastErrorMessage(v)
 	}
 }
 
@@ -358,38 +398,54 @@ func (_c *IntegrationCreate) check() error {
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "Integration.tenant_id"`)}
 	}
-	if _, ok := _c.mutation.Category(); !ok {
-		return &ValidationError{Name: "category", err: errors.New(`ent: missing required field "Integration.category"`)}
+	if _, ok := _c.mutation.CreatorID(); !ok {
+		return &ValidationError{Name: "creator_id", err: errors.New(`ent: missing required field "Integration.creator_id"`)}
 	}
-	if v, ok := _c.mutation.Category(); ok {
-		if err := integration.CategoryValidator(v); err != nil {
-			return &ValidationError{Name: "category", err: fmt.Errorf(`ent: validator failed for field "Integration.category": %w`, err)}
+	if _, ok := _c.mutation.TemplateKey(); !ok {
+		return &ValidationError{Name: "template_key", err: errors.New(`ent: missing required field "Integration.template_key"`)}
+	}
+	if v, ok := _c.mutation.TemplateKey(); ok {
+		if err := integration.TemplateKeyValidator(v); err != nil {
+			return &ValidationError{Name: "template_key", err: fmt.Errorf(`ent: validator failed for field "Integration.template_key": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.IntegrationType(); !ok {
-		return &ValidationError{Name: "integration_type", err: errors.New(`ent: missing required field "Integration.integration_type"`)}
+	if _, ok := _c.mutation.ProviderKey(); !ok {
+		return &ValidationError{Name: "provider_key", err: errors.New(`ent: missing required field "Integration.provider_key"`)}
 	}
-	if v, ok := _c.mutation.IntegrationType(); ok {
-		if err := integration.IntegrationTypeValidator(v); err != nil {
-			return &ValidationError{Name: "integration_type", err: fmt.Errorf(`ent: validator failed for field "Integration.integration_type": %w`, err)}
+	if v, ok := _c.mutation.ProviderKey(); ok {
+		if err := integration.ProviderKeyValidator(v); err != nil {
+			return &ValidationError{Name: "provider_key", err: fmt.Errorf(`ent: validator failed for field "Integration.provider_key": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.ProviderType(); !ok {
-		return &ValidationError{Name: "provider_type", err: errors.New(`ent: missing required field "Integration.provider_type"`)}
-	}
-	if v, ok := _c.mutation.ProviderType(); ok {
-		if err := integration.ProviderTypeValidator(v); err != nil {
-			return &ValidationError{Name: "provider_type", err: fmt.Errorf(`ent: validator failed for field "Integration.provider_type": %w`, err)}
-		}
+	if _, ok := _c.mutation.DefinitionVersion(); !ok {
+		return &ValidationError{Name: "definition_version", err: errors.New(`ent: missing required field "Integration.definition_version"`)}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Integration.name"`)}
 	}
+	if v, ok := _c.mutation.Name(); ok {
+		if err := integration.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Integration.name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Config(); !ok {
+		return &ValidationError{Name: "config", err: errors.New(`ent: missing required field "Integration.config"`)}
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Integration.status"`)}
 	}
-	if _, ok := _c.mutation.LastTestStatus(); !ok {
-		return &ValidationError{Name: "last_test_status", err: errors.New(`ent: missing required field "Integration.last_test_status"`)}
+	if v, ok := _c.mutation.Status(); ok {
+		if err := integration.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Integration.status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.HealthStatus(); !ok {
+		return &ValidationError{Name: "health_status", err: errors.New(`ent: missing required field "Integration.health_status"`)}
+	}
+	if v, ok := _c.mutation.HealthStatus(); ok {
+		if err := integration.HealthStatusValidator(v); err != nil {
+			return &ValidationError{Name: "health_status", err: fmt.Errorf(`ent: validator failed for field "Integration.health_status": %w`, err)}
+		}
 	}
 	return nil
 }
@@ -439,21 +495,21 @@ func (_c *IntegrationCreate) createSpec() (*Integration, *sqlgraph.CreateSpec) {
 		_spec.SetField(integration.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
-	if value, ok := _c.mutation.Category(); ok {
-		_spec.SetField(integration.FieldCategory, field.TypeEnum, value)
-		_node.Category = value
+	if value, ok := _c.mutation.CreatorID(); ok {
+		_spec.SetField(integration.FieldCreatorID, field.TypeInt64, value)
+		_node.CreatorID = value
 	}
-	if value, ok := _c.mutation.IntegrationType(); ok {
-		_spec.SetField(integration.FieldIntegrationType, field.TypeEnum, value)
-		_node.IntegrationType = value
-	}
-	if value, ok := _c.mutation.ProviderType(); ok {
-		_spec.SetField(integration.FieldProviderType, field.TypeEnum, value)
-		_node.ProviderType = value
+	if value, ok := _c.mutation.TemplateKey(); ok {
+		_spec.SetField(integration.FieldTemplateKey, field.TypeString, value)
+		_node.TemplateKey = value
 	}
 	if value, ok := _c.mutation.ProviderKey(); ok {
 		_spec.SetField(integration.FieldProviderKey, field.TypeString, value)
 		_node.ProviderKey = value
+	}
+	if value, ok := _c.mutation.DefinitionVersion(); ok {
+		_spec.SetField(integration.FieldDefinitionVersion, field.TypeInt, value)
+		_node.DefinitionVersion = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(integration.FieldName, field.TypeString, value)
@@ -463,25 +519,25 @@ func (_c *IntegrationCreate) createSpec() (*Integration, *sqlgraph.CreateSpec) {
 		_spec.SetField(integration.FieldDescription, field.TypeString, value)
 		_node.Description = value
 	}
+	if value, ok := _c.mutation.Endpoint(); ok {
+		_spec.SetField(integration.FieldEndpoint, field.TypeString, value)
+		_node.Endpoint = value
+	}
+	if value, ok := _c.mutation.Region(); ok {
+		_spec.SetField(integration.FieldRegion, field.TypeString, value)
+		_node.Region = value
+	}
 	if value, ok := _c.mutation.Config(); ok {
-		_spec.SetField(integration.FieldConfig, field.TypeString, value)
+		_spec.SetField(integration.FieldConfig, field.TypeJSON, value)
 		_node.Config = value
 	}
-	if value, ok := _c.mutation.Secret(); ok {
-		_spec.SetField(integration.FieldSecret, field.TypeString, value)
-		_node.Secret = value
-	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(integration.FieldStatus, field.TypeInt, value)
+		_spec.SetField(integration.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
-	if value, ok := _c.mutation.LastTestStatus(); ok {
-		_spec.SetField(integration.FieldLastTestStatus, field.TypeInt, value)
-		_node.LastTestStatus = value
-	}
-	if value, ok := _c.mutation.LastTestMessage(); ok {
-		_spec.SetField(integration.FieldLastTestMessage, field.TypeString, value)
-		_node.LastTestMessage = value
+	if value, ok := _c.mutation.HealthStatus(); ok {
+		_spec.SetField(integration.FieldHealthStatus, field.TypeEnum, value)
+		_node.HealthStatus = value
 	}
 	if value, ok := _c.mutation.LastTestAt(); ok {
 		_spec.SetField(integration.FieldLastTestAt, field.TypeTime, value)
@@ -491,19 +547,52 @@ func (_c *IntegrationCreate) createSpec() (*Integration, *sqlgraph.CreateSpec) {
 		_spec.SetField(integration.FieldLastErrorCode, field.TypeString, value)
 		_node.LastErrorCode = value
 	}
-	if value, ok := _c.mutation.Metadata(); ok {
-		_spec.SetField(integration.FieldMetadata, field.TypeString, value)
-		_node.Metadata = value
+	if value, ok := _c.mutation.LastErrorMessage(); ok {
+		_spec.SetField(integration.FieldLastErrorMessage, field.TypeString, value)
+		_node.LastErrorMessage = value
 	}
-	if nodes := _c.mutation.ItemsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.CredentialIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   integration.CredentialTable,
+			Columns: []string{integration.CredentialColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(credential.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CredentialID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CapabilitiesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   integration.ItemsTable,
-			Columns: []string{integration.ItemsColumn},
+			Table:   integration.CapabilitiesTable,
+			Columns: []string{integration.CapabilitiesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(integrationitem.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(integrationcapability.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.UsageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   integration.UsageTable,
+			Columns: []string{integration.UsageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(integrationusage.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

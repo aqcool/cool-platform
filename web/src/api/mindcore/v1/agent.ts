@@ -1,9 +1,5 @@
-import { mindcoreAlova } from '@/api/shared/alova';
-
-/** Coze 对齐：API 1024 / Web SDK 999 */
-export const AGENT_CONNECTOR_API = 1024;
-export const AGENT_CONNECTOR_SDK = 999;
-export const DEFAULT_PUBLISH_CONNECTOR_IDS = [AGENT_CONNECTOR_API, AGENT_CONNECTOR_SDK];
+import { mindcoreAlova, getAccessToken, refreshAccessToken } from "@/api/shared/alova";
+import type { DatabaseQueryResult, ToolExecutionResult } from "./workflow";
 
 /** 前端编辑表单（IDE 内部使用） */
 export interface AgentFormModel {
@@ -11,43 +7,71 @@ export interface AgentFormModel {
   description: string;
   system_prompt: string;
   model: string;
-  tools_config: string;
+  ide_config: string;
   plugin_config: string;
   database_config: string;
-  knowledge_config: string;
-  workflow_id: string;
+  knowledge_config: AgentKnowledgeConfig;
+  /** JSON array: [{ workflow_id, role: "entry" | "tool" }] */
+  workflow_bindings: string;
   avatar_uri: string;
   opening_message: string;
   suggested_questions_json: string;
-  status: number;
-  /** proto bot_mode，与 agent_mode 同步 */
+  status: AgentStatus;
+  /** trpc-agent-go Skill binding and planner/runtime extension JSON */
+  bot_ext_info?: string;
+  /** proto bot_mode: single_agent / multi_agent */
   bot_mode?: string;
   multi_agent_info?: string;
+}
+
+export type AgentKnowledgeQueryMode = "vector" | "graph" | "hybrid";
+
+export interface AgentKnowledgeBinding {
+  knowledge_id: string;
+  query_mode: AgentKnowledgeQueryMode;
+  vector_top_k: number;
+  entity_top_k: number;
+  relation_top_k: number;
+  chunk_top_k: number;
+  score_threshold: number;
+  rerank_enabled: boolean;
+  rerank_model_ref: string;
+  visual_verification_enabled: boolean;
+  visual_verification_top_k: number;
+  graph_hops: number;
+  metadata_filter: Record<string, unknown>;
+  max_entity_tokens: number;
+  max_relation_tokens: number;
+  max_chunk_tokens: number;
+  max_total_tokens: number;
+}
+
+export interface AgentKnowledgeConfig {
+  bindings: AgentKnowledgeBinding[];
 }
 
 /** API 返回（proto JSON snake_case） */
 export interface Agent {
   id: string;
   tenant_id: string;
-  folder_id: string;
-  app_id: string;
   name: string;
   description: string;
   prompt_info: string;
   model_info: string;
   plugin_info_list: string;
   database_list: string;
-  knowledge: string;
+  knowledge_config?: AgentKnowledgeConfig;
   workflow_info_list: string;
-  variable_list: string;
-  task_info: string;
   icon_uri: string;
   onboarding_info: string;
   suggest_reply_info: string;
-  status: number;
+  status: AgentStatus;
+  published: boolean;
+  published_at?: string;
+  is_default: boolean;
+  bot_ext_info?: string;
   bot_mode?: string;
   multi_agent_info?: string;
-  version?: string;
   created_at: string;
   updated_at: string;
 }
@@ -57,116 +81,99 @@ export interface AgentSet {
   total: number;
 }
 
-export interface AgentVersion {
-  id: string;
-  tenant_id: string;
-  agent_id: string;
-  version_number: number;
-  version_name?: string;
-  config?: string;
-  config_json?: string;
-  change_log: string;
-  published_by: string;
-  published_at: string;
-  status: number;
-  created_at: string;
-  updated_at: string;
+export type AgentStatus = number | string;
+
+export const AGENT_RUNTIME_STATUS = {
+  ACTIVE: 1,
+  DISABLED: 2,
+  DELETED: 3,
+} as const;
+
+export function normalizeAgentStatus(status?: AgentStatus | null) {
+  if (typeof status === "string") {
+    const numeric = Number(status);
+    if (Number.isFinite(numeric)) return numeric;
+    const normalized = status.toUpperCase();
+    if (normalized.endsWith("ACTIVE") || normalized.endsWith("ENABLED"))
+      return AGENT_RUNTIME_STATUS.ACTIVE;
+    if (normalized.endsWith("DISABLED")) return AGENT_RUNTIME_STATUS.DISABLED;
+    if (normalized.endsWith("DELETED")) return AGENT_RUNTIME_STATUS.DELETED;
+    return AGENT_RUNTIME_STATUS.ACTIVE;
+  }
+  return Number(status ?? AGENT_RUNTIME_STATUS.ACTIVE);
 }
 
-export interface AgentVersionSet {
-  items: AgentVersion[];
-  total: number;
+export function isAgentRuntimeEnabled(agent?: Pick<Agent, "status"> | null) {
+  return normalizeAgentStatus(agent?.status) === AGENT_RUNTIME_STATUS.ACTIVE;
 }
 
-export interface PublishConnector {
-  connector_type: string;
-  connector_name: string;
-  connector_icon: string;
-  is_published: boolean;
-  published_at: number;
-  published_version: string;
-  config: string;
-}
-
-export interface PublishRecord {
-  id: string;
-  agent_id: string;
-  version_id: string;
-  version_number: number;
-  version_name: string;
-  published_by: string;
-  published_at: string;
-  change_log: string;
-  status: number;
-}
-
-function parseWorkflowIdFromInfoList(raw?: string): string {
-  if (!raw?.trim()) return '';
+function safeParseObject(raw?: string): Record<string, unknown> {
+  if (!raw?.trim()) return {};
   try {
-    const data = JSON.parse(raw);
-    const list = Array.isArray(data) ? data : [data];
-    for (const item of list) {
-      const id = item?.workflow_id ?? item?.id;
-      if (id != null && String(id) !== '0') return String(id);
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
     }
   } catch {
     // ignore
   }
-  return '';
+  return {};
 }
 
-function buildWorkflowInfoList(workflowId?: string | number): string | undefined {
-  if (!workflowId || Number(workflowId) <= 0) return undefined;
-  return JSON.stringify([{ workflow_id: Number(workflowId) }]);
+function readIDEConfigFromExtInfo(raw?: string): string {
+  const ext = safeParseObject(raw);
+  const ide = ext.ide;
+  if (ide && typeof ide === "object" && !Array.isArray(ide)) {
+    return JSON.stringify(ide);
+  }
+  return "{}";
+}
+
+function mergeIDEConfigIntoExtInfo(raw: string | undefined, ideConfig: string | undefined): string {
+  const ext = safeParseObject(raw);
+  const ide = safeParseObject(ideConfig);
+  if (Object.keys(ide).length > 0) {
+    ext.ide = ide;
+  } else {
+    delete ext.ide;
+  }
+  return Object.keys(ext).length > 0 ? JSON.stringify(ext) : "";
 }
 
 function resolveBotModeFromForm(form: Partial<AgentFormModel>): string {
   if (form.bot_mode) return form.bot_mode;
-  try {
-    const parsed = JSON.parse(form.tools_config || '{}');
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      if (parsed.agent_mode === 'multi_agent') return 'multi_agent';
-    }
-  } catch {
-    // ignore
-  }
-  return 'single_agent';
+  const parsed = safeParseObject(form.ide_config);
+  return parsed.agent_mode === "multi_agent" ? "multi_agent" : "single_agent";
 }
 
 /** proto Agent → IDE 表单 */
 export function mapAgentToForm(agent: Agent): AgentFormModel {
-  let toolsConfig = agent.variable_list || agent.task_info || '[]';
-  if (agent.bot_mode === 'multi_agent') {
-    try {
-      const parsed = JSON.parse(toolsConfig);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !parsed.agent_mode) {
-        toolsConfig = JSON.stringify({ ...parsed, agent_mode: 'multi_agent' });
-      }
-    } catch {
-      toolsConfig = JSON.stringify({ agent_mode: 'multi_agent' });
-    }
+  let ideConfig = readIDEConfigFromExtInfo(agent.bot_ext_info);
+  if (agent.bot_mode === "multi_agent") {
+    ideConfig = JSON.stringify({ ...safeParseObject(ideConfig), agent_mode: "multi_agent" });
   }
   return {
-    name: agent.name || '',
-    description: agent.description || '',
-    system_prompt: agent.prompt_info || '',
-    model: agent.model_info || '',
-    tools_config: toolsConfig,
-    plugin_config: agent.plugin_info_list || '[]',
-    database_config: agent.database_list || '[]',
-    knowledge_config: agent.knowledge || '{}',
-    workflow_id: parseWorkflowIdFromInfoList(agent.workflow_info_list),
-    avatar_uri: agent.icon_uri || '',
-    opening_message: agent.onboarding_info || '',
-    suggested_questions_json: agent.suggest_reply_info || '[]',
-    status: agent.status || 1,
-    bot_mode: agent.bot_mode || 'single_agent',
-    multi_agent_info: agent.multi_agent_info || '',
+    name: agent.name || "",
+    description: agent.description || "",
+    system_prompt: agent.prompt_info || "",
+    model: agent.model_info || "",
+    ide_config: ideConfig,
+    plugin_config: agent.plugin_info_list || "[]",
+    database_config: agent.database_list || "[]",
+    knowledge_config: agent.knowledge_config || { bindings: [] },
+    workflow_bindings: agent.workflow_info_list || "[]",
+    avatar_uri: agent.icon_uri || "",
+    opening_message: agent.onboarding_info || "",
+    suggested_questions_json: agent.suggest_reply_info || "[]",
+    status: agent.status ?? AGENT_RUNTIME_STATUS.ACTIVE,
+    bot_ext_info: agent.bot_ext_info || "",
+    bot_mode: agent.bot_mode || "single_agent",
+    multi_agent_info: agent.multi_agent_info || "",
   };
 }
 
 /** IDE 表单 → Create/Update API body（proto 字段名） */
-export function mapFormToAgentPayload(form: Partial<AgentFormModel> & { folder_id?: number; app_id?: number }) {
+export function mapFormToAgentPayload(form: Partial<AgentFormModel>) {
   const payload: Record<string, unknown> = {};
   if (form.name != null) payload.name = form.name;
   if (form.description != null) payload.description = form.description;
@@ -174,33 +181,33 @@ export function mapFormToAgentPayload(form: Partial<AgentFormModel> & { folder_i
   if (form.model != null) payload.model_info = form.model;
   if (form.plugin_config != null) payload.plugin_info_list = form.plugin_config;
   if (form.database_config != null) payload.database_list = form.database_config;
-  if (form.knowledge_config != null) payload.knowledge = form.knowledge_config;
-  if (form.tools_config != null) {
-    payload.variable_list = form.tools_config;
-    payload.task_info = form.tools_config;
-  }
-  const wfList = buildWorkflowInfoList(form.workflow_id);
-  if (wfList) payload.workflow_info_list = wfList;
+  if (form.knowledge_config != null) payload.knowledge_config = form.knowledge_config;
+  if (form.workflow_bindings != null) payload.workflow_info_list = form.workflow_bindings;
   if (form.avatar_uri != null) payload.icon_uri = form.avatar_uri;
   if (form.opening_message != null) payload.onboarding_info = form.opening_message;
-  if (form.suggested_questions_json != null) payload.suggest_reply_info = form.suggested_questions_json;
-  if (form.folder_id != null) payload.folder_id = form.folder_id;
-  if (form.app_id != null) payload.app_id = form.app_id;
+  if (form.suggested_questions_json != null)
+    payload.suggest_reply_info = form.suggested_questions_json;
+  if (form.bot_ext_info != null || form.ide_config != null) {
+    payload.bot_ext_info = mergeIDEConfigIntoExtInfo(form.bot_ext_info, form.ide_config);
+  }
   payload.bot_mode = resolveBotModeFromForm(form);
   if (form.multi_agent_info != null) payload.multi_agent_info = form.multi_agent_info;
   return payload;
 }
 
-export function CreateAgent(params: Partial<AgentFormModel> & { folder_id?: number; app_id?: number; name: string }) {
-  return mindcoreAlova.Post<Agent>('/v1/agent/create', mapFormToAgentPayload(params));
+export function CreateAgent(params: Partial<AgentFormModel> & { name: string }) {
+  return mindcoreAlova.Post<Agent>("/mindcore/v1/agent/create", mapFormToAgentPayload(params));
 }
 
 export function GetAgent(id: string | number) {
-  return mindcoreAlova.Get<Agent>('/v1/agent/detail', { params: { id } });
+  return mindcoreAlova.Get<Agent>("/mindcore/v1/agent/detail", { params: { id } });
 }
 
 export function UpdateAgent(id: string | number, form: Partial<AgentFormModel>) {
-  return mindcoreAlova.Post<Agent>('/v1/agent/update', { id, ...mapFormToAgentPayload(form) });
+  return mindcoreAlova.Post<Agent>("/mindcore/v1/agent/update", {
+    id,
+    ...mapFormToAgentPayload(form),
+  });
 }
 
 export function ListAgents(params?: {
@@ -208,115 +215,229 @@ export function ListAgents(params?: {
   page_size?: number;
   filter?: string;
   order_by?: string;
+  status?: number;
+  keyword?: string;
+  bot_mode?: string;
+  published_only?: boolean;
+  default_only?: boolean;
 }) {
-  return mindcoreAlova.Get<AgentSet>('/v1/agent/list', { params });
+  return mindcoreAlova.Get<AgentSet>("/mindcore/v1/agent/list", { params });
+}
+
+export function SetAgentDefault(id: string | number, value: boolean) {
+  return mindcoreAlova.Post<Agent>("/mindcore/v1/agent/update", {
+    id,
+    is_default: value,
+  });
+}
+
+export function PublishAgent(id: string | number) {
+  return mindcoreAlova.Post<Agent>("/mindcore/v1/agent/publish", { id });
+}
+
+export function UnpublishAgent(id: string | number) {
+  return mindcoreAlova.Post<Agent>("/mindcore/v1/agent/unpublish", { id });
 }
 
 export function DeleteAgent(id: string | number) {
-  return mindcoreAlova.Post<void>('/v1/agent/delete', { id });
+  return mindcoreAlova.Post<void>("/mindcore/v1/agent/delete", { id });
 }
 
-export function CreateAgentVersion(
-  agentId: string | number,
-  params: { change_log?: string; version_name?: string } = {},
-) {
-  return mindcoreAlova.Post<AgentVersion>('/v1/agent-version/create', {
-    agent_id: Number(agentId),
-    ...params,
-  });
-}
-
-export function PublishAgent(
-  agentId: string | number,
-  params: { version_id: number; connector_ids?: number[] },
-) {
-  return mindcoreAlova.Post<AgentVersion>('/v1/agent-version/publish', {
-    agent_id: Number(agentId),
-    version_id: params.version_id,
-    connector_ids: params.connector_ids?.length
-      ? params.connector_ids
-      : DEFAULT_PUBLISH_CONNECTOR_IDS,
-  });
-}
-
-export function GetAgentVersion(id: string | number) {
-  return mindcoreAlova.Get<AgentVersion>('/v1/agent-version/detail', { params: { id } });
-}
-
-export function ListAgentVersions(
-  agentId: string | number,
-  params?: { page?: number; page_size?: number },
-) {
-  return mindcoreAlova.Get<AgentVersionSet>('/v1/agent-version/list', {
-    params: { agent_id: agentId, ...params },
-  });
-}
-
-export function GetPublishConnectorList(agentId: string | number) {
-  return mindcoreAlova.Get<{ items: PublishConnector[] }>('/v1/agent/publish-connectors', {
-    params: { agent_id: agentId },
-  });
-}
-
-export function GetPublishRecordList(agentId: string | number, params?: { page?: number; page_size?: number }) {
-  return mindcoreAlova.Get<{ items: PublishRecord[]; total: number }>('/v1/agent/publish-records', {
-    params: { agent_id: agentId, ...params },
-  });
-}
-
-export function GetOnlineAgent(agentId: string | number, params?: { connector_type?: string; version?: string }) {
-  return mindcoreAlova.Get<Agent>(`/v1/agents/${agentId}`, { params });
-}
-
-export function PublishAgentToConnector(
-  agentId: string | number,
-  params: { connector_type: string; version?: string; config?: string },
-) {
-  return mindcoreAlova.Post<PublishConnector>('/v1/agent/publish-connector', {
-    agent_id: Number(agentId),
-    ...params,
-  });
-}
-
-export function RollbackAgentVersion(agentId: string | number, versionId: string | number) {
-  return mindcoreAlova.Post<AgentVersion>('/v1/agent-version/rollback', {
-    agent_id: Number(agentId),
-    version_id: Number(versionId),
-  });
-}
-
-export function MoveAgentToFolder(agentId: string | number, targetFolderId: string | number) {
-  return mindcoreAlova.Post<Agent>('/v1/agent/move', {
-    agent_id: Number(agentId),
-    target_folder_id: Number(targetFolderId),
-  });
-}
-
-export function CopyAgent(params: {
+export interface RunAgentRequest {
   agent_id: string | number;
-  name: string;
-  target_folder_id?: string | number;
-  icon_uri?: string;
-}) {
-  return mindcoreAlova.Post<Agent>('/v1/agent/copy', params);
+  session_id?: string;
+  content: string;
+  content_type?: string;
+  input_json?: string;
 }
 
-export function GetOnlineAgentByApp(
-  appId: string | number,
-  params?: { version?: string; connector_type?: string },
-) {
-  return mindcoreAlova.Get<Agent>(`/v1/app/${appId}/online-agent`, { params });
+export type AgentChatEventName =
+  | "chat.started"
+  | "workflow.started"
+  | "node.started"
+  | "message.delta"
+  | "message.completed"
+  | "reasoning.delta"
+  | "plan.updated"
+  | "tool.started"
+  | "tool.completed"
+  | "knowledge.started"
+  | "knowledge.retrieved"
+  | "skill.started"
+  | "skill.completed"
+  | "database.started"
+  | "database.completed"
+  | "artifact.created"
+  | "workflow.event"
+  | "workflow.paused"
+  | "chat.error"
+  | "chat.completed";
+
+export interface AgentChatEvent {
+  event: AgentChatEventName;
+  agent_run_id?: string | number;
+  workflow_execution_id?: string | number;
+  session_id?: string;
+  node_id?: string;
+  content?: string;
+  data?: Record<string, unknown>;
 }
 
-export interface AgentTask {
+export interface RunAgentResponse {
+  session_id: string;
+  run_id: string | number;
+  workflow_execution_id?: string | number;
+  output_json: string;
+  answer: string;
+  runtime_payload_json?: string;
+}
+
+export interface AgentRun {
   id: string | number;
-  name: string;
-  description: string;
+  tenant_id: string | number;
+  agent_id: string | number;
+  session_id: string;
+  workflow_execution_id?: string | number;
+  user_id: string;
+  runtime_kind: string;
   status: number;
+  input_json: string;
+  output_json: string;
+  error_code: string;
+  error_message: string;
+  duration_ms: string | number;
+  token_usage_json: string;
+  trace_id: string;
+  span_id: string;
+  created_at?: string;
+  updated_at?: string;
+  tool_results?: ToolExecutionResult[];
+  database_results?: DatabaseQueryResult[];
+  artifact_refs?: AgentArtifactRef[];
 }
 
-export function GetAgentInnerTaskList(agentId: string | number) {
-  return mindcoreAlova.Post<{ items: AgentTask[] }>('/v1/agent/inner-task-list', {
-    agent_id: Number(agentId),
+export interface AgentArtifactRef {
+  tool_call_id: string;
+  name: string;
+  version: number;
+  ref: string;
+}
+
+export interface AgentRunSet {
+  items: AgentRun[];
+  total: number;
+}
+
+export function GetAgentRun(id: string | number) {
+  return mindcoreAlova.Get<AgentRun>("/mindcore/v1/agent-run/detail", { params: { id } });
+}
+
+export function ListAgentRuns(params?: {
+  agent_id?: string | number;
+  session_id?: string;
+  runtime_kind?: string;
+  status?: number;
+  page?: number;
+  page_size?: number;
+}) {
+  return mindcoreAlova.Get<AgentRunSet>("/mindcore/v1/agent-run/list", { params });
+}
+
+const MINDCORE_RUNTIME_TIMEOUT = 120000;
+
+export function RunAgent(params: RunAgentRequest) {
+  return mindcoreAlova.Post<RunAgentResponse>(
+    "/mindcore/v1/agent/run",
+    {
+      agent_id: Number(params.agent_id),
+      session_id: params.session_id || "",
+      content: params.content,
+      content_type: params.content_type || "text",
+      input_json: params.input_json || "",
+    },
+    { timeout: MINDCORE_RUNTIME_TIMEOUT }
+  );
+}
+
+function parseSSEChunk(buffer: string, onEvent: (event: AgentChatEvent) => void) {
+  const records = buffer.split("\n\n");
+  const remainder = records.pop() || "";
+  for (const record of records) {
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of record.split("\n")) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim() || "message";
+      if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+    }
+    const data = dataLines.join("\n");
+    if (!data) continue;
+    try {
+      const parsed = JSON.parse(data) as Partial<AgentChatEvent> & { message?: string };
+      // Kratos v3 原生 SSE 在流启动后发生错误会发送 event: error（Kratos Status JSON）
+      if (eventName === "error" && !parsed.event) {
+        onEvent({
+          event: "chat.error",
+          data: { message: parsed.message || "Agent 聊天流执行失败" },
+        });
+        continue;
+      }
+      if (!parsed.event) continue;
+      onEvent(parsed as AgentChatEvent);
+    } catch {
+      throw new Error("Agent 聊天流返回了无效事件");
+    }
+  }
+  return remainder;
+}
+
+export async function RunAgentChat(
+  params: RunAgentRequest,
+  onEvent: (event: AgentChatEvent) => void,
+  signal?: AbortSignal
+) {
+  const body = JSON.stringify({
+    agent_id: Number(params.agent_id),
+    session_id: params.session_id || "",
+    content: params.content,
+    content_type: params.content_type || "text",
+    input_json: params.input_json || "",
   });
+  const doRequest = (accessToken: string) =>
+    fetch("/mindcore/v1/agent/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body,
+      signal,
+    });
+
+  const accessToken = getAccessToken();
+  let response = await doRequest(accessToken);
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken(accessToken);
+    response = await doRequest(refreshed);
+  }
+  if (!response.ok) {
+    throw new Error(`Agent 聊天请求失败（${response.status}）`);
+  }
+  if (!response.body) throw new Error("Agent 聊天流不可用");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      buffer = parseSSEChunk(buffer, onEvent);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) parseSSEChunk(`${buffer}\n\n`, onEvent);
+  } finally {
+    reader.releaseLock();
+  }
 }

@@ -2,23 +2,24 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imfile"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 type imFileRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
-func NewIMFileRepo(data *Data, logger log.Logger) biz.IMFileRepo {
+func NewIMFileRepo(data *Data, logger *slog.Logger) imbiz.IMFileRepo {
 	return &imFileRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -47,7 +48,7 @@ func (r *imFileRepo) FindByID(ctx context.Context, fileID string) (*ent.IMFile, 
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrFileNotFound
+			return nil, imbiz.ErrFileNotFound
 		}
 		return nil, err
 	}
@@ -83,7 +84,6 @@ func (r *imFileRepo) Delete(ctx context.Context, fileID string) error {
 		SetUpdatedAt(time.Now()).
 		Exec(ctx)
 }
-
 
 func toIMFiles(files []*ent.IMFile) []*ent.IMFile {
 	result := make([]*ent.IMFile, len(files))

@@ -19,6 +19,7 @@ type Post struct {
 func (Post) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "post"},
+		schema.Comment("岗位表"),
 	}
 }
 

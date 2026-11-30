@@ -13,20 +13,18 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugindraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
 )
 
 // PluginQuery is the builder for querying Plugin entities.
 type PluginQuery struct {
 	config
-	ctx          *QueryContext
-	order        []plugin.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Plugin
-	withDrafts   *PluginDraftQuery
-	withVersions *PluginVersionQuery
+	ctx        *QueryContext
+	order      []plugin.OrderOption
+	inters     []Interceptor
+	predicates []predicate.Plugin
+	withTools  *ToolQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -63,9 +61,9 @@ func (_q *PluginQuery) Order(o ...plugin.OrderOption) *PluginQuery {
 	return _q
 }
 
-// QueryDrafts chains the current query on the "drafts" edge.
-func (_q *PluginQuery) QueryDrafts() *PluginDraftQuery {
-	query := (&PluginDraftClient{config: _q.config}).Query()
+// QueryTools chains the current query on the "tools" edge.
+func (_q *PluginQuery) QueryTools() *ToolQuery {
+	query := (&ToolClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -76,30 +74,8 @@ func (_q *PluginQuery) QueryDrafts() *PluginDraftQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(plugin.Table, plugin.FieldID, selector),
-			sqlgraph.To(plugindraft.Table, plugindraft.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, plugin.DraftsTable, plugin.DraftsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryVersions chains the current query on the "versions" edge.
-func (_q *PluginQuery) QueryVersions() *PluginVersionQuery {
-	query := (&PluginVersionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(plugin.Table, plugin.FieldID, selector),
-			sqlgraph.To(pluginversion.Table, pluginversion.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, plugin.VersionsTable, plugin.VersionsColumn),
+			sqlgraph.To(tool.Table, tool.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, plugin.ToolsTable, plugin.ToolsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -294,38 +270,26 @@ func (_q *PluginQuery) Clone() *PluginQuery {
 		return nil
 	}
 	return &PluginQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]plugin.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Plugin{}, _q.predicates...),
-		withDrafts:   _q.withDrafts.Clone(),
-		withVersions: _q.withVersions.Clone(),
+		config:     _q.config,
+		ctx:        _q.ctx.Clone(),
+		order:      append([]plugin.OrderOption{}, _q.order...),
+		inters:     append([]Interceptor{}, _q.inters...),
+		predicates: append([]predicate.Plugin{}, _q.predicates...),
+		withTools:  _q.withTools.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithDrafts tells the query-builder to eager-load the nodes that are connected to
-// the "drafts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *PluginQuery) WithDrafts(opts ...func(*PluginDraftQuery)) *PluginQuery {
-	query := (&PluginDraftClient{config: _q.config}).Query()
+// WithTools tells the query-builder to eager-load the nodes that are connected to
+// the "tools" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *PluginQuery) WithTools(opts ...func(*ToolQuery)) *PluginQuery {
+	query := (&ToolClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withDrafts = query
-	return _q
-}
-
-// WithVersions tells the query-builder to eager-load the nodes that are connected to
-// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *PluginQuery) WithVersions(opts ...func(*PluginVersionQuery)) *PluginQuery {
-	query := (&PluginVersionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withVersions = query
+	_q.withTools = query
 	return _q
 }
 
@@ -407,9 +371,8 @@ func (_q *PluginQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Plugi
 	var (
 		nodes       = []*Plugin{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
-			_q.withDrafts != nil,
-			_q.withVersions != nil,
+		loadedTypes = [1]bool{
+			_q.withTools != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -430,24 +393,17 @@ func (_q *PluginQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Plugi
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withDrafts; query != nil {
-		if err := _q.loadDrafts(ctx, query, nodes,
-			func(n *Plugin) { n.Edges.Drafts = []*PluginDraft{} },
-			func(n *Plugin, e *PluginDraft) { n.Edges.Drafts = append(n.Edges.Drafts, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withVersions; query != nil {
-		if err := _q.loadVersions(ctx, query, nodes,
-			func(n *Plugin) { n.Edges.Versions = []*PluginVersion{} },
-			func(n *Plugin, e *PluginVersion) { n.Edges.Versions = append(n.Edges.Versions, e) }); err != nil {
+	if query := _q.withTools; query != nil {
+		if err := _q.loadTools(ctx, query, nodes,
+			func(n *Plugin) { n.Edges.Tools = []*Tool{} },
+			func(n *Plugin, e *Tool) { n.Edges.Tools = append(n.Edges.Tools, e) }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *PluginQuery) loadDrafts(ctx context.Context, query *PluginDraftQuery, nodes []*Plugin, init func(*Plugin), assign func(*Plugin, *PluginDraft)) error {
+func (_q *PluginQuery) loadTools(ctx context.Context, query *ToolQuery, nodes []*Plugin, init func(*Plugin), assign func(*Plugin, *Tool)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Plugin)
 	for i := range nodes {
@@ -458,40 +414,10 @@ func (_q *PluginQuery) loadDrafts(ctx context.Context, query *PluginDraftQuery, 
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(plugindraft.FieldPluginID)
+		query.ctx.AppendFieldOnce(tool.FieldPluginID)
 	}
-	query.Where(predicate.PluginDraft(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(plugin.DraftsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.PluginID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "plugin_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *PluginQuery) loadVersions(ctx context.Context, query *PluginVersionQuery, nodes []*Plugin, init func(*Plugin), assign func(*Plugin, *PluginVersion)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Plugin)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(pluginversion.FieldPluginID)
-	}
-	query.Where(predicate.PluginVersion(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(plugin.VersionsColumn), fks...))
+	query.Where(predicate.Tool(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(plugin.ToolsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

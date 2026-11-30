@@ -1,10 +1,18 @@
 import { ref, watch, type Ref } from 'vue';
-import type { UseVueFlow } from '@vue-flow/core';
+
+type VueFlowInstance = {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  setTransform: (viewport: { zoom: number; x: number; y: number }) => void;
+  fitView: (options?: { padding?: number; duration?: number }) => void;
+  getViewport: () => { zoom: number };
+  onViewportChange: (handler: (viewport: { zoom: number }) => void) => void;
+};
 
 /**
  * 画布控制 composable（缩放/平移/适应视图）
  */
-export function useCanvasControls(vueFlowInstanceRef: Ref<UseVueFlow | null>) {
+export function useCanvasControls(vueFlowInstanceRef: Ref<VueFlowInstance | null>) {
   const zoom = ref(1);
   const isMinimapOpen = ref(false);
 

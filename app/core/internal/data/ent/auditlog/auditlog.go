@@ -3,6 +3,8 @@
 package auditlog
 
 import (
+	"time"
+
 	"entgo.io/ent/dialect/sql"
 )
 
@@ -15,30 +17,32 @@ const (
 	FieldTenantID = "tenant_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
-	// FieldAction holds the string denoting the action field in the database.
-	FieldAction = "action"
-	// FieldResourceType holds the string denoting the resource_type field in the database.
-	FieldResourceType = "resource_type"
-	// FieldResourceID holds the string denoting the resource_id field in the database.
-	FieldResourceID = "resource_id"
-	// FieldResourceName holds the string denoting the resource_name field in the database.
-	FieldResourceName = "resource_name"
-	// FieldDetails holds the string denoting the details field in the database.
-	FieldDetails = "details"
-	// FieldOldValues holds the string denoting the old_values field in the database.
-	FieldOldValues = "old_values"
-	// FieldNewValues holds the string denoting the new_values field in the database.
-	FieldNewValues = "new_values"
-	// FieldIPAddress holds the string denoting the ip_address field in the database.
-	FieldIPAddress = "ip_address"
+	// FieldUsername holds the string denoting the username field in the database.
+	FieldUsername = "username"
+	// FieldLogType holds the string denoting the log_type field in the database.
+	FieldLogType = "log_type"
+	// FieldLevel holds the string denoting the level field in the database.
+	FieldLevel = "level"
+	// FieldService holds the string denoting the service field in the database.
+	FieldService = "service"
+	// FieldMethod holds the string denoting the method field in the database.
+	FieldMethod = "method"
+	// FieldURL holds the string denoting the url field in the database.
+	FieldURL = "url"
+	// FieldIP holds the string denoting the ip field in the database.
+	FieldIP = "ip"
+	// FieldStatusCode holds the string denoting the status_code field in the database.
+	FieldStatusCode = "status_code"
+	// FieldTakeUpTime holds the string denoting the take_up_time field in the database.
+	FieldTakeUpTime = "take_up_time"
 	// FieldUserAgent holds the string denoting the user_agent field in the database.
 	FieldUserAgent = "user_agent"
-	// FieldRequestID holds the string denoting the request_id field in the database.
-	FieldRequestID = "request_id"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
-	// FieldErrorMessage holds the string denoting the error_message field in the database.
-	FieldErrorMessage = "error_message"
+	// FieldTraceID holds the string denoting the trace_id field in the database.
+	FieldTraceID = "trace_id"
+	// FieldMessage holds the string denoting the message field in the database.
+	FieldMessage = "message"
+	// FieldMetadata holds the string denoting the metadata field in the database.
+	FieldMetadata = "metadata"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// Table holds the table name of the auditlog in the database.
@@ -50,18 +54,19 @@ var Columns = []string{
 	FieldID,
 	FieldTenantID,
 	FieldUserID,
-	FieldAction,
-	FieldResourceType,
-	FieldResourceID,
-	FieldResourceName,
-	FieldDetails,
-	FieldOldValues,
-	FieldNewValues,
-	FieldIPAddress,
+	FieldUsername,
+	FieldLogType,
+	FieldLevel,
+	FieldService,
+	FieldMethod,
+	FieldURL,
+	FieldIP,
+	FieldStatusCode,
+	FieldTakeUpTime,
 	FieldUserAgent,
-	FieldRequestID,
-	FieldStatus,
-	FieldErrorMessage,
+	FieldTraceID,
+	FieldMessage,
+	FieldMetadata,
 	FieldCreatedAt,
 }
 
@@ -78,24 +83,50 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// ActionValidator is a validator for the "action" field. It is called by the builders before save.
-	ActionValidator func(string) error
-	// ResourceTypeValidator is a validator for the "resource_type" field. It is called by the builders before save.
-	ResourceTypeValidator func(string) error
-	// ResourceNameValidator is a validator for the "resource_name" field. It is called by the builders before save.
-	ResourceNameValidator func(string) error
-	// IPAddressValidator is a validator for the "ip_address" field. It is called by the builders before save.
-	IPAddressValidator func(string) error
+	// DefaultUserID holds the default value on creation for the "user_id" field.
+	DefaultUserID int64
+	// DefaultUsername holds the default value on creation for the "username" field.
+	DefaultUsername string
+	// UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	UsernameValidator func(string) error
+	// LogTypeValidator is a validator for the "log_type" field. It is called by the builders before save.
+	LogTypeValidator func(string) error
+	// DefaultLevel holds the default value on creation for the "level" field.
+	DefaultLevel string
+	// LevelValidator is a validator for the "level" field. It is called by the builders before save.
+	LevelValidator func(string) error
+	// DefaultService holds the default value on creation for the "service" field.
+	DefaultService string
+	// ServiceValidator is a validator for the "service" field. It is called by the builders before save.
+	ServiceValidator func(string) error
+	// DefaultMethod holds the default value on creation for the "method" field.
+	DefaultMethod string
+	// MethodValidator is a validator for the "method" field. It is called by the builders before save.
+	MethodValidator func(string) error
+	// DefaultURL holds the default value on creation for the "url" field.
+	DefaultURL string
+	// URLValidator is a validator for the "url" field. It is called by the builders before save.
+	URLValidator func(string) error
+	// DefaultIP holds the default value on creation for the "ip" field.
+	DefaultIP string
+	// IPValidator is a validator for the "ip" field. It is called by the builders before save.
+	IPValidator func(string) error
+	// DefaultStatusCode holds the default value on creation for the "status_code" field.
+	DefaultStatusCode int
+	// DefaultTakeUpTime holds the default value on creation for the "take_up_time" field.
+	DefaultTakeUpTime int64
+	// DefaultUserAgent holds the default value on creation for the "user_agent" field.
+	DefaultUserAgent string
 	// UserAgentValidator is a validator for the "user_agent" field. It is called by the builders before save.
 	UserAgentValidator func(string) error
-	// RequestIDValidator is a validator for the "request_id" field. It is called by the builders before save.
-	RequestIDValidator func(string) error
-	// DefaultStatus holds the default value on creation for the "status" field.
-	DefaultStatus string
-	// StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	StatusValidator func(string) error
-	// ErrorMessageValidator is a validator for the "error_message" field. It is called by the builders before save.
-	ErrorMessageValidator func(string) error
+	// DefaultTraceID holds the default value on creation for the "trace_id" field.
+	DefaultTraceID string
+	// TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	TraceIDValidator func(string) error
+	// DefaultMessage holds the default value on creation for the "message" field.
+	DefaultMessage string
+	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
+	DefaultCreatedAt func() time.Time
 )
 
 // OrderOption defines the ordering options for the AuditLog queries.
@@ -116,44 +147,49 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
-// ByAction orders the results by the action field.
-func ByAction(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAction, opts...).ToFunc()
+// ByUsername orders the results by the username field.
+func ByUsername(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUsername, opts...).ToFunc()
 }
 
-// ByResourceType orders the results by the resource_type field.
-func ByResourceType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldResourceType, opts...).ToFunc()
+// ByLogType orders the results by the log_type field.
+func ByLogType(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLogType, opts...).ToFunc()
 }
 
-// ByResourceID orders the results by the resource_id field.
-func ByResourceID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldResourceID, opts...).ToFunc()
+// ByLevel orders the results by the level field.
+func ByLevel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLevel, opts...).ToFunc()
 }
 
-// ByResourceName orders the results by the resource_name field.
-func ByResourceName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldResourceName, opts...).ToFunc()
+// ByService orders the results by the service field.
+func ByService(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldService, opts...).ToFunc()
 }
 
-// ByDetails orders the results by the details field.
-func ByDetails(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDetails, opts...).ToFunc()
+// ByMethod orders the results by the method field.
+func ByMethod(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMethod, opts...).ToFunc()
 }
 
-// ByOldValues orders the results by the old_values field.
-func ByOldValues(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOldValues, opts...).ToFunc()
+// ByURL orders the results by the url field.
+func ByURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldURL, opts...).ToFunc()
 }
 
-// ByNewValues orders the results by the new_values field.
-func ByNewValues(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldNewValues, opts...).ToFunc()
+// ByIP orders the results by the ip field.
+func ByIP(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIP, opts...).ToFunc()
 }
 
-// ByIPAddress orders the results by the ip_address field.
-func ByIPAddress(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIPAddress, opts...).ToFunc()
+// ByStatusCode orders the results by the status_code field.
+func ByStatusCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusCode, opts...).ToFunc()
+}
+
+// ByTakeUpTime orders the results by the take_up_time field.
+func ByTakeUpTime(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTakeUpTime, opts...).ToFunc()
 }
 
 // ByUserAgent orders the results by the user_agent field.
@@ -161,19 +197,14 @@ func ByUserAgent(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserAgent, opts...).ToFunc()
 }
 
-// ByRequestID orders the results by the request_id field.
-func ByRequestID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRequestID, opts...).ToFunc()
+// ByTraceID orders the results by the trace_id field.
+func ByTraceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTraceID, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
-// ByErrorMessage orders the results by the error_message field.
-func ByErrorMessage(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldErrorMessage, opts...).ToFunc()
+// ByMessage orders the results by the message field.
+func ByMessage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMessage, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

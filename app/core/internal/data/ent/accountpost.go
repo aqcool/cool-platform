@@ -11,7 +11,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/accountpost"
 )
 
-// AccountPost is the model entity for the AccountPost schema.
+// 账户岗位关联表
 type AccountPost struct {
 	config `json:"-"`
 	// ID of the ent.

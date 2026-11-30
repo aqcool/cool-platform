@@ -2,22 +2,22 @@ package data
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	lockoutpolicy "github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
 )
 
 type lockoutPolicyRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
-func NewLockoutPolicyRepo(data *Data, logger log.Logger) biz.LockoutPolicyRepo {
+func NewLockoutPolicyRepo(data *Data, logger *slog.Logger) biz.LockoutPolicyRepo {
 	return &lockoutPolicyRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -53,15 +53,15 @@ func (r *lockoutPolicyRepo) GetByTenantID(ctx context.Context, tenantID int64) (
 
 func convertEntLockoutPolicy(p *ent.LockoutPolicy) *biz.LockoutPolicy {
 	return &biz.LockoutPolicy{
-		ID:                    p.ID,
-		TenantID:              p.TenantID,
-		MaxPasswordAttempts:   int(p.MaxPasswordAttempts),
-		MaxOTPAttempts:        int(p.MaxOtpAttempts),
-		LockoutDuration:       int(p.LockoutDuration),
-		ShowLockoutFailures:   p.ShowLockoutFailures,
-		TarpitMinAttempts:     int(p.TarpitMinAttempts),
-		TarpitStepDuration:    int(p.TarpitStepDurationMs),
-		TarpitMaxDuration:     int(p.TarpitMaxDurationMs),
+		ID:                     p.ID,
+		TenantID:               p.TenantID,
+		MaxPasswordAttempts:    int(p.MaxPasswordAttempts),
+		MaxOTPAttempts:         int(p.MaxOtpAttempts),
+		LockoutDuration:        int(p.LockoutDuration),
+		ShowLockoutFailures:    p.ShowLockoutFailures,
+		TarpitMinAttempts:      int(p.TarpitMinAttempts),
+		TarpitStepDuration:     int(p.TarpitStepDurationMs),
+		TarpitMaxDuration:      int(p.TarpitMaxDurationMs),
 		IgnoreUnknownUsernames: p.IgnoreUnknownUsernames,
 		CodeCooldownSeconds:    int(p.CodeCooldownSeconds),
 		MaxCodesPerHour:        int(p.MaxCodesPerHour),

@@ -4,11 +4,12 @@ import "context"
 
 // ChatRequest is an OpenAI-compatible chat completion request.
 type ChatRequest struct {
-	Model        string
-	SystemPrompt string
-	UserPrompt   string
-	Temperature  float64
-	MaxTokens    int
+	Model          string
+	SystemPrompt   string
+	UserPrompt     string
+	Temperature    float64
+	MaxTokens      int
+	EnableThinking *bool
 }
 
 // ChatResponse is the assistant message content.

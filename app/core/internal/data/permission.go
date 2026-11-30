@@ -11,7 +11,6 @@ import (
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
-
 type permissionRepo struct {
 	data *Data
 }
@@ -45,7 +44,7 @@ func (r *permissionRepo) FindByCode(ctx context.Context, code string) (*ent.Perm
 
 func (r *permissionRepo) FindByPathMethod(ctx context.Context, path, method string) (*ent.Permission, error) {
 	po, err := r.data.db.Permission.Query().
-		Where(permission.PathEQ(path), permission.MethodEQ(method)).
+		Where(permission.PathEQ(path), permission.MethodEqualFold(method)).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -87,7 +86,7 @@ func (r *permissionRepo) FindByActions(ctx context.Context, actions []string) ([
 }
 
 func (r *permissionRepo) ListPermissions(ctx context.Context, opts ...biz.ListOption) ([]*ent.Permission, error) {
-	o := biz.ListOptions{Limit: 0}
+	o := biz.ListOptions{}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -155,7 +154,6 @@ func (r *permissionRepo) DeletePermission(ctx context.Context, id int64) error {
 	return r.data.db.Permission.DeleteOneID(id).Exec(ctx)
 }
 
-
 type permissionGroupRepo struct {
 	data *Data
 }
@@ -188,7 +186,7 @@ func (r *permissionGroupRepo) FindByCode(ctx context.Context, code string) (*ent
 }
 
 func (r *permissionGroupRepo) ListPermissionGroups(ctx context.Context, opts ...biz.ListOption) ([]*ent.PermissionGroup, error) {
-	o := biz.ListOptions{Limit: 0}
+	o := biz.ListOptions{}
 	for _, opt := range opts {
 		opt(&o)
 	}

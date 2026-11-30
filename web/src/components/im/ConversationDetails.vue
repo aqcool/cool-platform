@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Circle, MessageSquare, Users } from 'lucide-vue-next'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
-import { useImStore } from '@/store/modules/im'
-import { getDisplayName, getInitials } from './utils'
+import { computed } from 'vue';
+import { Circle, MessageSquare, Users } from 'lucide-vue-next';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { useImStore } from '@/store/modules/im';
+import { getDisplayName, getInitials } from './utils';
 
-const imStore = useImStore()
+const imStore = useImStore();
 
-const meta = computed(() => imStore.currentConversationMeta)
-const participants = computed(() => imStore.currentConversationParticipants)
+const meta = computed(() => imStore.currentConversationMeta);
+const participants = computed(() => imStore.currentConversationParticipants);
 
-function getPresenceStatus(userId: number) {
-  return imStore.presence.get(userId)?.status === 'online' ? '在线' : '离线'
+function getPresenceStatus(userId: string) {
+  const presence = Array.from(imStore.presence.values()).find(
+    (item) => String(item.user_id) === userId
+  );
+  return presence?.status === 'online' ? '在线' : '离线';
 }
 </script>
 
@@ -73,29 +76,45 @@ function getPresenceStatus(userId: number) {
             class="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-muted/60"
           >
             <Avatar class="h-8 w-8">
-              <AvatarImage v-if="member.avatar" :src="member.avatar" :alt="getDisplayName(member)" />
+              <AvatarImage
+                v-if="member.avatar"
+                :src="member.avatar"
+                :alt="getDisplayName(member)"
+              />
               <AvatarFallback>{{ getInitials(getDisplayName(member)) }}</AvatarFallback>
             </Avatar>
             <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-medium text-foreground">{{ getDisplayName(member) }}</div>
+              <div class="truncate text-sm font-medium text-foreground">
+                {{ getDisplayName(member) }}
+              </div>
               <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Circle
                   class="h-2 w-2 fill-current"
-                  :class="imStore.presence.get(member.id)?.status === 'online' ? 'text-emerald-500' : 'text-muted-foreground/50'"
+                  :class="
+                    getPresenceStatus(member.id) === '在线'
+                      ? 'text-emerald-500'
+                      : 'text-muted-foreground/50'
+                  "
                 />
                 {{ getPresenceStatus(member.id) }}
               </div>
             </div>
           </div>
 
-          <div v-if="participants.length === 0" class="px-2 py-8 text-center text-xs text-muted-foreground">
+          <div
+            v-if="participants.length === 0"
+            class="px-2 py-8 text-center text-xs text-muted-foreground"
+          >
             成员信息加载中
           </div>
         </div>
       </ScrollArea>
     </template>
 
-    <div v-else class="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+    <div
+      v-else
+      class="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground"
+    >
       选择会话后查看成员与状态
     </div>
   </aside>

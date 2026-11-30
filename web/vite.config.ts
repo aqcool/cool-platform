@@ -14,19 +14,19 @@ const GLOB_CONFIG_FILE_NAME = 'app.config.js';
 
 type ProxyList = [string, string][];
 
-/** 开发环境 API 代理：各微服务统一走 /{service}/v1，避免与 SPA 页面路由冲突 */
-const DEV_API_PROXY: ProxyList = [
-  ['/v1', 'http://localhost:8888'],
-  ['/core/v1', 'http://localhost:8888'],
-  ['/mindcore/v1', 'http://localhost:8888'],
-  ['/message/v1', 'http://localhost:8888'],
-  ['/storage/v1', 'http://localhost:8888'],
-  ['/atlas/v1', 'http://localhost:8888'],
-  ['/.well-known', 'http://localhost:8888'],
-  ['/oauth', 'http://localhost:8888'],
-  ['/saml', 'http://localhost:8888'],
-  ['/connection', 'http://localhost:8009'],
-];
+/** 开发环境 API 代理：各微服务统一走服务前缀路径。 */
+function createDevApiProxy(storageTarget: string): ProxyList {
+  return [
+    ['/core/v1', 'http://127.0.0.1:8080'],
+    ['/mindcore/v1', 'http://127.0.0.1:8080'],
+    ['/message/v1', 'http://127.0.0.1:8080'],
+    ['/storage/v1', 'http://127.0.0.1:8080'],
+    ['/cool-platform-storage', storageTarget],
+    ['/.well-known', 'http://127.0.0.1:8080'],
+    ['/oauth', 'http://127.0.0.1:8080'],
+    ['/socket.io', 'http://127.0.0.1:8080'],
+  ];
+}
 
 function wrapperEnv(envConf: Record<string, string>): ViteEnv {
   const ret: any = {};
@@ -34,9 +34,6 @@ function wrapperEnv(envConf: Record<string, string>): ViteEnv {
     let realName: string | boolean | number = envConf[envName].replace(/\\n/g, '\n');
     realName = realName === 'true' ? true : realName === 'false' ? false : realName;
     if (envName === 'VITE_PORT') realName = Number(realName);
-    if (envName === 'VITE_PROXY') {
-      try { realName = JSON.parse(realName as string); } catch {}
-    }
     ret[envName] = realName;
   }
   return ret;
@@ -44,12 +41,26 @@ function wrapperEnv(envConf: Record<string, string>): ViteEnv {
 
 function createProxy(list: ProxyList = []) {
   const ret: Record<string, ProxyOptions> = {};
+  const directServicePorts: Record<string, string> = {
+    core: '8300',
+    mindcore: '8400',
+    message: '8500',
+    storage: '8103',
+  };
   for (const [prefix, target] of list) {
+    const servicePrefix = prefix.match(/^\/(core|mindcore|message|storage)\/v1$/)?.[1];
+    const isDirectServiceTarget =
+      !!servicePrefix && targetPort(target) === directServicePorts[servicePrefix];
     ret[prefix] = {
       target,
       changeOrigin: true,
       ws: true,
+      timeout: 180000,
+      proxyTimeout: 180000,
       secure: target.startsWith('https://') ? false : undefined,
+      rewrite: isDirectServiceTarget
+        ? (path) => path.replace(new RegExp(`^/${servicePrefix}/v1`), '/v1')
+        : undefined,
       /**
        * SPA 路由与 API 前缀冲突时的兜底：
        * 浏览器地址栏刷新/直达会带 Accept: text/html，应返回 index.html 而非转发到 Gateway。
@@ -65,8 +76,18 @@ function createProxy(list: ProxyList = []) {
   return ret;
 }
 
+function targetPort(target: string): string {
+  try {
+    return new URL(target).port;
+  } catch {
+    return '';
+  }
+}
+
 function getConfigFileName(env: Record<string, any>) {
-  return `__PRODUCTION__${env.VITE_GLOB_APP_SHORT_NAME || '__APP'}__CONF__`.toUpperCase().replace(/\s/g, '');
+  return `__PRODUCTION__${env.VITE_GLOB_APP_SHORT_NAME || '__APP'}__CONF__`
+    .toUpperCase()
+    .replace(/\s/g, '');
 }
 
 function configHtmlPlugin(env: ViteEnv, isBuild: boolean) {
@@ -82,13 +103,13 @@ function configHtmlPlugin(env: ViteEnv, isBuild: boolean) {
       },
       tags: isBuild
         ? [
-          {
-            tag: 'script',
-            attrs: {
-              src: getAppConfigSrc(),
+            {
+              tag: 'script',
+              attrs: {
+                src: getAppConfigSrc(),
+              },
             },
-          },
-        ]
+          ]
         : [],
     },
   });
@@ -160,9 +181,9 @@ function createVitePlugins(viteEnv: ViteEnv, isBuild: boolean) {
 
 export default ({ command, mode }: ConfigEnv): UserConfig => {
   const viteEnv = wrapperEnv(loadEnv(mode, process.cwd()));
-  const { VITE_PUBLIC_PATH, VITE_PORT, VITE_PROXY, VITE_DROP_CONSOLE } = viteEnv;
+  const { VITE_PUBLIC_PATH, VITE_PORT, VITE_DROP_CONSOLE, VITE_STORAGE_PROXY_TARGET } = viteEnv;
   const isBuild = command === 'build';
-  const devProxy = Array.isArray(VITE_PROXY) && VITE_PROXY.length > 0 ? VITE_PROXY : DEV_API_PROXY;
+  const devApiProxy = createDevApiProxy(VITE_STORAGE_PROXY_TARGET || 'http://127.0.0.1:9000');
 
   return {
     base: VITE_PUBLIC_PATH,
@@ -171,13 +192,19 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       alias: [
         { find: '@', replacement: resolve(process.cwd(), 'src') },
         { find: '/#/', replacement: resolve(process.cwd(), 'types') },
+        // engine.io-client@6.6.6 同时声明了 exports 和 browser(map) 字段，exports 生效时
+        // browser 对 .node.js 子文件的重定向失效，导致 Node 代码(process.nextTick/fs/
+        // child_process)打进浏览器 bundle。直接 alias 到预构建的浏览器 ESM bundle 绕开此问题。
+        // 参考：https://socket.io/docs/v4/client-with-bundlers/
+        { find: /^engine\.io-client$/, replacement: 'engine.io-client/dist/engine.io.esm.min.js' },
       ],
-      dedupe: ['vue'],
+      dedupe: ['vue', 'prosemirror-model'],
     },
     plugins: createVitePlugins(viteEnv, isBuild),
     define: {
       __VUE_OPTIONS_API__: false,
       __VUE_PROD_DEVTOOLS__: false,
+      'process.env.NODE_ENV': JSON.stringify(mode),
     },
     css: {
       preprocessorOptions: {
@@ -190,41 +217,33 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
     server: {
       host: true,
       port: VITE_PORT,
-      proxy: createProxy(isBuild ? [] : devProxy),
+      proxy: createProxy(isBuild ? [] : devApiProxy),
     },
     optimizeDeps: {
-      include: [
-        '@vueuse/core',
-        'lodash-es',
-        'date-fns',
-        'pinia',
-        'vue-i18n',
-        'axios',
-      ],
+      include: ['@vueuse/core', 'lodash-es', 'date-fns', 'pinia', 'vue-i18n'],
       exclude: ['alova', 'alova/client', 'alova/fetch', 'alova/vue'],
     },
     build: {
       target: 'es2020',
       cssTarget: 'chrome80',
       chunkSizeWarningLimit: 2000,
-      esbuild: {
-        drop: VITE_DROP_CONSOLE ? ['console', 'debugger'] : [],
-      },
       rollupOptions: {
         output: {
+          minify: { compress: { dropConsole: VITE_DROP_CONSOLE, dropDebugger: VITE_DROP_CONSOLE } },
           manualChunks(id: string) {
             if (id.includes('@tiptap/')) return 'vendor-tiptap';
-            if (id.includes('/echarts/') || id.includes('/zrender/')) return 'vendor-echarts';
             if (id.includes('/node_modules/d3') || id.includes('/d3-')) return 'vendor-d3';
-            if (id.includes('/node_modules/ai/') || id.includes('/node_modules/ai@')) return 'vendor-ai';
-            if (id.includes('yjs') || id.includes('y-protocols')) return 'vendor-yjs';
-            if (id.includes('codemirror') || id.includes('@codemirror/')) return 'vendor-codemirror';
+            if (id.includes('/node_modules/ai/') || id.includes('/node_modules/ai@'))
+              return 'vendor-ai';
+            if (id.includes('codemirror') || id.includes('@codemirror/'))
+              return 'vendor-codemirror';
             if (id.includes('/shiki/') || id.includes('@shikijs/')) return 'vendor-shiki';
             if (
               id.includes('/node_modules/vue/') ||
               id.includes('/node_modules/vue-router/') ||
               id.includes('/node_modules/pinia/')
-            ) return 'vendor-vue';
+            )
+              return 'vendor-vue';
           },
         },
       },

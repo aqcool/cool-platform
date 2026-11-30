@@ -11,9 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/appreleaserecord"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowrole"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chatflowroleconfig"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agentworkflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
@@ -194,47 +192,6 @@ func (_u *WorkflowUpdate) ClearOutputParams() *WorkflowUpdate {
 	return _u
 }
 
-// SetDraftDefinition sets the "draft_definition" field.
-func (_u *WorkflowUpdate) SetDraftDefinition(v string) *WorkflowUpdate {
-	_u.mutation.SetDraftDefinition(v)
-	return _u
-}
-
-// SetNillableDraftDefinition sets the "draft_definition" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableDraftDefinition(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetDraftDefinition(*v)
-	}
-	return _u
-}
-
-// ClearDraftDefinition clears the value of the "draft_definition" field.
-func (_u *WorkflowUpdate) ClearDraftDefinition() *WorkflowUpdate {
-	_u.mutation.ClearDraftDefinition()
-	return _u
-}
-
-// SetCurrentVersion sets the "current_version" field.
-func (_u *WorkflowUpdate) SetCurrentVersion(v int) *WorkflowUpdate {
-	_u.mutation.ResetCurrentVersion()
-	_u.mutation.SetCurrentVersion(v)
-	return _u
-}
-
-// SetNillableCurrentVersion sets the "current_version" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableCurrentVersion(v *int) *WorkflowUpdate {
-	if v != nil {
-		_u.SetCurrentVersion(*v)
-	}
-	return _u
-}
-
-// AddCurrentVersion adds value to the "current_version" field.
-func (_u *WorkflowUpdate) AddCurrentVersion(v int) *WorkflowUpdate {
-	_u.mutation.AddCurrentVersion(v)
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *WorkflowUpdate) SetStatus(v int32) *WorkflowUpdate {
 	_u.mutation.ResetStatus()
@@ -253,26 +210,6 @@ func (_u *WorkflowUpdate) SetNillableStatus(v *int32) *WorkflowUpdate {
 // AddStatus adds value to the "status" field.
 func (_u *WorkflowUpdate) AddStatus(v int32) *WorkflowUpdate {
 	_u.mutation.AddStatus(v)
-	return _u
-}
-
-// SetFlowMode sets the "flow_mode" field.
-func (_u *WorkflowUpdate) SetFlowMode(v string) *WorkflowUpdate {
-	_u.mutation.SetFlowMode(v)
-	return _u
-}
-
-// SetNillableFlowMode sets the "flow_mode" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableFlowMode(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetFlowMode(*v)
-	}
-	return _u
-}
-
-// ClearFlowMode clears the value of the "flow_mode" field.
-func (_u *WorkflowUpdate) ClearFlowMode() *WorkflowUpdate {
-	_u.mutation.ClearFlowMode()
 	return _u
 }
 
@@ -296,26 +233,6 @@ func (_u *WorkflowUpdate) ClearSchemaType() *WorkflowUpdate {
 	return _u
 }
 
-// SetCollaboratorMode sets the "collaborator_mode" field.
-func (_u *WorkflowUpdate) SetCollaboratorMode(v string) *WorkflowUpdate {
-	_u.mutation.SetCollaboratorMode(v)
-	return _u
-}
-
-// SetNillableCollaboratorMode sets the "collaborator_mode" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableCollaboratorMode(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetCollaboratorMode(*v)
-	}
-	return _u
-}
-
-// ClearCollaboratorMode clears the value of the "collaborator_mode" field.
-func (_u *WorkflowUpdate) ClearCollaboratorMode() *WorkflowUpdate {
-	_u.mutation.ClearCollaboratorMode()
-	return _u
-}
-
 // SetCreatorID sets the "creator_id" field.
 func (_u *WorkflowUpdate) SetCreatorID(v int64) *WorkflowUpdate {
 	_u.mutation.ResetCreatorID()
@@ -334,143 +251,6 @@ func (_u *WorkflowUpdate) SetNillableCreatorID(v *int64) *WorkflowUpdate {
 // AddCreatorID adds value to the "creator_id" field.
 func (_u *WorkflowUpdate) AddCreatorID(v int64) *WorkflowUpdate {
 	_u.mutation.AddCreatorID(v)
-	return _u
-}
-
-// SetAuthorID sets the "author_id" field.
-func (_u *WorkflowUpdate) SetAuthorID(v int64) *WorkflowUpdate {
-	_u.mutation.ResetAuthorID()
-	_u.mutation.SetAuthorID(v)
-	return _u
-}
-
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableAuthorID(v *int64) *WorkflowUpdate {
-	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
-// AddAuthorID adds value to the "author_id" field.
-func (_u *WorkflowUpdate) AddAuthorID(v int64) *WorkflowUpdate {
-	_u.mutation.AddAuthorID(v)
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *WorkflowUpdate) SetAppID(v int64) *WorkflowUpdate {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableAppID(v *int64) *WorkflowUpdate {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *WorkflowUpdate) AddAppID(v int64) *WorkflowUpdate {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *WorkflowUpdate) ClearAppID() *WorkflowUpdate {
-	_u.mutation.ClearAppID()
-	return _u
-}
-
-// SetSourceID sets the "source_id" field.
-func (_u *WorkflowUpdate) SetSourceID(v int64) *WorkflowUpdate {
-	_u.mutation.ResetSourceID()
-	_u.mutation.SetSourceID(v)
-	return _u
-}
-
-// SetNillableSourceID sets the "source_id" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableSourceID(v *int64) *WorkflowUpdate {
-	if v != nil {
-		_u.SetSourceID(*v)
-	}
-	return _u
-}
-
-// AddSourceID adds value to the "source_id" field.
-func (_u *WorkflowUpdate) AddSourceID(v int64) *WorkflowUpdate {
-	_u.mutation.AddSourceID(v)
-	return _u
-}
-
-// ClearSourceID clears the value of the "source_id" field.
-func (_u *WorkflowUpdate) ClearSourceID() *WorkflowUpdate {
-	_u.mutation.ClearSourceID()
-	return _u
-}
-
-// SetContentType sets the "content_type" field.
-func (_u *WorkflowUpdate) SetContentType(v string) *WorkflowUpdate {
-	_u.mutation.SetContentType(v)
-	return _u
-}
-
-// SetNillableContentType sets the "content_type" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableContentType(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetContentType(*v)
-	}
-	return _u
-}
-
-// SetTag sets the "tag" field.
-func (_u *WorkflowUpdate) SetTag(v int32) *WorkflowUpdate {
-	_u.mutation.ResetTag()
-	_u.mutation.SetTag(v)
-	return _u
-}
-
-// SetNillableTag sets the "tag" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableTag(v *int32) *WorkflowUpdate {
-	if v != nil {
-		_u.SetTag(*v)
-	}
-	return _u
-}
-
-// AddTag adds value to the "tag" field.
-func (_u *WorkflowUpdate) AddTag(v int32) *WorkflowUpdate {
-	_u.mutation.AddTag(v)
-	return _u
-}
-
-// ClearTag clears the value of the "tag" field.
-func (_u *WorkflowUpdate) ClearTag() *WorkflowUpdate {
-	_u.mutation.ClearTag()
-	return _u
-}
-
-// SetMode sets the "mode" field.
-func (_u *WorkflowUpdate) SetMode(v int32) *WorkflowUpdate {
-	_u.mutation.ResetMode()
-	_u.mutation.SetMode(v)
-	return _u
-}
-
-// SetNillableMode sets the "mode" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableMode(v *int32) *WorkflowUpdate {
-	if v != nil {
-		_u.SetMode(*v)
-	}
-	return _u
-}
-
-// AddMode adds value to the "mode" field.
-func (_u *WorkflowUpdate) AddMode(v int32) *WorkflowUpdate {
-	_u.mutation.AddMode(v)
 	return _u
 }
 
@@ -521,180 +301,6 @@ func (_u *WorkflowUpdate) ClearUpdaterID() *WorkflowUpdate {
 	return _u
 }
 
-// SetLatestVersion sets the "latest_version" field.
-func (_u *WorkflowUpdate) SetLatestVersion(v string) *WorkflowUpdate {
-	_u.mutation.SetLatestVersion(v)
-	return _u
-}
-
-// SetNillableLatestVersion sets the "latest_version" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableLatestVersion(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetLatestVersion(*v)
-	}
-	return _u
-}
-
-// ClearLatestVersion clears the value of the "latest_version" field.
-func (_u *WorkflowUpdate) ClearLatestVersion() *WorkflowUpdate {
-	_u.mutation.ClearLatestVersion()
-	return _u
-}
-
-// SetLatestVersionTs sets the "latest_version_ts" field.
-func (_u *WorkflowUpdate) SetLatestVersionTs(v int64) *WorkflowUpdate {
-	_u.mutation.ResetLatestVersionTs()
-	_u.mutation.SetLatestVersionTs(v)
-	return _u
-}
-
-// SetNillableLatestVersionTs sets the "latest_version_ts" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableLatestVersionTs(v *int64) *WorkflowUpdate {
-	if v != nil {
-		_u.SetLatestVersionTs(*v)
-	}
-	return _u
-}
-
-// AddLatestVersionTs adds value to the "latest_version_ts" field.
-func (_u *WorkflowUpdate) AddLatestVersionTs(v int64) *WorkflowUpdate {
-	_u.mutation.AddLatestVersionTs(v)
-	return _u
-}
-
-// SetDraftInputParams sets the "draft_input_params" field.
-func (_u *WorkflowUpdate) SetDraftInputParams(v string) *WorkflowUpdate {
-	_u.mutation.SetDraftInputParams(v)
-	return _u
-}
-
-// SetNillableDraftInputParams sets the "draft_input_params" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableDraftInputParams(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetDraftInputParams(*v)
-	}
-	return _u
-}
-
-// ClearDraftInputParams clears the value of the "draft_input_params" field.
-func (_u *WorkflowUpdate) ClearDraftInputParams() *WorkflowUpdate {
-	_u.mutation.ClearDraftInputParams()
-	return _u
-}
-
-// SetDraftOutputParams sets the "draft_output_params" field.
-func (_u *WorkflowUpdate) SetDraftOutputParams(v string) *WorkflowUpdate {
-	_u.mutation.SetDraftOutputParams(v)
-	return _u
-}
-
-// SetNillableDraftOutputParams sets the "draft_output_params" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableDraftOutputParams(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetDraftOutputParams(*v)
-	}
-	return _u
-}
-
-// ClearDraftOutputParams clears the value of the "draft_output_params" field.
-func (_u *WorkflowUpdate) ClearDraftOutputParams() *WorkflowUpdate {
-	_u.mutation.ClearDraftOutputParams()
-	return _u
-}
-
-// SetCommitID sets the "commit_id" field.
-func (_u *WorkflowUpdate) SetCommitID(v string) *WorkflowUpdate {
-	_u.mutation.SetCommitID(v)
-	return _u
-}
-
-// SetNillableCommitID sets the "commit_id" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableCommitID(v *string) *WorkflowUpdate {
-	if v != nil {
-		_u.SetCommitID(*v)
-	}
-	return _u
-}
-
-// ClearCommitID clears the value of the "commit_id" field.
-func (_u *WorkflowUpdate) ClearCommitID() *WorkflowUpdate {
-	_u.mutation.ClearCommitID()
-	return _u
-}
-
-// SetDraftModified sets the "draft_modified" field.
-func (_u *WorkflowUpdate) SetDraftModified(v bool) *WorkflowUpdate {
-	_u.mutation.SetDraftModified(v)
-	return _u
-}
-
-// SetNillableDraftModified sets the "draft_modified" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableDraftModified(v *bool) *WorkflowUpdate {
-	if v != nil {
-		_u.SetDraftModified(*v)
-	}
-	return _u
-}
-
-// SetDraftTestRunSuccess sets the "draft_test_run_success" field.
-func (_u *WorkflowUpdate) SetDraftTestRunSuccess(v bool) *WorkflowUpdate {
-	_u.mutation.SetDraftTestRunSuccess(v)
-	return _u
-}
-
-// SetNillableDraftTestRunSuccess sets the "draft_test_run_success" field if the given value is not nil.
-func (_u *WorkflowUpdate) SetNillableDraftTestRunSuccess(v *bool) *WorkflowUpdate {
-	if v != nil {
-		_u.SetDraftTestRunSuccess(*v)
-	}
-	return _u
-}
-
-// AddReleaseRecordIDs adds the "release_records" edge to the AppReleaseRecord entity by IDs.
-func (_u *WorkflowUpdate) AddReleaseRecordIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.AddReleaseRecordIDs(ids...)
-	return _u
-}
-
-// AddReleaseRecords adds the "release_records" edges to the AppReleaseRecord entity.
-func (_u *WorkflowUpdate) AddReleaseRecords(v ...*AppReleaseRecord) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddReleaseRecordIDs(ids...)
-}
-
-// AddChatflowRoleConfigIDs adds the "chatflow_role_config" edge to the ChatFlowRoleConfig entity by IDs.
-func (_u *WorkflowUpdate) AddChatflowRoleConfigIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.AddChatflowRoleConfigIDs(ids...)
-	return _u
-}
-
-// AddChatflowRoleConfig adds the "chatflow_role_config" edges to the ChatFlowRoleConfig entity.
-func (_u *WorkflowUpdate) AddChatflowRoleConfig(v ...*ChatFlowRoleConfig) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChatflowRoleConfigIDs(ids...)
-}
-
-// AddChatflowRoleIDs adds the "chatflow_roles" edge to the ChatflowRole entity by IDs.
-func (_u *WorkflowUpdate) AddChatflowRoleIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.AddChatflowRoleIDs(ids...)
-	return _u
-}
-
-// AddChatflowRoles adds the "chatflow_roles" edges to the ChatflowRole entity.
-func (_u *WorkflowUpdate) AddChatflowRoles(v ...*ChatflowRole) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChatflowRoleIDs(ids...)
-}
-
 // AddExecutionIDs adds the "executions" edge to the WorkflowExecution entity by IDs.
 func (_u *WorkflowUpdate) AddExecutionIDs(ids ...int64) *WorkflowUpdate {
 	_u.mutation.AddExecutionIDs(ids...)
@@ -710,72 +316,24 @@ func (_u *WorkflowUpdate) AddExecutions(v ...*WorkflowExecution) *WorkflowUpdate
 	return _u.AddExecutionIDs(ids...)
 }
 
+// AddAgentBindingIDs adds the "agent_bindings" edge to the AgentWorkflow entity by IDs.
+func (_u *WorkflowUpdate) AddAgentBindingIDs(ids ...int64) *WorkflowUpdate {
+	_u.mutation.AddAgentBindingIDs(ids...)
+	return _u
+}
+
+// AddAgentBindings adds the "agent_bindings" edges to the AgentWorkflow entity.
+func (_u *WorkflowUpdate) AddAgentBindings(v ...*AgentWorkflow) *WorkflowUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAgentBindingIDs(ids...)
+}
+
 // Mutation returns the WorkflowMutation object of the builder.
 func (_u *WorkflowUpdate) Mutation() *WorkflowMutation {
 	return _u.mutation
-}
-
-// ClearReleaseRecords clears all "release_records" edges to the AppReleaseRecord entity.
-func (_u *WorkflowUpdate) ClearReleaseRecords() *WorkflowUpdate {
-	_u.mutation.ClearReleaseRecords()
-	return _u
-}
-
-// RemoveReleaseRecordIDs removes the "release_records" edge to AppReleaseRecord entities by IDs.
-func (_u *WorkflowUpdate) RemoveReleaseRecordIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.RemoveReleaseRecordIDs(ids...)
-	return _u
-}
-
-// RemoveReleaseRecords removes "release_records" edges to AppReleaseRecord entities.
-func (_u *WorkflowUpdate) RemoveReleaseRecords(v ...*AppReleaseRecord) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveReleaseRecordIDs(ids...)
-}
-
-// ClearChatflowRoleConfig clears all "chatflow_role_config" edges to the ChatFlowRoleConfig entity.
-func (_u *WorkflowUpdate) ClearChatflowRoleConfig() *WorkflowUpdate {
-	_u.mutation.ClearChatflowRoleConfig()
-	return _u
-}
-
-// RemoveChatflowRoleConfigIDs removes the "chatflow_role_config" edge to ChatFlowRoleConfig entities by IDs.
-func (_u *WorkflowUpdate) RemoveChatflowRoleConfigIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.RemoveChatflowRoleConfigIDs(ids...)
-	return _u
-}
-
-// RemoveChatflowRoleConfig removes "chatflow_role_config" edges to ChatFlowRoleConfig entities.
-func (_u *WorkflowUpdate) RemoveChatflowRoleConfig(v ...*ChatFlowRoleConfig) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChatflowRoleConfigIDs(ids...)
-}
-
-// ClearChatflowRoles clears all "chatflow_roles" edges to the ChatflowRole entity.
-func (_u *WorkflowUpdate) ClearChatflowRoles() *WorkflowUpdate {
-	_u.mutation.ClearChatflowRoles()
-	return _u
-}
-
-// RemoveChatflowRoleIDs removes the "chatflow_roles" edge to ChatflowRole entities by IDs.
-func (_u *WorkflowUpdate) RemoveChatflowRoleIDs(ids ...int64) *WorkflowUpdate {
-	_u.mutation.RemoveChatflowRoleIDs(ids...)
-	return _u
-}
-
-// RemoveChatflowRoles removes "chatflow_roles" edges to ChatflowRole entities.
-func (_u *WorkflowUpdate) RemoveChatflowRoles(v ...*ChatflowRole) *WorkflowUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChatflowRoleIDs(ids...)
 }
 
 // ClearExecutions clears all "executions" edges to the WorkflowExecution entity.
@@ -797,6 +355,27 @@ func (_u *WorkflowUpdate) RemoveExecutions(v ...*WorkflowExecution) *WorkflowUpd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveExecutionIDs(ids...)
+}
+
+// ClearAgentBindings clears all "agent_bindings" edges to the AgentWorkflow entity.
+func (_u *WorkflowUpdate) ClearAgentBindings() *WorkflowUpdate {
+	_u.mutation.ClearAgentBindings()
+	return _u
+}
+
+// RemoveAgentBindingIDs removes the "agent_bindings" edge to AgentWorkflow entities by IDs.
+func (_u *WorkflowUpdate) RemoveAgentBindingIDs(ids ...int64) *WorkflowUpdate {
+	_u.mutation.RemoveAgentBindingIDs(ids...)
+	return _u
+}
+
+// RemoveAgentBindings removes "agent_bindings" edges to AgentWorkflow entities.
+func (_u *WorkflowUpdate) RemoveAgentBindings(v ...*AgentWorkflow) *WorkflowUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAgentBindingIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -892,29 +471,11 @@ func (_u *WorkflowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.OutputParamsCleared() {
 		_spec.ClearField(workflow.FieldOutputParams, field.TypeString)
 	}
-	if value, ok := _u.mutation.DraftDefinition(); ok {
-		_spec.SetField(workflow.FieldDraftDefinition, field.TypeString, value)
-	}
-	if _u.mutation.DraftDefinitionCleared() {
-		_spec.ClearField(workflow.FieldDraftDefinition, field.TypeString)
-	}
-	if value, ok := _u.mutation.CurrentVersion(); ok {
-		_spec.SetField(workflow.FieldCurrentVersion, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedCurrentVersion(); ok {
-		_spec.AddField(workflow.FieldCurrentVersion, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(workflow.FieldStatus, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(workflow.FieldStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.FlowMode(); ok {
-		_spec.SetField(workflow.FieldFlowMode, field.TypeString, value)
-	}
-	if _u.mutation.FlowModeCleared() {
-		_spec.ClearField(workflow.FieldFlowMode, field.TypeString)
 	}
 	if value, ok := _u.mutation.SchemaType(); ok {
 		_spec.SetField(workflow.FieldSchemaType, field.TypeString, value)
@@ -922,59 +483,11 @@ func (_u *WorkflowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SchemaTypeCleared() {
 		_spec.ClearField(workflow.FieldSchemaType, field.TypeString)
 	}
-	if value, ok := _u.mutation.CollaboratorMode(); ok {
-		_spec.SetField(workflow.FieldCollaboratorMode, field.TypeString, value)
-	}
-	if _u.mutation.CollaboratorModeCleared() {
-		_spec.ClearField(workflow.FieldCollaboratorMode, field.TypeString)
-	}
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(workflow.FieldCreatorID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedCreatorID(); ok {
 		_spec.AddField(workflow.FieldCreatorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AuthorID(); ok {
-		_spec.SetField(workflow.FieldAuthorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAuthorID(); ok {
-		_spec.AddField(workflow.FieldAuthorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(workflow.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(workflow.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(workflow.FieldAppID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.SourceID(); ok {
-		_spec.SetField(workflow.FieldSourceID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedSourceID(); ok {
-		_spec.AddField(workflow.FieldSourceID, field.TypeInt64, value)
-	}
-	if _u.mutation.SourceIDCleared() {
-		_spec.ClearField(workflow.FieldSourceID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ContentType(); ok {
-		_spec.SetField(workflow.FieldContentType, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Tag(); ok {
-		_spec.SetField(workflow.FieldTag, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedTag(); ok {
-		_spec.AddField(workflow.FieldTag, field.TypeInt32, value)
-	}
-	if _u.mutation.TagCleared() {
-		_spec.ClearField(workflow.FieldTag, field.TypeInt32)
-	}
-	if value, ok := _u.mutation.Mode(); ok {
-		_spec.SetField(workflow.FieldMode, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedMode(); ok {
-		_spec.AddField(workflow.FieldMode, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.IconURI(); ok {
 		_spec.SetField(workflow.FieldIconURI, field.TypeString, value)
@@ -990,177 +503,6 @@ func (_u *WorkflowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.UpdaterIDCleared() {
 		_spec.ClearField(workflow.FieldUpdaterID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.LatestVersion(); ok {
-		_spec.SetField(workflow.FieldLatestVersion, field.TypeString, value)
-	}
-	if _u.mutation.LatestVersionCleared() {
-		_spec.ClearField(workflow.FieldLatestVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.LatestVersionTs(); ok {
-		_spec.SetField(workflow.FieldLatestVersionTs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLatestVersionTs(); ok {
-		_spec.AddField(workflow.FieldLatestVersionTs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.DraftInputParams(); ok {
-		_spec.SetField(workflow.FieldDraftInputParams, field.TypeString, value)
-	}
-	if _u.mutation.DraftInputParamsCleared() {
-		_spec.ClearField(workflow.FieldDraftInputParams, field.TypeString)
-	}
-	if value, ok := _u.mutation.DraftOutputParams(); ok {
-		_spec.SetField(workflow.FieldDraftOutputParams, field.TypeString, value)
-	}
-	if _u.mutation.DraftOutputParamsCleared() {
-		_spec.ClearField(workflow.FieldDraftOutputParams, field.TypeString)
-	}
-	if value, ok := _u.mutation.CommitID(); ok {
-		_spec.SetField(workflow.FieldCommitID, field.TypeString, value)
-	}
-	if _u.mutation.CommitIDCleared() {
-		_spec.ClearField(workflow.FieldCommitID, field.TypeString)
-	}
-	if value, ok := _u.mutation.DraftModified(); ok {
-		_spec.SetField(workflow.FieldDraftModified, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.DraftTestRunSuccess(); ok {
-		_spec.SetField(workflow.FieldDraftTestRunSuccess, field.TypeBool, value)
-	}
-	if _u.mutation.ReleaseRecordsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedReleaseRecordsIDs(); len(nodes) > 0 && !_u.mutation.ReleaseRecordsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReleaseRecordsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChatflowRoleConfigCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChatflowRoleConfigIDs(); len(nodes) > 0 && !_u.mutation.ChatflowRoleConfigCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChatflowRoleConfigIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChatflowRolesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChatflowRolesIDs(); len(nodes) > 0 && !_u.mutation.ChatflowRolesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChatflowRolesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ExecutionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1200,6 +542,51 @@ func (_u *WorkflowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(workflowexecution.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AgentBindingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAgentBindingsIDs(); len(nodes) > 0 && !_u.mutation.AgentBindingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AgentBindingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1389,47 +776,6 @@ func (_u *WorkflowUpdateOne) ClearOutputParams() *WorkflowUpdateOne {
 	return _u
 }
 
-// SetDraftDefinition sets the "draft_definition" field.
-func (_u *WorkflowUpdateOne) SetDraftDefinition(v string) *WorkflowUpdateOne {
-	_u.mutation.SetDraftDefinition(v)
-	return _u
-}
-
-// SetNillableDraftDefinition sets the "draft_definition" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableDraftDefinition(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetDraftDefinition(*v)
-	}
-	return _u
-}
-
-// ClearDraftDefinition clears the value of the "draft_definition" field.
-func (_u *WorkflowUpdateOne) ClearDraftDefinition() *WorkflowUpdateOne {
-	_u.mutation.ClearDraftDefinition()
-	return _u
-}
-
-// SetCurrentVersion sets the "current_version" field.
-func (_u *WorkflowUpdateOne) SetCurrentVersion(v int) *WorkflowUpdateOne {
-	_u.mutation.ResetCurrentVersion()
-	_u.mutation.SetCurrentVersion(v)
-	return _u
-}
-
-// SetNillableCurrentVersion sets the "current_version" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableCurrentVersion(v *int) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetCurrentVersion(*v)
-	}
-	return _u
-}
-
-// AddCurrentVersion adds value to the "current_version" field.
-func (_u *WorkflowUpdateOne) AddCurrentVersion(v int) *WorkflowUpdateOne {
-	_u.mutation.AddCurrentVersion(v)
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *WorkflowUpdateOne) SetStatus(v int32) *WorkflowUpdateOne {
 	_u.mutation.ResetStatus()
@@ -1448,26 +794,6 @@ func (_u *WorkflowUpdateOne) SetNillableStatus(v *int32) *WorkflowUpdateOne {
 // AddStatus adds value to the "status" field.
 func (_u *WorkflowUpdateOne) AddStatus(v int32) *WorkflowUpdateOne {
 	_u.mutation.AddStatus(v)
-	return _u
-}
-
-// SetFlowMode sets the "flow_mode" field.
-func (_u *WorkflowUpdateOne) SetFlowMode(v string) *WorkflowUpdateOne {
-	_u.mutation.SetFlowMode(v)
-	return _u
-}
-
-// SetNillableFlowMode sets the "flow_mode" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableFlowMode(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetFlowMode(*v)
-	}
-	return _u
-}
-
-// ClearFlowMode clears the value of the "flow_mode" field.
-func (_u *WorkflowUpdateOne) ClearFlowMode() *WorkflowUpdateOne {
-	_u.mutation.ClearFlowMode()
 	return _u
 }
 
@@ -1491,26 +817,6 @@ func (_u *WorkflowUpdateOne) ClearSchemaType() *WorkflowUpdateOne {
 	return _u
 }
 
-// SetCollaboratorMode sets the "collaborator_mode" field.
-func (_u *WorkflowUpdateOne) SetCollaboratorMode(v string) *WorkflowUpdateOne {
-	_u.mutation.SetCollaboratorMode(v)
-	return _u
-}
-
-// SetNillableCollaboratorMode sets the "collaborator_mode" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableCollaboratorMode(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetCollaboratorMode(*v)
-	}
-	return _u
-}
-
-// ClearCollaboratorMode clears the value of the "collaborator_mode" field.
-func (_u *WorkflowUpdateOne) ClearCollaboratorMode() *WorkflowUpdateOne {
-	_u.mutation.ClearCollaboratorMode()
-	return _u
-}
-
 // SetCreatorID sets the "creator_id" field.
 func (_u *WorkflowUpdateOne) SetCreatorID(v int64) *WorkflowUpdateOne {
 	_u.mutation.ResetCreatorID()
@@ -1529,143 +835,6 @@ func (_u *WorkflowUpdateOne) SetNillableCreatorID(v *int64) *WorkflowUpdateOne {
 // AddCreatorID adds value to the "creator_id" field.
 func (_u *WorkflowUpdateOne) AddCreatorID(v int64) *WorkflowUpdateOne {
 	_u.mutation.AddCreatorID(v)
-	return _u
-}
-
-// SetAuthorID sets the "author_id" field.
-func (_u *WorkflowUpdateOne) SetAuthorID(v int64) *WorkflowUpdateOne {
-	_u.mutation.ResetAuthorID()
-	_u.mutation.SetAuthorID(v)
-	return _u
-}
-
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableAuthorID(v *int64) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
-// AddAuthorID adds value to the "author_id" field.
-func (_u *WorkflowUpdateOne) AddAuthorID(v int64) *WorkflowUpdateOne {
-	_u.mutation.AddAuthorID(v)
-	return _u
-}
-
-// SetAppID sets the "app_id" field.
-func (_u *WorkflowUpdateOne) SetAppID(v int64) *WorkflowUpdateOne {
-	_u.mutation.ResetAppID()
-	_u.mutation.SetAppID(v)
-	return _u
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableAppID(v *int64) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetAppID(*v)
-	}
-	return _u
-}
-
-// AddAppID adds value to the "app_id" field.
-func (_u *WorkflowUpdateOne) AddAppID(v int64) *WorkflowUpdateOne {
-	_u.mutation.AddAppID(v)
-	return _u
-}
-
-// ClearAppID clears the value of the "app_id" field.
-func (_u *WorkflowUpdateOne) ClearAppID() *WorkflowUpdateOne {
-	_u.mutation.ClearAppID()
-	return _u
-}
-
-// SetSourceID sets the "source_id" field.
-func (_u *WorkflowUpdateOne) SetSourceID(v int64) *WorkflowUpdateOne {
-	_u.mutation.ResetSourceID()
-	_u.mutation.SetSourceID(v)
-	return _u
-}
-
-// SetNillableSourceID sets the "source_id" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableSourceID(v *int64) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetSourceID(*v)
-	}
-	return _u
-}
-
-// AddSourceID adds value to the "source_id" field.
-func (_u *WorkflowUpdateOne) AddSourceID(v int64) *WorkflowUpdateOne {
-	_u.mutation.AddSourceID(v)
-	return _u
-}
-
-// ClearSourceID clears the value of the "source_id" field.
-func (_u *WorkflowUpdateOne) ClearSourceID() *WorkflowUpdateOne {
-	_u.mutation.ClearSourceID()
-	return _u
-}
-
-// SetContentType sets the "content_type" field.
-func (_u *WorkflowUpdateOne) SetContentType(v string) *WorkflowUpdateOne {
-	_u.mutation.SetContentType(v)
-	return _u
-}
-
-// SetNillableContentType sets the "content_type" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableContentType(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetContentType(*v)
-	}
-	return _u
-}
-
-// SetTag sets the "tag" field.
-func (_u *WorkflowUpdateOne) SetTag(v int32) *WorkflowUpdateOne {
-	_u.mutation.ResetTag()
-	_u.mutation.SetTag(v)
-	return _u
-}
-
-// SetNillableTag sets the "tag" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableTag(v *int32) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetTag(*v)
-	}
-	return _u
-}
-
-// AddTag adds value to the "tag" field.
-func (_u *WorkflowUpdateOne) AddTag(v int32) *WorkflowUpdateOne {
-	_u.mutation.AddTag(v)
-	return _u
-}
-
-// ClearTag clears the value of the "tag" field.
-func (_u *WorkflowUpdateOne) ClearTag() *WorkflowUpdateOne {
-	_u.mutation.ClearTag()
-	return _u
-}
-
-// SetMode sets the "mode" field.
-func (_u *WorkflowUpdateOne) SetMode(v int32) *WorkflowUpdateOne {
-	_u.mutation.ResetMode()
-	_u.mutation.SetMode(v)
-	return _u
-}
-
-// SetNillableMode sets the "mode" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableMode(v *int32) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetMode(*v)
-	}
-	return _u
-}
-
-// AddMode adds value to the "mode" field.
-func (_u *WorkflowUpdateOne) AddMode(v int32) *WorkflowUpdateOne {
-	_u.mutation.AddMode(v)
 	return _u
 }
 
@@ -1716,180 +885,6 @@ func (_u *WorkflowUpdateOne) ClearUpdaterID() *WorkflowUpdateOne {
 	return _u
 }
 
-// SetLatestVersion sets the "latest_version" field.
-func (_u *WorkflowUpdateOne) SetLatestVersion(v string) *WorkflowUpdateOne {
-	_u.mutation.SetLatestVersion(v)
-	return _u
-}
-
-// SetNillableLatestVersion sets the "latest_version" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableLatestVersion(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetLatestVersion(*v)
-	}
-	return _u
-}
-
-// ClearLatestVersion clears the value of the "latest_version" field.
-func (_u *WorkflowUpdateOne) ClearLatestVersion() *WorkflowUpdateOne {
-	_u.mutation.ClearLatestVersion()
-	return _u
-}
-
-// SetLatestVersionTs sets the "latest_version_ts" field.
-func (_u *WorkflowUpdateOne) SetLatestVersionTs(v int64) *WorkflowUpdateOne {
-	_u.mutation.ResetLatestVersionTs()
-	_u.mutation.SetLatestVersionTs(v)
-	return _u
-}
-
-// SetNillableLatestVersionTs sets the "latest_version_ts" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableLatestVersionTs(v *int64) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetLatestVersionTs(*v)
-	}
-	return _u
-}
-
-// AddLatestVersionTs adds value to the "latest_version_ts" field.
-func (_u *WorkflowUpdateOne) AddLatestVersionTs(v int64) *WorkflowUpdateOne {
-	_u.mutation.AddLatestVersionTs(v)
-	return _u
-}
-
-// SetDraftInputParams sets the "draft_input_params" field.
-func (_u *WorkflowUpdateOne) SetDraftInputParams(v string) *WorkflowUpdateOne {
-	_u.mutation.SetDraftInputParams(v)
-	return _u
-}
-
-// SetNillableDraftInputParams sets the "draft_input_params" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableDraftInputParams(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetDraftInputParams(*v)
-	}
-	return _u
-}
-
-// ClearDraftInputParams clears the value of the "draft_input_params" field.
-func (_u *WorkflowUpdateOne) ClearDraftInputParams() *WorkflowUpdateOne {
-	_u.mutation.ClearDraftInputParams()
-	return _u
-}
-
-// SetDraftOutputParams sets the "draft_output_params" field.
-func (_u *WorkflowUpdateOne) SetDraftOutputParams(v string) *WorkflowUpdateOne {
-	_u.mutation.SetDraftOutputParams(v)
-	return _u
-}
-
-// SetNillableDraftOutputParams sets the "draft_output_params" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableDraftOutputParams(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetDraftOutputParams(*v)
-	}
-	return _u
-}
-
-// ClearDraftOutputParams clears the value of the "draft_output_params" field.
-func (_u *WorkflowUpdateOne) ClearDraftOutputParams() *WorkflowUpdateOne {
-	_u.mutation.ClearDraftOutputParams()
-	return _u
-}
-
-// SetCommitID sets the "commit_id" field.
-func (_u *WorkflowUpdateOne) SetCommitID(v string) *WorkflowUpdateOne {
-	_u.mutation.SetCommitID(v)
-	return _u
-}
-
-// SetNillableCommitID sets the "commit_id" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableCommitID(v *string) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetCommitID(*v)
-	}
-	return _u
-}
-
-// ClearCommitID clears the value of the "commit_id" field.
-func (_u *WorkflowUpdateOne) ClearCommitID() *WorkflowUpdateOne {
-	_u.mutation.ClearCommitID()
-	return _u
-}
-
-// SetDraftModified sets the "draft_modified" field.
-func (_u *WorkflowUpdateOne) SetDraftModified(v bool) *WorkflowUpdateOne {
-	_u.mutation.SetDraftModified(v)
-	return _u
-}
-
-// SetNillableDraftModified sets the "draft_modified" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableDraftModified(v *bool) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetDraftModified(*v)
-	}
-	return _u
-}
-
-// SetDraftTestRunSuccess sets the "draft_test_run_success" field.
-func (_u *WorkflowUpdateOne) SetDraftTestRunSuccess(v bool) *WorkflowUpdateOne {
-	_u.mutation.SetDraftTestRunSuccess(v)
-	return _u
-}
-
-// SetNillableDraftTestRunSuccess sets the "draft_test_run_success" field if the given value is not nil.
-func (_u *WorkflowUpdateOne) SetNillableDraftTestRunSuccess(v *bool) *WorkflowUpdateOne {
-	if v != nil {
-		_u.SetDraftTestRunSuccess(*v)
-	}
-	return _u
-}
-
-// AddReleaseRecordIDs adds the "release_records" edge to the AppReleaseRecord entity by IDs.
-func (_u *WorkflowUpdateOne) AddReleaseRecordIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.AddReleaseRecordIDs(ids...)
-	return _u
-}
-
-// AddReleaseRecords adds the "release_records" edges to the AppReleaseRecord entity.
-func (_u *WorkflowUpdateOne) AddReleaseRecords(v ...*AppReleaseRecord) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddReleaseRecordIDs(ids...)
-}
-
-// AddChatflowRoleConfigIDs adds the "chatflow_role_config" edge to the ChatFlowRoleConfig entity by IDs.
-func (_u *WorkflowUpdateOne) AddChatflowRoleConfigIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.AddChatflowRoleConfigIDs(ids...)
-	return _u
-}
-
-// AddChatflowRoleConfig adds the "chatflow_role_config" edges to the ChatFlowRoleConfig entity.
-func (_u *WorkflowUpdateOne) AddChatflowRoleConfig(v ...*ChatFlowRoleConfig) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChatflowRoleConfigIDs(ids...)
-}
-
-// AddChatflowRoleIDs adds the "chatflow_roles" edge to the ChatflowRole entity by IDs.
-func (_u *WorkflowUpdateOne) AddChatflowRoleIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.AddChatflowRoleIDs(ids...)
-	return _u
-}
-
-// AddChatflowRoles adds the "chatflow_roles" edges to the ChatflowRole entity.
-func (_u *WorkflowUpdateOne) AddChatflowRoles(v ...*ChatflowRole) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChatflowRoleIDs(ids...)
-}
-
 // AddExecutionIDs adds the "executions" edge to the WorkflowExecution entity by IDs.
 func (_u *WorkflowUpdateOne) AddExecutionIDs(ids ...int64) *WorkflowUpdateOne {
 	_u.mutation.AddExecutionIDs(ids...)
@@ -1905,72 +900,24 @@ func (_u *WorkflowUpdateOne) AddExecutions(v ...*WorkflowExecution) *WorkflowUpd
 	return _u.AddExecutionIDs(ids...)
 }
 
+// AddAgentBindingIDs adds the "agent_bindings" edge to the AgentWorkflow entity by IDs.
+func (_u *WorkflowUpdateOne) AddAgentBindingIDs(ids ...int64) *WorkflowUpdateOne {
+	_u.mutation.AddAgentBindingIDs(ids...)
+	return _u
+}
+
+// AddAgentBindings adds the "agent_bindings" edges to the AgentWorkflow entity.
+func (_u *WorkflowUpdateOne) AddAgentBindings(v ...*AgentWorkflow) *WorkflowUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAgentBindingIDs(ids...)
+}
+
 // Mutation returns the WorkflowMutation object of the builder.
 func (_u *WorkflowUpdateOne) Mutation() *WorkflowMutation {
 	return _u.mutation
-}
-
-// ClearReleaseRecords clears all "release_records" edges to the AppReleaseRecord entity.
-func (_u *WorkflowUpdateOne) ClearReleaseRecords() *WorkflowUpdateOne {
-	_u.mutation.ClearReleaseRecords()
-	return _u
-}
-
-// RemoveReleaseRecordIDs removes the "release_records" edge to AppReleaseRecord entities by IDs.
-func (_u *WorkflowUpdateOne) RemoveReleaseRecordIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.RemoveReleaseRecordIDs(ids...)
-	return _u
-}
-
-// RemoveReleaseRecords removes "release_records" edges to AppReleaseRecord entities.
-func (_u *WorkflowUpdateOne) RemoveReleaseRecords(v ...*AppReleaseRecord) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveReleaseRecordIDs(ids...)
-}
-
-// ClearChatflowRoleConfig clears all "chatflow_role_config" edges to the ChatFlowRoleConfig entity.
-func (_u *WorkflowUpdateOne) ClearChatflowRoleConfig() *WorkflowUpdateOne {
-	_u.mutation.ClearChatflowRoleConfig()
-	return _u
-}
-
-// RemoveChatflowRoleConfigIDs removes the "chatflow_role_config" edge to ChatFlowRoleConfig entities by IDs.
-func (_u *WorkflowUpdateOne) RemoveChatflowRoleConfigIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.RemoveChatflowRoleConfigIDs(ids...)
-	return _u
-}
-
-// RemoveChatflowRoleConfig removes "chatflow_role_config" edges to ChatFlowRoleConfig entities.
-func (_u *WorkflowUpdateOne) RemoveChatflowRoleConfig(v ...*ChatFlowRoleConfig) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChatflowRoleConfigIDs(ids...)
-}
-
-// ClearChatflowRoles clears all "chatflow_roles" edges to the ChatflowRole entity.
-func (_u *WorkflowUpdateOne) ClearChatflowRoles() *WorkflowUpdateOne {
-	_u.mutation.ClearChatflowRoles()
-	return _u
-}
-
-// RemoveChatflowRoleIDs removes the "chatflow_roles" edge to ChatflowRole entities by IDs.
-func (_u *WorkflowUpdateOne) RemoveChatflowRoleIDs(ids ...int64) *WorkflowUpdateOne {
-	_u.mutation.RemoveChatflowRoleIDs(ids...)
-	return _u
-}
-
-// RemoveChatflowRoles removes "chatflow_roles" edges to ChatflowRole entities.
-func (_u *WorkflowUpdateOne) RemoveChatflowRoles(v ...*ChatflowRole) *WorkflowUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChatflowRoleIDs(ids...)
 }
 
 // ClearExecutions clears all "executions" edges to the WorkflowExecution entity.
@@ -1992,6 +939,27 @@ func (_u *WorkflowUpdateOne) RemoveExecutions(v ...*WorkflowExecution) *Workflow
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveExecutionIDs(ids...)
+}
+
+// ClearAgentBindings clears all "agent_bindings" edges to the AgentWorkflow entity.
+func (_u *WorkflowUpdateOne) ClearAgentBindings() *WorkflowUpdateOne {
+	_u.mutation.ClearAgentBindings()
+	return _u
+}
+
+// RemoveAgentBindingIDs removes the "agent_bindings" edge to AgentWorkflow entities by IDs.
+func (_u *WorkflowUpdateOne) RemoveAgentBindingIDs(ids ...int64) *WorkflowUpdateOne {
+	_u.mutation.RemoveAgentBindingIDs(ids...)
+	return _u
+}
+
+// RemoveAgentBindings removes "agent_bindings" edges to AgentWorkflow entities.
+func (_u *WorkflowUpdateOne) RemoveAgentBindings(v ...*AgentWorkflow) *WorkflowUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAgentBindingIDs(ids...)
 }
 
 // Where appends a list predicates to the WorkflowUpdate builder.
@@ -2117,29 +1085,11 @@ func (_u *WorkflowUpdateOne) sqlSave(ctx context.Context) (_node *Workflow, err 
 	if _u.mutation.OutputParamsCleared() {
 		_spec.ClearField(workflow.FieldOutputParams, field.TypeString)
 	}
-	if value, ok := _u.mutation.DraftDefinition(); ok {
-		_spec.SetField(workflow.FieldDraftDefinition, field.TypeString, value)
-	}
-	if _u.mutation.DraftDefinitionCleared() {
-		_spec.ClearField(workflow.FieldDraftDefinition, field.TypeString)
-	}
-	if value, ok := _u.mutation.CurrentVersion(); ok {
-		_spec.SetField(workflow.FieldCurrentVersion, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedCurrentVersion(); ok {
-		_spec.AddField(workflow.FieldCurrentVersion, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(workflow.FieldStatus, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(workflow.FieldStatus, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.FlowMode(); ok {
-		_spec.SetField(workflow.FieldFlowMode, field.TypeString, value)
-	}
-	if _u.mutation.FlowModeCleared() {
-		_spec.ClearField(workflow.FieldFlowMode, field.TypeString)
 	}
 	if value, ok := _u.mutation.SchemaType(); ok {
 		_spec.SetField(workflow.FieldSchemaType, field.TypeString, value)
@@ -2147,59 +1097,11 @@ func (_u *WorkflowUpdateOne) sqlSave(ctx context.Context) (_node *Workflow, err 
 	if _u.mutation.SchemaTypeCleared() {
 		_spec.ClearField(workflow.FieldSchemaType, field.TypeString)
 	}
-	if value, ok := _u.mutation.CollaboratorMode(); ok {
-		_spec.SetField(workflow.FieldCollaboratorMode, field.TypeString, value)
-	}
-	if _u.mutation.CollaboratorModeCleared() {
-		_spec.ClearField(workflow.FieldCollaboratorMode, field.TypeString)
-	}
 	if value, ok := _u.mutation.CreatorID(); ok {
 		_spec.SetField(workflow.FieldCreatorID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedCreatorID(); ok {
 		_spec.AddField(workflow.FieldCreatorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AuthorID(); ok {
-		_spec.SetField(workflow.FieldAuthorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAuthorID(); ok {
-		_spec.AddField(workflow.FieldAuthorID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AppID(); ok {
-		_spec.SetField(workflow.FieldAppID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedAppID(); ok {
-		_spec.AddField(workflow.FieldAppID, field.TypeInt64, value)
-	}
-	if _u.mutation.AppIDCleared() {
-		_spec.ClearField(workflow.FieldAppID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.SourceID(); ok {
-		_spec.SetField(workflow.FieldSourceID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedSourceID(); ok {
-		_spec.AddField(workflow.FieldSourceID, field.TypeInt64, value)
-	}
-	if _u.mutation.SourceIDCleared() {
-		_spec.ClearField(workflow.FieldSourceID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ContentType(); ok {
-		_spec.SetField(workflow.FieldContentType, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Tag(); ok {
-		_spec.SetField(workflow.FieldTag, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedTag(); ok {
-		_spec.AddField(workflow.FieldTag, field.TypeInt32, value)
-	}
-	if _u.mutation.TagCleared() {
-		_spec.ClearField(workflow.FieldTag, field.TypeInt32)
-	}
-	if value, ok := _u.mutation.Mode(); ok {
-		_spec.SetField(workflow.FieldMode, field.TypeInt32, value)
-	}
-	if value, ok := _u.mutation.AddedMode(); ok {
-		_spec.AddField(workflow.FieldMode, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.IconURI(); ok {
 		_spec.SetField(workflow.FieldIconURI, field.TypeString, value)
@@ -2215,177 +1117,6 @@ func (_u *WorkflowUpdateOne) sqlSave(ctx context.Context) (_node *Workflow, err 
 	}
 	if _u.mutation.UpdaterIDCleared() {
 		_spec.ClearField(workflow.FieldUpdaterID, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.LatestVersion(); ok {
-		_spec.SetField(workflow.FieldLatestVersion, field.TypeString, value)
-	}
-	if _u.mutation.LatestVersionCleared() {
-		_spec.ClearField(workflow.FieldLatestVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.LatestVersionTs(); ok {
-		_spec.SetField(workflow.FieldLatestVersionTs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLatestVersionTs(); ok {
-		_spec.AddField(workflow.FieldLatestVersionTs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.DraftInputParams(); ok {
-		_spec.SetField(workflow.FieldDraftInputParams, field.TypeString, value)
-	}
-	if _u.mutation.DraftInputParamsCleared() {
-		_spec.ClearField(workflow.FieldDraftInputParams, field.TypeString)
-	}
-	if value, ok := _u.mutation.DraftOutputParams(); ok {
-		_spec.SetField(workflow.FieldDraftOutputParams, field.TypeString, value)
-	}
-	if _u.mutation.DraftOutputParamsCleared() {
-		_spec.ClearField(workflow.FieldDraftOutputParams, field.TypeString)
-	}
-	if value, ok := _u.mutation.CommitID(); ok {
-		_spec.SetField(workflow.FieldCommitID, field.TypeString, value)
-	}
-	if _u.mutation.CommitIDCleared() {
-		_spec.ClearField(workflow.FieldCommitID, field.TypeString)
-	}
-	if value, ok := _u.mutation.DraftModified(); ok {
-		_spec.SetField(workflow.FieldDraftModified, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.DraftTestRunSuccess(); ok {
-		_spec.SetField(workflow.FieldDraftTestRunSuccess, field.TypeBool, value)
-	}
-	if _u.mutation.ReleaseRecordsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedReleaseRecordsIDs(); len(nodes) > 0 && !_u.mutation.ReleaseRecordsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReleaseRecordsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ReleaseRecordsTable,
-			Columns: []string{workflow.ReleaseRecordsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(appreleaserecord.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChatflowRoleConfigCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChatflowRoleConfigIDs(); len(nodes) > 0 && !_u.mutation.ChatflowRoleConfigCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChatflowRoleConfigIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRoleConfigTable,
-			Columns: []string{workflow.ChatflowRoleConfigColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowroleconfig.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChatflowRolesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChatflowRolesIDs(); len(nodes) > 0 && !_u.mutation.ChatflowRolesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChatflowRolesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   workflow.ChatflowRolesTable,
-			Columns: []string{workflow.ChatflowRolesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(chatflowrole.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ExecutionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -2425,6 +1156,51 @@ func (_u *WorkflowUpdateOne) sqlSave(ctx context.Context) (_node *Workflow, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(workflowexecution.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AgentBindingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAgentBindingsIDs(); len(nodes) > 0 && !_u.mutation.AgentBindingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AgentBindingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   workflow.AgentBindingsTable,
+			Columns: []string{workflow.AgentBindingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentworkflow.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

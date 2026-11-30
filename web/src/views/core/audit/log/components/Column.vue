@@ -25,7 +25,7 @@
       <div class="flex flex-col">
         <div class="flex flex-row">
           <div class="text mr-1 mb-1">
-            <Button :variant="state.method === 'GET' ? 'outline' : 'default'" size="xs">
+            <Button :variant="state.method === 'GET' ? 'outline' : 'default'" size="sm">
               {{ state.method }}
             </Button>
           </div>
@@ -44,10 +44,10 @@
       <div class="flex flex-col">
         <div class="flex flex-row">
           <div class="text mr-1 mb-1">
-            <Button v-if="state.errorCode === 0" variant="outline" size="xs">
+            <Button v-if="state.errorCode === 0" variant="outline" size="sm">
               {{ state.errorMsg }}
             </Button>
-            <Button v-else variant="destructive" size="xs">
+            <Button v-else variant="destructive" size="sm">
               {{ state.errorCode }} → {{ state.errorMsg }}
             </Button>
           </div>
@@ -68,11 +68,11 @@ import { basicProps } from './props';
 import { timestampToTime } from '@/utils/date';
 import { Button } from '@/components/ui/button';
 
-const props = defineProps(basicProps);
+defineProps(basicProps);
 </script>
 
 <style lang="less" scoped>
-  .text {
-    display: inline;
-  }
+.text {
+  display: inline;
+}
 </style>

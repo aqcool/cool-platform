@@ -1,0 +1,31 @@
+version: v2
+managed:
+  enabled: true
+  disable:
+    - module: buf.build/googleapis/googleapis
+    - module: buf.build/envoyproxy/protoc-gen-validate
+inputs:
+  - directory: proto
+plugins:
+  # generate TypeScript types from proto (self-contained, no runtime dependency)
+  - local: protoc-gen-ts_proto
+    out: ../web/src/api/types
+    opt:
+      - env=browser
+      - snakeToCamel=false
+      - forceLong=string
+      - useOptionals=messages
+      - esModuleInterop=true
+      - outputServices=none
+      - outputEncodeMethods=false
+      - outputJsonMethods=false
+      - outputPartialMethods=false
+      - outputClientImpl=false
+      - outputIndex=false
+      - exportCommonSymbols=false
+      - stringEnums=true
+      - onlyTypes=true
+      - importSuffix=
+      - oneof=unions
+      - useDate=string
+      - emitImportedFiles=true

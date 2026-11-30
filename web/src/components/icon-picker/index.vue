@@ -1,3 +1,35 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import LucideSelector from '@/components/icon-picker/LucideSelector.vue';
+import { Button } from '@/components/ui/button';
+import { Smile, X } from 'lucide-vue-next';
+import { getLucideIconComponent } from '@/utils/icons';
+
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string;
+  }>(),
+  { modelValue: '' },
+);
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+}>();
+
+const formValue = computed({
+  get: () => props.modelValue,
+  set: (value: string) => emit('update:modelValue', value),
+});
+
+function getIconComponent(name: string) {
+  return getLucideIconComponent(name);
+}
+
+function clearIcon() {
+  formValue.value = '';
+}
+</script>
+
 <template>
   <div class="flex items-center gap-2">
     <LucideSelector v-model="formValue" />
@@ -30,47 +62,3 @@
     </div>
   </div>
 </template>
-
-<script lang="ts">
-import { defineComponent, computed } from 'vue';
-import LucideSelector from '@/components/icon-picker/LucideSelector.vue';
-import { Button } from '@/components/ui/button';
-import { Smile, X } from 'lucide-vue-next';
-import { getLucideIconComponent } from '@/utils/icons';
-
-export default defineComponent({
-  name: 'IconPicker',
-  components: { Button, LucideSelector, Smile, X },
-  props: {
-    modelValue: {
-      type: String,
-      default: '',
-    },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) {
-    const formValue = computed({
-      get() {
-        return props.modelValue;
-      },
-      set(value) {
-        emit('update:modelValue', value);
-      },
-    });
-
-    function getIconComponent(name: string) {
-      return getLucideIconComponent(name);
-    }
-
-    function clearIcon() {
-      formValue.value = '';
-    }
-
-    return {
-      formValue,
-      getIconComponent,
-      clearIcon,
-    };
-  },
-});
-</script>

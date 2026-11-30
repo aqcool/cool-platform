@@ -2,13 +2,14 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/sendlog"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
@@ -31,30 +32,17 @@ const (
 	SendLogStatusFailed  SendLogStatus = 4 // 失败
 )
 
-// SendLogRepo is the send log repository interface.
-type SendLogRepo interface {
-	Create(ctx context.Context, log *ent.SendLog) (*ent.SendLog, error)
-	Update(ctx context.Context, log *ent.SendLog) (*ent.SendLog, error)
-	FindByID(ctx context.Context, id int64) (*ent.SendLog, error)
-	List(ctx context.Context, tenantID int64, opts ...biz.ListOption) ([]*ent.SendLog, int32, error)
-	GetPending(ctx context.Context, limit int) ([]*ent.SendLog, error)
-	MarkAsSending(ctx context.Context, id int64) error
-	MarkAsSuccess(ctx context.Context, id int64, providerMessageID string) error
-	MarkAsFailed(ctx context.Context, id int64, errorMessage string) error
-	IncrementRetry(ctx context.Context, id int64) error
-}
-
-// sendLogRepo implements SendLogRepo.
+// sendLogRepo implements biz.SendLogRepo.
 type sendLogRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewSendLogRepo creates a new SendLogRepo.
-func NewSendLogRepo(data *Data, logger log.Logger) SendLogRepo {
+func NewSendLogRepo(data *Data, logger *slog.Logger) deliverybiz.SendLogRepo {
 	return &sendLogRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -92,7 +80,7 @@ func (r *sendLogRepo) Update(ctx context.Context, sl *ent.SendLog) (*ent.SendLog
 		Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrNotificationNotFound
+			return nil, deliverybiz.ErrSendLogNotFound
 		}
 		return nil, err
 	}
@@ -106,7 +94,7 @@ func (r *sendLogRepo) FindByID(ctx context.Context, id int64) (*ent.SendLog, err
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrNotificationNotFound
+			return nil, deliverybiz.ErrSendLogNotFound
 		}
 		return nil, err
 	}
@@ -122,6 +110,15 @@ func (r *sendLogRepo) List(ctx context.Context, tenantID int64, opts ...biz.List
 
 	query := r.data.db.SendLog.Query().
 		Where(sendlog.TenantIDEQ(tenantID))
+	if o.Channel > 0 {
+		query = query.Where(sendlog.ChannelEQ(int(o.Channel)))
+	}
+	if o.Status > 0 {
+		query = query.Where(sendlog.StatusEQ(int(o.Status)))
+	}
+	if o.Keyword != "" {
+		query = query.Where(sendlog.ReceiverContainsFold(o.Keyword))
+	}
 
 	// Default ordering by creation time (newest first)
 	query.Order(sendlog.ByCreatedAt(sql.OrderDesc()))
@@ -204,4 +201,10 @@ func (r *sendLogRepo) IncrementRetry(ctx context.Context, id int64) error {
 		Exec(ctx)
 }
 
-// convertSendLog converts an ent.SendLog to biz.SendLog.
+// DeleteOlderThan deletes delivery logs older than the retention cutoff.
+func (r *sendLogRepo) DeleteOlderThan(ctx context.Context, before time.Time) (int64, error) {
+	count, err := r.data.db.SendLog.Delete().
+		Where(sendlog.CreatedAtLT(before)).
+		Exec(ctx)
+	return int64(count), err
+}

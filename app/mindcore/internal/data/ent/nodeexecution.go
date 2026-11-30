@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 )
 
-// NodeExecution is the model entity for the NodeExecution schema.
+// 节点执行表
 type NodeExecution struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -27,6 +27,12 @@ type NodeExecution struct {
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 工作流执行ID
 	ExecuteID int64 `json:"execute_id,omitempty"`
+	// 图任务幂等键
+	ExecutionKey string `json:"execution_key,omitempty"`
+	// trpc graph invocation ID
+	InvocationID string `json:"invocation_id,omitempty"`
+	// trpc graph superstep
+	GraphStep int `json:"graph_step,omitempty"`
 	// 节点Key
 	NodeID string `json:"node_id,omitempty"`
 	// 节点名称
@@ -92,9 +98,9 @@ func (*NodeExecution) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case nodeexecution.FieldID, nodeexecution.FieldTenantID, nodeexecution.FieldExecuteID, nodeexecution.FieldStatus, nodeexecution.FieldDuration, nodeexecution.FieldInputTokens, nodeexecution.FieldOutputTokens, nodeexecution.FieldCompositeNodeIndex, nodeexecution.FieldSubExecuteID:
+		case nodeexecution.FieldID, nodeexecution.FieldTenantID, nodeexecution.FieldExecuteID, nodeexecution.FieldGraphStep, nodeexecution.FieldStatus, nodeexecution.FieldDuration, nodeexecution.FieldInputTokens, nodeexecution.FieldOutputTokens, nodeexecution.FieldCompositeNodeIndex, nodeexecution.FieldSubExecuteID:
 			values[i] = new(sql.NullInt64)
-		case nodeexecution.FieldNodeID, nodeexecution.FieldNodeName, nodeexecution.FieldNodeType, nodeexecution.FieldInput, nodeexecution.FieldOutput, nodeexecution.FieldRawOutput, nodeexecution.FieldErrorInfo, nodeexecution.FieldErrorLevel, nodeexecution.FieldCompositeNodeItems, nodeexecution.FieldParentNodeID, nodeexecution.FieldExtra:
+		case nodeexecution.FieldExecutionKey, nodeexecution.FieldInvocationID, nodeexecution.FieldNodeID, nodeexecution.FieldNodeName, nodeexecution.FieldNodeType, nodeexecution.FieldInput, nodeexecution.FieldOutput, nodeexecution.FieldRawOutput, nodeexecution.FieldErrorInfo, nodeexecution.FieldErrorLevel, nodeexecution.FieldCompositeNodeItems, nodeexecution.FieldParentNodeID, nodeexecution.FieldExtra:
 			values[i] = new(sql.NullString)
 		case nodeexecution.FieldCreatedAt, nodeexecution.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -142,6 +148,24 @@ func (_m *NodeExecution) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field execute_id", values[i])
 			} else if value.Valid {
 				_m.ExecuteID = value.Int64
+			}
+		case nodeexecution.FieldExecutionKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field execution_key", values[i])
+			} else if value.Valid {
+				_m.ExecutionKey = value.String
+			}
+		case nodeexecution.FieldInvocationID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field invocation_id", values[i])
+			} else if value.Valid {
+				_m.InvocationID = value.String
+			}
+		case nodeexecution.FieldGraphStep:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field graph_step", values[i])
+			} else if value.Valid {
+				_m.GraphStep = int(value.Int64)
 			}
 		case nodeexecution.FieldNodeID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -297,6 +321,15 @@ func (_m *NodeExecution) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("execute_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ExecuteID))
+	builder.WriteString(", ")
+	builder.WriteString("execution_key=")
+	builder.WriteString(_m.ExecutionKey)
+	builder.WriteString(", ")
+	builder.WriteString("invocation_id=")
+	builder.WriteString(_m.InvocationID)
+	builder.WriteString(", ")
+	builder.WriteString("graph_step=")
+	builder.WriteString(fmt.Sprintf("%v", _m.GraphStep))
 	builder.WriteString(", ")
 	builder.WriteString("node_id=")
 	builder.WriteString(_m.NodeID)

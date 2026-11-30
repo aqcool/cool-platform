@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+message Configuration {
+  int64 id = 1;
+  string group = 2;
+  string name = 3;
+  string type = 4;
+  string key = 5;
+  string config_value = 6;
+  string default_value = 7;
+  int32 sort = 8;
+  string tip = 9;
+  // Whether it is a system default configuration.
+  bool is_default = 10;
+  // The status of the configuration. 0: disabled, 1: enabled.
+  int32 status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// ConfigurationList is the list of configurations.
+message ConfigurationList {
+  repeated Configuration items = 1;
+  int32 total = 2;
+}
+
+service ConfigurationService {
+  // GetConfiguration retrieves a configuration by key.
+  rpc GetConfiguration(GetConfigurationRequest) returns (Configuration) {
+    option (google.api.http) = {
+      get: "/v1/configuration/detail"
+    };
+  }
+
+  // GetConfigurationByGroup retrieves configurations by group.
+  rpc GetConfigurationByGroup(GetConfigurationByGroupRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      get: "/v1/configuration/by-group"
+    };
+  }
+
+  // ListConfigurations lists configurations with pagination.
+  rpc ListConfigurations(ListConfigurationsRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      get: "/v1/configuration/list"
+    };
+  }
+
+  // CreateConfiguration creates a new configuration.
+  rpc CreateConfiguration(Configuration) returns (Configuration) {
+    option (google.api.http) = {
+      post: "/v1/configuration/create"
+      body: "*"
+    };
+  }
+
+  // UpdateConfiguration updates an existing configuration.
+  rpc UpdateConfiguration(Configuration) returns (Configuration) {
+    option (google.api.http) = {
+      post: "/v1/configuration/update"
+      body: "*"
+    };
+  }
+
+  // DeleteConfiguration deletes a configuration by key.
+  rpc DeleteConfiguration(DeleteConfigurationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/configuration/delete"
+      body: "*"
+    };
+  }
+
+  // BatchUpdateConfigurations updates multiple configurations in a batch.
+  rpc BatchUpdateConfigurations(BatchUpdateConfigurationsRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      post: "/v1/configuration/batch-update"
+      body: "*"
+    };
+  }
+
+  // GetConfigurationValue gets the configuration value by key (simplified API).
+  rpc GetConfigurationValue(GetConfigurationValueRequest) returns (GetConfigurationValueResponse) {
+    option (google.api.http) = {
+      get: "/v1/configuration/value"
+    };
+  }
+
+  // GetPublicLoginConfig gets the public login configuration.
+  rpc GetPublicLoginConfig(google.protobuf.Empty) returns (PublicLoginConfig) {
+    option (google.api.http) = {
+      get: "/v1/public/configuration/login"
+    };
+  }
+
+  // GetTenantStorageConfig gets the tenant storage configuration.
+  // Returns tenant-specific config if is_custom=true, otherwise global default.
+  rpc GetTenantStorageConfig(GetTenantStorageConfigRequest) returns (TenantStorageConfigResponse) {
+    option (google.api.http) = {
+      get: "/v1/configuration/tenant-storage"
+    };
+  }
+}
+
+message GetConfigurationRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetConfigurationByGroupRequest {
+  string group = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListConfigurationsRequest {
+  // Optional. Filter by group.
+  string group = 1;
+  // Optional. Filter by key (partial match).
+  string key = 2;
+  // Optional. Filter by name (partial match).
+  string name = 3;
+  // Optional. Filter by status.
+  int32 status = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+message DeleteConfigurationRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message BatchUpdateConfigurationsRequest {
+  repeated Configuration items = 1;
+}
+
+message GetConfigurationValueRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string default = 2;
+}
+
+message GetConfigurationValueResponse {
+  string value = 1;
+  string type = 2;
+}
+
+// PublicLoginConfig is the public login configuration response.
+message PublicLoginConfig {
+  // Whether registration is enabled. 1: enabled, 2: disabled.
+  int32 register_enable = 1;
+  // Whether captcha is enabled. 1: enabled, 2: disabled.
+  int32 captcha_enable = 2;
+  // Captcha type. 0: image, 1: slider.
+  int32 captcha_type = 3;
+  // Default avatar URL for new users.
+  string avatar = 4;
+  // Default role ID for new users.
+  optional int64 role_id = 5;
+  // Default department ID for new users.
+  optional int64 dept_id = 6;
+  // Default post IDs for new users.
+  repeated int64 post_ids = 7;
+  // Whether i18n switch is enabled.
+  bool i18n_switch = 8;
+  // Default language code.
+  string default_language = 9;
+  // Project name.
+  string project_name = 10;
+}
+
+// GetTenantStorageConfigRequest is the request for getting tenant storage config.
+message GetTenantStorageConfigRequest {
+  int64 tenant_id = 1;
+}
+
+// TenantStorageConfigResponse is the resolved tenant storage configuration.
+// Contains the effective config (tenant-specific if is_custom=true, else global default).
+message TenantStorageConfigResponse {
+  // The S3 endpoint.
+  string endpoint = 1;
+  // The access key (masked in API responses).
+  string access_key = 2;
+  // The secret key (masked in API responses).
+  string secret_key = 3;
+  // The bucket name.
+  string bucket = 4;
+  // The region.
+  string region = 5;
+  // Whether to use SSL.
+  bool use_ssl = 6;
+  // Upload presigned URL expiration in seconds.
+  int32 upload_expire = 7;
+  // Download presigned URL expiration in seconds.
+  int32 download_expire = 8;
+  // Whether the tenant uses custom config (false means using global default).
+  bool is_custom = 9;
+}

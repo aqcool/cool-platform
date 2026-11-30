@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/immessage"
 )
 
-// ImMessage is the model entity for the ImMessage schema.
+// 即时通讯消息表
 type ImMessage struct {
 	config `json:"-"`
 	// ID of the ent.

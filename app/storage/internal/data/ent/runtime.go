@@ -7,129 +7,89 @@ import (
 
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/file"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/schema"
-	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/tenantstorageconfig"
 )
 
 // The init function reads all schema descriptors with runtime code
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	fileMixin := schema.File{}.Mixin()
+	fileMixinFields0 := fileMixin[0].Fields()
+	_ = fileMixinFields0
+	fileMixinFields1 := fileMixin[1].Fields()
+	_ = fileMixinFields1
 	fileFields := schema.File{}.Fields()
 	_ = fileFields
+	// fileDescCreatedAt is the schema descriptor for created_at field.
+	fileDescCreatedAt := fileMixinFields0[0].Descriptor()
+	// file.DefaultCreatedAt holds the default value on creation for the created_at field.
+	file.DefaultCreatedAt = fileDescCreatedAt.Default.(func() time.Time)
+	// fileDescUpdatedAt is the schema descriptor for updated_at field.
+	fileDescUpdatedAt := fileMixinFields0[1].Descriptor()
+	// file.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	file.DefaultUpdatedAt = fileDescUpdatedAt.Default.(func() time.Time)
+	// file.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	file.UpdateDefaultUpdatedAt = fileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// fileDescTenantID is the schema descriptor for tenant_id field.
+	fileDescTenantID := fileMixinFields1[0].Descriptor()
+	// file.DefaultTenantID holds the default value on creation for the tenant_id field.
+	file.DefaultTenantID = fileDescTenantID.Default.(int64)
 	// fileDescType is the schema descriptor for type field.
-	fileDescType := fileFields[2].Descriptor()
+	fileDescType := fileFields[1].Descriptor()
 	// file.DefaultType holds the default value on creation for the type field.
 	file.DefaultType = fileDescType.Default.(string)
 	// fileDescParentID is the schema descriptor for parent_id field.
-	fileDescParentID := fileFields[3].Descriptor()
+	fileDescParentID := fileFields[2].Descriptor()
 	// file.DefaultParentID holds the default value on creation for the parent_id field.
 	file.DefaultParentID = fileDescParentID.Default.(int64)
 	// fileDescLevel is the schema descriptor for level field.
-	fileDescLevel := fileFields[4].Descriptor()
+	fileDescLevel := fileFields[3].Descriptor()
 	// file.DefaultLevel holds the default value on creation for the level field.
 	file.DefaultLevel = fileDescLevel.Default.(int32)
 	// fileDescTree is the schema descriptor for tree field.
-	fileDescTree := fileFields[5].Descriptor()
+	fileDescTree := fileFields[4].Descriptor()
 	// file.DefaultTree holds the default value on creation for the tree field.
 	file.DefaultTree = fileDescTree.Default.(string)
 	// file.TreeValidator is a validator for the "tree" field. It is called by the builders before save.
 	file.TreeValidator = fileDescTree.Validators[0].(func(string) error)
 	// fileDescName is the schema descriptor for name field.
-	fileDescName := fileFields[6].Descriptor()
+	fileDescName := fileFields[5].Descriptor()
 	// file.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	file.NameValidator = fileDescName.Validators[0].(func(string) error)
 	// fileDescExt is the schema descriptor for ext field.
-	fileDescExt := fileFields[7].Descriptor()
+	fileDescExt := fileFields[6].Descriptor()
 	// file.ExtValidator is a validator for the "ext" field. It is called by the builders before save.
 	file.ExtValidator = fileDescExt.Validators[0].(func(string) error)
 	// fileDescMimeType is the schema descriptor for mime_type field.
-	fileDescMimeType := fileFields[8].Descriptor()
+	fileDescMimeType := fileFields[7].Descriptor()
 	// file.MimeTypeValidator is a validator for the "mime_type" field. It is called by the builders before save.
 	file.MimeTypeValidator = fileDescMimeType.Validators[0].(func(string) error)
 	// fileDescSize is the schema descriptor for size field.
-	fileDescSize := fileFields[9].Descriptor()
+	fileDescSize := fileFields[8].Descriptor()
 	// file.DefaultSize holds the default value on creation for the size field.
 	file.DefaultSize = fileDescSize.Default.(int64)
 	// fileDescBucket is the schema descriptor for bucket field.
-	fileDescBucket := fileFields[10].Descriptor()
+	fileDescBucket := fileFields[9].Descriptor()
 	// file.BucketValidator is a validator for the "bucket" field. It is called by the builders before save.
 	file.BucketValidator = fileDescBucket.Validators[0].(func(string) error)
 	// fileDescObjectKey is the schema descriptor for object_key field.
-	fileDescObjectKey := fileFields[11].Descriptor()
+	fileDescObjectKey := fileFields[10].Descriptor()
 	// file.ObjectKeyValidator is a validator for the "object_key" field. It is called by the builders before save.
 	file.ObjectKeyValidator = fileDescObjectKey.Validators[0].(func(string) error)
 	// fileDescSha256 is the schema descriptor for sha256 field.
-	fileDescSha256 := fileFields[12].Descriptor()
+	fileDescSha256 := fileFields[11].Descriptor()
 	// file.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
 	file.Sha256Validator = fileDescSha256.Validators[0].(func(string) error)
 	// fileDescStatus is the schema descriptor for status field.
-	fileDescStatus := fileFields[13].Descriptor()
+	fileDescStatus := fileFields[12].Descriptor()
 	// file.DefaultStatus holds the default value on creation for the status field.
 	file.DefaultStatus = fileDescStatus.Default.(int32)
 	// fileDescBizType is the schema descriptor for biz_type field.
-	fileDescBizType := fileFields[14].Descriptor()
+	fileDescBizType := fileFields[13].Descriptor()
 	// file.DefaultBizType holds the default value on creation for the biz_type field.
 	file.DefaultBizType = fileDescBizType.Default.(int32)
 	// fileDescVisibility is the schema descriptor for visibility field.
-	fileDescVisibility := fileFields[15].Descriptor()
+	fileDescVisibility := fileFields[14].Descriptor()
 	// file.DefaultVisibility holds the default value on creation for the visibility field.
 	file.DefaultVisibility = fileDescVisibility.Default.(int32)
-	// fileDescCreatedAt is the schema descriptor for created_at field.
-	fileDescCreatedAt := fileFields[17].Descriptor()
-	// file.DefaultCreatedAt holds the default value on creation for the created_at field.
-	file.DefaultCreatedAt = fileDescCreatedAt.Default.(func() time.Time)
-	// fileDescUpdatedAt is the schema descriptor for updated_at field.
-	fileDescUpdatedAt := fileFields[18].Descriptor()
-	// file.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	file.DefaultUpdatedAt = fileDescUpdatedAt.Default.(func() time.Time)
-	// file.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	file.UpdateDefaultUpdatedAt = fileDescUpdatedAt.UpdateDefault.(func() time.Time)
-	tenantstorageconfigFields := schema.TenantStorageConfig{}.Fields()
-	_ = tenantstorageconfigFields
-	// tenantstorageconfigDescEndpoint is the schema descriptor for endpoint field.
-	tenantstorageconfigDescEndpoint := tenantstorageconfigFields[2].Descriptor()
-	// tenantstorageconfig.EndpointValidator is a validator for the "endpoint" field. It is called by the builders before save.
-	tenantstorageconfig.EndpointValidator = tenantstorageconfigDescEndpoint.Validators[0].(func(string) error)
-	// tenantstorageconfigDescAccessKey is the schema descriptor for access_key field.
-	tenantstorageconfigDescAccessKey := tenantstorageconfigFields[3].Descriptor()
-	// tenantstorageconfig.AccessKeyValidator is a validator for the "access_key" field. It is called by the builders before save.
-	tenantstorageconfig.AccessKeyValidator = tenantstorageconfigDescAccessKey.Validators[0].(func(string) error)
-	// tenantstorageconfigDescSecretKey is the schema descriptor for secret_key field.
-	tenantstorageconfigDescSecretKey := tenantstorageconfigFields[4].Descriptor()
-	// tenantstorageconfig.SecretKeyValidator is a validator for the "secret_key" field. It is called by the builders before save.
-	tenantstorageconfig.SecretKeyValidator = tenantstorageconfigDescSecretKey.Validators[0].(func(string) error)
-	// tenantstorageconfigDescBucket is the schema descriptor for bucket field.
-	tenantstorageconfigDescBucket := tenantstorageconfigFields[5].Descriptor()
-	// tenantstorageconfig.BucketValidator is a validator for the "bucket" field. It is called by the builders before save.
-	tenantstorageconfig.BucketValidator = tenantstorageconfigDescBucket.Validators[0].(func(string) error)
-	// tenantstorageconfigDescRegion is the schema descriptor for region field.
-	tenantstorageconfigDescRegion := tenantstorageconfigFields[6].Descriptor()
-	// tenantstorageconfig.RegionValidator is a validator for the "region" field. It is called by the builders before save.
-	tenantstorageconfig.RegionValidator = tenantstorageconfigDescRegion.Validators[0].(func(string) error)
-	// tenantstorageconfigDescUseSsl is the schema descriptor for use_ssl field.
-	tenantstorageconfigDescUseSsl := tenantstorageconfigFields[7].Descriptor()
-	// tenantstorageconfig.DefaultUseSsl holds the default value on creation for the use_ssl field.
-	tenantstorageconfig.DefaultUseSsl = tenantstorageconfigDescUseSsl.Default.(bool)
-	// tenantstorageconfigDescUploadExpire is the schema descriptor for upload_expire field.
-	tenantstorageconfigDescUploadExpire := tenantstorageconfigFields[8].Descriptor()
-	// tenantstorageconfig.DefaultUploadExpire holds the default value on creation for the upload_expire field.
-	tenantstorageconfig.DefaultUploadExpire = tenantstorageconfigDescUploadExpire.Default.(int32)
-	// tenantstorageconfigDescDownloadExpire is the schema descriptor for download_expire field.
-	tenantstorageconfigDescDownloadExpire := tenantstorageconfigFields[9].Descriptor()
-	// tenantstorageconfig.DefaultDownloadExpire holds the default value on creation for the download_expire field.
-	tenantstorageconfig.DefaultDownloadExpire = tenantstorageconfigDescDownloadExpire.Default.(int32)
-	// tenantstorageconfigDescIsCustom is the schema descriptor for is_custom field.
-	tenantstorageconfigDescIsCustom := tenantstorageconfigFields[10].Descriptor()
-	// tenantstorageconfig.DefaultIsCustom holds the default value on creation for the is_custom field.
-	tenantstorageconfig.DefaultIsCustom = tenantstorageconfigDescIsCustom.Default.(bool)
-	// tenantstorageconfigDescCreatedAt is the schema descriptor for created_at field.
-	tenantstorageconfigDescCreatedAt := tenantstorageconfigFields[11].Descriptor()
-	// tenantstorageconfig.DefaultCreatedAt holds the default value on creation for the created_at field.
-	tenantstorageconfig.DefaultCreatedAt = tenantstorageconfigDescCreatedAt.Default.(func() time.Time)
-	// tenantstorageconfigDescUpdatedAt is the schema descriptor for updated_at field.
-	tenantstorageconfigDescUpdatedAt := tenantstorageconfigFields[12].Descriptor()
-	// tenantstorageconfig.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	tenantstorageconfig.DefaultUpdatedAt = tenantstorageconfigDescUpdatedAt.Default.(func() time.Time)
-	// tenantstorageconfig.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	tenantstorageconfig.UpdateDefaultUpdatedAt = tenantstorageconfigDescUpdatedAt.UpdateDefault.(func() time.Time)
 }

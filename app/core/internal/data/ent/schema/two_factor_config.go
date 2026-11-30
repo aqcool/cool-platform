@@ -19,6 +19,7 @@ type TwoFactorConfig struct {
 func (TwoFactorConfig) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "two_factor_config"},
+		schema.Comment("双因素认证配置表"),
 	}
 }
 

@@ -1,19 +1,31 @@
 import { coreAlova } from '@/api/shared/alova';
+import type { ApiIdInput, PageRequest } from '@/types/api';
 import type {
-  ApiIdInput,
   Account,
-  AccountSet,
   AccountAccess,
-  PageRequest,
-} from '@/api/shared/types';
-import type { RoleSet } from '@/api/shared/types/role';
+  ChangePasswordRequest,
+  Contact,
+  CreateAccountRequest,
+  ListAccountsResponse,
+  ListContactsResponse,
+  PasswordPolicyStatus,
+} from '@/api/types/core/v1/account';
+
+export type { Contact, ListContactsResponse };
+import type { ListRolesResponse } from '@/api/types/core/v1/role';
+
+type AccountWritePayload = Partial<CreateAccountRequest & Account> & {
+  dept_id?: ApiIdInput | null;
+  role_ids?: ApiIdInput[];
+  post_ids?: ApiIdInput[];
+};
 
 /**
  * 获取用户资料
  * GET /v1/account/profile
  */
 export function getProfile() {
-  return coreAlova.Get<Account>('/v1/account/profile');
+  return coreAlova.Get<Account>('/core/v1/account/profile');
 }
 
 /**
@@ -21,7 +33,31 @@ export function getProfile() {
  * GET /v1/account/access
  */
 export function getAccess() {
-  return coreAlova.Get<AccountAccess>('/v1/account/access');
+  return coreAlova.Get<AccountAccess>('/core/v1/account/access');
+}
+
+/**
+ * 获取当前租户联系人公开列表（任意登录用户可访问，供 IM/协作选人）
+ * GET /v1/account/contacts
+ */
+export function listContacts(params?: { page?: number; page_size?: number; keyword?: string }) {
+  return coreAlova.Get<ListContactsResponse>('/core/v1/account/contacts', { params });
+}
+
+/**
+ * 修改当前登录用户密码
+ * POST /v1/account/change-password
+ */
+export function changePassword(data: ChangePasswordRequest) {
+  return coreAlova.Post<void>('/core/v1/account/change-password', data);
+}
+
+/**
+ * 获取当前账号的密码策略及到期状态
+ * GET /v1/account/password-policy
+ */
+export function getPasswordPolicyStatus() {
+  return coreAlova.Get<PasswordPolicyStatus>('/core/v1/account/password-policy');
 }
 
 /**
@@ -29,7 +65,7 @@ export function getAccess() {
  * GET /v1/account/list
  */
 export function listAccounts(params?: PageRequest) {
-  return coreAlova.Get<AccountSet>('/v1/account/list', { params });
+  return coreAlova.Get<ListAccountsResponse>('/core/v1/account/list', { params });
 }
 
 /**
@@ -37,16 +73,15 @@ export function listAccounts(params?: PageRequest) {
  * GET /v1/account/detail
  */
 export function getAccount(id: ApiIdInput) {
-  return coreAlova.Get<Account>('/v1/account/detail', { params: { id } });
+  return coreAlova.Get<Account>('/core/v1/account/detail', { params: { id } });
 }
 
 /**
  * 创建用户
  * POST /v1/account/create
- * 注意: 创建用户时需要提供 password 字段
  */
-export function createAccount(account: Partial<Account>) {
-  return coreAlova.Post<Account>('/v1/account/create', {
+export function createAccount(account: AccountWritePayload) {
+  return coreAlova.Post<Account>('/core/v1/account/create', {
     tenant_id: account.tenant_id,
     dept_id: account.dept_id,
     real_name: account.real_name,
@@ -59,7 +94,8 @@ export function createAccount(account: Partial<Account>) {
     remark: account.remark,
     status: account.status,
     name: account.name,
-    access: account.access,
+    role_ids: account.role_ids,
+    post_ids: account.post_ids,
   });
 }
 
@@ -68,8 +104,8 @@ export function createAccount(account: Partial<Account>) {
  * POST /v1/account/update
  * 注意: 密码修改不在此接口，应使用专门的密码修改接口
  */
-export function updateAccount(id: ApiIdInput, account: Partial<Account>) {
-  return coreAlova.Post<Account>('/v1/account/update', {
+export function updateAccount(id: ApiIdInput, account: AccountWritePayload) {
+  return coreAlova.Post<Account>('/core/v1/account/update', {
     id,
     tenant_id: account.tenant_id,
     dept_id: account.dept_id,
@@ -83,7 +119,10 @@ export function updateAccount(id: ApiIdInput, account: Partial<Account>) {
     remark: account.remark,
     status: account.status,
     name: account.name,
-    access: account.access,
+    // 更新接口接收账号快照，超级管理员标记必须保留原值。
+    is_super: account.is_super,
+    role_ids: account.role_ids,
+    post_ids: account.post_ids,
   });
 }
 
@@ -92,7 +131,7 @@ export function updateAccount(id: ApiIdInput, account: Partial<Account>) {
  * POST /v1/account/delete
  */
 export function deleteAccount(id: ApiIdInput) {
-  return coreAlova.Post<void>('/v1/account/delete', { id });
+  return coreAlova.Post<void>('/core/v1/account/delete', { id });
 }
 
 /**
@@ -100,7 +139,7 @@ export function deleteAccount(id: ApiIdInput) {
  * POST /v1/account/roles
  */
 export function assignRoles(accountId: ApiIdInput, roleIds: ApiIdInput[]) {
-  return coreAlova.Post<void>('/v1/account/roles', {
+  return coreAlova.Post<void>('/core/v1/account/roles', {
     account_id: accountId,
     role_ids: roleIds,
   });
@@ -111,5 +150,13 @@ export function assignRoles(accountId: ApiIdInput, roleIds: ApiIdInput[]) {
  * GET /v1/account/roles
  */
 export function getAccountRoles(accountId: ApiIdInput) {
-  return coreAlova.Get<RoleSet>('/v1/account/roles', { params: { id: accountId } });
+  return coreAlova.Get<ListRolesResponse>('/core/v1/account/roles', { params: { account_id: accountId } });
+}
+
+/**
+ * 管理员解锁账号
+ * POST /v1/account/unlock
+ */
+export function unlockAccount(id: ApiIdInput) {
+  return coreAlova.Post<void>('/core/v1/account/unlock', { id });
 }

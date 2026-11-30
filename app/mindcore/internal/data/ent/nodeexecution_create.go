@@ -69,6 +69,48 @@ func (_c *NodeExecutionCreate) SetExecuteID(v int64) *NodeExecutionCreate {
 	return _c
 }
 
+// SetExecutionKey sets the "execution_key" field.
+func (_c *NodeExecutionCreate) SetExecutionKey(v string) *NodeExecutionCreate {
+	_c.mutation.SetExecutionKey(v)
+	return _c
+}
+
+// SetNillableExecutionKey sets the "execution_key" field if the given value is not nil.
+func (_c *NodeExecutionCreate) SetNillableExecutionKey(v *string) *NodeExecutionCreate {
+	if v != nil {
+		_c.SetExecutionKey(*v)
+	}
+	return _c
+}
+
+// SetInvocationID sets the "invocation_id" field.
+func (_c *NodeExecutionCreate) SetInvocationID(v string) *NodeExecutionCreate {
+	_c.mutation.SetInvocationID(v)
+	return _c
+}
+
+// SetNillableInvocationID sets the "invocation_id" field if the given value is not nil.
+func (_c *NodeExecutionCreate) SetNillableInvocationID(v *string) *NodeExecutionCreate {
+	if v != nil {
+		_c.SetInvocationID(*v)
+	}
+	return _c
+}
+
+// SetGraphStep sets the "graph_step" field.
+func (_c *NodeExecutionCreate) SetGraphStep(v int) *NodeExecutionCreate {
+	_c.mutation.SetGraphStep(v)
+	return _c
+}
+
+// SetNillableGraphStep sets the "graph_step" field if the given value is not nil.
+func (_c *NodeExecutionCreate) SetNillableGraphStep(v *int) *NodeExecutionCreate {
+	if v != nil {
+		_c.SetGraphStep(*v)
+	}
+	return _c
+}
+
 // SetNodeID sets the "node_id" field.
 func (_c *NodeExecutionCreate) SetNodeID(v string) *NodeExecutionCreate {
 	_c.mutation.SetNodeID(v)
@@ -347,6 +389,18 @@ func (_c *NodeExecutionCreate) defaults() {
 		v := nodeexecution.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
+	if _, ok := _c.mutation.ExecutionKey(); !ok {
+		v := nodeexecution.DefaultExecutionKey
+		_c.mutation.SetExecutionKey(v)
+	}
+	if _, ok := _c.mutation.InvocationID(); !ok {
+		v := nodeexecution.DefaultInvocationID
+		_c.mutation.SetInvocationID(v)
+	}
+	if _, ok := _c.mutation.GraphStep(); !ok {
+		v := nodeexecution.DefaultGraphStep
+		_c.mutation.SetGraphStep(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := nodeexecution.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -394,6 +448,22 @@ func (_c *NodeExecutionCreate) check() error {
 	}
 	if _, ok := _c.mutation.ExecuteID(); !ok {
 		return &ValidationError{Name: "execute_id", err: errors.New(`ent: missing required field "NodeExecution.execute_id"`)}
+	}
+	if _, ok := _c.mutation.ExecutionKey(); !ok {
+		return &ValidationError{Name: "execution_key", err: errors.New(`ent: missing required field "NodeExecution.execution_key"`)}
+	}
+	if v, ok := _c.mutation.ExecutionKey(); ok {
+		if err := nodeexecution.ExecutionKeyValidator(v); err != nil {
+			return &ValidationError{Name: "execution_key", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.execution_key": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.InvocationID(); ok {
+		if err := nodeexecution.InvocationIDValidator(v); err != nil {
+			return &ValidationError{Name: "invocation_id", err: fmt.Errorf(`ent: validator failed for field "NodeExecution.invocation_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GraphStep(); !ok {
+		return &ValidationError{Name: "graph_step", err: errors.New(`ent: missing required field "NodeExecution.graph_step"`)}
 	}
 	if _, ok := _c.mutation.NodeID(); !ok {
 		return &ValidationError{Name: "node_id", err: errors.New(`ent: missing required field "NodeExecution.node_id"`)}
@@ -468,6 +538,18 @@ func (_c *NodeExecutionCreate) createSpec() (*NodeExecution, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.TenantID(); ok {
 		_spec.SetField(nodeexecution.FieldTenantID, field.TypeInt64, value)
 		_node.TenantID = value
+	}
+	if value, ok := _c.mutation.ExecutionKey(); ok {
+		_spec.SetField(nodeexecution.FieldExecutionKey, field.TypeString, value)
+		_node.ExecutionKey = value
+	}
+	if value, ok := _c.mutation.InvocationID(); ok {
+		_spec.SetField(nodeexecution.FieldInvocationID, field.TypeString, value)
+		_node.InvocationID = value
+	}
+	if value, ok := _c.mutation.GraphStep(); ok {
+		_spec.SetField(nodeexecution.FieldGraphStep, field.TypeInt, value)
+		_node.GraphStep = value
 	}
 	if value, ok := _c.mutation.NodeID(); ok {
 		_spec.SetField(nodeexecution.FieldNodeID, field.TypeString, value)

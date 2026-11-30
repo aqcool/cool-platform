@@ -1,0 +1,24 @@
+syntax = "proto3";
+package mindcore.v1;
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+message Favorite {
+  int64 resource_id = 1;
+  string resource_type = 2;
+  string name = 3;
+  string description = 4;
+  bool available = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+message SetFavoriteRequest { string resource_type = 1; int64 resource_id = 2; bool favorited = 3; }
+message SetFavoriteResponse { bool favorited = 1; }
+message ListFavoritesRequest { int32 page = 1; int32 page_size = 2; string keyword = 3; string resource_type = 4; }
+message ListFavoritesResponse { repeated Favorite items = 1; int32 total = 2; }
+message GetFavoriteRequest { string resource_type = 1; int64 resource_id = 2; }
+message GetFavoriteResponse { bool favorited = 1; }
+service FavoriteService {
+  rpc SetFavorite(SetFavoriteRequest) returns (SetFavoriteResponse) { option (google.api.http) = { post: "/v1/favorite/set" body: "*" }; }
+  rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse) { option (google.api.http) = { get: "/v1/favorite/list" }; }
+  rpc GetFavorite(GetFavoriteRequest) returns (GetFavoriteResponse) { option (google.api.http) = { get: "/v1/favorite/detail" }; }
+}

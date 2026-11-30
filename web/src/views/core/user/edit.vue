@@ -67,38 +67,20 @@
 
             <!-- 绑定角色 -->
             <div class="space-y-2">
-              <Label for="role_id">绑定角色</Label>
+              <Label for="role_ids">绑定角色</Label>
               <TreeSelect
-                id="role_id"
-                v-model="formValue.role_id"
+                id="role_ids"
+                v-model="formValue.role_ids"
                 :options="roleTreeOptions"
                 key-field="id"
                 label-field="name"
                 children-field="children"
+                multiple
                 clearable
                 placeholder="请选择绑定角色"
                 class="w-full"
               />
             </div>
-          </div>
-
-          <!-- 权限级别 -->
-          <div class="space-y-2">
-            <Label for="access">权限级别</Label>
-            <Select v-model="formValue.access">
-              <SelectTrigger>
-                <SelectValue placeholder="请选择权限级别" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="item in accessOptions"
-                  :key="item.value"
-                  :value="item.value"
-                >
-                  {{ item.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           <div class="border-t pt-4 mt-4">
@@ -114,20 +96,27 @@
               <!-- 绑定岗位 -->
               <div class="space-y-2">
                 <Label for="post_ids">绑定岗位</Label>
-                <Select v-model="formValue.post_ids" multiple>
-                  <SelectTrigger>
-                    <SelectValue placeholder="请选择岗位" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      v-for="item in postOptions"
-                      :key="item.value"
-                      :value="item.value"
-                    >
-                      {{ item.label }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                <div
+                  id="post_ids"
+                  class="grid min-h-10 grid-cols-1 gap-2 rounded-md border border-input p-2 sm:grid-cols-2"
+                >
+                  <Label
+                    v-for="item in postOptions"
+                    :key="item.value"
+                    :for="`post-${item.value}`"
+                    class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+                  >
+                    <Checkbox
+                      :id="`post-${item.value}`"
+                      :checked="isPostSelected(item.value)"
+                      @update:checked="setPost(item.value, Boolean($event))"
+                    />
+                    <span class="truncate">{{ item.label }}</span>
+                  </Label>
+                  <span v-if="postOptions.length === 0" class="px-2 py-1.5 text-sm text-muted-foreground">
+                    暂无岗位
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -157,7 +146,7 @@
                     <SelectItem
                       v-for="item in sexOptions"
                       :key="item.value"
-                      :value="Number(item.value)"
+                      :value="item.value"
                     >
                       {{ item.label }}
                     </SelectItem>
@@ -168,7 +157,7 @@
               <!-- 状态 -->
               <div class="space-y-2">
                 <Label>状态</Label>
-                <Select v-model="formValue.status">
+                <Select v-model="formValue.status" :disabled="formValue.is_super">
                   <SelectTrigger>
                     <SelectValue placeholder="请选择状态" />
                   </SelectTrigger>
@@ -176,7 +165,7 @@
                     <SelectItem
                       v-for="item in statusOptions"
                       :key="item.value"
-                      :value="Number(item.value)"
+                      :value="item.value"
                     >
                       {{ item.label }}
                     </SelectItem>
@@ -216,9 +205,9 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { createAccount, updateAccount } from '@/api/core/v1/account';
-import { useDictStore } from '@/store/modules/dict';
-import { newState, defaultState, deptTreeOptions, loadOptions, roleTreeOptions, postOptions, accessOptions } from './model';
+import { createAccount, getAccount, updateAccount } from '@/api/core/v1/account';
+import { newState, defaultState, deptTreeOptions, loadOptions, roleTreeOptions, postOptions, sexOptions, statusOptions } from './model';
+import type { ApiIdInput } from '@/types/api';
 import {
   Dialog,
   DialogContent,
@@ -227,6 +216,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -241,11 +231,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { TreeSelect } from '@/components/tree-select';
 
 const emit = defineEmits(['reloadTable']);
-const dict = useDictStore();
-
-const sexOptions = computed(() => dict.getOption('sys_user_sex').value);
-const statusOptions = computed(() => dict.getOption('sys_normal_disable').value);
-
 const loading = ref(false);
 const showModal = ref(false);
 const formValue = ref<any>({ ...defaultState });
@@ -258,6 +243,29 @@ const isFormValid = computed(() => {
   if (Number(formValue.value.id) === 0 && !formValue.value.password?.trim()) return false;
   return true;
 });
+
+function normalizeId(value: unknown): ApiIdInput | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  return value as ApiIdInput;
+}
+
+function normalizeIds(value: unknown): ApiIdInput[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(normalizeId)
+    .filter((id): id is ApiIdInput => id !== undefined);
+}
+
+function setPost(value: ApiIdInput, enabled: boolean) {
+  const current = normalizeIds(formValue.value.post_ids);
+  formValue.value.post_ids = enabled
+    ? [...new Set([...current, value])]
+    : current.filter((item) => String(item) !== String(value));
+}
+
+function isPostSelected(value: ApiIdInput) {
+  return normalizeIds(formValue.value.post_ids).some((item) => String(item) === String(value));
+}
 
 // 验证表单
 function validateForm(): boolean {
@@ -289,16 +297,21 @@ async function confirmForm(e?: Event) {
   formBtnLoading.value = true;
   try {
     const data = formValue.value;
-    const { password, role_id: _roleId, post_ids: _postIds, ...accountData } = data;
+    const { password, ...accountData } = data;
+    const payload = {
+      ...accountData,
+      dept_id: normalizeId(accountData.dept_id) ?? 0,
+      role_ids: normalizeIds(accountData.role_ids),
+      post_ids: normalizeIds(accountData.post_ids),
+    };
 
     if (Number(data.id) > 0) {
       await updateAccount(data.id, {
-        ...accountData,
-        ...(password ? { password } : {}),
+        ...payload,
       });
     } else {
       await createAccount({
-        ...accountData,
+        ...payload,
         password,
       });
     }
@@ -319,18 +332,31 @@ function closeForm() {
 }
 
 // 打开模态框
-function openModal(state: any) {
+async function openModal(state: any) {
   showModal.value = true;
   errors.value = {};
-  loadOptions();
+  loading.value = true;
 
-  if (!state || Number(state.id) < 1) {
-    formValue.value = newState(null);
-    return;
+  try {
+    await loadOptions();
+
+    if (!state || Number(state.id) < 1) {
+      formValue.value = newState(null);
+      return;
+    }
+
+    // 编辑模式
+    const account = await getAccount(state.id);
+    const nextState = newState({
+      ...state,
+      ...account,
+      role_ids: account.role_ids ?? [],
+      post_ids: account.post_ids ?? [],
+    });
+    formValue.value = nextState;
+  } finally {
+    loading.value = false;
   }
-
-  // 编辑模式
-  formValue.value = newState(state);
 }
 
 defineExpose({

@@ -1,36 +1,32 @@
 package server
 
 import (
-	v1 "github.com/aqcool/cool-platform/api/mindcore/v1"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
 	"github.com/aqcool/cool-platform/pkg/config"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/service"
 	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/grpc"
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/transport/grpc"
+	"google.golang.org/grpc/health"
+	"google.golang.org/grpc/health/grpc_health_v1"
 )
 
-// NewGRPCServer new a gRPC server.
+// NewGRPCServer 创建 MindCore gRPC 服务。
+// 当前 MindCore 业务接口统一通过 HTTP 暴露，gRPC 端口仅显式注册标准健康检查探针（grpc.health.v1.Health），
+// 并为后续内部服务间 gRPC 扩展保留端口与统一鉴权中间件链。
 func NewGRPCServer(
 	c *config.Server,
-	logger log.Logger,
-	appSvc *service.AppService,
-	agentSvc *service.AgentService,
-	shortcutSvc *service.ShortcutCommandService,
-	workflowSvc *service.WorkflowService,
-	knowledgeSvc *service.KnowledgeService,
-	conversationSvc *service.ConversationService,
-	folderSvc *service.FolderService,
-	integrationSvc *service.IntegrationService,
-	promptSvc *service.PromptService,
-	databaseSvc *service.DatabaseService,
-	pluginSvc *service.PluginService,
+	authzService pkgAuthz.Service,
+	authzPolicy pkgAuthz.PolicyResolver,
 ) *grpc.Server {
 	var opts = []grpc.ServerOption{
+		// 使用自定义健康检查注册，避免与 Kratos 默认内置注册冲突。
+		grpc.CustomHealth(),
 		grpc.Middleware(
 			recovery.Recovery(),
-			pkgMiddleware.HeaderAuthMiddleware(), // 从 Header 读取用户信息（由 Gateway 注入）
+			pkgMiddleware.TrustedIdentityMiddleware(), // 还原可信网关写入的身份
+			authzMiddleware.Server(authzService, authzPolicy),
 		),
 	}
 	if c.Grpc.Network != "" {
@@ -44,17 +40,10 @@ func NewGRPCServer(
 	}
 	srv := grpc.NewServer(opts...)
 
-	v1.RegisterAppServiceServer(srv, appSvc)
-	v1.RegisterAgentServiceServer(srv, agentSvc)
-	v1.RegisterShortcutCommandServiceServer(srv, shortcutSvc)
-	v1.RegisterWorkflowServiceServer(srv, workflowSvc)
-	v1.RegisterKnowledgeServiceServer(srv, knowledgeSvc)
-	v1.RegisterConversationServiceServer(srv, conversationSvc)
-	v1.RegisterFolderServiceServer(srv, folderSvc)
-	v1.RegisterIntegrationServiceServer(srv, integrationSvc)
-	v1.RegisterPromptServer(srv, promptSvc)
-	v1.RegisterDatabaseServiceServer(srv, databaseSvc)
-	v1.RegisterPluginServer(srv, pluginSvc)
+	healthSrv := health.NewServer()
+	healthSrv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
+	healthSrv.SetServingStatus("mindcore", grpc_health_v1.HealthCheckResponse_SERVING)
+	grpc_health_v1.RegisterHealthServer(srv, healthSrv)
 
 	return srv
 }

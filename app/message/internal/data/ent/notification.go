@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/notification"
 )
 
-// Notification is the model entity for the Notification schema.
+// 通知表
 type Notification struct {
 	config `json:"-"`
 	// ID of the ent.

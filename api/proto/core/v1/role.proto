@@ -1,0 +1,225 @@
+syntax = "proto3";
+
+package core.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/core/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.core.v1";
+
+message Role {
+  int64 id = 1;
+  string name = 2;
+  string key = 3;
+  // The data scope. 1: all, 2: custom, 3: department, 4: department and below, 5: only self.
+  int32 data_scope = 4;
+  CustomDept custom_dept = 5;
+  int64 pid = 6;
+  int32 level = 7;
+  string tree = 8;
+  string remark = 9;
+  int32 sort = 10;
+  // The status. 0: disabled, 1: enabled.
+  int32 status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+  // Access policy for time/IP/region restrictions.
+  AccessPolicy access_policy = 14;
+}
+
+// CustomDept represents custom department permissions.
+message CustomDept {
+  repeated int64 dept_ids = 1;
+}
+
+// AccessPolicy defines multi-dimensional access control for a role.
+message AccessPolicy {
+  TimePolicy time = 1;
+  IPPolicy ip = 2;
+  RegionPolicy region = 3;
+}
+
+// TimePolicy defines time-based access restrictions.
+message TimePolicy {
+  google.protobuf.Timestamp valid_from = 1;
+  google.protobuf.Timestamp valid_until = 2;
+  repeated WeeklySlot weekly_schedule = 3;
+}
+
+// WeeklySlot defines a recurring time window on a specific day of week.
+// day_of_week: 1=Monday ... 7=Sunday (ISO 8601).
+message WeeklySlot {
+  int32 day_of_week = 1;
+  string start_time = 2;
+  string end_time = 3;
+}
+
+// IPPolicy defines IP-based access restrictions.
+// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
+message IPPolicy {
+  int32 mode = 1;
+  repeated string cidrs = 2;
+}
+
+// RegionPolicy defines geography-based access restrictions.
+// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
+message RegionPolicy {
+  int32 mode = 1;
+  repeated string country_codes = 2;
+}
+
+message ListRolesResponse {
+  repeated Role items = 1;
+  int32 total = 2;
+}
+
+service RoleService {
+  // ListRoles returns a list of roles.
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse) {
+    option (google.api.http) = {
+      get: "/v1/role/list"
+    };
+  }
+  // GetRole retrieves a role by ID.
+  rpc GetRole(GetRoleRequest) returns (Role) {
+    option (google.api.http) = {
+      get: "/v1/role/detail"
+    };
+  }
+  // CreateRole creates a new role.
+  rpc CreateRole(Role) returns (Role) {
+    option (google.api.http) = {
+      post: "/v1/role/create"
+      body: "*"
+    };
+  }
+  // UpdateRole updates an existing role.
+  rpc UpdateRole(Role) returns (Role) {
+    option (google.api.http) = {
+      post: "/v1/role/update"
+      body: "*"
+    };
+  }
+  // DeleteRole deletes a role by ID.
+  rpc DeleteRole(DeleteRoleRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/role/delete"
+      body: "*"
+    };
+  }
+  // MoveRole moves a role to a new parent.
+  rpc MoveRole(MoveRoleRequest) returns (Role) {
+    option (google.api.http) = {
+      post: "/v1/role/move"
+      body: "*"
+    };
+  }
+  // GetRoleTree returns the role tree.
+  rpc GetRoleTree(GetRoleTreeRequest) returns (RoleTree) {
+    option (google.api.http) = {
+      get: "/v1/role/tree"
+    };
+  }
+  // AssignRoleToUser assigns a role to users.
+  rpc AssignRoleToUser(AssignRoleToUserRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/role/users"
+      body: "*"
+    };
+  }
+  // RevokeRoleFromUser revokes a role from a user.
+  rpc RevokeRoleFromUser(RevokeRoleFromUserRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/role/users/delete"
+    };
+  }
+  // GetRoleUsers retrieves users assigned to a role.
+  rpc GetRoleUsers(GetRoleUsersRequest) returns (GetRoleUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/role/users"
+    };
+  }
+  // AssignPermissions assigns action permissions to a role.
+  rpc AssignPermissions(AssignPermissionsRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/role/permissions"
+      body: "*"
+    };
+  }
+  // GetRolePermissions retrieves action permissions assigned to a role.
+  rpc GetRolePermissions(GetRolePermissionsRequest) returns (GetRolePermissionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/role/permissions"
+    };
+  }
+}
+
+message GetRoleRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListRolesRequest {
+  int32 page_size = 2;
+  int32 page = 1;
+  //
+  // More detail in [AIP-160](https://google.aip.dev/160).
+  string filter = 3;
+  //
+  // Example: `sort desc`.
+  string order_by = 4;
+}
+
+message DeleteRoleRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message MoveRoleRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // The new parent ID. Set to 0 to move to root.
+  int64 new_parent_id = 2;
+}
+
+message GetRoleTreeRequest {
+  int64 root_id = 1;
+}
+
+// RoleTree represents a node in the role tree.
+message RoleTree {
+  Role role = 1;
+  repeated RoleTree children = 2;
+}
+
+message AssignRoleToUserRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated int64 user_ids = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RevokeRoleFromUserRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 user_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetRoleUsersRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetRoleUsersResponse {
+  repeated int64 user_ids = 1;
+}
+
+message AssignPermissionsRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated string codes = 2;
+}
+
+message GetRolePermissionsRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetRolePermissionsResponse {
+  repeated string codes = 1;
+}

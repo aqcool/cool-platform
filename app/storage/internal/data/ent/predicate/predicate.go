@@ -8,6 +8,3 @@ import (
 
 // File is the predicate function for file builders.
 type File func(*sql.Selector)
-
-// TenantStorageConfig is the predicate function for tenantstorageconfig builders.
-type TenantStorageConfig func(*sql.Selector)

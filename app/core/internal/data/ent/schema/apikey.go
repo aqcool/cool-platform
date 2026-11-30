@@ -19,6 +19,7 @@ type Apikey struct {
 func (Apikey) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "apikey"},
+		schema.Comment("API密钥表"),
 	}
 }
 

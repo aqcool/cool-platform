@@ -10,12 +10,12 @@ export interface Database {
   username: string;
   password: string;
   database: string;
-  status: number;
+  status: DatabaseStatus;
   table_desc?: string;
   icon_uri?: string;
   field_list?: DatabaseField[];
   rw_mode?: number;
-  prompt_disabled?: boolean;
+  runtime_access_disabled?: boolean;
   record_count?: number;
   creator_id?: string;
   version?: string;
@@ -45,9 +45,41 @@ export interface DatabaseRecordSet {
   has_more?: boolean;
 }
 
+export interface DatabaseRuntimeValidationResult {
+  success: boolean;
+  message: string;
+  operation: 'query' | 'insert' | 'update' | 'delete' | string;
+  duration_ms: number;
+  affected_count: number;
+  items: DatabaseRecord[];
+  audit_table?: string;
+  audit_id?: string | number;
+}
+
 export interface DatabaseSet {
   items: Database[];
   total: number;
+}
+
+export type DatabaseStatus = number | string;
+
+export const DATABASE_RUNTIME_STATUS = {
+  ACTIVE: 1,
+  DISABLED: 2,
+  DELETED: 3,
+} as const;
+
+export function normalizeDatabaseStatus(status?: DatabaseStatus | null) {
+  if (typeof status === 'string') {
+    const numeric = Number(status);
+    if (Number.isFinite(numeric)) return numeric;
+    const normalized = status.toUpperCase();
+    if (normalized.endsWith('ACTIVE') || normalized.endsWith('ENABLED')) return DATABASE_RUNTIME_STATUS.ACTIVE;
+    if (normalized.endsWith('DISABLED')) return DATABASE_RUNTIME_STATUS.DISABLED;
+    if (normalized.endsWith('DELETED')) return DATABASE_RUNTIME_STATUS.DELETED;
+    return DATABASE_RUNTIME_STATUS.ACTIVE;
+  }
+  return Number(status ?? DATABASE_RUNTIME_STATUS.ACTIVE);
 }
 
 export interface CreateDatabaseRequest {
@@ -62,7 +94,7 @@ export interface CreateDatabaseRequest {
   icon_uri?: string;
   field_list?: DatabaseField[];
   rw_mode?: number;
-  prompt_disabled?: boolean;
+  runtime_access_disabled?: boolean;
 }
 
 export interface UpdateDatabaseRequest {
@@ -73,12 +105,12 @@ export interface UpdateDatabaseRequest {
   username?: string;
   password?: string;
   database?: string;
-  status?: number;
+  status?: DatabaseStatus;
   table_desc?: string;
   icon_uri?: string;
   field_list?: DatabaseField[];
   rw_mode?: number;
-  prompt_disabled?: boolean;
+  runtime_access_disabled?: boolean;
 }
 
 export interface ConnectionTestResult {
@@ -89,15 +121,15 @@ export interface ConnectionTestResult {
 }
 
 export function CreateDatabase(params: CreateDatabaseRequest) {
-  return mindcoreAlova.Post<Database>('/v1/database/create', params);
+  return mindcoreAlova.Post<Database>('/mindcore/v1/database/create', params);
 }
 
 export function GetDatabase(id: string | number) {
-  return mindcoreAlova.Get<Database>('/v1/database/detail', { params: { id } });
+  return mindcoreAlova.Get<Database>('/mindcore/v1/database/detail', { params: { id } });
 }
 
 export function UpdateDatabase(id: string | number, params: UpdateDatabaseRequest) {
-  return mindcoreAlova.Post<Database>('/v1/database/update', { id, ...params });
+  return mindcoreAlova.Post<Database>('/mindcore/v1/database/update', { id, ...params });
 }
 
 export function ListDatabases(params?: {
@@ -106,29 +138,35 @@ export function ListDatabases(params?: {
   filter?: string;
   order_by?: string;
 }) {
-  return mindcoreAlova.Get<DatabaseSet>('/v1/database/list', { params });
+  return mindcoreAlova.Get<DatabaseSet>('/mindcore/v1/database/list', { params });
 }
 
 export function DeleteDatabase(id: string | number) {
-  return mindcoreAlova.Post<void>('/v1/database/delete', { id });
+  return mindcoreAlova.Post<void>('/mindcore/v1/database/delete', { id });
 }
 
 export function TestDatabaseConnection(id: string | number) {
-  return mindcoreAlova.Post<ConnectionTestResult>('/v1/database/test', { id });
+  return mindcoreAlova.Post<ConnectionTestResult>('/mindcore/v1/database/test-connection', { id });
 }
 
 export function TestDatabaseConfig(params: CreateDatabaseRequest) {
-  return mindcoreAlova.Post<ConnectionTestResult>('/v1/database/test-config', params);
+  return mindcoreAlova.Post<ConnectionTestResult>('/mindcore/v1/database/test-config', params);
+}
+
+export function isDatabaseRuntimeAccessDisabled(database?: Pick<Database, 'runtime_access_disabled' | 'status'> | null) {
+  return !database || normalizeDatabaseStatus(database.status) !== DATABASE_RUNTIME_STATUS.ACTIVE || !!database.runtime_access_disabled;
+}
+
+export function isDatabaseRuntimeWritable(database?: Pick<Database, 'runtime_access_disabled' | 'status' | 'rw_mode'> | null) {
+  return !isDatabaseRuntimeAccessDisabled(database) && Number(database?.rw_mode ?? 1) !== 2;
 }
 
 export function ListDatabaseRecords(databaseId: string | number, params?: {
   page?: number;
   page_size?: number;
-  table_type?: 'draft' | 'online';
 }) {
-  const tableType = params?.table_type === 'online' ? 1 : 0;
-  return mindcoreAlova.Get<DatabaseRecordSet>('/v1/database/records', {
-    params: { database_id: databaseId, table_type: tableType, ...params },
+  return mindcoreAlova.Get<DatabaseRecordSet>('/mindcore/v1/database/records', {
+    params: { database_id: databaseId, ...params },
   });
 }
 
@@ -136,24 +174,26 @@ export function UpdateDatabaseRecords(databaseId: string | number, params: {
   record_data_add?: DatabaseRecord[];
   record_data_alter?: DatabaseRecord[];
   record_data_delete?: DatabaseRecord[];
-  table_type?: 'draft' | 'online';
 }) {
-  const tableType = params.table_type === 'online' ? 1 : 0;
-  return mindcoreAlova.Post<DatabaseRecordSet>('/v1/database/update-records', {
+  return mindcoreAlova.Post<DatabaseRecordSet>('/mindcore/v1/database/update-records', {
     database_id: databaseId,
-    table_type: tableType,
     ...params,
   });
 }
 
-/**
- * 清空数据表记录
- * @param databaseId 数据表 ID
- * @param tableType 表类型：draft=测试数据，online=线上数据
- */
-export function ResetDatabaseRecords(databaseId: string | number, tableType: 'draft' | 'online' = 'draft') {
-  return mindcoreAlova.Post<void>('/v1/database/reset', {
+export function ResetDatabaseRecords(databaseId: string | number) {
+  return mindcoreAlova.Post<void>('/mindcore/v1/database/reset', {
     database_id: databaseId,
-    table_type: tableType,
   });
+}
+
+export function RunDatabaseValidation(params: {
+  database_id: string | number;
+  operation?: string;
+  filter?: string;
+  limit?: number;
+  record_id?: string;
+  values_json?: string;
+}) {
+  return mindcoreAlova.Post<DatabaseRuntimeValidationResult>('/mindcore/v1/database/runtime-validate', params);
 }

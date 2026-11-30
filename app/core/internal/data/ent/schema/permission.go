@@ -20,6 +20,7 @@ type Permission struct {
 func (Permission) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "permission"},
+		schema.Comment("权限表"),
 	}
 }
 

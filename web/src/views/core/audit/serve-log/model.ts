@@ -7,6 +7,13 @@ import { Eye, Layers } from 'lucide-vue-next';
 import { renderOptionTag } from '@/utils';
 import { format } from 'date-fns';
 
+export const logTypeOptions = [
+  { value: 2, label: 'INFO', color: 'bg-blue-100 text-blue-800' },
+  { value: 3, label: 'WARN', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 4, label: 'ERROR', color: 'bg-red-100 text-red-800' },
+  { value: 1, label: 'DEBUG', color: 'bg-gray-100 text-gray-800' },
+];
+
 export class State {
   id = 0;
   traceId = '';
@@ -38,7 +45,7 @@ export const columns: ColumnDef<State>[] = [
     header: () => h('div', { class: 'font-medium text-center' }, '日志级别'),
     size: 120,
     cell: ({ row }) => {
-      return renderOptionTag('sys_log_type', row.original.levelFormat);
+      return renderOptionTag(logTypeOptions, row.original.levelFormat);
     },
   },
   {

@@ -1,862 +1,96 @@
-# MindCore Integration 系统设计文档
+# MindCore 集成管理设计
 
-> **最后更新**: 2026-05-22  
-> **版本**: v1.0  
-> **作者**: AI Assistant
+集成管理是 MindCore 对外部 AI 能力的统一接入层。它管理“连接、凭据、可调用能力、调用事实”，不承担 Plugin/Tool、Knowledge、Database、Workflow 等业务资产的职责。
 
----
+## 领域边界
 
-## 一、系统概览
+- `integration` 表示租户配置的一条供应商连接。同一供应商可以配置多个账号；普通官方 Provider 使用模板固定 endpoint，自定义兼容 Provider 允许配置 endpoint。PaddleOCR、MinerU 同时提供托管 API 与开源自部署服务，通过 `endpoint_mode` 在同一模板内选择官方 API 或自部署端点；混元 OCR 与 TurboOCR 只提供自部署接入。
+- `credential` 保存加密凭据。凭据不作为前端一级资源，只通过集成表单写入，查询只返回摘要。
+- `integration_capability` 表示连接下可被 Agent、Workflow 或系统任务引用的具体能力。
+- `integration_usage` 表示一次真实上游调用尝试，是使用量、成功率、延迟和费用统计的事实来源。
+- Plugin/Tool、Knowledge、Database、Workflow 保持独立，不伪装成 Integration。
+- 不建立无业务行为的路由、特征、格式、绑定、审计、任务或聚合中间表。
 
-### 1.1 定位
+## 能力分类
 
-MindCore 的 Integration 系统是对 Coze-Studio 插件系统的简化替代方案：
+Provider 模板声明供应商官方服务面，前端分类标签和筛选项直接由该结构生成，不能根据厂商品牌或模型名称临时猜测。`discoverable=true` 表示 MindCore 已有经过验证的执行适配器，可以发现并创建为运行能力；`discoverable=false` 只用于准确展示供应商的官方能力边界，不携带 `adapter_key`，也不能创建为运行能力。调用时从具体能力读取适配器，不在整条集成连接上保存含义过宽的 `driver_key`。
 
-- **Coze-Studio**: `Plugin → Tool → Invocation` 三层模型
-- **MindCore**: `Integration → ConnectionTester` 两层扁平化模型
+能力使用统一实体，按 `category + capability_type` 表达语义：
 
-### 1.2 核心价值
+| category | capability_type | 典型计量 |
+|---|---|---|
+| `model` | `chat`、`embedding`、`rerank` | input/output/cached/reasoning/total tokens |
+| `processor` | `asr`、`audio_event`、`ocr`、`document_parse`、`web_search` | 音频时长、字符数、页数、调用次数 |
+| `generation` | `image_generation`、`video_generation`、`tts`、`music_generation`、`realtime_voice` | 图片数、视频数、音频时长、字符数 |
 
-1. **统一集成管理**: 支持模型服务、外部平台、Git 服务等多种集成类型
-2. **配置安全分离**: 非敏感配置明文存储，敏感信息加密存储
-3. **连接验证**: 提供连接测试能力，确保配置正确性
-4. **动态表单**: 基于 Schema 驱动的前端表单渲染
-
----
-
-## 二、集成类型体系
-
-### 2.1 三大分类
-
-Integration 系统支持 **12 种集成类型**，分为三大类别：
-
-```
-Category: internal (核心能力)
-├── model              — 大语言模型 (OpenAI / Anthropic / Google / DeepSeek 等)
-├── image_gen          — 图像生成 (Stability AI / Midjourney)
-├── speech             — 语音合成/识别 (ElevenLabs)
-├── web_search         — 联网搜索 (Tavily / Bing / Google / Exa / SearXNG)
-└── content_processing — 多模态内容处理
-
-Category: external (外部平台)
-├── feishu             — 飞书机器人/消息推送
-├── wechat             — 微信公众号
-├── wecom              — 企业微信
-├── email              — SMTP 邮件发送
-└── figma              — 设计分析与资源导出
-
-Category: git (代码托管)
-├── github             — GitHub 代码仓库同步
-└── gitlab             — GitLab 代码仓库同步
-```
-
-### 2.2 Provider 体系
-
-每个 `integration_type` 支持多个 Provider 实现：
-
-#### 模型服务 (model) 支持的 Providers:
-
-| Provider Type | Provider Name | Default API URL |
-|---------------|---------------|-----------------|
-| `openai` | OpenAI | https://api.openai.com/v1 |
-| `anthropic` | Anthropic | https://api.anthropic.com/v1 |
-| `google` | Google AI | https://generativelanguage.googleapis.com/v1beta |
-| `azure_openai` | Azure OpenAI | - |
-| `deepseek` | DeepSeek | https://api.deepseek.com/v1 |
-| `zhipu` | 智谱 AI | https://open.bigmodel.cn/api/paas/v4 |
-| `moonshot` | 月之暗面 | https://api.moonshot.cn/v1 |
-| `minimax` | MiniMax | https://api.minimax.chat/v1 |
-| `baidu_qianfan` | 百度千帆 | - |
-| `aliyun_dashscope` | 阿里云灵积 | https://dashscope.aliyuncs.com/compatible-mode/v1 |
-| `ollama` | Ollama | http://localhost:11434/v1 |
-| `openai_compatible` | OpenAI Compatible | - |
-
-#### 网络搜索 (web_search) 支持的 Providers:
-
-| Provider Type | Provider Name |
-|---------------|---------------|
-| `tavily` | Tavily AI |
-| `bing_search` | Bing Search |
-| `google_search` | Google Search |
-| `exa` | Exa AI |
-| `searxng` | SearXNG (自托管) |
-
----
-
-## 三、数据模型设计
-
-### 3.1 Integration 主表
-
-**数据库表**: `integration`
-
-```go
-type Integration struct {
-    ID             int64        // 集成实例 ID
-    TenantID       int64        // 租户 ID
-    
-    // 分类标识
-    Category       enum         // 分类: internal/external/git
-    IntegrationType enum        // 集成类型: model/image_gen/speech/...
-    ProviderType   enum         // Provider 类型: openai/anthropic/...
-    ProviderKey    string       // 自定义区分键（可选）
-    
-    // 展示信息
-    Name           string       // 集成名称
-    Description    string       // 集成描述
-    
-    // 配置存储（分离设计）
-    Config         string       // 连接配置（JSON，非敏感，明文存储）
-    Secret         string       // 密钥配置（JSON，敏感，加密存储）
-    
-    // 状态管理
-    Status         int          // 0未配置 1已配置 2已禁用 3连接错误
-    LastTestStatus int          // 0未测试 1成功 2失败
-    LastTestMessage string      // 最近测试消息
-    LastTestAt     *time.Time   // 最近测试时间
-    LastErrorCode  string       // 最近错误码
-    
-    // 扩展
-    Metadata       string       // 元数据 JSON
-    Items          []IntegrationItem  // 子项列表（如模型列表）
-    
-    CreatedAt      time.Time
-    UpdatedAt      time.Time
-    DeletedAt      *time.Time   // 软删除
-}
-```
-
-### 3.2 IntegrationItem 子项表
-
-**数据库表**: `integration_item`
-
-用于支持一个 Integration 实例下有多个子配置项（如模型服务下的多个模型）：
-
-```go
-type IntegrationItem struct {
-    ID             int64        // 子项 ID
-    TenantID       int64        // 租户 ID
-    IntegrationID  int64        // 关联的 Integration ID
-    
-    ItemKey        string       // 子项唯一标识
-    Name           string       // 子项名称
-    Description    string       // 子项描述
-    
-    Status         int          // 状态
-    IsDefault      bool         // 是否默认子项
-    Priority       int          // 优先级（排序）
-    
-    Data           map[string]any  // 子项配置数据（JSON）
-    
-    CreatedAt      time.Time
-    UpdatedAt      time.Time
-    DeletedAt      *time.Time   // 软删除
-}
-```
-
-### 3.3 Config/Secret 分离设计
-
-**设计原则**:
-
-1. **Config（非敏感配置）**: 明文存储，前端可直接读取展示
-2. **Secret（敏感配置）**: 加密存储，查询时脱敏返回 `{"masked": true}`
-3. **解密时机**: 仅在连接测试和实际调用时解密使用
-
-**示例 - LLM 配置**:
+能力还可声明执行方式、输入输出模态、格式、特征和类型专属参数。能力实体不保留任意配置 JSON；新增稳定语义时直接增加明确字段。稳定引用为：
 
 ```json
-// Config (明文存储)
-{
-  "base_url": "https://api.openai.com/v1",
-  "timeout": 60,
-  "models": [
-    {
-      "name": "gpt-4o",
-      "max_tokens": 4096,
-      "thinking_mode": false,
-      "image_support": true,
-      "tool_calling": true
-    }
-  ]
-}
-
-// Secret (加密存储)
-{
-  "api_key": "sk-proj-xxxxx",
-  "org_id": "org-xxxxx"
-}
+{"integration_id":"123","capability_id":"456","model":"qwen-plus"}
 ```
 
-### 3.4 数据库索引
+`integration_id + capability_id` 是权威身份，`model` 只是便于展示和排障的快照。
 
-```go
-// 多维度查询优化
-index.Fields("tenant_id", "category")
-index.Fields("tenant_id", "integration_type")
-index.Fields("tenant_id", "provider_type")
-index.Fields("tenant_id", "status")
-index.Fields("tenant_id", "integration_type", "status")
-index.Fields("tenant_id", "integration_type", "provider_type")
-// 唯一约束：同一租户下，同一类型的同一 Provider 只能有一个实例
-index.Fields("tenant_id", "integration_type", "provider_type", "provider_key").Unique()
-```
+## 生命周期
 
----
+1. 用户选择后端注册的 Provider 模板并填写连接与凭据。
+2. 官方模式使用模板固定 endpoint；自定义模式使用用户填写的 endpoint。非敏感配置和凭据均按模板 schema 校验，不能通过提交自定义 endpoint 覆盖未开放端点切换的 Provider。
+3. 未保存配置先完成连接验证和能力发现，不提前写入草稿。
+4. 用户只勾选实际需要启用的模型或能力；未选能力不创建，也不默认全选。
+5. 最终确认时在同一事务中创建集成、凭据和已选能力。
+6. 只有模板中 `discoverable=true` 且绑定真实适配器的服务可以创建能力；供应商已提供但 MindCore 尚未接入的服务只参与分类展示。
+7. 保存后仍需显式启用；启用要求连接测试成功。验证时间仅用于审计，不会使健康连接自动失效。
+8. Agent/Workflow 只选择已启用集成中的已启用能力。
+9. 被 Agent、Multi-Agent 或 Workflow 引用的集成/能力不可删除。
 
-## 四、API 设计
+## 调用统计
 
-### 4.1 Proto 定义
+在能力适配器边界记录使用量；一次真实上游请求尝试写一行 `integration_usage`，失败也记录。不要在 Handler、Agent 回合或 Workflow 节点层猜测调用次数，因为一次业务运行可能触发多次模型调用。
 
-**文件**: `api/mindcore/v1/integration.proto`
+事实至少包含：
 
-**核心 API**:
+- 归属：tenant、integration、capability、request、attempt、source。
+- 结果：success/failure、错误码、provider request id。
+- 模型：input/output/cached/reasoning/total tokens。
+- 多媒体：image/video count、audio duration、character count、document page count。
+- 观测：duration、trace/span、run/session/agent/workflow 标识。
+- 费用：cost micros、currency；优先使用供应商返回的费用，否则只使用能力冻结的已确认人民币单价计算。
 
-```protobuf
-service IntegrationService {
-  // 获取集成目录（内置定义，非持久化）
-  rpc ListIntegrationCatalog(ListIntegrationCatalogRequest) returns (ListIntegrationCatalogResponse);
-  
-  // 集成实例 CRUD
-  rpc GetIntegration(GetIntegrationRequest) returns (Integration);
-  rpc CreateIntegration(CreateIntegrationRequest) returns (Integration);
-  rpc UpdateIntegration(UpdateIntegrationRequest) returns (Integration);
-  rpc ListIntegrations(ListIntegrationsRequest) returns (ListIntegrationsResponse);
-  rpc DeleteIntegration(DeleteIntegrationRequest) returns (Integration);
-  
-  // 连接测试
-  rpc TestIntegrationConnection(TestIntegrationConnectionRequest) returns (TestIntegrationConnectionResponse);
-  
-  // 集成子项 CRUD
-  rpc ListIntegrationItems(ListIntegrationItemsRequest) returns (ListIntegrationItemsResponse);
-  rpc CreateIntegrationItem(CreateIntegrationItemRequest) returns (IntegrationItem);
-  rpc UpdateIntegrationItem(UpdateIntegrationItemRequest) returns (IntegrationItem);
-  rpc DeleteIntegrationItem(DeleteIntegrationItemRequest) returns (IntegrationItem);
-  rpc SetDefaultIntegrationItem(SetDefaultIntegrationItemRequest) returns (IntegrationItem);
-}
-```
+若供应商未返回费用，运行时会使用能力上保存的、已确认的人民币 `billing_rates` 按实际计量自动计算；计费声明缺少价格、币种不是人民币或计量为 0 时仍保持 0，不猜测价格。
 
-### 4.2 Integration Catalog（目录系统）
+当前统计直接基于事实表按时间范围聚合，提供今日、近 7 天、近 30 天和趋势查询。数据量证明需要时再增加汇总层，不预建聚合表。
 
-**IntegrationCatalogItem** 定义了内置的集成类型模板：
+## 前端信息架构
 
-```protobuf
-message IntegrationCatalogItem {
-  string integration_type = 1;
-  string integration_name = 2;
-  string integration_description = 3;
-  string category = 4;
-  string provider_type = 5;
-  string provider_key = 6;
-  bool configurable = 7;
-  
-  // 表单 schema（JSON 字符串）
-  string config_schema = 8;    // 配置字段定义
-  string secret_schema = 9;    // 密钥字段定义
-  string item_schema = 10;     // 子项字段定义
-  
-  string provider_name = 11;
-  string provider_description = 12;
-}
-```
+列表只展示能帮助选择和判断的字段：名称与 Provider、endpoint host、服务类型与数量、连接健康、启用状态、更新时间。详情使用弹窗，不使用占满页面高度的抽屉。
 
-**用途**:
-1. 前端展示可选的集成类型
-2. 定义表单字段结构（动态表单渲染）
-3. 定义默认配置值
+- 概览：连接、凭据摘要、测试与启停。
+- 能力：发现、添加、编辑、启停、删除。
+- 用量：今日/7 天/30 天总量及逐能力指标。
 
----
+模型行不重复显示“OpenAI 兼容”“运行模型”等可由上下文推断的文案；页面不展示“集成实例、运行可用、可用模型、模型集成”一类无决策价值的统计卡片。弹窗、抽屉、选择器、表格和确认操作统一使用项目 shadcn-vue 组件。
 
-## 五、Template 模式
+新建集成使用三步向导：选择服务商、配置并验证连接、选择要启用的服务。服务商步骤按核实后的官方服务标签筛选；能力发现和最终创建只处理 `discoverable=true` 的已接入服务。服务选择默认不全选，至少选择一项才能创建；模型选择卡片展示类型、视觉输入、思考模式、上下文窗口、最大输出以及每百万 tokens 的输入/输出单价。
 
-### 5.1 Template 接口
+当前服务商矩阵逐项以官方 API 文档核验：OpenAI 与 Moonshot 包含联网搜索，智谱包含 GLM-Realtime，硅基流动包含其托管 OCR 模型；MiniMax 不声明官方文档未提供的通用 ASR。服务商具备但 MindCore 尚未实现调用协议的能力保持 `discoverable=false`，不能被发现或创建成运行能力。
 
-**文件**: `app/mindcore/internal/infra/integration/template.go`
+模型候选目录由 Provider `/models` 与 [models.dev](https://github.com/anomalyco/models.dev) 的对应 Provider 模板合并生成；当 Provider 目录暂时不可用时，仍返回模板目录，避免编辑已保存集成时退化为手填模型 ID。连接测试仍单独校验当前账号与凭据是否可用。公共目录只提供结构化规格元数据；中国区服务商的价格不使用 models.dev 美元数据，改用服务商官方人民币价格的版本化本地快照。当前硅基流动快照采集自其官方价格页，日期为 2026-08-12。计费不再假定全部按 token：目录使用与 `integration_usage` 一致的结构化计量维度，分别声明输入/输出 token、请求次数、图片、视频、音频时长、字符数或文档页数，以及对应计价数量和可选人民币单价。分段价格因当前结构无法准确表达而不展示；官方金额未知时只声明计量方式，不伪造价格。没有可靠值的字段直接省略，不显示“待补充”或占位符，也不伪造视觉、思考、上下文、输出上限或价格。Embedding、Rerank、OCR 等类型在后端完成分类，前端只展示结构化结果。
 
-```go
-type Template interface {
-    // 定义信息
-    Definition() Definition
-    
-    // Schema 定义
-    ConfigSchema() Schema
-    SecretSchema() Schema
-    
-    // 配置验证
-    ValidateConfig(configJSON, secretJSON string) error
-    ValidateItem(dataJSON string) error
-    
-    // 连接测试
-    TestConnection(ctx context.Context, configJSON, secretJSON string) (*TestResult, error)
-    
-    // 默认子项
-    DefaultItems(configJSON string) ([]ItemTemplate, error)
-}
-```
+## 文档服务接入
 
-### 5.2 Schema 定义
+- PaddleOCR 在同一个模板中支持 AI Studio 官方 API 与 PaddleX 自部署端点。官方模式固定使用 `https://paddleocr.aistudio-app.com` 并要求 Access Token；自定义模式填写 PaddleX Serving 根地址，凭据按部署需要选填。服务清单覆盖 PP-OCRv5/v6、PP-StructureV3 与 PaddleOCR-VL。
+- MinerU 在同一个模板中支持官方 Precision Extract API 与 `mineru-api` / `mineru-router` 自部署端点。官方模式固定使用 `https://mineru.net` 并要求 API Token；自定义模式填写服务根地址，通过 `GET /health` 验证，凭据按网关需要选填。服务清单覆盖 `pipeline`、`vlm` 和 `MinerU-HTML`。
+- 混元 OCR 只连接 HunyuanOCR 自部署的 vLLM / llama.cpp OpenAI 兼容地址，API Key 按网关需要选填，并使用服务实际返回的模型 ID 或部署别名。
+- TurboOCR 只连接自部署的原生 gRPC 服务，不提供 HTTP、官方模式、`endpoint_mode` 或 API Key 字段。端点接受 `host:port`、`grpc://host:port` 和 `grpcs://host:port`；连接验证调用 `OCRService.Health`。服务以 `UNAVAILABLE` 和 trailer `x-error-code=NOT_READY` 表示推理引擎尚未就绪，不把它误判为凭据错误。
+- PaddleOCR 与 MinerU 均为异步任务，归入 `processor`，具体类型为 `ocr` 或 `document_parse`。服务由受控模板声明，不把无约束的供应商响应直接写入能力实体。
+- 混元 OCR 通过 OpenAI 兼容 `/models` 和 `/chat/completions` 同步调用，同一部署模型发现为两个明确能力：`processor/ocr` 使用 spotting JSON，`processor/document_parse` 使用 document parsing 并输出 Markdown、HTML 表格和 LaTeX 公式。两者只接受图片输入，能力声明最大图像输入 `16K` Token、最大输出 `16K` Token。
+- TurboOCR 从 `HealthResponse.response_mode` 与 `capabilities_json` 中读取 `build`、`layout`、`tables`、`formulas`、`autorotate` 和 PDF 模式。`json_bytes` 模式可暴露版面、阅读顺序、块、表格 HTML 和公式 LaTeX；`structured` 模式只暴露基础 OCR，不能虚报结构能力。上游四个 RPC 均为 unary，能力不得声明流式。像素和消息大小限制不映射成 Token 上限。
+- 官方文档解析 API 通过读取一个确定不存在的任务验证网络与凭据；自部署 MinerU 使用 `GET /health`，PaddleX 使用服务根地址可达性探测，HunyuanOCR 使用 `/models` 验证连接并发现部署模型，TurboOCR 只调用 `OCRService.Health`。所有探测均不创建任务、上传文件或产生调用费用。自定义与自部署端点允许连接租户配置的内网地址，官方模式仍固定并校验官方公网地址。
 
-```go
-type Schema struct {
-    Fields []SchemaField `json:"fields"`
-}
+TurboOCR 上游契约以其 [gRPC API](https://github.com/aiptimizer/TurboOCR/blob/main/docs/api/grpc.md)、[`ocr.proto`](https://github.com/aiptimizer/TurboOCR/blob/main/proto/ocr.proto)、[配置参考](https://github.com/aiptimizer/TurboOCR/blob/main/docs/build/config.md) 和 [Docker 部署说明](https://github.com/aiptimizer/TurboOCR/blob/main/docs/build/docker.md) 为准。项目固定 vendoring 已核对的 Proto 并生成 Go stub，不动态猜测 HTTP 响应。
 
-type SchemaField struct {
-    Name        string         `json:"name"`
-    Label       string         `json:"label,omitempty"`
-    Type        string         `json:"type"`           // text/password/url/number/select/array
-    Required    bool           `json:"required"`
-    Secret      bool           `json:"secret,omitempty"`
-    Placeholder string         `json:"placeholder,omitempty"`
-    Default     any            `json:"default,omitempty"`
-    Options     []SchemaOption `json:"options,omitempty"`  // 用于 select 类型
-    Validation  *Validation    `json:"validation,omitempty"`
-}
-```
+## 私有媒体处理接入
 
-### 5.3 Template 实现
+私有媒体处理模板只支持自部署 HTTP 端点，并可连接租户配置的内网地址。能力发现可同时返回 `processor/asr`、`processor/audio_event` 以及具有 `text/audio/image/video` 输入模态的 `model/embedding`。MindCore 负责 FFmpeg 切片与知识资产，Integration 只负责模型推理；ASR、音频事件、视觉模型和多模态向量可分别绑定、更换和计量。协议与安全限制见 [media-processor-protocol.md](./media-processor-protocol.md)。
 
-**ModelTemplate** (模型服务):
-
-```go
-type ModelTemplate struct {
-    BaseTemplate
-    def          Definition
-    secretSchema Schema
-    defaultURL   string
-    httpClient   *http.Client
-}
-
-// 配置 Schema
-func (t *ModelTemplate) ConfigSchema() Schema {
-    return Schema{Fields: []SchemaField{
-        {Name: "base_url", Label: "API 地址", Type: "url", Required: true, Default: t.defaultURL},
-        {Name: "timeout", Label: "超时时间", Type: "number", Default: 60},
-        {Name: "models", Label: "模型列表", Type: "array"},
-    }}
-}
-
-// 密钥 Schema
-func (t *ModelTemplate) SecretSchema() Schema {
-    return t.secretSchema  // 包含 api_key, org_id 等字段
-}
-
-// 连接测试：HTTP GET {base_url}/models
-func (t *ModelTemplate) TestConnection(ctx context.Context, configJSON, secretJSON string) (*TestResult, error) {
-    // 10 秒超时，测试连接
-    // 返回成功/失败/错误码/延迟等信息
-}
-```
-
-**SimpleTemplate** (其他类型):
-
-```go
-type SimpleTemplate struct {
-    BaseTemplate
-    def          Definition
-    configSchema Schema
-    secretSchema Schema
-}
-
-// 使用 TestNotImplemented 返回 "未实现" 结果
-func (t *SimpleTemplate) TestConnection(...) (*TestResult, error) {
-    return t.TestNotImplemented(t.def.ProviderType)
-}
-```
-
-### 5.4 Registry（注册中心）
-
-**文件**: `app/mindcore/internal/infra/integration/registry.go`
-
-```go
-type Registry struct {
-    templates map[string]Template
-}
-
-// 注册模板
-func (r *Registry) Register(template Template) error
-
-// 获取模板
-func (r *Registry) Get(integrationType, providerType string) (Template, bool)
-
-// 列出模板（支持分类过滤）
-func (r *Registry) List(category, integrationType string) []Template
-
-// 模板键: integrationType:providerType
-func TemplateKey(integrationType, providerType string) string
-```
-
-**所有注册的模板**:
-
-```go
-func NewRegistry() *Registry {
-    return NewRegistry(
-        // Model - LLM 模型服务
-        NewOpenAITemplate(),
-        NewAnthropicTemplate(),
-        NewGoogleTemplate(),
-        NewAzureOpenAITemplate(),
-        NewDeepSeekTemplate(),
-        NewZhipuTemplate(),
-        NewMoonshotTemplate(),
-        NewMinimaxTemplate(),
-        NewBaiduQianfanTemplate(),
-        NewAliyunDashscopeTemplate(),
-        NewOllamaTemplate(),
-        NewOpenAICompatibleTemplate(),
-        
-        // Image Gen - 图像生成
-        NewStabilityTemplate(),
-        NewMidjourneyTemplate(),
-        
-        // Speech - 语音服务
-        NewElevenlabsTemplate(),
-        
-        // Web Search - 网络搜索
-        NewTavilyTemplate(),
-        NewBingSearchTemplate(),
-        NewGoogleSearchTemplate(),
-        NewExaTemplate(),
-        NewSearxngTemplate(),
-        
-        // Content Processing
-        NewContentProcessingTemplate(),
-        
-        // External - 外部平台
-        NewFeishuTemplate(),
-        NewWechatTemplate(),
-        NewWecomTemplate(),
-        NewEmailSMTPTemplate(),
-        NewFigmaTemplate(),
-        
-        // Git - 代码托管
-        NewGitHubTemplate(),
-        NewGitLabTemplate(),
-    )
-}
-```
-
----
-
-## 六、业务流程
-
-### 6.1 创建集成流程
-
-```
-前端                           后端
-  │                              │
-  │ 1. ListIntegrationCatalog    │
-  │ ─────────────────────────────>│
-  │                              │ 返回所有支持的集成类型
-  │<─────────────────────────────│
-  │                              │
-  │ 2. 用户选择集成类型           │
-  │    填写配置表单              │
-  │                              │
-  │ 3. CreateIntegration         │
-  │ ─────────────────────────────>│
-  │                              │ a. ValidateConfig (Schema 验证)
-  │                              │ b. 加密 Secret
-  │                              │ c. 创建 Integration 记录
-  │                              │ d. 创建默认 IntegrationItem
-  │<─────────────────────────────│ 返回创建的 Integration
-  │                              │
-  │ 4. TestIntegrationConnection │
-  │ ─────────────────────────────>│
-  │                              │ a. 解密 Secret
-  │                              │ b. 调用 Template.TestConnection
-  │                              │ c. 更新测试状态
-  │<─────────────────────────────│ 返回测试结果
-```
-
-### 6.2 连接测试流程
-
-```go
-func (uc *IntegrationUsecase) TestIntegrationConnection(ctx context.Context, id int64) (*TestResult, error) {
-    // 1. 获取集成实例（解密 Secret）
-    instance, err := uc.repo.FindByIDPlain(ctx, id)
-    
-    // 2. 获取对应的 Template
-    template, err := uc.registry.MustGet(instance.IntegrationType, instance.ProviderType)
-    
-    // 3. 执行连接测试
-    result, err := template.TestConnection(ctx, instance.Config, instance.Secret)
-    
-    // 4. 更新测试状态
-    status := StatusConfigured
-    lastTestStatus := TestStatusSuccess
-    if !result.Success {
-        status = StatusError
-        lastTestStatus = TestStatusFailed
-    }
-    uc.repo.UpdateIntegrationTestStatus(ctx, id, status, lastTestStatus, 
-        result.Message, result.ErrorCode, time.Now())
-    
-    return result, nil
-}
-```
-
-### 6.3 模型服务的特殊处理
-
-模型服务 (`integration_type = model`) 具有特殊的数据结构：
-
-1. **Integration 层**: 存储共享配置（base_url, timeout, api_key）
-2. **IntegrationItem 层**: 存储具体模型配置（max_tokens, capabilities）
-
-```json
-// Integration.config
-{
-  "base_url": "https://api.openai.com/v1",
-  "timeout": 60
-}
-
-// Integration.secret
-{
-  "api_key": "sk-xxx"
-}
-
-// IntegrationItem.data
-{
-  "type": "chat_model",
-  "config": {
-    "max_tokens": 4096
-  },
-  "capabilities": {
-    "thinking": false,
-    "image_support": true,
-    "tool_calling": true
-  }
-}
-```
-
----
-
-## 七、安全设计
-
-### 7.1 Secret 加密
-
-**加密实现**: `app/mindcore/internal/infra/crypto`
-
-```go
-// 加密
-func Encrypt(plaintext string, key []byte) (string, error)
-
-// 解密
-func Decrypt(ciphertext string, key []byte) (string, error)
-```
-
-**加密密钥管理**:
-- 从配置文件加载: `configs/config.yaml` → `data.encryption_key`
-- 建议使用环境变量: `INTEGRATION_ENCRYPTION_KEY`
-
-### 7.2 Secret 脱敏
-
-**查询时自动脱敏**:
-
-```go
-func maskIntegrationSecret(po *ent.Integration) *ent.Integration {
-    if po.Secret != "" {
-        maskedJSON, _ := json.Marshal(map[string]bool{"masked": true})
-        po.Secret = string(maskedJSON)
-    }
-    return po
-}
-```
-
-**API 响应示例**:
-
-```json
-{
-  "id": 123456,
-  "name": "OpenAI GPT-4",
-  "config": "{\"base_url\":\"https://api.openai.com/v1\",\"timeout\":60}",
-  "secret": "{\"masked\":true}",
-  "status": 1
-}
-```
-
-### 7.3 权限控制
-
-**租户隔离**:
-
-```go
-func (uc *IntegrationUsecase) GetIntegrationWithAuth(ctx context.Context, id int64) (*Integration, error) {
-    actor, ok := auth.FromContext(ctx)
-    if !ok {
-        return nil, auth.ErrUnauthorized
-    }
-    
-    instance, err := uc.repo.FindByID(ctx, id)
-    if instance.TenantID != actor.TenantID {
-        return nil, auth.ErrForbidden
-    }
-    
-    return instance, nil
-}
-```
-
----
-
-## 八、前端集成
-
-### 8.1 页面结构
-
-**文件**: `web/src/views/mindcore/integrations/index.vue`
-
-**主要功能**:
-1. 分类 Tab 切换（全部/内置集成/外部集成/Git 服务）
-2. 集成列表展示（按集成类型分组）
-3. 模型服务特殊处理（按 Provider 分组）
-4. 创建/编辑/删除集成
-5. 连接测试
-
-### 8.2 动态表单渲染
-
-**Schema → FormFields 转换**:
-
-```typescript
-function schemaToFormFields(catalog: IntegrationCatalogItem): FormFieldGroup[] {
-  const configFields = parseSchemaFields(catalog.config_schema, false);
-  const secretFields = parseSchemaFields(catalog.secret_schema, true);
-  return [
-    { section: '连接配置', fields: configFields },
-    { section: '密钥配置', fields: secretFields },
-  ].filter(group => group.fields.length > 0);
-}
-```
-
-**字段类型映射**:
-
-```typescript
-function mapSchemaFieldType(field: any): FormField['type'] {
-  if (field.name === 'models' && field.type === 'array') return 'model-list-editor';
-  if (field.type === 'url') return 'url';
-  if (field.type === 'number') return 'number';
-  if (field.type === 'select') return 'select';
-  if (field.type === 'password') return 'password';
-  return 'text';
-}
-```
-
-### 8.3 API 调用
-
-**文件**: `web/src/api/mindcore/v1/integration.ts`
-
-```typescript
-export async function ListIntegrationCatalog(req?: ListIntegrationCatalogRequest)
-export async function ListIntegrations(req?: ListIntegrationsRequest)
-export async function GetIntegration(id: number)
-export async function CreateIntegration(req: CreateIntegrationRequest)
-export async function UpdateIntegration(id: number, req: UpdateIntegrationRequest)
-export async function DeleteIntegration(id: number)
-export async function TestIntegrationConnection(id: number)
-
-// IntegrationItem APIs
-export async function CreateIntegrationItem(req: CreateIntegrationItemRequest)
-export async function UpdateIntegrationItem(id: number, req: UpdateIntegrationItemRequest)
-export async function DeleteIntegrationItem(id: number)
-```
-
----
-
-## 九、状态管理
-
-### 9.1 Integration 状态
-
-```go
-const (
-    StatusUnconfigured = 0  // 未配置
-    StatusConfigured   = 1  // 已配置
-    StatusDisabled     = 2  // 已禁用
-    StatusError        = 3  // 连接错误
-)
-```
-
-### 9.2 测试状态
-
-```go
-const (
-    TestStatusUntested = 0  // 未测试
-    TestStatusSuccess  = 1  // 成功
-    TestStatusFailed   = 2  // 失败
-)
-```
-
-### 9.3 状态转换
-
-```
-创建时:
-  有 Config/Secret → StatusConfigured (1)
-  无 Config/Secret → StatusUnconfigured (0)
-
-更新时:
-  有有效 Config/Secret → StatusConfigured (1)
-  无 Config/Secret → StatusUnconfigured (0)
-  用户手动禁用 → StatusDisabled (2)
-
-连接测试:
-  测试成功 → StatusConfigured (1)
-  测试失败 → StatusError (3)
-```
-
----
-
-## 十、扩展指南
-
-### 10.1 添加新的集成类型
-
-**步骤**:
-
-1. 在 Proto 中添加新的 `integration_type` 枚举值
-2. 在 `internal/infra/integration/impl/` 中创建新的 Template
-3. 在 `register.go` 中注册新 Template
-4. 前端添加对应的表单配置（如需要）
-
-**示例 - 添加 Slack 集成**:
-
-```go
-// impl/slack.go
-func NewSlackTemplate() *SimpleTemplate {
-    return &SimpleTemplate{
-        def: Definition{
-            Category:               "external",
-            IntegrationType:        "slack",
-            IntegrationName:        "Slack",
-            IntegrationDescription: "Slack 消息推送",
-            ProviderType:           "slack",
-            ProviderName:           "Slack",
-            ProviderDescription:    "Slack 消息推送",
-            Configurable:           true,
-            SortOrder:              SortOrderSlack, // 新增排序常量
-        },
-        configSchema: Schema{Fields: []SchemaField{
-            {Name: "workspace", Label: "工作区", Type: "text", Required: true},
-        }},
-        secretSchema: Schema{Fields: []SchemaField{
-            {Name: "bot_token", Label: "Bot Token", Type: "password", Required: true, Secret: true},
-        }},
-    }
-}
-
-// impl/register.go
-func NewRegistry() *Registry {
-    return NewRegistry(
-        // ... 其他模板
-        NewSlackTemplate(),
-    )
-}
-```
-
-### 10.2 实现连接测试
-
-**覆盖 `TestConnection` 方法**:
-
-```go
-func (t *SlackTemplate) TestConnection(ctx context.Context, configJSON, secretJSON string) (*TestResult, error) {
-    var cfg struct {
-        Workspace string `json:"workspace"`
-    }
-    var sec struct {
-        BotToken string `json:"bot_token"`
-    }
-    _ = json.Unmarshal([]byte(configJSON), &cfg)
-    _ = json.Unmarshal([]byte(secretJSON), &sec)
-    
-    return RunWithTimeout(ctx, 10*time.Second, func(ctx context.Context) (*TestResult, error) {
-        // 调用 Slack API 测试连接
-        req, _ := http.NewRequestWithContext(ctx, "GET", "https://slack.com/api/auth.test", nil)
-        req.Header.Set("Authorization", "Bearer "+sec.BotToken)
-        
-        resp, err := http.DefaultClient.Do(req)
-        if err != nil {
-            return &TestResult{Success: false, Message: err.Error(), ErrorCode: "connection_failed"}, nil
-        }
-        defer resp.Body.Close()
-        
-        body, _ := io.ReadAll(resp.Body)
-        var result struct {
-            OK    bool   `json:"ok"`
-            Error string `json:"error"`
-        }
-        json.Unmarshal(body, &result)
-        
-        if result.OK {
-            return &TestResult{Success: true, Message: "连接成功"}, nil
-        }
-        return &TestResult{
-            Success:   false,
-            Message:   fmt.Sprintf("Slack API 错误: %s", result.Error),
-            ErrorCode: "api_error",
-        }, nil
-    })
-}
-```
-
----
-
-## 十一、最佳实践
-
-### 11.1 配置管理
-
-1. **最小权限原则**: Secret 中只存储必要的凭证
-2. **默认值**: 为常用字段提供合理默认值
-3. **验证规则**: 使用 `Validation` 字段添加格式验证
-
-### 11.2 错误处理
-
-1. **友好错误消息**: 提供用户可理解的错误描述
-2. **错误码规范**: 使用一致的错误码（如 `connection_failed`, `invalid_config`）
-3. **状态更新**: 测试失败后及时更新集成状态
-
-### 11.3 性能优化
-
-1. **连接超时**: 所有网络请求设置合理超时（建议 10 秒）
-2. **并发限制**: 批量测试时控制并发数
-3. **缓存策略**: Catalog 数据可前端缓存
-
----
-
-## 十二、相关文档
-
-- [MindCore 架构文档](./architecture.md)
-- [MindCore API 设计](../api/mindcore-v1-api.md)
-- [Coze-Studio 迁移指南](./migration-guide.md)
-- [ENT Schema 文档](../data/ent-schema.md)
-
----
-
-## 附录
-
-### A. 集成类型排序权重
-
-```go
-const (
-    SortOrderModel             = 10  // 模型服务
-    SortOrderImageGen          = 20  // 图像生成
-    SortOrderSpeech            = 30  // 语音服务
-    SortOrderWebSearch         = 40  // 网络搜索
-    SortOrderContentProcessing = 50  // 内容处理
-    SortOrderFeishu            = 60  // 飞书
-    SortOrderWechat            = 70  // 微信公众号
-    SortOrderWecom             = 80  // 企业微信
-    SortOrderEmail             = 90  // 邮件
-    SortOrderFigma             = 100 // Figma
-    SortOrderGithub            = 110 // GitHub
-    SortOrderGitlab            = 120 // GitLab
-)
-```
-
-### B. HTTP 端点映射
-
-| gRPC Method | HTTP Method | HTTP Path |
-|-------------|-------------|-----------|
-| ListIntegrationCatalog | GET | `/v1/integration/catalog` |
-| GetIntegration | GET | `/v1/integration/detail` |
-| CreateIntegration | POST | `/v1/integration/create` |
-| UpdateIntegration | POST | `/v1/integration/update` |
-| ListIntegrations | GET | `/v1/integration/list` |
-| DeleteIntegration | POST | `/v1/integration/delete` |
-| TestIntegrationConnection | POST | `/v1/integration/test` |
-| ListIntegrationItems | GET | `/v1/integration/item/list` |
-| CreateIntegrationItem | POST | `/v1/integration/item/create` |
-| UpdateIntegrationItem | POST | `/v1/integration/item/update` |
-| DeleteIntegrationItem | POST | `/v1/integration/item/delete` |
-| SetDefaultIntegrationItem | POST | `/v1/integration/item/set-default` |
+**更新时间**: 2026-08-17

@@ -2,25 +2,24 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
-	v1 "github.com/aqcool/cool-platform/api/storage/v1"
-	"github.com/aqcool/cool-platform/app/storage/internal/biz"
-
-	"github.com/go-kratos/kratos/v2/log"
+	v1 "github.com/aqcool/cool-platform/api/gen/storage/v1"
+	filebiz "github.com/aqcool/cool-platform/app/storage/internal/biz/file"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type FileService struct {
 	v1.UnimplementedFileServiceServer
-	uc  *biz.FileUsecase
-	log *log.Helper
+	uc  *filebiz.FileUsecase
+	log *slog.Logger
 }
 
 // NewFileService creates a new file service.
-func NewFileService(uc *biz.FileUsecase, logger log.Logger) *FileService {
+func NewFileService(uc *filebiz.FileUsecase, logger *slog.Logger) *FileService {
 	return &FileService{
 		uc:  uc,
-		log: log.NewHelper(log.With(logger, "module", "service/file")),
+		log: logger.With("module", "service/file"),
 	}
 }
 

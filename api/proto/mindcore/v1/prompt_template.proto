@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package mindcore.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
+
+message PromptTemplate {
+  reserved 4, 6;
+
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string content = 5;
+  int32 status = 7;
+  int64 creator_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreatePromptTemplateRequest {
+  reserved 2;
+
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetPromptTemplateRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdatePromptTemplateRequest {
+  reserved 3, 5;
+
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  optional string name = 2;
+  optional string content = 4;
+  optional int32 status = 6;
+}
+
+message ListPromptTemplatesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string filter = 3;
+  string order_by = 4;
+}
+
+message ListPromptTemplatesResponse {
+  repeated PromptTemplate items = 1;
+  int32 total = 2;
+}
+
+message DeletePromptTemplateRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+service PromptTemplateService {
+  rpc CreatePromptTemplate(CreatePromptTemplateRequest) returns (PromptTemplate) {
+    option (google.api.http) = { post: "/v1/prompt-template/create" body: "*" };
+  }
+  rpc GetPromptTemplate(GetPromptTemplateRequest) returns (PromptTemplate) {
+    option (google.api.http) = { get: "/v1/prompt-template/detail" };
+  }
+  rpc UpdatePromptTemplate(UpdatePromptTemplateRequest) returns (PromptTemplate) {
+    option (google.api.http) = { post: "/v1/prompt-template/update" body: "*" };
+  }
+  rpc ListPromptTemplates(ListPromptTemplatesRequest) returns (ListPromptTemplatesResponse) {
+    option (google.api.http) = { get: "/v1/prompt-template/list" };
+  }
+  rpc DeletePromptTemplate(DeletePromptTemplateRequest) returns (PromptTemplate) {
+    option (google.api.http) = { post: "/v1/prompt-template/delete" body: "*" };
+  }
+}

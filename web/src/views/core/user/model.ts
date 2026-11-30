@@ -3,19 +3,27 @@ import { cloneDeep } from 'lodash-es';
 import { listRoles } from '@/api/core/v1/role';
 import { getDeptTree } from '@/api/core/v1/dept';
 import { listPosts } from '@/api/core/v1/post';
-import { useDictStore } from '@/store/modules/dict';
-import type { ApiIdInput } from '@/api/shared/types';
+import type { ApiIdInput } from '@/types/api'
 
-const dict = useDictStore();
+export const sexOptions = [
+  { value: 0, label: '未知' },
+  { value: 1, label: '男' },
+  { value: 2, label: '女' },
+];
+
+export const statusOptions = [
+  { value: 1, label: '正常' },
+  { value: 2, label: '禁用' },
+];
 
 export const defaultState = {
   id: 0,
-  role_id: null as ApiIdInput | null,
+  role_ids: [] as ApiIdInput[],
   real_name: '',
   username: '',
   password: '',
   dept_id: null as ApiIdInput | null,
-  post_ids: null as any,
+  post_ids: [] as ApiIdInput[],
   mobile: '',
   email: '',
   sex: 1,
@@ -23,23 +31,17 @@ export const defaultState = {
   phone: '',
   sort: 0,
   status: 1,
-  access: '',
+  is_super: false,
 };
-
-export const accessOptions = [
-  { label: '普通用户', value: 'user' },
-  { label: '租户管理员', value: 'tenant_admin' },
-  { label: '平台管理员', value: 'platform_admin' },
-];
 
 export interface State {
   id: ApiIdInput;
-  role_id: ApiIdInput | null;
+  role_ids: ApiIdInput[];
   real_name: string;
   username: string;
   password: string;
   dept_id: ApiIdInput | null;
-  post_ids: any;
+  post_ids: ApiIdInput[];
   mobile: string;
   email: string;
   sex: number;
@@ -47,6 +49,7 @@ export interface State {
   phone: string;
   sort: number;
   status: number;
+  is_super: boolean;
 }
 
 export const deptTreeOptions = ref<any[]>([]);
@@ -54,8 +57,6 @@ export const roleTreeOptions = ref<any[]>([]);
 export const postOptions = ref<{ label: string; value: number }[]>([]);
 
 export async function loadOptions() {
-  await dict.loadOptions(['sys_user_sex', 'sys_normal_disable']);
-
   const [deptTree, roleSet, postSet] = await Promise.all([
     getDeptTree(),
     listRoles({ page: 1, page_size: 1000 }),

@@ -19,6 +19,7 @@ type LoginSession struct {
 func (LoginSession) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "login_session"},
+		schema.Comment("登录会话表"),
 	}
 }
 

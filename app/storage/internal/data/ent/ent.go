@@ -13,7 +13,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/file"
-	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/tenantstorageconfig"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -74,8 +73,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			file.Table:                file.ValidColumn,
-			tenantstorageconfig.Table: tenantstorageconfig.ValidColumn,
+			file.Table: file.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

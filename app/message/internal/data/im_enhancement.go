@@ -3,43 +3,88 @@ package data
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	imbiz "github.com/aqcool/cool-platform/app/message/internal/biz/im"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/immessage"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imparticipant"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 type imEnhancementRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
-func NewIMEnhancementRepo(data *Data, logger log.Logger) biz.IMEnhancementRepo {
+func NewIMEnhancementRepo(data *Data, logger *slog.Logger) imbiz.IMEnhancementRepo {
 	return &imEnhancementRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
-func (r *imEnhancementRepo) Search(ctx context.Context, query string, filters *biz.SearchFilters, opts ...biz.ListOption) ([]*ent.ImMessage, int32, error) {
+func (r *imEnhancementRepo) Search(ctx context.Context, tenantID, userID int64, query string, filters *imbiz.SearchFilters, opts ...biz.ListOption) ([]*ent.ImMessage, int32, error) {
+	if tenantID <= 0 || userID <= 0 {
+		return []*ent.ImMessage{}, 0, nil
+	}
+
 	o := &biz.ListOptions{Limit: 50}
 	for _, opt := range opts {
 		opt(o)
 	}
 
+	// 仅允许在当前租户下、当前用户已参与的有效会话中检索消息
+	var allowedConversationIDs []int64
+	if filters != nil && filters.ConversationID != nil {
+		exists, err := r.data.db.ImParticipant.Query().
+			Where(
+				imparticipant.TenantIDEQ(tenantID),
+				imparticipant.ConversationIDEQ(*filters.ConversationID),
+				imparticipant.UserIDEQ(userID),
+				imparticipant.StatusEQ(1),
+			).
+			Exist(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !exists {
+			return []*ent.ImMessage{}, 0, nil
+		}
+		allowedConversationIDs = []int64{*filters.ConversationID}
+	} else {
+		participants, err := r.data.db.ImParticipant.Query().
+			Where(
+				imparticipant.TenantIDEQ(tenantID),
+				imparticipant.UserIDEQ(userID),
+				imparticipant.StatusEQ(1),
+			).
+			All(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(participants) == 0 {
+			return []*ent.ImMessage{}, 0, nil
+		}
+		allowedConversationIDs = make([]int64, 0, len(participants))
+		for _, p := range participants {
+			allowedConversationIDs = append(allowedConversationIDs, p.ConversationID)
+		}
+	}
+
 	q := r.data.db.ImMessage.Query().
 		Where(
+			immessage.TenantIDEQ(tenantID),
+			immessage.ConversationIDIn(allowedConversationIDs...),
 			immessage.StatusEQ(1),
-			immessage.ContentContains(query),
 		)
+	if trimmed := strings.TrimSpace(query); trimmed != "" {
+		q = q.Where(immessage.ContentContains(trimmed))
+	}
 
 	if filters != nil {
-		if filters.ConversationID != nil {
-			q = q.Where(immessage.ConversationID(*filters.ConversationID))
-		}
 		if filters.SenderID != nil {
 			q = q.Where(immessage.SenderID(*filters.SenderID))
 		}
@@ -54,6 +99,14 @@ func (r *imEnhancementRepo) Search(ctx context.Context, query string, filters *b
 		}
 	}
 
+	total, err := q.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if o.Offset > 0 {
+		q = q.Offset(o.Offset)
+	}
 	if o.Limit > 0 {
 		q = q.Limit(o.Limit)
 	}
@@ -64,7 +117,7 @@ func (r *imEnhancementRepo) Search(ctx context.Context, query string, filters *b
 		return nil, 0, err
 	}
 
-	return toImMessages(messages), int32(len(messages)), nil
+	return toImMessages(messages), int32(total), nil
 }
 
 func (r *imEnhancementRepo) Edit(ctx context.Context, id int64, content string) (*ent.ImMessage, error) {
@@ -113,7 +166,7 @@ func (r *imEnhancementRepo) GetPinned(ctx context.Context, conversationID int64)
 	return toImMessages(messages), nil
 }
 
-func (r *imEnhancementRepo) GetReadStatus(ctx context.Context, messageID int64) (*biz.MessageReadStatus, error) {
+func (r *imEnhancementRepo) GetReadStatus(ctx context.Context, messageID int64) (*imbiz.MessageReadStatus, error) {
 	// Get message
 	msg, err := r.data.db.ImMessage.Get(ctx, messageID)
 	if err != nil {
@@ -141,7 +194,7 @@ func (r *imEnhancementRepo) GetReadStatus(ctx context.Context, messageID int64) 
 		}
 	}
 
-	return &biz.MessageReadStatus{
+	return &imbiz.MessageReadStatus{
 		MessageID:       messageID,
 		TotalRecipients: totalRecipients,
 		ReadCount:       readCount,

@@ -346,16 +346,16 @@ func (_c *AccountCreate) SetNillableName(v *string) *AccountCreate {
 	return _c
 }
 
-// SetAccess sets the "access" field.
-func (_c *AccountCreate) SetAccess(v account.Access) *AccountCreate {
-	_c.mutation.SetAccess(v)
+// SetIsSuper sets the "is_super" field.
+func (_c *AccountCreate) SetIsSuper(v bool) *AccountCreate {
+	_c.mutation.SetIsSuper(v)
 	return _c
 }
 
-// SetNillableAccess sets the "access" field if the given value is not nil.
-func (_c *AccountCreate) SetNillableAccess(v *account.Access) *AccountCreate {
+// SetNillableIsSuper sets the "is_super" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableIsSuper(v *bool) *AccountCreate {
 	if v != nil {
-		_c.SetAccess(*v)
+		_c.SetIsSuper(*v)
 	}
 	return _c
 }
@@ -473,9 +473,9 @@ func (_c *AccountCreate) defaults() {
 		v := account.DefaultName
 		_c.mutation.SetName(v)
 	}
-	if _, ok := _c.mutation.Access(); !ok {
-		v := account.DefaultAccess
-		_c.mutation.SetAccess(v)
+	if _, ok := _c.mutation.IsSuper(); !ok {
+		v := account.DefaultIsSuper
+		_c.mutation.SetIsSuper(v)
 	}
 }
 
@@ -543,13 +543,8 @@ func (_c *AccountCreate) check() error {
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Account.name"`)}
 	}
-	if _, ok := _c.mutation.Access(); !ok {
-		return &ValidationError{Name: "access", err: errors.New(`ent: missing required field "Account.access"`)}
-	}
-	if v, ok := _c.mutation.Access(); ok {
-		if err := account.AccessValidator(v); err != nil {
-			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "Account.access": %w`, err)}
-		}
+	if _, ok := _c.mutation.IsSuper(); !ok {
+		return &ValidationError{Name: "is_super", err: errors.New(`ent: missing required field "Account.is_super"`)}
 	}
 	return nil
 }
@@ -683,9 +678,9 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.SetField(account.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
-	if value, ok := _c.mutation.Access(); ok {
-		_spec.SetField(account.FieldAccess, field.TypeEnum, value)
-		_node.Access = value
+	if value, ok := _c.mutation.IsSuper(); ok {
+		_spec.SetField(account.FieldIsSuper, field.TypeBool, value)
+		_node.IsSuper = value
 	}
 	return _node, _spec
 }

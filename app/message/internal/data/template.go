@@ -2,26 +2,27 @@ package data
 
 import (
 	"context"
+	"log/slog"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/template"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // templateRepo implements biz.TemplateRepo.
 type templateRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewTemplateRepo creates a new TemplateRepo.
-func NewTemplateRepo(data *Data, logger log.Logger) biz.TemplateRepo {
+func NewTemplateRepo(data *Data, logger *slog.Logger) deliverybiz.TemplateRepo {
 	return &templateRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -59,7 +60,7 @@ func (r *templateRepo) Update(ctx context.Context, t *ent.Template) (*ent.Templa
 		Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrTemplateNotFound
+			return nil, deliverybiz.ErrTemplateNotFound
 		}
 		return nil, err
 	}
@@ -73,7 +74,7 @@ func (r *templateRepo) FindByID(ctx context.Context, id int64) (*ent.Template, e
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrTemplateNotFound
+			return nil, deliverybiz.ErrTemplateNotFound
 		}
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func (r *templateRepo) FindByCode(ctx context.Context, tenantID int64, code stri
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrTemplateNotFound
+			return nil, deliverybiz.ErrTemplateNotFound
 		}
 		return nil, err
 	}
@@ -158,4 +159,3 @@ func (r *templateRepo) List(ctx context.Context, tenantID int64, opts ...biz.Lis
 func (r *templateRepo) Delete(ctx context.Context, id int64) error {
 	return r.data.db.Template.DeleteOneID(id).Exec(ctx)
 }
-

@@ -2,7 +2,7 @@
  * XSS 过滤工具
  * 使用 DOMPurify 对 HTML 内容进行安全过滤
  */
-import DOMPurify from 'dompurify';
+import DOMPurify, { type Config } from 'dompurify';
 
 /**
  * 过滤 HTML 内容，防止 XSS 攻击
@@ -10,31 +10,76 @@ import DOMPurify from 'dompurify';
  * @param options DOMPurify 配置选项
  * @returns 过滤后的安全 HTML
  */
-export function sanitizeHtml(html: string, options?: DOMPurify.Config): string {
+export function sanitizeHtml(html: string, options?: Config): string {
   if (!html) return '';
-  
+
   // 默认配置：允许安全的标签和属性
-  const defaultOptions: DOMPurify.Config = {
+  const defaultOptions: Config = {
     ALLOWED_TAGS: [
-      'p', 'br', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'strong', 'em', 'b', 'i', 'u', 's', 'del', 'ins',
-      'ul', 'ol', 'li', 'dl', 'dt', 'dd',
-      'a', 'img', 'video', 'audio', 'source',
-      'blockquote', 'pre', 'code',
-      'table', 'thead', 'tbody', 'tr', 'th', 'td',
-      'hr', 'sub', 'sup',
+      'p',
+      'br',
+      'span',
+      'div',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'strong',
+      'em',
+      'b',
+      'i',
+      'u',
+      's',
+      'del',
+      'ins',
+      'ul',
+      'ol',
+      'li',
+      'dl',
+      'dt',
+      'dd',
+      'a',
+      'img',
+      'video',
+      'audio',
+      'source',
+      'blockquote',
+      'pre',
+      'code',
+      'table',
+      'thead',
+      'tbody',
+      'tr',
+      'th',
+      'td',
+      'hr',
+      'sub',
+      'sup',
     ],
     ALLOWED_ATTR: [
-      'href', 'src', 'alt', 'title', 'width', 'height',
-      'class', 'id', 'style',
-      'target', 'rel',
-      'controls', 'autoplay', 'loop', 'muted',
+      'href',
+      'src',
+      'alt',
+      'title',
+      'width',
+      'height',
+      'class',
+      'id',
+      'style',
+      'target',
+      'rel',
+      'controls',
+      'autoplay',
+      'loop',
+      'muted',
     ],
     ALLOW_DATA_ATTR: false, // 禁止 data-* 属性
     ...options,
   };
-  
-  return DOMPurify.sanitize(html, defaultOptions);
+
+  return DOMPurify.sanitize(html, { ...defaultOptions, RETURN_TRUSTED_TYPE: false });
 }
 
 /**

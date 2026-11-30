@@ -19,6 +19,7 @@ type OAuthClient struct {
 func (OAuthClient) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "oauth_client"},
+		schema.Comment("OAuth客户端表"),
 	}
 }
 
@@ -34,7 +35,7 @@ func (OAuthClient) Fields() []ent.Field {
 		field.Strings("grant_types").Optional().Comment("授权类型列表"),
 		field.Strings("scopes").Optional().Comment("允许的权限范围"),
 		field.Bool("is_confidential").Default(true).Comment("是否机密客户端"),
-		field.Int("token_lifetime").Default(7200).Comment("Token有效期(秒)"),
+		field.Int("token_lifetime").Default(43200).Comment("Token有效期(秒)"),
 		field.Int("refresh_token_lifetime").Default(604800).Comment("Refresh Token有效期(秒)"),
 		// 新增字段：PKCE 支持
 		field.Bool("require_pkce").Default(false).Comment("是否强制 PKCE"),

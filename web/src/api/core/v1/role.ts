@@ -2,15 +2,15 @@
  * Role API - 角色管理
  */
 import { coreAlova } from '@/api/shared/alova';
-import type { ApiIdInput, Role, RoleSet, RoleTree, PageRequest } from '@/api/shared/types';
-import type { MenuNodeSet } from '@/api/shared/types/menu';
+import type { ApiIdInput, PageRequest } from '@/types/api';
+import type { Role, ListRolesResponse, RoleTree } from '@/api/types/core/v1/role';
 
 /**
  * 角色列表
  * GET /v1/role/list
  */
 export function listRoles(params?: PageRequest) {
-  return coreAlova.Get<RoleSet>('/v1/role/list', { params });
+  return coreAlova.Get<ListRolesResponse>('/core/v1/role/list', { params });
 }
 
 /**
@@ -18,7 +18,7 @@ export function listRoles(params?: PageRequest) {
  * GET /v1/role/detail
  */
 export function getRole(id: ApiIdInput) {
-  return coreAlova.Get<Role>('/v1/role/detail', { params: { id } });
+  return coreAlova.Get<Role>('/core/v1/role/detail', { params: { id } });
 }
 
 /**
@@ -26,7 +26,7 @@ export function getRole(id: ApiIdInput) {
  * GET /v1/role/tree
  */
 export function getRoleTree(rootId?: ApiIdInput) {
-  return coreAlova.Get<RoleTree>('/v1/role/tree', {
+  return coreAlova.Get<RoleTree>('/core/v1/role/tree', {
     params: rootId ? { root_id: rootId } : undefined,
   });
 }
@@ -36,7 +36,7 @@ export function getRoleTree(rootId?: ApiIdInput) {
  * POST /v1/role/create
  */
 export function createRole(role: Partial<Role>) {
-  return coreAlova.Post<Role>('/v1/role/create', {
+  return coreAlova.Post<Role>('/core/v1/role/create', {
     name: role.name,
     key: role.key,
     data_scope: role.data_scope,
@@ -53,7 +53,7 @@ export function createRole(role: Partial<Role>) {
  * POST /v1/role/update
  */
 export function updateRole(id: ApiIdInput, role: Partial<Role>) {
-  return coreAlova.Post<Role>('/v1/role/update', {
+  return coreAlova.Post<Role>('/core/v1/role/update', {
     id,
     name: role.name,
     key: role.key,
@@ -71,7 +71,7 @@ export function updateRole(id: ApiIdInput, role: Partial<Role>) {
  * POST /v1/role/delete
  */
 export function deleteRole(id: ApiIdInput) {
-  return coreAlova.Post<void>('/v1/role/delete', { id });
+  return coreAlova.Post<void>('/core/v1/role/delete', { id });
 }
 
 /**
@@ -79,29 +79,10 @@ export function deleteRole(id: ApiIdInput) {
  * POST /v1/role/move
  */
 export function moveRole(id: ApiIdInput, newParentId: ApiIdInput) {
-  return coreAlova.Post<Role>('/v1/role/move', {
+  return coreAlova.Post<Role>('/core/v1/role/move', {
     id,
     new_parent_id: newParentId,
   });
-}
-
-/**
- * 分配菜单
- * POST /v1/role/menus
- */
-export function assignMenus(roleId: ApiIdInput, menuIds: ApiIdInput[]) {
-  return coreAlova.Post<void>('/v1/role/menus', {
-    role_id: roleId,
-    menu_ids: menuIds,
-  });
-}
-
-/**
- * 获取角色菜单
- * GET /v1/role/menus
- */
-export function getRoleMenus(roleId: ApiIdInput) {
-  return coreAlova.Get<MenuNodeSet>('/v1/role/menus', { params: { role_id: roleId } });
 }
 
 /**
@@ -109,7 +90,7 @@ export function getRoleMenus(roleId: ApiIdInput) {
  * POST /v1/role/permissions
  */
 export function assignPermissions(roleId: ApiIdInput, codes: string[]) {
-  return coreAlova.Post<void>('/v1/role/permissions', {
+  return coreAlova.Post<void>('/core/v1/role/permissions', {
     role_id: roleId,
     codes,
   });
@@ -120,5 +101,39 @@ export function assignPermissions(roleId: ApiIdInput, codes: string[]) {
  * GET /v1/role/permissions
  */
 export function getRolePermissions(roleId: ApiIdInput) {
-  return coreAlova.Get<{ codes: string[] }>('/v1/role/permissions', { params: { role_id: roleId } });
+  return coreAlova.Get<{ codes: string[] }>('/core/v1/role/permissions', { params: { role_id: roleId } });
+}
+
+/**
+ * 获取角色已分配的用户 ID 列表
+ * GET /v1/role/users
+ */
+export function getRoleUsers(roleId: ApiIdInput) {
+  return coreAlova.Get<{ user_ids: string[] }>('/core/v1/role/users', {
+    params: { role_id: roleId },
+  });
+}
+
+/**
+ * 为角色批量分配用户
+ * POST /v1/role/users
+ */
+export function assignRoleToUser(roleId: ApiIdInput, userIds: ApiIdInput[]) {
+  return coreAlova.Post<void>('/core/v1/role/users', {
+    role_id: roleId,
+    user_ids: userIds,
+  });
+}
+
+/**
+ * 从角色中移除单个用户
+ * POST /v1/role/users/delete
+ */
+export function revokeRoleFromUser(roleId: ApiIdInput, userId: ApiIdInput) {
+  // 后端 Proto 未配置 body: "*"，Kratos HTTP Handler 通过 BindQuery 解析参数。
+  return coreAlova.Post<void>(
+    '/core/v1/role/users/delete',
+    {},
+    { params: { role_id: roleId, user_id: userId } }
+  );
 }

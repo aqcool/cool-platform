@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/devicetrust"
 )
 
-// DeviceTrust is the model entity for the DeviceTrust schema.
+// 设备信任表
 type DeviceTrust struct {
 	config `json:"-"`
 	// ID of the ent.

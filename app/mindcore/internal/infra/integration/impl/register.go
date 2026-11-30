@@ -4,56 +4,31 @@ import infraintegration "github.com/aqcool/cool-platform/app/mindcore/internal/i
 
 func NewRegistry() *infraintegration.Registry {
 	return infraintegration.NewRegistry(
-		// Model - LLM 模型服务 (SortOrder: 10)
+		// Model providers use the current OpenAI-compatible runtime driver. Native
+		// Anthropic, Google and Azure OpenAI templates remain hidden until their
+		// runtime drivers exist.
 		NewOpenAITemplate(),
-		NewAnthropicTemplate(),
-		NewGoogleTemplate(),
-		NewAzureOpenAITemplate(),
 		NewDeepSeekTemplate(),
 		NewZhipuTemplate(),
 		NewMoonshotTemplate(),
+		NewSiliconFlowTemplate(),
+		NewStepFunTemplate(),
 		NewMinimaxTemplate(),
 		NewBaiduQianfanTemplate(),
+		NewVolcengineArkTemplate(),
+		NewXiaomiMiMoTemplate(),
 		NewAliyunDashscopeTemplate(),
-		NewOllamaTemplate(),
+		NewSenseNovaTemplate(),
 		NewOpenAICompatibleTemplate(),
-
-		// Image Gen - 图像生成 (SortOrder: 20)
-		NewStabilityTemplate(),
-		NewMidjourneyTemplate(),
-
-		// Speech - 语音服务 (SortOrder: 30)
-		NewElevenlabsTemplate(),
-
-		// Web Search - 网络搜索 (SortOrder: 40)
-		NewTavilyTemplate(),
-		NewBingSearchTemplate(),
-		NewGoogleSearchTemplate(),
-		NewExaTemplate(),
-		NewSearxngTemplate(),
-
-		// Content Processing - 内容处理 (SortOrder: 50)
-		NewContentProcessingTemplate(),
-
-		// Feishu - 飞书 (SortOrder: 60)
-		NewFeishuTemplate(),
-
-		// Wechat - 微信公众号 (SortOrder: 70)
-		NewWechatTemplate(),
-
-		// Wecom - 企业微信 (SortOrder: 80)
-		NewWecomTemplate(),
-
-		// Email - 邮件服务 (SortOrder: 90)
-		NewEmailSMTPTemplate(),
-
-		// Figma (SortOrder: 100)
-		NewFigmaTemplate(),
-
-		// GitHub (SortOrder: 110)
-		NewGitHubTemplate(),
-
-		// GitLab (SortOrder: 120)
-		NewGitLabTemplate(),
+		// Document providers expose only the services implemented by their adapters.
+		// HunyuanOCR uses an OpenAI-compatible self-hosted endpoint. TurboOCR uses
+		// its native self-hosted gRPC protocol.
+		NewPaddleOCRTemplate(),
+		NewMinerUTemplate(),
+		NewHunyuanOCRTemplate(),
+		NewTurboOCRTemplate(),
+		// Self-hosted only. This template never starts an official VideoRAG or
+		// embedded model runtime inside MindCore.
+		NewMediaProcessorTemplate(),
 	)
 }

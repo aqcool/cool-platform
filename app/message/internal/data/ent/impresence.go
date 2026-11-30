@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/impresence"
 )
 
-// IMPresence is the model entity for the IMPresence schema.
+// 即时通讯在线状态表
 type IMPresence struct {
 	config `json:"-"`
 	// ID of the ent.

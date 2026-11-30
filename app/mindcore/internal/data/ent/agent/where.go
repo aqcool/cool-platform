@@ -75,16 +75,6 @@ func DeletedAt(v time.Time) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldDeletedAt, v))
 }
 
-// FolderID applies equality check predicate on the "folder_id" field. It's identical to FolderIDEQ.
-func FolderID(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldFolderID, v))
-}
-
-// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
-func AppID(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldAppID, v))
-}
-
 // CreatorID applies equality check predicate on the "creator_id" field. It's identical to CreatorIDEQ.
 func CreatorID(v int64) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldCreatorID, v))
@@ -110,29 +100,9 @@ func Model(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldModel, v))
 }
 
-// ToolsConfig applies equality check predicate on the "tools_config" field. It's identical to ToolsConfigEQ.
-func ToolsConfig(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldToolsConfig, v))
-}
-
-// PluginConfig applies equality check predicate on the "plugin_config" field. It's identical to PluginConfigEQ.
-func PluginConfig(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldPluginConfig, v))
-}
-
-// DatabaseConfig applies equality check predicate on the "database_config" field. It's identical to DatabaseConfigEQ.
-func DatabaseConfig(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldDatabaseConfig, v))
-}
-
-// KnowledgeConfig applies equality check predicate on the "knowledge_config" field. It's identical to KnowledgeConfigEQ.
-func KnowledgeConfig(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldKnowledgeConfig, v))
-}
-
-// WorkflowID applies equality check predicate on the "workflow_id" field. It's identical to WorkflowIDEQ.
-func WorkflowID(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldWorkflowID, v))
+// ModelConfig applies equality check predicate on the "model_config" field. It's identical to ModelConfigEQ.
+func ModelConfig(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldModelConfig, v))
 }
 
 // AvatarURI applies equality check predicate on the "avatar_uri" field. It's identical to AvatarURIEQ.
@@ -150,9 +120,9 @@ func SuggestedQuestionsJSON(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldSuggestedQuestionsJSON, v))
 }
 
-// CreateFrom applies equality check predicate on the "create_from" field. It's identical to CreateFromEQ.
-func CreateFrom(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldCreateFrom, v))
+// BotExtInfo applies equality check predicate on the "bot_ext_info" field. It's identical to BotExtInfoEQ.
+func BotExtInfo(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldBotExtInfo, v))
 }
 
 // Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
@@ -160,9 +130,19 @@ func Status(v int) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldStatus, v))
 }
 
-// PublishedVersion applies equality check predicate on the "published_version" field. It's identical to PublishedVersionEQ.
-func PublishedVersion(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldPublishedVersion, v))
+// Published applies equality check predicate on the "published" field. It's identical to PublishedEQ.
+func Published(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldPublished, v))
+}
+
+// PublishedAt applies equality check predicate on the "published_at" field. It's identical to PublishedAtEQ.
+func PublishedAt(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldPublishedAt, v))
+}
+
+// IsDefault applies equality check predicate on the "is_default" field. It's identical to IsDefaultEQ.
+func IsDefault(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldIsDefault, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -333,106 +313,6 @@ func DeletedAtIsNil() predicate.Agent {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.Agent {
 	return predicate.Agent(sql.FieldNotNull(FieldDeletedAt))
-}
-
-// FolderIDEQ applies the EQ predicate on the "folder_id" field.
-func FolderIDEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldFolderID, v))
-}
-
-// FolderIDNEQ applies the NEQ predicate on the "folder_id" field.
-func FolderIDNEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldFolderID, v))
-}
-
-// FolderIDIn applies the In predicate on the "folder_id" field.
-func FolderIDIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldFolderID, vs...))
-}
-
-// FolderIDNotIn applies the NotIn predicate on the "folder_id" field.
-func FolderIDNotIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldFolderID, vs...))
-}
-
-// FolderIDGT applies the GT predicate on the "folder_id" field.
-func FolderIDGT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldFolderID, v))
-}
-
-// FolderIDGTE applies the GTE predicate on the "folder_id" field.
-func FolderIDGTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldFolderID, v))
-}
-
-// FolderIDLT applies the LT predicate on the "folder_id" field.
-func FolderIDLT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldFolderID, v))
-}
-
-// FolderIDLTE applies the LTE predicate on the "folder_id" field.
-func FolderIDLTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldFolderID, v))
-}
-
-// FolderIDIsNil applies the IsNil predicate on the "folder_id" field.
-func FolderIDIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldFolderID))
-}
-
-// FolderIDNotNil applies the NotNil predicate on the "folder_id" field.
-func FolderIDNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldFolderID))
-}
-
-// AppIDEQ applies the EQ predicate on the "app_id" field.
-func AppIDEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldAppID, v))
-}
-
-// AppIDNEQ applies the NEQ predicate on the "app_id" field.
-func AppIDNEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldAppID, v))
-}
-
-// AppIDIn applies the In predicate on the "app_id" field.
-func AppIDIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldAppID, vs...))
-}
-
-// AppIDNotIn applies the NotIn predicate on the "app_id" field.
-func AppIDNotIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldAppID, vs...))
-}
-
-// AppIDGT applies the GT predicate on the "app_id" field.
-func AppIDGT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldAppID, v))
-}
-
-// AppIDGTE applies the GTE predicate on the "app_id" field.
-func AppIDGTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldAppID, v))
-}
-
-// AppIDLT applies the LT predicate on the "app_id" field.
-func AppIDLT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldAppID, v))
-}
-
-// AppIDLTE applies the LTE predicate on the "app_id" field.
-func AppIDLTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldAppID, v))
-}
-
-// AppIDIsNil applies the IsNil predicate on the "app_id" field.
-func AppIDIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldAppID))
-}
-
-// AppIDNotNil applies the NotNil predicate on the "app_id" field.
-func AppIDNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldAppID))
 }
 
 // CreatorIDEQ applies the EQ predicate on the "creator_id" field.
@@ -755,354 +635,79 @@ func ModelContainsFold(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldContainsFold(FieldModel, v))
 }
 
-// ToolsConfigEQ applies the EQ predicate on the "tools_config" field.
-func ToolsConfigEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldToolsConfig, v))
+// ModelConfigEQ applies the EQ predicate on the "model_config" field.
+func ModelConfigEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldModelConfig, v))
 }
 
-// ToolsConfigNEQ applies the NEQ predicate on the "tools_config" field.
-func ToolsConfigNEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldToolsConfig, v))
+// ModelConfigNEQ applies the NEQ predicate on the "model_config" field.
+func ModelConfigNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldModelConfig, v))
 }
 
-// ToolsConfigIn applies the In predicate on the "tools_config" field.
-func ToolsConfigIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldToolsConfig, vs...))
+// ModelConfigIn applies the In predicate on the "model_config" field.
+func ModelConfigIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldModelConfig, vs...))
 }
 
-// ToolsConfigNotIn applies the NotIn predicate on the "tools_config" field.
-func ToolsConfigNotIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldToolsConfig, vs...))
+// ModelConfigNotIn applies the NotIn predicate on the "model_config" field.
+func ModelConfigNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldModelConfig, vs...))
 }
 
-// ToolsConfigGT applies the GT predicate on the "tools_config" field.
-func ToolsConfigGT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldToolsConfig, v))
+// ModelConfigGT applies the GT predicate on the "model_config" field.
+func ModelConfigGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldModelConfig, v))
 }
 
-// ToolsConfigGTE applies the GTE predicate on the "tools_config" field.
-func ToolsConfigGTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldToolsConfig, v))
+// ModelConfigGTE applies the GTE predicate on the "model_config" field.
+func ModelConfigGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldModelConfig, v))
 }
 
-// ToolsConfigLT applies the LT predicate on the "tools_config" field.
-func ToolsConfigLT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldToolsConfig, v))
+// ModelConfigLT applies the LT predicate on the "model_config" field.
+func ModelConfigLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldModelConfig, v))
 }
 
-// ToolsConfigLTE applies the LTE predicate on the "tools_config" field.
-func ToolsConfigLTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldToolsConfig, v))
+// ModelConfigLTE applies the LTE predicate on the "model_config" field.
+func ModelConfigLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldModelConfig, v))
 }
 
-// ToolsConfigContains applies the Contains predicate on the "tools_config" field.
-func ToolsConfigContains(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContains(FieldToolsConfig, v))
+// ModelConfigContains applies the Contains predicate on the "model_config" field.
+func ModelConfigContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldModelConfig, v))
 }
 
-// ToolsConfigHasPrefix applies the HasPrefix predicate on the "tools_config" field.
-func ToolsConfigHasPrefix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasPrefix(FieldToolsConfig, v))
+// ModelConfigHasPrefix applies the HasPrefix predicate on the "model_config" field.
+func ModelConfigHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldModelConfig, v))
 }
 
-// ToolsConfigHasSuffix applies the HasSuffix predicate on the "tools_config" field.
-func ToolsConfigHasSuffix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasSuffix(FieldToolsConfig, v))
+// ModelConfigHasSuffix applies the HasSuffix predicate on the "model_config" field.
+func ModelConfigHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldModelConfig, v))
 }
 
-// ToolsConfigIsNil applies the IsNil predicate on the "tools_config" field.
-func ToolsConfigIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldToolsConfig))
+// ModelConfigIsNil applies the IsNil predicate on the "model_config" field.
+func ModelConfigIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldModelConfig))
 }
 
-// ToolsConfigNotNil applies the NotNil predicate on the "tools_config" field.
-func ToolsConfigNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldToolsConfig))
+// ModelConfigNotNil applies the NotNil predicate on the "model_config" field.
+func ModelConfigNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldModelConfig))
 }
 
-// ToolsConfigEqualFold applies the EqualFold predicate on the "tools_config" field.
-func ToolsConfigEqualFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEqualFold(FieldToolsConfig, v))
+// ModelConfigEqualFold applies the EqualFold predicate on the "model_config" field.
+func ModelConfigEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldModelConfig, v))
 }
 
-// ToolsConfigContainsFold applies the ContainsFold predicate on the "tools_config" field.
-func ToolsConfigContainsFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContainsFold(FieldToolsConfig, v))
-}
-
-// PluginConfigEQ applies the EQ predicate on the "plugin_config" field.
-func PluginConfigEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldPluginConfig, v))
-}
-
-// PluginConfigNEQ applies the NEQ predicate on the "plugin_config" field.
-func PluginConfigNEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldPluginConfig, v))
-}
-
-// PluginConfigIn applies the In predicate on the "plugin_config" field.
-func PluginConfigIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldPluginConfig, vs...))
-}
-
-// PluginConfigNotIn applies the NotIn predicate on the "plugin_config" field.
-func PluginConfigNotIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldPluginConfig, vs...))
-}
-
-// PluginConfigGT applies the GT predicate on the "plugin_config" field.
-func PluginConfigGT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldPluginConfig, v))
-}
-
-// PluginConfigGTE applies the GTE predicate on the "plugin_config" field.
-func PluginConfigGTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldPluginConfig, v))
-}
-
-// PluginConfigLT applies the LT predicate on the "plugin_config" field.
-func PluginConfigLT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldPluginConfig, v))
-}
-
-// PluginConfigLTE applies the LTE predicate on the "plugin_config" field.
-func PluginConfigLTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldPluginConfig, v))
-}
-
-// PluginConfigContains applies the Contains predicate on the "plugin_config" field.
-func PluginConfigContains(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContains(FieldPluginConfig, v))
-}
-
-// PluginConfigHasPrefix applies the HasPrefix predicate on the "plugin_config" field.
-func PluginConfigHasPrefix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasPrefix(FieldPluginConfig, v))
-}
-
-// PluginConfigHasSuffix applies the HasSuffix predicate on the "plugin_config" field.
-func PluginConfigHasSuffix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasSuffix(FieldPluginConfig, v))
-}
-
-// PluginConfigIsNil applies the IsNil predicate on the "plugin_config" field.
-func PluginConfigIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldPluginConfig))
-}
-
-// PluginConfigNotNil applies the NotNil predicate on the "plugin_config" field.
-func PluginConfigNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldPluginConfig))
-}
-
-// PluginConfigEqualFold applies the EqualFold predicate on the "plugin_config" field.
-func PluginConfigEqualFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEqualFold(FieldPluginConfig, v))
-}
-
-// PluginConfigContainsFold applies the ContainsFold predicate on the "plugin_config" field.
-func PluginConfigContainsFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContainsFold(FieldPluginConfig, v))
-}
-
-// DatabaseConfigEQ applies the EQ predicate on the "database_config" field.
-func DatabaseConfigEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigNEQ applies the NEQ predicate on the "database_config" field.
-func DatabaseConfigNEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigIn applies the In predicate on the "database_config" field.
-func DatabaseConfigIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldDatabaseConfig, vs...))
-}
-
-// DatabaseConfigNotIn applies the NotIn predicate on the "database_config" field.
-func DatabaseConfigNotIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldDatabaseConfig, vs...))
-}
-
-// DatabaseConfigGT applies the GT predicate on the "database_config" field.
-func DatabaseConfigGT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigGTE applies the GTE predicate on the "database_config" field.
-func DatabaseConfigGTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigLT applies the LT predicate on the "database_config" field.
-func DatabaseConfigLT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigLTE applies the LTE predicate on the "database_config" field.
-func DatabaseConfigLTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigContains applies the Contains predicate on the "database_config" field.
-func DatabaseConfigContains(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContains(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigHasPrefix applies the HasPrefix predicate on the "database_config" field.
-func DatabaseConfigHasPrefix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasPrefix(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigHasSuffix applies the HasSuffix predicate on the "database_config" field.
-func DatabaseConfigHasSuffix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasSuffix(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigIsNil applies the IsNil predicate on the "database_config" field.
-func DatabaseConfigIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldDatabaseConfig))
-}
-
-// DatabaseConfigNotNil applies the NotNil predicate on the "database_config" field.
-func DatabaseConfigNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldDatabaseConfig))
-}
-
-// DatabaseConfigEqualFold applies the EqualFold predicate on the "database_config" field.
-func DatabaseConfigEqualFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEqualFold(FieldDatabaseConfig, v))
-}
-
-// DatabaseConfigContainsFold applies the ContainsFold predicate on the "database_config" field.
-func DatabaseConfigContainsFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContainsFold(FieldDatabaseConfig, v))
-}
-
-// KnowledgeConfigEQ applies the EQ predicate on the "knowledge_config" field.
-func KnowledgeConfigEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigNEQ applies the NEQ predicate on the "knowledge_config" field.
-func KnowledgeConfigNEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigIn applies the In predicate on the "knowledge_config" field.
-func KnowledgeConfigIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldKnowledgeConfig, vs...))
-}
-
-// KnowledgeConfigNotIn applies the NotIn predicate on the "knowledge_config" field.
-func KnowledgeConfigNotIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldKnowledgeConfig, vs...))
-}
-
-// KnowledgeConfigGT applies the GT predicate on the "knowledge_config" field.
-func KnowledgeConfigGT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigGTE applies the GTE predicate on the "knowledge_config" field.
-func KnowledgeConfigGTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigLT applies the LT predicate on the "knowledge_config" field.
-func KnowledgeConfigLT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigLTE applies the LTE predicate on the "knowledge_config" field.
-func KnowledgeConfigLTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigContains applies the Contains predicate on the "knowledge_config" field.
-func KnowledgeConfigContains(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContains(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigHasPrefix applies the HasPrefix predicate on the "knowledge_config" field.
-func KnowledgeConfigHasPrefix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasPrefix(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigHasSuffix applies the HasSuffix predicate on the "knowledge_config" field.
-func KnowledgeConfigHasSuffix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasSuffix(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigIsNil applies the IsNil predicate on the "knowledge_config" field.
-func KnowledgeConfigIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldKnowledgeConfig))
-}
-
-// KnowledgeConfigNotNil applies the NotNil predicate on the "knowledge_config" field.
-func KnowledgeConfigNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldKnowledgeConfig))
-}
-
-// KnowledgeConfigEqualFold applies the EqualFold predicate on the "knowledge_config" field.
-func KnowledgeConfigEqualFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEqualFold(FieldKnowledgeConfig, v))
-}
-
-// KnowledgeConfigContainsFold applies the ContainsFold predicate on the "knowledge_config" field.
-func KnowledgeConfigContainsFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContainsFold(FieldKnowledgeConfig, v))
-}
-
-// WorkflowIDEQ applies the EQ predicate on the "workflow_id" field.
-func WorkflowIDEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldWorkflowID, v))
-}
-
-// WorkflowIDNEQ applies the NEQ predicate on the "workflow_id" field.
-func WorkflowIDNEQ(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldWorkflowID, v))
-}
-
-// WorkflowIDIn applies the In predicate on the "workflow_id" field.
-func WorkflowIDIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldWorkflowID, vs...))
-}
-
-// WorkflowIDNotIn applies the NotIn predicate on the "workflow_id" field.
-func WorkflowIDNotIn(vs ...int64) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldWorkflowID, vs...))
-}
-
-// WorkflowIDGT applies the GT predicate on the "workflow_id" field.
-func WorkflowIDGT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldWorkflowID, v))
-}
-
-// WorkflowIDGTE applies the GTE predicate on the "workflow_id" field.
-func WorkflowIDGTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldWorkflowID, v))
-}
-
-// WorkflowIDLT applies the LT predicate on the "workflow_id" field.
-func WorkflowIDLT(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldWorkflowID, v))
-}
-
-// WorkflowIDLTE applies the LTE predicate on the "workflow_id" field.
-func WorkflowIDLTE(v int64) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldWorkflowID, v))
-}
-
-// WorkflowIDIsNil applies the IsNil predicate on the "workflow_id" field.
-func WorkflowIDIsNil() predicate.Agent {
-	return predicate.Agent(sql.FieldIsNull(FieldWorkflowID))
-}
-
-// WorkflowIDNotNil applies the NotNil predicate on the "workflow_id" field.
-func WorkflowIDNotNil() predicate.Agent {
-	return predicate.Agent(sql.FieldNotNull(FieldWorkflowID))
+// ModelConfigContainsFold applies the ContainsFold predicate on the "model_config" field.
+func ModelConfigContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldModelConfig, v))
 }
 
 // AvatarURIEQ applies the EQ predicate on the "avatar_uri" field.
@@ -1330,69 +935,79 @@ func SuggestedQuestionsJSONContainsFold(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldContainsFold(FieldSuggestedQuestionsJSON, v))
 }
 
-// CreateFromEQ applies the EQ predicate on the "create_from" field.
-func CreateFromEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldCreateFrom, v))
+// BotExtInfoEQ applies the EQ predicate on the "bot_ext_info" field.
+func BotExtInfoEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldBotExtInfo, v))
 }
 
-// CreateFromNEQ applies the NEQ predicate on the "create_from" field.
-func CreateFromNEQ(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldCreateFrom, v))
+// BotExtInfoNEQ applies the NEQ predicate on the "bot_ext_info" field.
+func BotExtInfoNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldBotExtInfo, v))
 }
 
-// CreateFromIn applies the In predicate on the "create_from" field.
-func CreateFromIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldCreateFrom, vs...))
+// BotExtInfoIn applies the In predicate on the "bot_ext_info" field.
+func BotExtInfoIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldBotExtInfo, vs...))
 }
 
-// CreateFromNotIn applies the NotIn predicate on the "create_from" field.
-func CreateFromNotIn(vs ...string) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldCreateFrom, vs...))
+// BotExtInfoNotIn applies the NotIn predicate on the "bot_ext_info" field.
+func BotExtInfoNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldBotExtInfo, vs...))
 }
 
-// CreateFromGT applies the GT predicate on the "create_from" field.
-func CreateFromGT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldCreateFrom, v))
+// BotExtInfoGT applies the GT predicate on the "bot_ext_info" field.
+func BotExtInfoGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldBotExtInfo, v))
 }
 
-// CreateFromGTE applies the GTE predicate on the "create_from" field.
-func CreateFromGTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldCreateFrom, v))
+// BotExtInfoGTE applies the GTE predicate on the "bot_ext_info" field.
+func BotExtInfoGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldBotExtInfo, v))
 }
 
-// CreateFromLT applies the LT predicate on the "create_from" field.
-func CreateFromLT(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldCreateFrom, v))
+// BotExtInfoLT applies the LT predicate on the "bot_ext_info" field.
+func BotExtInfoLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldBotExtInfo, v))
 }
 
-// CreateFromLTE applies the LTE predicate on the "create_from" field.
-func CreateFromLTE(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldCreateFrom, v))
+// BotExtInfoLTE applies the LTE predicate on the "bot_ext_info" field.
+func BotExtInfoLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldBotExtInfo, v))
 }
 
-// CreateFromContains applies the Contains predicate on the "create_from" field.
-func CreateFromContains(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContains(FieldCreateFrom, v))
+// BotExtInfoContains applies the Contains predicate on the "bot_ext_info" field.
+func BotExtInfoContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldBotExtInfo, v))
 }
 
-// CreateFromHasPrefix applies the HasPrefix predicate on the "create_from" field.
-func CreateFromHasPrefix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasPrefix(FieldCreateFrom, v))
+// BotExtInfoHasPrefix applies the HasPrefix predicate on the "bot_ext_info" field.
+func BotExtInfoHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldBotExtInfo, v))
 }
 
-// CreateFromHasSuffix applies the HasSuffix predicate on the "create_from" field.
-func CreateFromHasSuffix(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldHasSuffix(FieldCreateFrom, v))
+// BotExtInfoHasSuffix applies the HasSuffix predicate on the "bot_ext_info" field.
+func BotExtInfoHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldBotExtInfo, v))
 }
 
-// CreateFromEqualFold applies the EqualFold predicate on the "create_from" field.
-func CreateFromEqualFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldEqualFold(FieldCreateFrom, v))
+// BotExtInfoIsNil applies the IsNil predicate on the "bot_ext_info" field.
+func BotExtInfoIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldBotExtInfo))
 }
 
-// CreateFromContainsFold applies the ContainsFold predicate on the "create_from" field.
-func CreateFromContainsFold(v string) predicate.Agent {
-	return predicate.Agent(sql.FieldContainsFold(FieldCreateFrom, v))
+// BotExtInfoNotNil applies the NotNil predicate on the "bot_ext_info" field.
+func BotExtInfoNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldBotExtInfo))
+}
+
+// BotExtInfoEqualFold applies the EqualFold predicate on the "bot_ext_info" field.
+func BotExtInfoEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldBotExtInfo, v))
+}
+
+// BotExtInfoContainsFold applies the ContainsFold predicate on the "bot_ext_info" field.
+func BotExtInfoContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldBotExtInfo, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.
@@ -1435,61 +1050,91 @@ func StatusLTE(v int) predicate.Agent {
 	return predicate.Agent(sql.FieldLTE(FieldStatus, v))
 }
 
-// PublishedVersionEQ applies the EQ predicate on the "published_version" field.
-func PublishedVersionEQ(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldEQ(FieldPublishedVersion, v))
+// PublishedEQ applies the EQ predicate on the "published" field.
+func PublishedEQ(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldPublished, v))
 }
 
-// PublishedVersionNEQ applies the NEQ predicate on the "published_version" field.
-func PublishedVersionNEQ(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldNEQ(FieldPublishedVersion, v))
+// PublishedNEQ applies the NEQ predicate on the "published" field.
+func PublishedNEQ(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldPublished, v))
 }
 
-// PublishedVersionIn applies the In predicate on the "published_version" field.
-func PublishedVersionIn(vs ...int32) predicate.Agent {
-	return predicate.Agent(sql.FieldIn(FieldPublishedVersion, vs...))
+// PublishedAtEQ applies the EQ predicate on the "published_at" field.
+func PublishedAtEQ(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldPublishedAt, v))
 }
 
-// PublishedVersionNotIn applies the NotIn predicate on the "published_version" field.
-func PublishedVersionNotIn(vs ...int32) predicate.Agent {
-	return predicate.Agent(sql.FieldNotIn(FieldPublishedVersion, vs...))
+// PublishedAtNEQ applies the NEQ predicate on the "published_at" field.
+func PublishedAtNEQ(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldPublishedAt, v))
 }
 
-// PublishedVersionGT applies the GT predicate on the "published_version" field.
-func PublishedVersionGT(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldGT(FieldPublishedVersion, v))
+// PublishedAtIn applies the In predicate on the "published_at" field.
+func PublishedAtIn(vs ...time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldPublishedAt, vs...))
 }
 
-// PublishedVersionGTE applies the GTE predicate on the "published_version" field.
-func PublishedVersionGTE(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldGTE(FieldPublishedVersion, v))
+// PublishedAtNotIn applies the NotIn predicate on the "published_at" field.
+func PublishedAtNotIn(vs ...time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldPublishedAt, vs...))
 }
 
-// PublishedVersionLT applies the LT predicate on the "published_version" field.
-func PublishedVersionLT(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldLT(FieldPublishedVersion, v))
+// PublishedAtGT applies the GT predicate on the "published_at" field.
+func PublishedAtGT(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldPublishedAt, v))
 }
 
-// PublishedVersionLTE applies the LTE predicate on the "published_version" field.
-func PublishedVersionLTE(v int32) predicate.Agent {
-	return predicate.Agent(sql.FieldLTE(FieldPublishedVersion, v))
+// PublishedAtGTE applies the GTE predicate on the "published_at" field.
+func PublishedAtGTE(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldPublishedAt, v))
 }
 
-// HasVersions applies the HasEdge predicate on the "versions" edge.
-func HasVersions() predicate.Agent {
+// PublishedAtLT applies the LT predicate on the "published_at" field.
+func PublishedAtLT(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldPublishedAt, v))
+}
+
+// PublishedAtLTE applies the LTE predicate on the "published_at" field.
+func PublishedAtLTE(v time.Time) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldPublishedAt, v))
+}
+
+// PublishedAtIsNil applies the IsNil predicate on the "published_at" field.
+func PublishedAtIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldPublishedAt))
+}
+
+// PublishedAtNotNil applies the NotNil predicate on the "published_at" field.
+func PublishedAtNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldPublishedAt))
+}
+
+// IsDefaultEQ applies the EQ predicate on the "is_default" field.
+func IsDefaultEQ(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldIsDefault, v))
+}
+
+// IsDefaultNEQ applies the NEQ predicate on the "is_default" field.
+func IsDefaultNEQ(v bool) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldIsDefault, v))
+}
+
+// HasToolBindings applies the HasEdge predicate on the "tool_bindings" edge.
+func HasToolBindings() predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, ToolBindingsTable, ToolBindingsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasVersionsWith applies the HasEdge predicate on the "versions" edge with a given conditions (other predicates).
-func HasVersionsWith(preds ...predicate.SingleAgentVersion) predicate.Agent {
+// HasToolBindingsWith applies the HasEdge predicate on the "tool_bindings" edge with a given conditions (other predicates).
+func HasToolBindingsWith(preds ...predicate.AgentTool) predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
-		step := newVersionsStep()
+		step := newToolBindingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1498,21 +1143,21 @@ func HasVersionsWith(preds ...predicate.SingleAgentVersion) predicate.Agent {
 	})
 }
 
-// HasToolDrafts applies the HasEdge predicate on the "tool_drafts" edge.
-func HasToolDrafts() predicate.Agent {
+// HasDatabaseBindings applies the HasEdge predicate on the "database_bindings" edge.
+func HasDatabaseBindings() predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ToolDraftsTable, ToolDraftsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, DatabaseBindingsTable, DatabaseBindingsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasToolDraftsWith applies the HasEdge predicate on the "tool_drafts" edge with a given conditions (other predicates).
-func HasToolDraftsWith(preds ...predicate.AgentToolDraft) predicate.Agent {
+// HasDatabaseBindingsWith applies the HasEdge predicate on the "database_bindings" edge with a given conditions (other predicates).
+func HasDatabaseBindingsWith(preds ...predicate.AgentDatabase) predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
-		step := newToolDraftsStep()
+		step := newDatabaseBindingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1521,21 +1166,21 @@ func HasToolDraftsWith(preds ...predicate.AgentToolDraft) predicate.Agent {
 	})
 }
 
-// HasToolVersions applies the HasEdge predicate on the "tool_versions" edge.
-func HasToolVersions() predicate.Agent {
+// HasWorkflowBindings applies the HasEdge predicate on the "workflow_bindings" edge.
+func HasWorkflowBindings() predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ToolVersionsTable, ToolVersionsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, WorkflowBindingsTable, WorkflowBindingsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasToolVersionsWith applies the HasEdge predicate on the "tool_versions" edge with a given conditions (other predicates).
-func HasToolVersionsWith(preds ...predicate.AgentToolVersion) predicate.Agent {
+// HasWorkflowBindingsWith applies the HasEdge predicate on the "workflow_bindings" edge with a given conditions (other predicates).
+func HasWorkflowBindingsWith(preds ...predicate.AgentWorkflow) predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
-		step := newToolVersionsStep()
+		step := newWorkflowBindingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1544,67 +1189,21 @@ func HasToolVersionsWith(preds ...predicate.AgentToolVersion) predicate.Agent {
 	})
 }
 
-// HasDatabases applies the HasEdge predicate on the "databases" edge.
-func HasDatabases() predicate.Agent {
+// HasRuns applies the HasEdge predicate on the "runs" edge.
+func HasRuns() predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, DatabasesTable, DatabasesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, RunsTable, RunsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasDatabasesWith applies the HasEdge predicate on the "databases" edge with a given conditions (other predicates).
-func HasDatabasesWith(preds ...predicate.AgentToDatabase) predicate.Agent {
+// HasRunsWith applies the HasEdge predicate on the "runs" edge with a given conditions (other predicates).
+func HasRunsWith(preds ...predicate.AgentRun) predicate.Agent {
 	return predicate.Agent(func(s *sql.Selector) {
-		step := newDatabasesStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasShortcutCommands applies the HasEdge predicate on the "shortcut_commands" edge.
-func HasShortcutCommands() predicate.Agent {
-	return predicate.Agent(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ShortcutCommandsTable, ShortcutCommandsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasShortcutCommandsWith applies the HasEdge predicate on the "shortcut_commands" edge with a given conditions (other predicates).
-func HasShortcutCommandsWith(preds ...predicate.ShortcutCommand) predicate.Agent {
-	return predicate.Agent(func(s *sql.Selector) {
-		step := newShortcutCommandsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasRunRecords applies the HasEdge predicate on the "run_records" edge.
-func HasRunRecords() predicate.Agent {
-	return predicate.Agent(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, RunRecordsTable, RunRecordsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasRunRecordsWith applies the HasEdge predicate on the "run_records" edge with a given conditions (other predicates).
-func HasRunRecordsWith(preds ...predicate.RunRecord) predicate.Agent {
-	return predicate.Agent(func(s *sql.Selector) {
-		step := newRunRecordsStep()
+		step := newRunsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -43,9 +43,13 @@ export function useEventListener({
       element,
       (v, _ov, cleanUp) => {
         if (v) {
-          !unref(isAddRef) && addEventListener(v);
+          if (!unref(isAddRef)) {
+            addEventListener(v);
+          }
           cleanUp(() => {
-            autoRemove && removeEventListener(v);
+            if (autoRemove) {
+              removeEventListener(v);
+            }
           });
         }
       },

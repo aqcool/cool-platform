@@ -1,47 +1,55 @@
 package server
 
 import (
-	v1 "github.com/aqcool/cool-platform/api/mindcore/v1"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/service"
-	"github.com/aqcool/cool-platform/pkg/config"
-	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
-	kratosjson "github.com/go-kratos/kratos/v2/encoding/json"
+	"context"
+	stdhttp "net/http"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/transport/http"
+	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/service"
+	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
+	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
+	"github.com/aqcool/cool-platform/pkg/config"
+	pkgEncoding "github.com/aqcool/cool-platform/pkg/encoding"
+	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
+
+	"log/slog"
+
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
 // NewHTTPServer new an HTTP server.
 func NewHTTPServer(
 	c *config.Server,
-	logger log.Logger,
-	appSvc *service.AppService,
+	logger *slog.Logger,
 	agentSvc *service.AgentService,
-	shortcutSvc *service.ShortcutCommandService,
 	workflowSvc *service.WorkflowService,
 	knowledgeSvc *service.KnowledgeService,
-	conversationSvc *service.ConversationService,
-	folderSvc *service.FolderService,
 	integrationSvc *service.IntegrationService,
-	promptSvc *service.PromptService,
 	databaseSvc *service.DatabaseService,
 	pluginSvc *service.PluginService,
-	memoryVariableSvc *service.MemoryVariableService,
-	chatflowRoleSvc *service.ChatflowRoleService,
-	playgroundSvc *service.PlaygroundService,
+	sessionSvc *service.SessionService,
+	evaluationSvc *service.EvaluationService,
+	promptTemplateSvc *service.PromptTemplateService,
+	skillSvc *service.SkillService,
+	favoriteSvc *service.FavoriteService,
+	artifactSvc *service.ArtifactService,
+	authzService pkgAuthz.Service,
+	authzPolicy pkgAuthz.PolicyResolver,
 ) *http.Server {
-	compatHTTP := &CompatHTTPHandler{
-		Agent:      agentSvc,
-		App:        appSvc,
-		Playground: playgroundSvc,
-	}
-	kratosjson.MarshalOptions.UseProtoNames = true
+	pkgEncoding.RegisterProtoJSONCodec()
 
 	var opts = []http.ServerOption{
+		http.Filter(
+			// OTel 链路追踪（自动生成 Span）
+			pkgMiddleware.TracingFilter("mindcore"),
+			// HTTP 访问日志（记录 method/url/ip/status/耗时，标记 log_type=access_log）
+			pkgMiddleware.AccessLogFilter(pkgMiddleware.AccessLogConfig{Logger: logger}),
+		),
 		http.Middleware(
 			recovery.Recovery(),
-			pkgMiddleware.HeaderAuthMiddleware(), // 从 Header 读取用户信息（由 Gateway 注入）
+			pkgMiddleware.TrustedIdentityMiddleware(), // 还原可信网关写入的身份
+			authzMiddleware.Server(authzService, authzPolicy),
 		),
 	}
 	if c.Http.Network != "" {
@@ -55,30 +63,55 @@ func NewHTTPServer(
 	}
 	srv := http.NewServer(opts...)
 
-	// Register custom handlers BEFORE proto-generated ones so they take priority.
-	// Kratos gateway handlers are registered via Register*HTTPServer which internally
-	// adds routes after any previously registered ones. By registering custom
-	// handlers here first, they will be matched before the proto-generated routes.
-	srv.HandleFunc("/v1/conversation/messages/stream", withHeaderAuth(conversationSvc.SendMessageSSE))
-	srv.HandleFunc("/v1/knowledge/document/upload", withHeaderAuth(knowledgeSvc.UploadKnowledgeDocumentHTTP))
-	srv.HandleFunc("/v1/workflow/chatflow-role", withHeaderAuth(chatflowRoleSvc.Handle))
-	srv.HandleFunc("/v1/oauth/callback", pluginSvc.OAuthCallbackHTTP)
-	RegisterCompatHTTPRoutes(srv, compatHTTP)
+	manual := srv.Route("/")
+	manual.Handle(stdhttp.MethodGet, "/v1/artifact/download", middlewareAwareHTTPHandler(v1.ArtifactService_DownloadArtifact_FullMethodName, artifactSvc.DownloadArtifactHTTP))
+	manual.Handle(
+		stdhttp.MethodPost,
+		"/v1/knowledge/item/upload",
+		middlewareAwareHTTPHandler(v1.KnowledgeService_UploadKnowledgeItem_FullMethodName, knowledgeSvc.UploadKnowledgeItemHTTP),
+	)
+	// 浏览器 OAuth 回调需要返回 302 重定向而非 JSON；必须在 RegisterPluginHTTPServer
+	// 之前注册，以利用 gorilla/mux 先注册先匹配的规则覆盖自动生成的 JSON 路由。
+	manual.Handle(
+		stdhttp.MethodGet,
+		"/v1/oauth/callback",
+		middlewareAwareHTTPHandler(v1.OperationPluginOauthAuthorizationCode, pluginSvc.OAuthCallbackHTTP),
+	)
 
-	// Register all proto-generated HTTP handlers.
-	v1.RegisterAppServiceHTTPServer(srv, appSvc)
+	// Register only the current AI middle-platform asset and runtime handlers.
+	// Session state is backed by trpc-agent-go; non-runtime APIs are intentionally absent.
 	v1.RegisterAgentServiceHTTPServer(srv, agentSvc)
-	v1.RegisterShortcutCommandServiceHTTPServer(srv, shortcutSvc)
 	v1.RegisterWorkflowServiceHTTPServer(srv, workflowSvc)
 	v1.RegisterKnowledgeServiceHTTPServer(srv, knowledgeSvc)
-	v1.RegisterConversationServiceHTTPServer(srv, conversationSvc)
-	v1.RegisterFolderServiceHTTPServer(srv, folderSvc)
 	v1.RegisterIntegrationServiceHTTPServer(srv, integrationSvc)
-	v1.RegisterPromptHTTPServer(srv, promptSvc)
 	v1.RegisterDatabaseServiceHTTPServer(srv, databaseSvc)
 	v1.RegisterPluginHTTPServer(srv, pluginSvc)
-	v1.RegisterMemoryVariableServiceHTTPServer(srv, memoryVariableSvc)
-	v1.RegisterPlaygroundServiceHTTPServer(srv, playgroundSvc)
+	v1.RegisterSessionServiceHTTPServer(srv, sessionSvc)
+	v1.RegisterFavoriteServiceHTTPServer(srv, favoriteSvc)
+	v1.RegisterArtifactServiceHTTPServer(srv, artifactSvc)
+	if evaluationSvc != nil {
+		v1.RegisterEvaluationServiceHTTPServer(srv, evaluationSvc)
+	}
+	if promptTemplateSvc != nil {
+		v1.RegisterPromptTemplateServiceHTTPServer(srv, promptTemplateSvc)
+	}
+	if skillSvc != nil {
+		v1.RegisterSkillServiceHTTPServer(srv, skillSvc)
+	}
 
 	return srv
+}
+
+// middlewareAwareHTTPHandler keeps the few native net/http endpoints inside the
+// same trusted-identity and authorization chain as generated Kratos handlers.
+func middlewareAwareHTTPHandler(operation string, handler stdhttp.HandlerFunc) http.HandlerFunc {
+	return func(ctx http.Context) error {
+		http.SetOperation(ctx, operation)
+		next := ctx.Middleware(func(runCtx context.Context, _ interface{}) (interface{}, error) {
+			handler(ctx.Response(), ctx.Request().WithContext(runCtx))
+			return nil, nil
+		})
+		_, err := next(ctx, nil)
+		return err
+	}
 }

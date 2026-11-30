@@ -6,6 +6,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Eye } from 'lucide-vue-next';
 import { renderOptionTag } from '@/utils';
 
+export const loginStatusOptions = [
+  { value: 1, label: '成功', color: 'bg-green-100 text-green-800' },
+  { value: 2, label: '失败', color: 'bg-red-100 text-red-800' },
+];
+
 export class State {
   id = 0;
   username = '';
@@ -54,7 +59,7 @@ export const columns: ColumnDef<State>[] = [
     header: () => h('div', { class: 'font-medium text-center' }, '状态'),
     size: 120,
     cell: ({ row }) => {
-      return renderOptionTag('sys_login_status', row.original.status);
+      return renderOptionTag(loginStatusOptions, row.original.status);
     },
   },
   {
@@ -97,7 +102,7 @@ export function createActionColumn(
     size: 120,
     cell: ({ row }) => {
       const record = row.original;
-      const canView = hasPermission(['/loginLog/view']) && record.sysLogId > 0;
+      const canView = hasPermission(['core.audit.get_audit_log']) && record.sysLogId > 0;
 
       return h('div', { class: 'flex items-center justify-center gap-1' }, [
         canView &&

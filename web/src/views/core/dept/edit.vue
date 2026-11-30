@@ -173,10 +173,18 @@ async function confirmForm(e?: Event) {
   try {
     if (Number(formValue.value.id) > 0) {
       // 编辑
-      await updateDept(formValue.value.id, formValue.value);
+      await updateDept(formValue.value.id, {
+        ...formValue.value,
+        id: String(formValue.value.id),
+        pid: String(formValue.value.pid),
+      });
     } else {
       // 新增
-      await createDept(formValue.value);
+      await createDept({
+        ...formValue.value,
+        id: String(formValue.value.id),
+        pid: String(formValue.value.pid),
+      });
     }
     toast.success('操作成功');
     closeForm();
@@ -218,8 +226,8 @@ function openModal(state: State | null) {
     .then((res) => {
       formValue.value = {
         ...res,
-        createdAt: res.created_at,
-        updatedAt: res.updated_at,
+        createdAt: res.created_at ?? '',
+        updatedAt: res.updated_at ?? '',
       };
     })
     .finally(() => {

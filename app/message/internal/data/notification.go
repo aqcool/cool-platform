@@ -2,27 +2,28 @@ package data
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/message/internal/biz"
+	deliverybiz "github.com/aqcool/cool-platform/app/message/internal/biz/delivery"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/notification"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
 // notificationRepo implements biz.NotificationRepo.
 type notificationRepo struct {
 	data *Data
-	log  *log.Helper
+	log  *slog.Logger
 }
 
 // NewNotificationRepo creates a new NotificationRepo.
-func NewNotificationRepo(data *Data, logger log.Logger) biz.NotificationRepo {
+func NewNotificationRepo(data *Data, logger *slog.Logger) deliverybiz.NotificationRepo {
 	return &notificationRepo{
 		data: data,
-		log:  log.NewHelper(logger),
+		log:  logger,
 	}
 }
 
@@ -55,7 +56,7 @@ func (r *notificationRepo) BatchCreate(ctx context.Context, notifications []*ent
 	bulk := make([]*ent.NotificationCreate, len(notifications))
 	for i, n := range notifications {
 		bulk[i] = r.data.db.Notification.Create().
-		SetID(idgen.NextId()).
+			SetID(idgen.NextId()).
 			SetTenantID(n.TenantID).
 			SetReceiverID(n.ReceiverID).
 			SetNillableSenderID(n.SenderID).
@@ -86,7 +87,7 @@ func (r *notificationRepo) FindByID(ctx context.Context, id int64) (*ent.Notific
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrNotificationNotFound
+			return nil, deliverybiz.ErrNotificationNotFound
 		}
 		return nil, err
 	}
@@ -142,12 +143,12 @@ func (r *notificationRepo) ListByReceiver(ctx context.Context, tenantID, receive
 func (r *notificationRepo) MarkAsRead(ctx context.Context, id int64) (*ent.Notification, error) {
 	now := time.Now()
 	po, err := r.data.db.Notification.UpdateOneID(id).
-		SetStatus(int(biz.NotificationStatusRead)).
+		SetStatus(int(deliverybiz.NotificationStatusRead)).
 		SetReadAt(now).
 		Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, biz.ErrNotificationNotFound
+			return nil, deliverybiz.ErrNotificationNotFound
 		}
 		return nil, err
 	}
@@ -155,31 +156,31 @@ func (r *notificationRepo) MarkAsRead(ctx context.Context, id int64) (*ent.Notif
 }
 
 // MarkAllAsRead marks all notifications as read for a receiver.
-func (r *notificationRepo) MarkAllAsRead(ctx context.Context, tenantID, receiverID int64, notificationType *biz.NotificationType) error {
+func (r *notificationRepo) MarkAllAsRead(ctx context.Context, tenantID, receiverID int64, notificationType *deliverybiz.NotificationType) error {
 	now := time.Now()
 	query := r.data.db.Notification.Update().
 		Where(
 			notification.TenantIDEQ(tenantID),
 			notification.ReceiverIDEQ(receiverID),
-			notification.StatusEQ(int(biz.NotificationStatusUnread)),
+			notification.StatusEQ(int(deliverybiz.NotificationStatusUnread)),
 		)
 	if notificationType != nil {
 		query = query.Where(notification.TypeEQ(int(*notificationType)))
 	}
 	_, err := query.
-		SetStatus(int(biz.NotificationStatusRead)).
+		SetStatus(int(deliverybiz.NotificationStatusRead)).
 		SetReadAt(now).
 		Save(ctx)
 	return err
 }
 
 // GetUnreadCount gets the unread count for a receiver.
-func (r *notificationRepo) GetUnreadCount(ctx context.Context, tenantID, receiverID int64, notificationType *biz.NotificationType) (int32, map[biz.NotificationType]int32, error) {
+func (r *notificationRepo) GetUnreadCount(ctx context.Context, tenantID, receiverID int64, notificationType *deliverybiz.NotificationType) (int32, map[deliverybiz.NotificationType]int32, error) {
 	query := r.data.db.Notification.Query().
 		Where(
 			notification.TenantIDEQ(tenantID),
 			notification.ReceiverIDEQ(receiverID),
-			notification.StatusEQ(int(biz.NotificationStatusUnread)),
+			notification.StatusEQ(int(deliverybiz.NotificationStatusUnread)),
 		)
 	if notificationType != nil {
 		query = query.Where(notification.TypeEQ(int(*notificationType)))
@@ -191,24 +192,24 @@ func (r *notificationRepo) GetUnreadCount(ctx context.Context, tenantID, receive
 	}
 
 	// Get count by type
-	countByType := make(map[biz.NotificationType]int32)
+	countByType := make(map[deliverybiz.NotificationType]int32)
 	if notificationType == nil {
 		typeCounts, err := r.data.db.Notification.Query().
 			Where(
 				notification.TenantIDEQ(tenantID),
 				notification.ReceiverIDEQ(receiverID),
-				notification.StatusEQ(int(biz.NotificationStatusUnread)),
+				notification.StatusEQ(int(deliverybiz.NotificationStatusUnread)),
 			).
 			GroupBy(notification.FieldType).
 			Aggregate(ent.Count()).
 			Ints(ctx)
 		if err == nil && len(typeCounts) >= 3 {
-			countByType[biz.NotificationTypeSystem] = int32(typeCounts[0])
+			countByType[deliverybiz.NotificationTypeSystem] = int32(typeCounts[0])
 			if len(typeCounts) > 1 {
-				countByType[biz.NotificationTypeUser] = int32(typeCounts[1])
+				countByType[deliverybiz.NotificationTypeUser] = int32(typeCounts[1])
 			}
 			if len(typeCounts) > 2 {
-				countByType[biz.NotificationTypeAlert] = int32(typeCounts[2])
+				countByType[deliverybiz.NotificationTypeAlert] = int32(typeCounts[2])
 			}
 		}
 	}
@@ -220,5 +221,3 @@ func (r *notificationRepo) GetUnreadCount(ctx context.Context, tenantID, receive
 func (r *notificationRepo) Delete(ctx context.Context, id int64) error {
 	return r.data.db.Notification.DeleteOneID(id).Exec(ctx)
 }
-
-// convertNotification converts an ent.Notification to biz.Notification.

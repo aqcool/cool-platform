@@ -15,7 +15,7 @@
 
     <div class="min-h-0 flex-1 overflow-auto">
       <div class="overflow-auto rounded-md border">
-        <Table class="min-w-[920px]">
+        <Table class="min-w-230">
           <TableHeader class="sticky top-0 z-10 bg-muted/50">
             <TableRow class="hover:bg-transparent">
               <TableHead class="h-10 min-w-60 pl-4 font-medium">角色</TableHead>
@@ -65,7 +65,7 @@
                   <Badge
                     variant="secondary"
                     :class="[
-                      'max-w-[220px] truncate',
+                      'max-w-55 truncate',
                       Number(record.id) === 1
                         ? 'bg-primary/10 text-primary hover:bg-primary/20'
                         : '',
@@ -105,17 +105,14 @@
                   <DropdownMenuContent align="end" class="w-36">
                     <DropdownMenuItem
                       v-if="Number(record.id) !== 1"
-                      @click="handleMenuAuth(record)"
-                    >
-                      <Menu class="mr-2 h-4 w-4" />
-                      菜单权限
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="Number(record.id) !== 1"
                       @click="handlePermissionAuth(record)"
                     >
                       <Key class="mr-2 h-4 w-4" />
                       权限配置
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @click="handleRoleUsers(record)">
+                      <Users class="mr-2 h-4 w-4" />
+                      成员管理
                     </DropdownMenuItem>
                     <DropdownMenuItem @click="handleAddSub(record)">
                       <UserPlus class="mr-2 h-4 w-4" />
@@ -148,8 +145,8 @@
     </div>
 
     <EditRole ref="editRoleRef" @reload-table="reloadTable" />
-    <EditMenuAuth ref="editMenuAuthRef" @reload-table="reloadTable" />
     <EditPermissionAuth ref="editPermissionAuthRef" @reload-table="reloadTable" />
+    <EditRoleUsers ref="editRoleUsersRef" />
   </div>
 </template>
 
@@ -159,11 +156,11 @@ import {
   ChevronRight,
   EllipsisVertical,
   Key,
-  Menu,
   Pencil,
   Plus,
   Trash2,
   UserPlus,
+  Users,
 } from 'lucide-vue-next';
 
 import { computed, onMounted, ref } from 'vue';
@@ -190,14 +187,14 @@ import {
 import { useConfirm } from '@/composables/useConfirm';
 import { newState } from './model';
 import EditRole from './editRole.vue';
-import EditMenuAuth from './editMenuAuth.vue';
 import EditPermissionAuth from './editPermissionAuth.vue';
+import EditRoleUsers from './editRoleUsers.vue';
 
 const confirm = useConfirm();
 const dataSource = ref<any[]>([]);
 const editRoleRef = ref<InstanceType<typeof EditRole> | null>(null);
-const editMenuAuthRef = ref<InstanceType<typeof EditMenuAuth> | null>(null);
 const editPermissionAuthRef = ref<InstanceType<typeof EditPermissionAuth> | null>(null);
+const editRoleUsersRef = ref<InstanceType<typeof EditRoleUsers> | null>(null);
 const expandedKeys = ref<Set<string>>(new Set());
 
 const { loading, send: requestRoleList } = useRequest(
@@ -286,12 +283,12 @@ function handleAddSub(record: any) {
   editRoleRef.value?.openModal(state);
 }
 
-function handleMenuAuth(record: any) {
-  editMenuAuthRef.value?.openModal(record);
-}
-
 function handlePermissionAuth(record: any) {
   editPermissionAuthRef.value?.openModal(record);
+}
+
+function handleRoleUsers(record: any) {
+  editRoleUsersRef.value?.openModal(record);
 }
 
 async function loadDataTable() {

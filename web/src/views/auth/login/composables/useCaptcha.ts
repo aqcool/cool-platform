@@ -1,19 +1,7 @@
-import { ref } from 'vue'
-import { GetActionCaptcha } from '@/api/core/v1/site'
-
-const ACTION_TYPES = [
-  'click',
-  'chap_click',
-  'slide',
-  'slide_region',
-  'rotate',
-  'digit',
-  'string',
-  'math',
-  'chinese',
-] as const
-
-export type CaptchaType = (typeof ACTION_TYPES)[number]
+import { ref, type Ref } from 'vue'
+import { GetActionCaptcha, toCaptchaChallengeData } from '@/api/core/v1/site'
+import type { CaptchaType } from '@/api/core/v1/site'
+import type { CaptchaChallengeData } from '@/components/ui/captcha'
 
 export interface CaptchaPayload {
   captchaType: string
@@ -21,35 +9,21 @@ export interface CaptchaPayload {
   captchaValue: string
 }
 
-export function useCaptcha() {
+export function useCaptcha(configCaptchaType: Ref<number | undefined>) {
   const captchaType = ref<CaptchaType>('click')
   const captchaKey = ref('')
   const captchaValue = ref('')
   const showCaptchaModal = ref(false)
   const prefetchKey = ref('')
-  const prefetchData = ref<Record<string, any>>({})
-  const captchaVerified = ref(false)
-
+  const prefetchData = ref<CaptchaChallengeData>({})
   async function preloadCaptcha() {
     try {
-      // 不指定类型，让后端决定验证码类型
-      const resp = await GetActionCaptcha({ type: '' })
-      // 使用后端返回的 captcha_type
+      const resp = await GetActionCaptcha({ configValue: configCaptchaType.value })
       captchaType.value = resp.captcha_type as CaptchaType
       prefetchKey.value = resp.captcha_key
-      prefetchData.value = {
-        image: resp.captcha_image,
-        thumb: resp.thumb,
-        x: resp.x,
-        y: resp.y,
-        width: resp.width,
-        height: resp.height,
-        angle: resp.angle,
-        thumbSize: resp.thumb_size,
-      }
+      prefetchData.value = toCaptchaChallengeData(resp)
       return true
     } catch (error) {
-      console.error('预加载验证码失败:', error)
       return false
     }
   }
@@ -59,14 +33,14 @@ export function useCaptcha() {
     captchaType.value = payload.captchaType as CaptchaType
     captchaKey.value = payload.captchaKey
     captchaValue.value = payload.captchaValue
-    captchaVerified.value = true
   }
 
   function resetCaptcha() {
     captchaKey.value = ''
     captchaValue.value = ''
+    prefetchKey.value = ''
+    prefetchData.value = {}
     showCaptchaModal.value = false
-    captchaVerified.value = false
   }
 
   return {
@@ -76,7 +50,6 @@ export function useCaptcha() {
     showCaptchaModal,
     prefetchKey,
     prefetchData,
-    captchaVerified,
     preloadCaptcha,
     handleCaptchaSuccess,
     resetCaptcha,

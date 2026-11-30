@@ -11,8 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugindraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/pluginversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
 )
 
 // PluginCreate is the builder for creating a Plugin entity.
@@ -81,20 +80,6 @@ func (_c *PluginCreate) SetNillableDeletedAt(v *time.Time) *PluginCreate {
 // SetDeveloperID sets the "developer_id" field.
 func (_c *PluginCreate) SetDeveloperID(v int64) *PluginCreate {
 	_c.mutation.SetDeveloperID(v)
-	return _c
-}
-
-// SetAppID sets the "app_id" field.
-func (_c *PluginCreate) SetAppID(v int64) *PluginCreate {
-	_c.mutation.SetAppID(v)
-	return _c
-}
-
-// SetNillableAppID sets the "app_id" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableAppID(v *int64) *PluginCreate {
-	if v != nil {
-		_c.SetAppID(*v)
-	}
 	return _c
 }
 
@@ -184,62 +169,6 @@ func (_c *PluginCreate) SetStatus(v int32) *PluginCreate {
 func (_c *PluginCreate) SetNillableStatus(v *int32) *PluginCreate {
 	if v != nil {
 		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *PluginCreate) SetVersion(v string) *PluginCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableVersion(v *string) *PluginCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
-// SetVersionTs sets the "version_ts" field.
-func (_c *PluginCreate) SetVersionTs(v string) *PluginCreate {
-	_c.mutation.SetVersionTs(v)
-	return _c
-}
-
-// SetNillableVersionTs sets the "version_ts" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableVersionTs(v *string) *PluginCreate {
-	if v != nil {
-		_c.SetVersionTs(*v)
-	}
-	return _c
-}
-
-// SetVersionName sets the "version_name" field.
-func (_c *PluginCreate) SetVersionName(v string) *PluginCreate {
-	_c.mutation.SetVersionName(v)
-	return _c
-}
-
-// SetNillableVersionName sets the "version_name" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableVersionName(v *string) *PluginCreate {
-	if v != nil {
-		_c.SetVersionName(*v)
-	}
-	return _c
-}
-
-// SetVersionDesc sets the "version_desc" field.
-func (_c *PluginCreate) SetVersionDesc(v string) *PluginCreate {
-	_c.mutation.SetVersionDesc(v)
-	return _c
-}
-
-// SetNillableVersionDesc sets the "version_desc" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableVersionDesc(v *string) *PluginCreate {
-	if v != nil {
-		_c.SetVersionDesc(*v)
 	}
 	return _c
 }
@@ -354,62 +283,6 @@ func (_c *PluginCreate) SetOpenapiDoc(v map[string]interface{}) *PluginCreate {
 	return _c
 }
 
-// SetCreationMethod sets the "creation_method" field.
-func (_c *PluginCreate) SetCreationMethod(v int32) *PluginCreate {
-	_c.mutation.SetCreationMethod(v)
-	return _c
-}
-
-// SetNillableCreationMethod sets the "creation_method" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableCreationMethod(v *int32) *PluginCreate {
-	if v != nil {
-		_c.SetCreationMethod(*v)
-	}
-	return _c
-}
-
-// SetIsOfficial sets the "is_official" field.
-func (_c *PluginCreate) SetIsOfficial(v bool) *PluginCreate {
-	_c.mutation.SetIsOfficial(v)
-	return _c
-}
-
-// SetNillableIsOfficial sets the "is_official" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableIsOfficial(v *bool) *PluginCreate {
-	if v != nil {
-		_c.SetIsOfficial(*v)
-	}
-	return _c
-}
-
-// SetProjectID sets the "project_id" field.
-func (_c *PluginCreate) SetProjectID(v string) *PluginCreate {
-	_c.mutation.SetProjectID(v)
-	return _c
-}
-
-// SetNillableProjectID sets the "project_id" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableProjectID(v *string) *PluginCreate {
-	if v != nil {
-		_c.SetProjectID(*v)
-	}
-	return _c
-}
-
-// SetProductStatus sets the "product_status" field.
-func (_c *PluginCreate) SetProductStatus(v int32) *PluginCreate {
-	_c.mutation.SetProductStatus(v)
-	return _c
-}
-
-// SetNillableProductStatus sets the "product_status" field if the given value is not nil.
-func (_c *PluginCreate) SetNillableProductStatus(v *int32) *PluginCreate {
-	if v != nil {
-		_c.SetProductStatus(*v)
-	}
-	return _c
-}
-
 // SetCommonParams sets the "common_params" field.
 func (_c *PluginCreate) SetCommonParams(v map[string]interface{}) *PluginCreate {
 	_c.mutation.SetCommonParams(v)
@@ -422,34 +295,19 @@ func (_c *PluginCreate) SetID(v int64) *PluginCreate {
 	return _c
 }
 
-// AddDraftIDs adds the "drafts" edge to the PluginDraft entity by IDs.
-func (_c *PluginCreate) AddDraftIDs(ids ...int64) *PluginCreate {
-	_c.mutation.AddDraftIDs(ids...)
+// AddToolIDs adds the "tools" edge to the Tool entity by IDs.
+func (_c *PluginCreate) AddToolIDs(ids ...int64) *PluginCreate {
+	_c.mutation.AddToolIDs(ids...)
 	return _c
 }
 
-// AddDrafts adds the "drafts" edges to the PluginDraft entity.
-func (_c *PluginCreate) AddDrafts(v ...*PluginDraft) *PluginCreate {
+// AddTools adds the "tools" edges to the Tool entity.
+func (_c *PluginCreate) AddTools(v ...*Tool) *PluginCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddDraftIDs(ids...)
-}
-
-// AddVersionIDs adds the "versions" edge to the PluginVersion entity by IDs.
-func (_c *PluginCreate) AddVersionIDs(ids ...int64) *PluginCreate {
-	_c.mutation.AddVersionIDs(ids...)
-	return _c
-}
-
-// AddVersions adds the "versions" edges to the PluginVersion entity.
-func (_c *PluginCreate) AddVersions(v ...*PluginVersion) *PluginCreate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddVersionIDs(ids...)
+	return _c.AddToolIDs(ids...)
 }
 
 // Mutation returns the PluginMutation object of the builder.
@@ -519,18 +377,6 @@ func (_c *PluginCreate) defaults() {
 		v := plugin.DefaultAuthLocation
 		_c.mutation.SetAuthLocation(v)
 	}
-	if _, ok := _c.mutation.CreationMethod(); !ok {
-		v := plugin.DefaultCreationMethod
-		_c.mutation.SetCreationMethod(v)
-	}
-	if _, ok := _c.mutation.IsOfficial(); !ok {
-		v := plugin.DefaultIsOfficial
-		_c.mutation.SetIsOfficial(v)
-	}
-	if _, ok := _c.mutation.ProductStatus(); !ok {
-		v := plugin.DefaultProductStatus
-		_c.mutation.SetProductStatus(v)
-	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -569,15 +415,6 @@ func (_c *PluginCreate) check() error {
 	}
 	if _, ok := _c.mutation.AuthLocation(); !ok {
 		return &ValidationError{Name: "auth_location", err: errors.New(`ent: missing required field "Plugin.auth_location"`)}
-	}
-	if _, ok := _c.mutation.CreationMethod(); !ok {
-		return &ValidationError{Name: "creation_method", err: errors.New(`ent: missing required field "Plugin.creation_method"`)}
-	}
-	if _, ok := _c.mutation.IsOfficial(); !ok {
-		return &ValidationError{Name: "is_official", err: errors.New(`ent: missing required field "Plugin.is_official"`)}
-	}
-	if _, ok := _c.mutation.ProductStatus(); !ok {
-		return &ValidationError{Name: "product_status", err: errors.New(`ent: missing required field "Plugin.product_status"`)}
 	}
 	return nil
 }
@@ -631,10 +468,6 @@ func (_c *PluginCreate) createSpec() (*Plugin, *sqlgraph.CreateSpec) {
 		_spec.SetField(plugin.FieldDeveloperID, field.TypeInt64, value)
 		_node.DeveloperID = value
 	}
-	if value, ok := _c.mutation.AppID(); ok {
-		_spec.SetField(plugin.FieldAppID, field.TypeInt64, value)
-		_node.AppID = &value
-	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(plugin.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -662,22 +495,6 @@ func (_c *PluginCreate) createSpec() (*Plugin, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(plugin.FieldStatus, field.TypeInt32, value)
 		_node.Status = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(plugin.FieldVersion, field.TypeString, value)
-		_node.Version = value
-	}
-	if value, ok := _c.mutation.VersionTs(); ok {
-		_spec.SetField(plugin.FieldVersionTs, field.TypeString, value)
-		_node.VersionTs = value
-	}
-	if value, ok := _c.mutation.VersionName(); ok {
-		_spec.SetField(plugin.FieldVersionName, field.TypeString, value)
-		_node.VersionName = value
-	}
-	if value, ok := _c.mutation.VersionDesc(); ok {
-		_spec.SetField(plugin.FieldVersionDesc, field.TypeString, value)
-		_node.VersionDesc = value
 	}
 	if value, ok := _c.mutation.AuthType(); ok {
 		_spec.SetField(plugin.FieldAuthType, field.TypeInt32, value)
@@ -715,51 +532,19 @@ func (_c *PluginCreate) createSpec() (*Plugin, *sqlgraph.CreateSpec) {
 		_spec.SetField(plugin.FieldOpenapiDoc, field.TypeJSON, value)
 		_node.OpenapiDoc = value
 	}
-	if value, ok := _c.mutation.CreationMethod(); ok {
-		_spec.SetField(plugin.FieldCreationMethod, field.TypeInt32, value)
-		_node.CreationMethod = value
-	}
-	if value, ok := _c.mutation.IsOfficial(); ok {
-		_spec.SetField(plugin.FieldIsOfficial, field.TypeBool, value)
-		_node.IsOfficial = value
-	}
-	if value, ok := _c.mutation.ProjectID(); ok {
-		_spec.SetField(plugin.FieldProjectID, field.TypeString, value)
-		_node.ProjectID = value
-	}
-	if value, ok := _c.mutation.ProductStatus(); ok {
-		_spec.SetField(plugin.FieldProductStatus, field.TypeInt32, value)
-		_node.ProductStatus = value
-	}
 	if value, ok := _c.mutation.CommonParams(); ok {
 		_spec.SetField(plugin.FieldCommonParams, field.TypeJSON, value)
 		_node.CommonParams = value
 	}
-	if nodes := _c.mutation.DraftsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.ToolsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   plugin.DraftsTable,
-			Columns: []string{plugin.DraftsColumn},
+			Table:   plugin.ToolsTable,
+			Columns: []string{plugin.ToolsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(plugindraft.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   plugin.VersionsTable,
-			Columns: []string{plugin.VersionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(pluginversion.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(tool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

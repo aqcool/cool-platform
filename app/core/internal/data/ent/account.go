@@ -13,7 +13,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
 )
 
-// Account is the model entity for the Account schema.
+// 账户表
 type Account struct {
 	config `json:"-"`
 	// ID of the ent.
@@ -69,8 +69,8 @@ type Account struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// 名称
 	Name string `json:"name,omitempty"`
-	// 权限级别
-	Access       account.Access `json:"access,omitempty"`
+	// 是否平台超级用户
+	IsSuper      bool `json:"is_super,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -81,11 +81,11 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case account.FieldPasswordHistory:
 			values[i] = new([]byte)
-		case account.FieldMfaEnabled, account.FieldMfaEnforced:
+		case account.FieldMfaEnabled, account.FieldMfaEnforced, account.FieldIsSuper:
 			values[i] = new(sql.NullBool)
 		case account.FieldID, account.FieldTenantID, account.FieldDeptID, account.FieldSex, account.FieldFailedLoginCount, account.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldSalt, account.FieldPasswordResetToken, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldRemark, account.FieldName, account.FieldAccess:
+		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldSalt, account.FieldPasswordResetToken, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldRemark, account.FieldName:
 			values[i] = new(sql.NullString)
 		case account.FieldPasswordChangedAt, account.FieldLastActiveAt, account.FieldLockedUntil, account.FieldLastLoginAt, account.FieldCreatedAt, account.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -267,11 +267,11 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case account.FieldAccess:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field access", values[i])
+		case account.FieldIsSuper:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_super", values[i])
 			} else if value.Valid {
-				_m.Access = account.Access(value.String)
+				_m.IsSuper = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -389,8 +389,8 @@ func (_m *Account) String() string {
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
-	builder.WriteString("access=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Access))
+	builder.WriteString("is_super=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsSuper))
 	builder.WriteByte(')')
 	return builder.String()
 }

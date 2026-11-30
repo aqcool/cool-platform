@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // ImConversation holds the schema definition for the ImConversation entity.
@@ -19,6 +19,7 @@ type ImConversation struct {
 func (ImConversation) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "im_conversation"},
+		schema.Comment("即时通讯会话表"),
 	}
 }
 

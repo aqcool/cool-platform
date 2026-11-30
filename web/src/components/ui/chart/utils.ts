@@ -8,7 +8,7 @@ const cache = new Map<string, string>()
 
 // Convert object to a consistent string key
 function serializeKey(key: Record<string, any>): string {
-  return JSON.stringify(key, Object.keys(key).sort())
+  return JSON.stringify(key, Object.keys(key).toSorted())
 }
 
 interface Constructor<P = any> {

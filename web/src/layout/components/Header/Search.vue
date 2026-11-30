@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchEffect, computed, nextTick, ref, watch, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, type RouteRecordNameGeneric } from 'vue-router';
 import useBoolean from '@/composables/useBoolean';
 import { useMagicKeys, usePreferredReducedMotion } from '@vueuse/core';
 import { useAsyncRouteStore } from '@/store/modules/asyncRoute';
@@ -34,7 +34,7 @@ interface MenuOption {
 }
 
 interface FlatMenuItem {
-  name?: string;
+  name?: RouteRecordNameGeneric;
   path?: string;
   meta?: { title?: string };
 }
@@ -60,12 +60,12 @@ const options = computed<MenuOption[]>(() => {
   return menusFlat.value
     .filter((item) => {
       const title = (item.meta?.title || '').toLowerCase();
-      const name = (item.name || '').toLowerCase();
+      const name = String(item.name || '').toLowerCase();
       const path = (item.path || '').toLowerCase();
       return title.includes(query) || name.includes(query) || path.includes(query);
     })
     .map((item) => ({
-      label: item.meta?.title || item.name || item.path || '',
+      label: item.meta?.title || String(item.name || item.path || ''),
       value: item.path || '',
     }))
     .filter((item) => item.value);
@@ -78,10 +78,7 @@ const {
   toggle: toggleModal,
 } = useBoolean(false);
 
-const {
-  bool: keyboardFlag,
-  setFalse: setKeyboardFalse,
-} = useBoolean(false);
+const { bool: keyboardFlag, setFalse: setKeyboardFalse } = useBoolean(false);
 
 const { ctrl_k, escape } = useMagicKeys({
   passive: false,
@@ -177,7 +174,7 @@ function handleScroll(currentIndex: number) {
     currentIndex * elHeight > keepIndex * elHeight
       ? currentIndex * elHeight - keepIndex * elHeight
       : 0;
-  const scrollEl = scrollbarRef.value?.$el ?? scrollbarRef.value;
+  const scrollEl = scrollbarRef.value?.$el;
   scrollEl?.scrollTo?.({
     top: distance,
     behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
@@ -271,17 +268,16 @@ function handleMouseEnter(index: number) {
         v-if="searchQuery"
         class="pointer-events-none absolute inset-y-0 right-4 flex items-center"
       >
-        <Kbd class="h-5 rounded border border-border/60 bg-background/80 px-1.5 text-[10px] font-medium">
+        <Kbd
+          class="h-5 rounded border border-border/60 bg-background/80 px-1.5 text-[10px] font-medium"
+        >
           esc
         </Kbd>
       </div>
     </div>
 
     <!-- 搜索结果列表 -->
-    <CommandList
-      ref="scrollbarRef"
-      class="max-h-[min(420px,50vh)] scroll-py-2"
-    >
+    <CommandList ref="scrollbarRef" class="max-h-[min(420px,50vh)] scroll-py-2">
       <!-- 空状态 - 有输入但无结果 -->
       <div v-if="searchQuery && options.length === 0" class="py-14">
         <div class="flex flex-col items-center gap-3 px-6 text-center">
@@ -329,9 +325,7 @@ function handleMouseEnter(index: number) {
           :value="option.value"
           class="mb-0.5 flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 transition-colors"
           :class="[
-            index === selectedIndex
-              ? 'bg-accent text-accent-foreground'
-              : 'hover:bg-accent/50',
+            index === selectedIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
           ]"
           @click="handleSelect(option.value)"
           @mouseenter="handleMouseEnter(index)"
@@ -352,7 +346,9 @@ function handleMouseEnter(index: number) {
               <p class="truncate text-sm font-medium">{{ option.label }}</p>
               <p
                 class="truncate text-xs"
-                :class="index === selectedIndex ? 'text-accent-foreground/70' : 'text-muted-foreground'"
+                :class="
+                  index === selectedIndex ? 'text-accent-foreground/70' : 'text-muted-foreground'
+                "
               >
                 {{ option.value }}
               </p>
@@ -361,7 +357,9 @@ function handleMouseEnter(index: number) {
           <ChevronRight
             class="size-4 shrink-0 transition-transform"
             :class="[
-              index === selectedIndex ? 'translate-x-0.5 text-accent-foreground' : 'text-muted-foreground/50',
+              index === selectedIndex
+                ? 'translate-x-0.5 text-accent-foreground'
+                : 'text-muted-foreground/50',
             ]"
           />
         </CommandItem>

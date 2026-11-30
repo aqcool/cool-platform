@@ -12,12 +12,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttoolversion"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/agenttool"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/plugin"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tool"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/tooldraft"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolversion"
 )
 
 // ToolQuery is the builder for querying Tool entities.
@@ -27,10 +25,8 @@ type ToolQuery struct {
 	order             []tool.OrderOption
 	inters            []Interceptor
 	predicates        []predicate.Tool
-	withDrafts        *ToolDraftQuery
-	withVersions      *ToolVersionQuery
-	withAgentDrafts   *AgentToolDraftQuery
-	withAgentVersions *AgentToolVersionQuery
+	withPlugin        *PluginQuery
+	withAgentBindings *AgentToolQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -67,9 +63,9 @@ func (_q *ToolQuery) Order(o ...tool.OrderOption) *ToolQuery {
 	return _q
 }
 
-// QueryDrafts chains the current query on the "drafts" edge.
-func (_q *ToolQuery) QueryDrafts() *ToolDraftQuery {
-	query := (&ToolDraftClient{config: _q.config}).Query()
+// QueryPlugin chains the current query on the "plugin" edge.
+func (_q *ToolQuery) QueryPlugin() *PluginQuery {
+	query := (&PluginClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -80,8 +76,8 @@ func (_q *ToolQuery) QueryDrafts() *ToolDraftQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tool.Table, tool.FieldID, selector),
-			sqlgraph.To(tooldraft.Table, tooldraft.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tool.DraftsTable, tool.DraftsColumn),
+			sqlgraph.To(plugin.Table, plugin.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, tool.PluginTable, tool.PluginColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -89,9 +85,9 @@ func (_q *ToolQuery) QueryDrafts() *ToolDraftQuery {
 	return query
 }
 
-// QueryVersions chains the current query on the "versions" edge.
-func (_q *ToolQuery) QueryVersions() *ToolVersionQuery {
-	query := (&ToolVersionClient{config: _q.config}).Query()
+// QueryAgentBindings chains the current query on the "agent_bindings" edge.
+func (_q *ToolQuery) QueryAgentBindings() *AgentToolQuery {
+	query := (&AgentToolClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -102,52 +98,8 @@ func (_q *ToolQuery) QueryVersions() *ToolVersionQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tool.Table, tool.FieldID, selector),
-			sqlgraph.To(toolversion.Table, toolversion.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tool.VersionsTable, tool.VersionsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryAgentDrafts chains the current query on the "agent_drafts" edge.
-func (_q *ToolQuery) QueryAgentDrafts() *AgentToolDraftQuery {
-	query := (&AgentToolDraftClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tool.Table, tool.FieldID, selector),
-			sqlgraph.To(agenttooldraft.Table, agenttooldraft.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tool.AgentDraftsTable, tool.AgentDraftsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryAgentVersions chains the current query on the "agent_versions" edge.
-func (_q *ToolQuery) QueryAgentVersions() *AgentToolVersionQuery {
-	query := (&AgentToolVersionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tool.Table, tool.FieldID, selector),
-			sqlgraph.To(agenttoolversion.Table, agenttoolversion.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tool.AgentVersionsTable, tool.AgentVersionsColumn),
+			sqlgraph.To(agenttool.Table, agenttool.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, tool.AgentBindingsTable, tool.AgentBindingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -347,57 +299,33 @@ func (_q *ToolQuery) Clone() *ToolQuery {
 		order:             append([]tool.OrderOption{}, _q.order...),
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Tool{}, _q.predicates...),
-		withDrafts:        _q.withDrafts.Clone(),
-		withVersions:      _q.withVersions.Clone(),
-		withAgentDrafts:   _q.withAgentDrafts.Clone(),
-		withAgentVersions: _q.withAgentVersions.Clone(),
+		withPlugin:        _q.withPlugin.Clone(),
+		withAgentBindings: _q.withAgentBindings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithDrafts tells the query-builder to eager-load the nodes that are connected to
-// the "drafts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ToolQuery) WithDrafts(opts ...func(*ToolDraftQuery)) *ToolQuery {
-	query := (&ToolDraftClient{config: _q.config}).Query()
+// WithPlugin tells the query-builder to eager-load the nodes that are connected to
+// the "plugin" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ToolQuery) WithPlugin(opts ...func(*PluginQuery)) *ToolQuery {
+	query := (&PluginClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withDrafts = query
+	_q.withPlugin = query
 	return _q
 }
 
-// WithVersions tells the query-builder to eager-load the nodes that are connected to
-// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ToolQuery) WithVersions(opts ...func(*ToolVersionQuery)) *ToolQuery {
-	query := (&ToolVersionClient{config: _q.config}).Query()
+// WithAgentBindings tells the query-builder to eager-load the nodes that are connected to
+// the "agent_bindings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ToolQuery) WithAgentBindings(opts ...func(*AgentToolQuery)) *ToolQuery {
+	query := (&AgentToolClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withVersions = query
-	return _q
-}
-
-// WithAgentDrafts tells the query-builder to eager-load the nodes that are connected to
-// the "agent_drafts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ToolQuery) WithAgentDrafts(opts ...func(*AgentToolDraftQuery)) *ToolQuery {
-	query := (&AgentToolDraftClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withAgentDrafts = query
-	return _q
-}
-
-// WithAgentVersions tells the query-builder to eager-load the nodes that are connected to
-// the "agent_versions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ToolQuery) WithAgentVersions(opts ...func(*AgentToolVersionQuery)) *ToolQuery {
-	query := (&AgentToolVersionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withAgentVersions = query
+	_q.withAgentBindings = query
 	return _q
 }
 
@@ -479,11 +407,9 @@ func (_q *ToolQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Tool, e
 	var (
 		nodes       = []*Tool{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
-			_q.withDrafts != nil,
-			_q.withVersions != nil,
-			_q.withAgentDrafts != nil,
-			_q.withAgentVersions != nil,
+		loadedTypes = [2]bool{
+			_q.withPlugin != nil,
+			_q.withAgentBindings != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -504,68 +430,52 @@ func (_q *ToolQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Tool, e
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withDrafts; query != nil {
-		if err := _q.loadDrafts(ctx, query, nodes,
-			func(n *Tool) { n.Edges.Drafts = []*ToolDraft{} },
-			func(n *Tool, e *ToolDraft) { n.Edges.Drafts = append(n.Edges.Drafts, e) }); err != nil {
+	if query := _q.withPlugin; query != nil {
+		if err := _q.loadPlugin(ctx, query, nodes, nil,
+			func(n *Tool, e *Plugin) { n.Edges.Plugin = e }); err != nil {
 			return nil, err
 		}
 	}
-	if query := _q.withVersions; query != nil {
-		if err := _q.loadVersions(ctx, query, nodes,
-			func(n *Tool) { n.Edges.Versions = []*ToolVersion{} },
-			func(n *Tool, e *ToolVersion) { n.Edges.Versions = append(n.Edges.Versions, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withAgentDrafts; query != nil {
-		if err := _q.loadAgentDrafts(ctx, query, nodes,
-			func(n *Tool) { n.Edges.AgentDrafts = []*AgentToolDraft{} },
-			func(n *Tool, e *AgentToolDraft) { n.Edges.AgentDrafts = append(n.Edges.AgentDrafts, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withAgentVersions; query != nil {
-		if err := _q.loadAgentVersions(ctx, query, nodes,
-			func(n *Tool) { n.Edges.AgentVersions = []*AgentToolVersion{} },
-			func(n *Tool, e *AgentToolVersion) { n.Edges.AgentVersions = append(n.Edges.AgentVersions, e) }); err != nil {
+	if query := _q.withAgentBindings; query != nil {
+		if err := _q.loadAgentBindings(ctx, query, nodes,
+			func(n *Tool) { n.Edges.AgentBindings = []*AgentTool{} },
+			func(n *Tool, e *AgentTool) { n.Edges.AgentBindings = append(n.Edges.AgentBindings, e) }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *ToolQuery) loadDrafts(ctx context.Context, query *ToolDraftQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *ToolDraft)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Tool)
+func (_q *ToolQuery) loadPlugin(ctx context.Context, query *PluginQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *Plugin)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Tool)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
+		fk := nodes[i].PluginID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
 		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
 	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(tooldraft.FieldToolID)
+	if len(ids) == 0 {
+		return nil
 	}
-	query.Where(predicate.ToolDraft(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(tool.DraftsColumn), fks...))
-	}))
+	query.Where(plugin.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.ToolID
-		node, ok := nodeids[fk]
+		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "tool_id" returned %v for node %v`, fk, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "plugin_id" returned %v`, n.ID)
 		}
-		assign(node, n)
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
 	}
 	return nil
 }
-func (_q *ToolQuery) loadVersions(ctx context.Context, query *ToolVersionQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *ToolVersion)) error {
+func (_q *ToolQuery) loadAgentBindings(ctx context.Context, query *AgentToolQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *AgentTool)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Tool)
 	for i := range nodes {
@@ -576,70 +486,10 @@ func (_q *ToolQuery) loadVersions(ctx context.Context, query *ToolVersionQuery, 
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(toolversion.FieldToolID)
+		query.ctx.AppendFieldOnce(agenttool.FieldToolID)
 	}
-	query.Where(predicate.ToolVersion(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(tool.VersionsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ToolID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "tool_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ToolQuery) loadAgentDrafts(ctx context.Context, query *AgentToolDraftQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *AgentToolDraft)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Tool)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agenttooldraft.FieldToolID)
-	}
-	query.Where(predicate.AgentToolDraft(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(tool.AgentDraftsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ToolID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "tool_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ToolQuery) loadAgentVersions(ctx context.Context, query *AgentToolVersionQuery, nodes []*Tool, init func(*Tool), assign func(*Tool, *AgentToolVersion)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int64]*Tool)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agenttoolversion.FieldToolID)
-	}
-	query.Where(predicate.AgentToolVersion(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(tool.AgentVersionsColumn), fks...))
+	query.Where(predicate.AgentTool(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(tool.AgentBindingsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -680,6 +530,9 @@ func (_q *ToolQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != tool.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withPlugin != nil {
+			_spec.Node.AddColumnOnce(tool.FieldPluginID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -124,7 +124,7 @@ func PluginDescFromManifest(manifest map[string]any, doc *openapi3.T) string {
 	return ""
 }
 
-// BuildManifest builds a Coze-style ai_plugin manifest from an OpenAPI document.
+// BuildManifest builds an ai_plugin-compatible manifest from an OpenAPI document.
 func BuildManifest(doc *openapi3.T, pluginName, pluginURL string) map[string]any {
 	title := pluginName
 	desc := ""

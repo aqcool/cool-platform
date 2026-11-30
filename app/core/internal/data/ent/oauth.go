@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauth"
 )
 
-// Oauth is the model entity for the Oauth schema.
+// OAuth配置表
 type Oauth struct {
 	config `json:"-"`
 	// ID of the ent.

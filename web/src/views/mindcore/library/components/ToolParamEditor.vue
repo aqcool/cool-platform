@@ -32,7 +32,31 @@ function createEmptyParam(): ParamNode {
 
 /* ── OpenAPI JSON <-> ParamNode[] conversion ── */
 
+function firstOperation(jsonValue: string): { path: string; method: string; operation: Record<string, any> } | null {
+  if (!jsonValue.trim()) return null;
+  try {
+    const parsed = JSON.parse(jsonValue);
+    const paths = parsed?.paths || {};
+    const preferredMethods = ['get', 'post', 'put', 'patch', 'delete'];
+    for (const [path, methods] of Object.entries(paths)) {
+      if (!methods || typeof methods !== 'object') continue;
+      const methodMap = methods as Record<string, any>;
+      const method = preferredMethods.find((item) => methodMap[item]);
+      if (method && methodMap[method] && typeof methodMap[method] === 'object') {
+        return { path, method, operation: methodMap[method] };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function paramNodesToOpenApi(nodes: ParamNode[]): Record<string, any> {
+  const existing = firstOperation(props.modelValue);
+  const path = existing?.path || '/default';
+  const method = existing?.method || 'post';
+  const operation = { ...existing?.operation };
   const parameters = nodes.map(node => {
     const param: Record<string, any> = {
       name: node.name,
@@ -101,9 +125,10 @@ function paramNodesToOpenApi(nodes: ParamNode[]): Record<string, any> {
   return {
     openapi: '3.0.0',
     paths: {
-      '/default': {
-        post: {
-          operationId: 'defaultOperation',
+      [path]: {
+        [method]: {
+          ...operation,
+          operationId: operation.operationId || 'defaultOperation',
           parameters,
         },
       },
@@ -115,10 +140,7 @@ function openApiToParamNodes(jsonValue: string): ParamNode[] {
   if (!jsonValue.trim()) return [];
   try {
     const parsed = JSON.parse(jsonValue);
-    const params =
-      parsed?.paths?.['/default']?.post?.parameters ||
-      parsed?.parameters ||
-      [];
+    const params = firstOperation(jsonValue)?.operation?.parameters || parsed?.parameters || [];
 
     function revive(list: any[]): ParamNode[] {
       return list.map((p: any) => ({

@@ -3,11 +3,14 @@ package circuitbreaker
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"log/slog"
 
 	"github.com/aqcool/cool-platform/app/gateway/client"
 	"github.com/aqcool/cool-platform/app/gateway/config"
@@ -15,7 +18,6 @@ import (
 	"github.com/aqcool/cool-platform/app/gateway/proxy/condition"
 	"github.com/go-kratos/aegis/circuitbreaker"
 	"github.com/go-kratos/aegis/circuitbreaker/sre"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/exp/rand"
 )
@@ -48,8 +50,8 @@ var (
 
 type ratioTrigger struct {
 	ratio int64
-	lock sync.Mutex
-	rand *rand.Rand
+	lock  sync.Mutex
+	rand  *rand.Rand
 }
 
 func newRatioTrigger(ratio int64) *ratioTrigger {
@@ -101,7 +103,7 @@ func makeBreakerTrigger(in *config.CircuitBreakerConfig) circuitbreaker.CircuitB
 
 func makeOnBreakHandler(buildContext *client.BuildContext, in *config.CircuitBreakerConfig, factory client.Factory) (http.RoundTripper, io.Closer, error) {
 	if in.BackupService != nil && in.BackupService.Endpoint != nil {
-		log.Infof("Making backup service as on break handler: %+v", in.BackupService)
+		slog.Info(fmt.Sprintf("Making backup service as on break handler: %+v", in.BackupService))
 		client, err := factory(buildContext, in.BackupService.Endpoint)
 		if err != nil {
 			return nil, nil, err
@@ -109,7 +111,7 @@ func makeOnBreakHandler(buildContext *client.BuildContext, in *config.CircuitBre
 		return client, client, nil
 	}
 	if in.ResponseData != nil {
-		log.Infof("Making static response data as on break handler: %+v", in.ResponseData)
+		slog.Info(fmt.Sprintf("Making static response data as on break handler: %+v", in.ResponseData))
 		return middleware.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 			resp := &http.Response{
 				StatusCode: int(in.ResponseData.StatusCode),

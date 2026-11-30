@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // WorkflowReference holds the schema definition for the WorkflowReference entity.
@@ -19,6 +19,7 @@ type WorkflowReference struct {
 func (WorkflowReference) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "workflow_reference"},
+		schema.Comment("工作流引用表"),
 	}
 }
 

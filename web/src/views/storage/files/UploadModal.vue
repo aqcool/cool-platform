@@ -35,9 +35,9 @@
             class="sr-only"
             @change="handleInputChange"
           />
-          <button
-            type="button"
-            class="group flex min-h-[184px] w-full flex-col items-center justify-center rounded-lg border border-dashed bg-card px-6 py-8 text-center shadow-xs transition-colors hover:border-primary/60 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          <Button
+            variant="outline"
+            class="group h-auto min-h-46 w-full flex-col whitespace-normal border-dashed bg-card px-6 py-8 text-center"
             :class="{ 'border-primary bg-muted/50': isDragging }"
             @click="openFilePicker"
             @dragenter.prevent="handleDragEnter"
@@ -50,7 +50,7 @@
             </span>
             <span class="text-sm font-medium text-foreground">拖拽文件到这里，或点击选择文件</span>
             <span class="mt-1 text-sm text-muted-foreground">最多 20 个文件，选择后可在下方确认队列</span>
-          </button>
+          </Button>
 
           <div class="mt-4 rounded-lg border bg-card shadow-xs">
             <div
@@ -329,7 +329,6 @@ async function handleFileUpload() {
   try {
     await uploadFiles(uppyFiles.map(file => file.data as File));
   } catch (error) {
-    console.error('上传失败:', error);
     toast.error('部分文件上传失败');
   }
 }

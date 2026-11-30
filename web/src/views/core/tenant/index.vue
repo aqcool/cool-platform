@@ -41,7 +41,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { deleteTenant, listTenants, updateTenantStatus } from '@/api/core/v1/tenant';
-import type { Tenant } from '@/api/shared/types/tenant';
+import type { Tenant } from '@/api/types/core/v1/tenant';
 import { useConfirm } from '@/composables/useConfirm';
 import { useUserStore } from '@/store/modules/user';
 import Edit from './edit.vue';
@@ -124,16 +124,6 @@ function normalizeTenant(item: Tenant): Tenant {
     max_users: item.max_users || 0,
     max_storage: item.max_storage || 0,
     expire_at: item.expire_at || '',
-    db_driver: item.db_driver || '',
-    db_host: item.db_host || '',
-    db_port: item.db_port || 0,
-    db_name: item.db_name || '',
-    db_user: item.db_user || '',
-    // db_password 已从 API 响应中移除，不再暴露敏感字段
-    db_ssl_mode: item.db_ssl_mode || '',
-    db_pool_max_open: item.db_pool_max_open || 0,
-    db_pool_max_idle: item.db_pool_max_idle || 0,
-    is_dedicated: item.is_dedicated || false,
     created_at: item.created_at || '',
     updated_at: item.updated_at || '',
   };

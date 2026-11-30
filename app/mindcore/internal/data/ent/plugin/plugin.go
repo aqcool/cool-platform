@@ -24,8 +24,6 @@ const (
 	FieldDeletedAt = "deleted_at"
 	// FieldDeveloperID holds the string denoting the developer_id field in the database.
 	FieldDeveloperID = "developer_id"
-	// FieldAppID holds the string denoting the app_id field in the database.
-	FieldAppID = "app_id"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldDescription holds the string denoting the description field in the database.
@@ -40,14 +38,6 @@ const (
 	FieldPluginType = "plugin_type"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
-	// FieldVersionTs holds the string denoting the version_ts field in the database.
-	FieldVersionTs = "version_ts"
-	// FieldVersionName holds the string denoting the version_name field in the database.
-	FieldVersionName = "version_name"
-	// FieldVersionDesc holds the string denoting the version_desc field in the database.
-	FieldVersionDesc = "version_desc"
 	// FieldAuthType holds the string denoting the auth_type field in the database.
 	FieldAuthType = "auth_type"
 	// FieldAuthSubType holds the string denoting the auth_sub_type field in the database.
@@ -66,36 +56,19 @@ const (
 	FieldManifest = "manifest"
 	// FieldOpenapiDoc holds the string denoting the openapi_doc field in the database.
 	FieldOpenapiDoc = "openapi_doc"
-	// FieldCreationMethod holds the string denoting the creation_method field in the database.
-	FieldCreationMethod = "creation_method"
-	// FieldIsOfficial holds the string denoting the is_official field in the database.
-	FieldIsOfficial = "is_official"
-	// FieldProjectID holds the string denoting the project_id field in the database.
-	FieldProjectID = "project_id"
-	// FieldProductStatus holds the string denoting the product_status field in the database.
-	FieldProductStatus = "product_status"
 	// FieldCommonParams holds the string denoting the common_params field in the database.
 	FieldCommonParams = "common_params"
-	// EdgeDrafts holds the string denoting the drafts edge name in mutations.
-	EdgeDrafts = "drafts"
-	// EdgeVersions holds the string denoting the versions edge name in mutations.
-	EdgeVersions = "versions"
+	// EdgeTools holds the string denoting the tools edge name in mutations.
+	EdgeTools = "tools"
 	// Table holds the table name of the plugin in the database.
-	Table = "plugins"
-	// DraftsTable is the table that holds the drafts relation/edge.
-	DraftsTable = "plugin_draft"
-	// DraftsInverseTable is the table name for the PluginDraft entity.
-	// It exists in this package in order to avoid circular dependency with the "plugindraft" package.
-	DraftsInverseTable = "plugin_draft"
-	// DraftsColumn is the table column denoting the drafts relation/edge.
-	DraftsColumn = "plugin_id"
-	// VersionsTable is the table that holds the versions relation/edge.
-	VersionsTable = "plugin_version"
-	// VersionsInverseTable is the table name for the PluginVersion entity.
-	// It exists in this package in order to avoid circular dependency with the "pluginversion" package.
-	VersionsInverseTable = "plugin_version"
-	// VersionsColumn is the table column denoting the versions relation/edge.
-	VersionsColumn = "plugin_id"
+	Table = "plugin"
+	// ToolsTable is the table that holds the tools relation/edge.
+	ToolsTable = "tool"
+	// ToolsInverseTable is the table name for the Tool entity.
+	// It exists in this package in order to avoid circular dependency with the "tool" package.
+	ToolsInverseTable = "tool"
+	// ToolsColumn is the table column denoting the tools relation/edge.
+	ToolsColumn = "plugin_id"
 )
 
 // Columns holds all SQL columns for plugin fields.
@@ -106,7 +79,6 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDeletedAt,
 	FieldDeveloperID,
-	FieldAppID,
 	FieldName,
 	FieldDescription,
 	FieldIconURI,
@@ -114,10 +86,6 @@ var Columns = []string{
 	FieldServerURL,
 	FieldPluginType,
 	FieldStatus,
-	FieldVersion,
-	FieldVersionTs,
-	FieldVersionName,
-	FieldVersionDesc,
 	FieldAuthType,
 	FieldAuthSubType,
 	FieldAuthLocation,
@@ -127,10 +95,6 @@ var Columns = []string{
 	FieldAuthConfigJSON,
 	FieldManifest,
 	FieldOpenapiDoc,
-	FieldCreationMethod,
-	FieldIsOfficial,
-	FieldProjectID,
-	FieldProductStatus,
 	FieldCommonParams,
 }
 
@@ -165,12 +129,6 @@ var (
 	DefaultAuthSubType int32
 	// DefaultAuthLocation holds the default value on creation for the "auth_location" field.
 	DefaultAuthLocation int32
-	// DefaultCreationMethod holds the default value on creation for the "creation_method" field.
-	DefaultCreationMethod int32
-	// DefaultIsOfficial holds the default value on creation for the "is_official" field.
-	DefaultIsOfficial bool
-	// DefaultProductStatus holds the default value on creation for the "product_status" field.
-	DefaultProductStatus int32
 )
 
 // OrderOption defines the ordering options for the Plugin queries.
@@ -204,11 +162,6 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeveloperID orders the results by the developer_id field.
 func ByDeveloperID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeveloperID, opts...).ToFunc()
-}
-
-// ByAppID orders the results by the app_id field.
-func ByAppID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAppID, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.
@@ -246,26 +199,6 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
-// ByVersionTs orders the results by the version_ts field.
-func ByVersionTs(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersionTs, opts...).ToFunc()
-}
-
-// ByVersionName orders the results by the version_name field.
-func ByVersionName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersionName, opts...).ToFunc()
-}
-
-// ByVersionDesc orders the results by the version_desc field.
-func ByVersionDesc(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersionDesc, opts...).ToFunc()
-}
-
 // ByAuthType orders the results by the auth_type field.
 func ByAuthType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuthType, opts...).ToFunc()
@@ -301,64 +234,23 @@ func ByAuthConfigJSON(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuthConfigJSON, opts...).ToFunc()
 }
 
-// ByCreationMethod orders the results by the creation_method field.
-func ByCreationMethod(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCreationMethod, opts...).ToFunc()
-}
-
-// ByIsOfficial orders the results by the is_official field.
-func ByIsOfficial(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIsOfficial, opts...).ToFunc()
-}
-
-// ByProjectID orders the results by the project_id field.
-func ByProjectID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProjectID, opts...).ToFunc()
-}
-
-// ByProductStatus orders the results by the product_status field.
-func ByProductStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProductStatus, opts...).ToFunc()
-}
-
-// ByDraftsCount orders the results by drafts count.
-func ByDraftsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByToolsCount orders the results by tools count.
+func ByToolsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newDraftsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newToolsStep(), opts...)
 	}
 }
 
-// ByDrafts orders the results by drafts terms.
-func ByDrafts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByTools orders the results by tools terms.
+func ByTools(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newDraftsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newToolsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByVersionsCount orders the results by versions count.
-func ByVersionsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newVersionsStep(), opts...)
-	}
-}
-
-// ByVersions orders the results by versions terms.
-func ByVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-func newDraftsStep() *sqlgraph.Step {
+func newToolsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(DraftsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, DraftsTable, DraftsColumn),
-	)
-}
-func newVersionsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(VersionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+		sqlgraph.To(ToolsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ToolsTable, ToolsColumn),
 	)
 }

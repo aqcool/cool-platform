@@ -21,6 +21,8 @@ const (
 	FieldUserID = "user_id"
 	// FieldTenantID holds the string denoting the tenant_id field in the database.
 	FieldTenantID = "tenant_id"
+	// FieldIdentity holds the string denoting the identity field in the database.
+	FieldIdentity = "identity"
 	// FieldIPAddress holds the string denoting the ip_address field in the database.
 	FieldIPAddress = "ip_address"
 	// FieldUserAgent holds the string denoting the user_agent field in the database.
@@ -41,6 +43,8 @@ const (
 	FieldRiskScore = "risk_score"
 	// FieldRiskLevel holds the string denoting the risk_level field in the database.
 	FieldRiskLevel = "risk_level"
+	// FieldTraceID holds the string denoting the trace_id field in the database.
+	FieldTraceID = "trace_id"
 	// FieldMetadata holds the string denoting the metadata field in the database.
 	FieldMetadata = "metadata"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -56,6 +60,7 @@ var Columns = []string{
 	FieldEventType,
 	FieldUserID,
 	FieldTenantID,
+	FieldIdentity,
 	FieldIPAddress,
 	FieldUserAgent,
 	FieldDeviceFingerprint,
@@ -66,6 +71,7 @@ var Columns = []string{
 	FieldAuthMethod,
 	FieldRiskScore,
 	FieldRiskLevel,
+	FieldTraceID,
 	FieldMetadata,
 	FieldCreatedAt,
 }
@@ -83,6 +89,10 @@ func ValidColumn(column string) bool {
 var (
 	// EventTypeValidator is a validator for the "event_type" field. It is called by the builders before save.
 	EventTypeValidator func(string) error
+	// DefaultIdentity holds the default value on creation for the "identity" field.
+	DefaultIdentity string
+	// IdentityValidator is a validator for the "identity" field. It is called by the builders before save.
+	IdentityValidator func(string) error
 	// DefaultIPAddress holds the default value on creation for the "ip_address" field.
 	DefaultIPAddress string
 	// IPAddressValidator is a validator for the "ip_address" field. It is called by the builders before save.
@@ -115,6 +125,10 @@ var (
 	DefaultRiskLevel string
 	// RiskLevelValidator is a validator for the "risk_level" field. It is called by the builders before save.
 	RiskLevelValidator func(string) error
+	// DefaultTraceID holds the default value on creation for the "trace_id" field.
+	DefaultTraceID string
+	// TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	TraceIDValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 )
@@ -145,6 +159,11 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByTenantID orders the results by the tenant_id field.
 func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+}
+
+// ByIdentity orders the results by the identity field.
+func ByIdentity(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdentity, opts...).ToFunc()
 }
 
 // ByIPAddress orders the results by the ip_address field.
@@ -195,6 +214,11 @@ func ByRiskScore(opts ...sql.OrderTermOption) OrderOption {
 // ByRiskLevel orders the results by the risk_level field.
 func ByRiskLevel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRiskLevel, opts...).ToFunc()
+}
+
+// ByTraceID orders the results by the trace_id field.
+func ByTraceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTraceID, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

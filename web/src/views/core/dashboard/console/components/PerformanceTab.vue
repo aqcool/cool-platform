@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface PerformanceMetric {
-  name: string
-  value: number
-  unit: string
-  change: number
-  status: 'good' | 'warning' | 'critical'
+  name: string;
+  value: number;
+  unit: string;
+  change: number;
+  status: 'good' | 'warning' | 'critical';
 }
 
 const metrics: PerformanceMetric[] = [
@@ -16,26 +15,26 @@ const metrics: PerformanceMetric[] = [
   { name: 'P95 响应时间', value: 890, unit: 'ms', change: 5, status: 'warning' },
   { name: '吞吐量', value: 1250, unit: 'req/s', change: 8, status: 'good' },
   { name: '错误率', value: 0.8, unit: '%', change: -0.2, status: 'good' },
-]
+];
 
 const slowRequests = [
   { endpoint: '/api/v1/chat/completions', duration: 2.3, timestamp: '09:25:30' },
   { endpoint: '/api/v1/knowledge/search', duration: 1.8, timestamp: '09:24:15' },
   { endpoint: '/api/v1/agents/execute', duration: 1.5, timestamp: '09:23:45' },
   { endpoint: '/api/v1/workflow/run', duration: 1.2, timestamp: '09:22:10' },
-]
+];
 
 function getStatusColor(status: PerformanceMetric['status']) {
   const colors = {
     good: 'bg-green-500',
     warning: 'bg-yellow-500',
     critical: 'bg-red-500',
-  }
-  return colors[status]
+  };
+  return colors[status];
 }
 
 function getChangeColor(change: number) {
-  return change > 0 ? 'text-red-500' : 'text-green-500'
+  return change > 0 ? 'text-red-500' : 'text-green-500';
 }
 </script>
 
@@ -52,10 +51,12 @@ function getChangeColor(change: number) {
         </CardHeader>
         <CardContent>
           <div class="text-2xl font-bold">
-            {{ metric.value }}<span class="text-sm text-muted-foreground ml-1">{{ metric.unit }}</span>
+            {{ metric.value
+            }}<span class="text-sm text-muted-foreground ml-1">{{ metric.unit }}</span>
           </div>
           <p :class="['text-xs mt-1', getChangeColor(metric.change)]">
-            {{ metric.change > 0 ? '+' : '' }}{{ metric.change }}{{ metric.unit === '%' ? '%' : '' }} 较昨日
+            {{ metric.change > 0 ? '+' : '' }}{{ metric.change
+            }}{{ metric.unit === '%' ? '%' : '' }} 较昨日
           </p>
         </CardContent>
       </Card>

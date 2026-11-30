@@ -1,0 +1,196 @@
+name: cool-platform-langfuse
+
+# 可选 Langfuse 部署：只新增 Web、Worker 和 Langfuse 必需的 ClickHouse。
+# PostgreSQL、Redis、RustFS 均通过 cool-platform-net 复用项目现有实例。
+
+x-langfuse-environment: &langfuse-environment
+  NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://localhost:3001}
+  DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in docker/langfuse/.env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/langfuse/.env}@postgres:5432/langfuse
+  SHADOW_DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in docker/langfuse/.env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/langfuse/.env}@postgres:5432/langfuse_shadow
+  SALT: ${LANGFUSE_SALT:?set LANGFUSE_SALT in docker/langfuse/.env}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?set LANGFUSE_ENCRYPTION_KEY in docker/langfuse/.env}
+  TELEMETRY_ENABLED: ${LANGFUSE_TELEMETRY_ENABLED:-false}
+  LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: ${LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES:-false}
+
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_USER: langfuse
+  CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?set LANGFUSE_CLICKHOUSE_PASSWORD in docker/langfuse/.env}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+
+  # Redis 复用现有实例，但使用逻辑库 1，避免与业务默认库的 key 混在一起。
+  REDIS_CONNECTION_STRING: redis://:${LANGFUSE_REDIS_PASSWORD:-123456}@redis:6379/${LANGFUSE_REDIS_DB:-1}
+  REDIS_TLS_ENABLED: "false"
+
+  # 三类数据复用 cool-platform-storage bucket，并使用独立前缀隔离。
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-cool-platform-storage}
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: ${LANGFUSE_S3_REGION:-us-east-1}
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_RUSTFS_ACCESS_KEY:-rustfsadmin}
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_RUSTFS_SECRET_KEY:-rustfsadmin}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://rustfs:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: langfuse/events/
+
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-cool-platform-storage}
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: ${LANGFUSE_S3_REGION:-us-east-1}
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_RUSTFS_ACCESS_KEY:-rustfsadmin}
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_RUSTFS_SECRET_KEY:-rustfsadmin}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://rustfs:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: langfuse/media/
+
+  LANGFUSE_S3_BATCH_EXPORT_ENABLED: ${LANGFUSE_S3_BATCH_EXPORT_ENABLED:-false}
+  LANGFUSE_S3_BATCH_EXPORT_BUCKET: ${LANGFUSE_S3_BUCKET:-cool-platform-storage}
+  LANGFUSE_S3_BATCH_EXPORT_REGION: ${LANGFUSE_S3_REGION:-us-east-1}
+  LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: ${LANGFUSE_RUSTFS_ACCESS_KEY:-rustfsadmin}
+  LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: ${LANGFUSE_RUSTFS_SECRET_KEY:-rustfsadmin}
+  LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: http://rustfs:9000
+  LANGFUSE_S3_BATCH_EXPORT_EXTERNAL_ENDPOINT: ${LANGFUSE_S3_EXTERNAL_ENDPOINT:-http://localhost:8080}
+  LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_BATCH_EXPORT_PREFIX: langfuse/exports/
+  LANGFUSE_S3_DELETE_OBJECTS_CHECKSUM_ALGORITHM: ${LANGFUSE_S3_DELETE_OBJECTS_CHECKSUM_ALGORITHM:-CRC32}
+
+  LANGFUSE_OBSERVATION_FIELD_OVERFLOW_ENABLED: ${LANGFUSE_OBSERVATION_FIELD_OVERFLOW_ENABLED:-false}
+  LANGFUSE_OBSERVATION_FIELD_SIZE_LIMIT_BYTES: ${LANGFUSE_OBSERVATION_FIELD_SIZE_LIMIT_BYTES:-2097152}
+  AUTH_DISABLE_SIGNUP: ${LANGFUSE_AUTH_DISABLE_SIGNUP:-false}
+
+services:
+  # 一次性初始化：确保复用的 RustFS bucket 已存在。
+  langfuse-s3-init:
+    image: minio/mc:latest
+    restart: "no"
+    environment:
+      RUSTFS_ACCESS_KEY: ${LANGFUSE_RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${LANGFUSE_RUSTFS_SECRET_KEY:-rustfsadmin}
+      LANGFUSE_S3_BUCKET: ${LANGFUSE_S3_BUCKET:-cool-platform-storage}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        attempt=0
+        until mc alias set cool-platform http://rustfs:9000 "$${RUSTFS_ACCESS_KEY}" "$${RUSTFS_SECRET_KEY}" >/dev/null 2>&1; do
+          attempt=$$((attempt + 1))
+          if [ "$${attempt}" -ge 60 ]; then
+            echo "RustFS did not become ready in time" >&2
+            exit 1
+          fi
+          sleep 2
+        done
+        mc mb --ignore-existing "cool-platform/$${LANGFUSE_S3_BUCKET}"
+    networks:
+      - cool-platform-net
+
+  # 一次性前置检查：Langfuse 要求 Redis 使用 noeviction。
+  langfuse-redis-check:
+    image: redis:8.0.2
+    restart: "no"
+    environment:
+      REDISCLI_AUTH: ${LANGFUSE_REDIS_PASSWORD:-123456}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        attempt=0
+        until redis-cli -h redis ping >/dev/null 2>&1; do
+          attempt=$$((attempt + 1))
+          if [ "$${attempt}" -ge 60 ]; then
+            echo "Redis did not become ready in time" >&2
+            exit 1
+          fi
+          sleep 2
+        done
+        redis-cli -h redis --raw CONFIG GET maxmemory-policy | grep -qx noeviction || {
+          echo "Redis maxmemory-policy must be noeviction for Langfuse" >&2
+          exit 1
+        }
+    networks:
+      - cool-platform-net
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:25.12
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?set LANGFUSE_CLICKHOUSE_PASSWORD in docker/langfuse/.env}
+      TZ: UTC
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+      - langfuse-clickhouse-logs:/var/log/clickhouse-server
+    expose:
+      - "8123"
+      - "9000"
+    networks:
+      - langfuse-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.22.0
+    restart: unless-stopped
+    depends_on: &langfuse-depends-on
+      langfuse-s3-init:
+        condition: service_completed_successfully
+      langfuse-redis-check:
+        condition: service_completed_successfully
+      langfuse-clickhouse:
+        condition: service_healthy
+    environment: *langfuse-environment
+    expose:
+      - "3030"
+    networks:
+      - cool-platform-net
+      - langfuse-internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3030/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  langfuse-web:
+    image: docker.langfuse.com/langfuse/langfuse:4.22.0
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
+    environment:
+      <<: *langfuse-environment
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set LANGFUSE_NEXTAUTH_SECRET in docker/langfuse/.env}
+      # 浏览器/SDK 访问媒体预签名 URL 时走现有 Gateway，而不是 Docker 内部域名。
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${LANGFUSE_S3_EXTERNAL_ENDPOINT:-http://localhost:8080}
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-}
+      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-}
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-}
+      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-}
+    ports:
+      - "${LANGFUSE_BIND_ADDRESS:-127.0.0.1}:${LANGFUSE_WEB_PORT:-3001}:3000"
+    networks:
+      - cool-platform-net
+      - langfuse-internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+networks:
+  cool-platform-net:
+    name: ${COOL_PLATFORM_DOCKER_NETWORK:-cool-platform-net}
+    external: true
+  langfuse-internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  langfuse-clickhouse-data:
+    driver: local
+  langfuse-clickhouse-logs:
+    driver: local

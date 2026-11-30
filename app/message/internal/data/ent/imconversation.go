@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/message/internal/data/ent/imconversation"
 )
 
-// ImConversation is the model entity for the ImConversation schema.
+// 即时通讯会话表
 type ImConversation struct {
 	config `json:"-"`
 	// ID of the ent.

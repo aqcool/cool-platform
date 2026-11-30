@@ -2,324 +2,354 @@ package data
 
 import (
 	"context"
+	"strings"
+	"time"
 
-	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
+	entsql "entgo.io/ent/dialect/sql"
+	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/chunk"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledge"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocument"
-	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgedocumentreview"
+	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/knowledgeitem"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
-	"github.com/go-kratos/aip-go/ents"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
-type knowledgeRepo struct {
-	data *Data
-}
+type knowledgeRepo struct{ data *Data }
 
-// NewKnowledgeRepo creates a new KnowledgeRepo instance.
-func NewKnowledgeRepo(data *Data) biz.KnowledgeRepo {
-	return &knowledgeRepo{data: data}
-}
+func NewKnowledgeRepo(data *Data) *knowledgeRepo { return &knowledgeRepo{data: data} }
 
-// Knowledge methods
+func pageBounds(page, pageSize int) (int, int) {
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+	return (page - 1) * pageSize, pageSize
+}
 
 func (r *knowledgeRepo) FindByID(ctx context.Context, id int64) (*ent.Knowledge, error) {
-	var po *ent.Knowledge
-	var err error
+	predicates := []predicate.Knowledge{knowledge.IDEQ(id), knowledge.DeletedAtIsNil()}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		po, err = r.data.db.Knowledge.Query().
-			Where(knowledge.IDEQ(id), knowledge.TenantIDEQ(tenantID)).
-			Only(ctx)
-	} else {
-		po, err = r.data.db.Knowledge.Get(ctx, id)
+		predicates = append(predicates, knowledge.TenantIDEQ(tenantID))
 	}
+	po, err := r.data.db.Knowledge.Query().Where(predicates...).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrKnowledgeNotFound
+	}
+	return po, err
+}
+
+func (r *knowledgeRepo) ListKnowledges(ctx context.Context, query knowledgebiz.KnowledgeListQuery) ([]*ent.Knowledge, int, error) {
+	predicates := []predicate.Knowledge{knowledge.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, knowledge.TenantIDEQ(tenantID))
+	}
+	if query.OwnerID > 0 {
+		predicates = append(predicates, knowledge.OwnerIDEQ(query.OwnerID))
+	}
+	if keyword := strings.TrimSpace(query.Keyword); keyword != "" {
+		predicates = append(predicates, knowledge.NameContainsFold(keyword))
+	}
+	if query.Type != "" {
+		predicates = append(predicates, knowledge.TypeEQ(knowledge.Type(query.Type)))
+	}
+	if query.Status != "" {
+		predicates = append(predicates, knowledge.StatusEQ(knowledge.Status(query.Status)))
+	}
+	q := r.data.db.Knowledge.Query().Where(predicates...)
+	total, err := q.Clone().Count(ctx)
 	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrKnowledgeNotFound
-		}
-		return nil, err
+		return nil, 0, err
 	}
-	return po, nil
+	offset, limit := pageBounds(query.Page, query.PageSize)
+	order := knowledge.ByUpdatedAt(entsql.OrderDesc())
+	if query.OrderBy == "created_at" {
+		order = knowledge.ByCreatedAt()
+	}
+	items, err := q.Order(order).Offset(offset).Limit(limit).All(ctx)
+	return items, total, err
 }
 
-func (r *knowledgeRepo) ListKnowledges(ctx context.Context, opts ...biz.ListOption) ([]*ent.Knowledge, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
-	}
-	conditions := []predicate.Knowledge{ents.ApplyFilter(o.Filter)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, knowledge.TenantIDEQ(tenantID))
-	}
-	pos, err := r.data.db.Knowledge.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return pos, nil
-}
-
-func (r *knowledgeRepo) CountKnowledges(ctx context.Context, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.Knowledge{ents.ApplyFilter(opts.Filter)}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, knowledge.TenantIDEQ(tenantID))
-	}
-	return r.data.db.Knowledge.Query().Where(conditions...).Count(ctx)
-}
-
-func (r *knowledgeRepo) CreateKnowledge(ctx context.Context, k *ent.Knowledge) (*ent.Knowledge, error) {
-	builder := r.data.db.Knowledge.Create().
-		SetID(idgen.NextId()).
-		SetName(k.Name).
-		SetOwnerID(k.OwnerID)
+func (r *knowledgeRepo) CreateKnowledge(ctx context.Context, po *ent.Knowledge) (*ent.Knowledge, error) {
+	builder := r.data.db.Knowledge.Create().SetID(idgen.NextId()).SetName(po.Name).SetType(po.Type).
+		SetStatus(po.Status).SetOwnerID(po.OwnerID).SetCreatorID(po.CreatorID).SetIconURI(po.IconURI).
+		SetProcessingConfig(po.ProcessingConfig).SetModelBindings(po.ModelBindings).SetMetadataSchema(po.MetadataSchema)
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 		builder.SetTenantID(tenantID)
+	} else {
+		builder.SetTenantID(po.TenantID)
 	}
-	if k.Description != "" {
-		builder.SetDescription(k.Description)
-	}
-	if k.FormatType != 0 {
-		builder.SetFormatType(k.FormatType)
-	}
-	if k.IconURI != "" {
-		builder.SetIconURI(k.IconURI)
-	}
-	if k.EmbeddingModel != "" {
-		builder.SetEmbeddingModel(k.EmbeddingModel)
-	}
-	if k.SummaryModel != "" {
-		builder.SetSummaryModel(k.SummaryModel)
-	}
-	if k.ExtraConfig != "" {
-		builder.SetExtraConfig(k.ExtraConfig)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
+	return builder.Save(ctx)
 }
 
-func (r *knowledgeRepo) UpdateKnowledge(ctx context.Context, k *ent.Knowledge) (*ent.Knowledge, error) {
-	builder := r.data.db.Knowledge.UpdateOneID(k.ID).
-		SetName(k.Name)
-	if k.Description != "" {
-		builder.SetDescription(k.Description)
+func (r *knowledgeRepo) UpdateKnowledge(ctx context.Context, po *ent.Knowledge) (*ent.Knowledge, error) {
+	builder := r.data.db.Knowledge.UpdateOneID(po.ID).Where(knowledge.DeletedAtIsNil()).
+		SetName(po.Name).SetType(po.Type).SetStatus(po.Status).SetIconURI(po.IconURI).
+		SetProcessingConfig(po.ProcessingConfig).SetModelBindings(po.ModelBindings).SetMetadataSchema(po.MetadataSchema)
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(knowledge.TenantIDEQ(tenantID))
 	}
-	if k.IconURI != "" {
-		builder.SetIconURI(k.IconURI)
+	updated, err := builder.Save(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrKnowledgeNotFound
 	}
-	if k.EmbeddingModel != "" {
-		builder.SetEmbeddingModel(k.EmbeddingModel)
-	}
-	if k.SummaryModel != "" {
-		builder.SetSummaryModel(k.SummaryModel)
-	}
-	if k.ExtraConfig != "" {
-		builder.SetExtraConfig(k.ExtraConfig)
-	}
-	if k.Status > 0 {
-		builder.SetStatus(k.Status)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
+	return updated, err
 }
 
 func (r *knowledgeRepo) DeleteKnowledge(ctx context.Context, id int64) error {
-	return r.data.db.Knowledge.UpdateOneID(id).SetStatus(3).Exec(ctx) // 3=已删除
+	if _, err := r.FindByID(ctx, id); err != nil {
+		return err
+	}
+	tx, err := r.data.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	chunkPredicates := []predicate.Chunk{chunk.KnowledgeIDEQ(id)}
+	itemPredicates := []predicate.KnowledgeItem{knowledgeitem.KnowledgeIDEQ(id), knowledgeitem.DeletedAtIsNil()}
+	knowledgePredicates := []predicate.Knowledge{knowledge.IDEQ(id), knowledge.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		chunkPredicates = append(chunkPredicates, chunk.TenantIDEQ(tenantID))
+		itemPredicates = append(itemPredicates, knowledgeitem.TenantIDEQ(tenantID))
+		knowledgePredicates = append(knowledgePredicates, knowledge.TenantIDEQ(tenantID))
+	}
+	if _, err = tx.Chunk.Delete().Where(chunkPredicates...).Exec(ctx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if _, err = tx.KnowledgeItem.Update().Where(itemPredicates...).SetDeletedAt(time.Now()).Save(ctx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if _, err = tx.Knowledge.Update().Where(knowledgePredicates...).SetDeletedAt(time.Now()).Save(ctx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
 
-// Document methods
+func (r *knowledgeRepo) CountItems(ctx context.Context, knowledgeID int64) (int, error) {
+	predicates := []predicate.KnowledgeItem{knowledgeitem.KnowledgeIDEQ(knowledgeID), knowledgeitem.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, knowledgeitem.TenantIDEQ(tenantID))
+	}
+	return r.data.db.KnowledgeItem.Query().Where(predicates...).Count(ctx)
+}
 
-func (r *knowledgeRepo) FindDocumentByID(ctx context.Context, id int64) (*ent.KnowledgeDocument, error) {
-	po, err := r.data.db.KnowledgeDocument.Get(ctx, id)
+func (r *knowledgeRepo) CountChunks(ctx context.Context, knowledgeID int64) (int, error) {
+	predicates := []predicate.Chunk{chunk.KnowledgeIDEQ(knowledgeID)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, chunk.TenantIDEQ(tenantID))
+	}
+	return r.data.db.Chunk.Query().Where(predicates...).Count(ctx)
+}
+
+func (r *knowledgeRepo) FindItemByID(ctx context.Context, knowledgeID, itemID int64) (*ent.KnowledgeItem, error) {
+	predicates := []predicate.KnowledgeItem{knowledgeitem.IDEQ(itemID), knowledgeitem.KnowledgeIDEQ(knowledgeID), knowledgeitem.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, knowledgeitem.TenantIDEQ(tenantID))
+	}
+	po, err := r.data.db.KnowledgeItem.Query().Where(predicates...).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrKnowledgeItemNotFound
+	}
+	return po, err
+}
+
+func (r *knowledgeRepo) ListItems(ctx context.Context, query knowledgebiz.KnowledgeItemListQuery) ([]*ent.KnowledgeItem, int, error) {
+	if _, err := r.FindByID(ctx, query.KnowledgeID); err != nil {
+		return nil, 0, err
+	}
+	predicates := []predicate.KnowledgeItem{knowledgeitem.KnowledgeIDEQ(query.KnowledgeID), knowledgeitem.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, knowledgeitem.TenantIDEQ(tenantID))
+	}
+	if keyword := strings.TrimSpace(query.Keyword); keyword != "" {
+		predicates = append(predicates, knowledgeitem.Or(knowledgeitem.TitleContainsFold(keyword), knowledgeitem.ContentContainsFold(keyword)))
+	}
+	if query.Kind != "" {
+		predicates = append(predicates, knowledgeitem.KindEQ(knowledgeitem.Kind(query.Kind)))
+	}
+	if query.Status != "" {
+		predicates = append(predicates, knowledgeitem.StatusEQ(knowledgeitem.Status(query.Status)))
+	}
+	if query.RootOnly {
+		predicates = append(predicates, knowledgeitem.ParentIDIsNil())
+	} else if query.ParentID != nil {
+		predicates = append(predicates, knowledgeitem.ParentIDEQ(*query.ParentID))
+	}
+	q := r.data.db.KnowledgeItem.Query().Where(predicates...)
+	total, err := q.Clone().Count(ctx)
 	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrDocumentNotFound
-		}
+		return nil, 0, err
+	}
+	offset, limit := pageBounds(query.Page, query.PageSize)
+	order := knowledgeitem.ByUpdatedAt(entsql.OrderDesc())
+	if query.OrderBy == "sort_order" {
+		order = knowledgeitem.BySortOrder()
+	}
+	items, err := q.Order(order).Offset(offset).Limit(limit).All(ctx)
+	return items, total, err
+}
+
+func (r *knowledgeRepo) CreateItem(ctx context.Context, po *ent.KnowledgeItem) (*ent.KnowledgeItem, error) {
+	if _, err := r.FindByID(ctx, po.KnowledgeID); err != nil {
 		return nil, err
 	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) ListDocuments(ctx context.Context, knowledgeID int64, opts ...biz.ListOption) ([]*ent.KnowledgeDocument, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
+	builder := r.data.db.KnowledgeItem.Create().SetID(idgen.NextId()).SetKnowledgeID(po.KnowledgeID).SetKind(po.Kind).
+		SetTitle(po.Title).SetContent(po.Content).SetSlug(po.Slug).SetSortOrder(po.SortOrder).SetSourceURI(po.SourceURI).
+		SetObjectKey(po.ObjectKey).SetMimeType(po.MimeType).SetSizeBytes(po.SizeBytes).SetContentHash(po.ContentHash).
+		SetMediaInfo(po.MediaInfo).SetArtifacts(po.Artifacts).SetCustomMetadata(po.CustomMetadata).SetSourceRefs(po.SourceRefs).
+		SetStatus(po.Status).SetHatchetRunID(po.HatchetRunID).SetFailReason(po.FailReason).SetCreatorID(po.CreatorID)
+	if po.ParentID != nil {
+		builder.SetParentID(*po.ParentID)
 	}
-	conditions := []predicate.KnowledgeDocument{
-		knowledgedocument.KnowledgeIDEQ(knowledgeID),
-		ents.ApplyFilter(o.Filter),
-	}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, knowledgedocument.TenantIDEQ(tenantID))
-	}
-	pos, err := r.data.db.KnowledgeDocument.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return pos, nil
-}
-
-func (r *knowledgeRepo) CountDocuments(ctx context.Context, knowledgeID int64, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.KnowledgeDocument{
-		knowledgedocument.KnowledgeIDEQ(knowledgeID),
-		ents.ApplyFilter(opts.Filter),
-	}
-	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, knowledgedocument.TenantIDEQ(tenantID))
-	}
-	return r.data.db.KnowledgeDocument.Query().Where(conditions...).Count(ctx)
-}
-
-func (r *knowledgeRepo) CreateDocument(ctx context.Context, d *ent.KnowledgeDocument) (*ent.KnowledgeDocument, error) {
-	builder := r.data.db.KnowledgeDocument.Create().
-		SetID(idgen.NextId()).
-		SetKnowledgeID(d.KnowledgeID).
-		SetName(d.Name)
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 		builder.SetTenantID(tenantID)
+	} else {
+		builder.SetTenantID(po.TenantID)
 	}
-	if d.SourceURI != "" {
-		builder.SetSourceURI(d.SourceURI)
-	}
-	if d.MimeType != "" {
-		builder.SetMimeType(d.MimeType)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
+	return builder.Save(ctx)
 }
 
-func (r *knowledgeRepo) UpdateDocument(ctx context.Context, d *ent.KnowledgeDocument) (*ent.KnowledgeDocument, error) {
-	builder := r.data.db.KnowledgeDocument.UpdateOneID(d.ID)
-	if d.Name != "" {
-		builder.SetName(d.Name)
-	}
-	if d.SourceURI != "" {
-		builder.SetSourceURI(d.SourceURI)
-	}
-	if d.MimeType != "" {
-		builder.SetMimeType(d.MimeType)
-	}
-	if d.Status > 0 {
-		builder.SetStatus(d.Status)
-	}
-	builder.SetParseStatus(d.ParseStatus)
-	builder.SetChunkCount(d.ChunkCount)
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) DeleteDocument(ctx context.Context, knowledgeID, documentID int64) error {
-	return r.data.db.KnowledgeDocument.UpdateOneID(documentID).
-		SetStatus(2). // 2=已删除
-		Exec(ctx)
-}
-
-// Chunk methods
-
-func (r *knowledgeRepo) FindChunkByID(ctx context.Context, id int64) (*ent.Chunk, error) {
-	po, err := r.data.db.Chunk.Get(ctx, id)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrChunkNotFound
-		}
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) ListChunks(ctx context.Context, documentID int64, opts ...biz.ListOption) ([]*ent.Chunk, error) {
-	o := biz.ListOptions{Limit: 20}
-	for _, opt := range opts {
-		opt(&o)
-	}
-	conditions := []predicate.Chunk{
-		chunk.DocumentIDEQ(documentID),
-		ents.ApplyFilter(o.Filter),
+func (r *knowledgeRepo) UpdateItem(ctx context.Context, po *ent.KnowledgeItem) (*ent.KnowledgeItem, error) {
+	builder := r.data.db.KnowledgeItem.UpdateOneID(po.ID).Where(knowledgeitem.KnowledgeIDEQ(po.KnowledgeID), knowledgeitem.DeletedAtIsNil()).
+		SetTitle(po.Title).SetContent(po.Content).SetSlug(po.Slug).SetSortOrder(po.SortOrder).SetSourceURI(po.SourceURI).
+		SetObjectKey(po.ObjectKey).SetMimeType(po.MimeType).SetSizeBytes(po.SizeBytes).SetContentHash(po.ContentHash).
+		SetMediaInfo(po.MediaInfo).SetArtifacts(po.Artifacts).SetCustomMetadata(po.CustomMetadata).SetSourceRefs(po.SourceRefs).
+		SetStatus(po.Status).SetHatchetRunID(po.HatchetRunID).SetFailReason(po.FailReason)
+	if po.ParentID != nil {
+		builder.SetParentID(*po.ParentID)
+	} else {
+		builder.ClearParentID()
 	}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, chunk.TenantIDEQ(tenantID))
+		builder.Where(knowledgeitem.TenantIDEQ(tenantID))
 	}
-	pos, err := r.data.db.Chunk.Query().
-		Where(conditions...).
-		Order(ents.ApplyOrderBy(o.OrderBy)).
-		Offset(o.Offset).
-		Limit(o.Limit).
-		All(ctx)
-	if err != nil {
-		return nil, err
+	updated, err := builder.Save(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrKnowledgeItemNotFound
 	}
-	return pos, nil
+	return updated, err
 }
 
-func (r *knowledgeRepo) CountChunks(ctx context.Context, documentID int64, opts biz.ListOptions) (int, error) {
-	conditions := []predicate.Chunk{
-		chunk.DocumentIDEQ(documentID),
-		ents.ApplyFilter(opts.Filter),
+func (r *knowledgeRepo) DeleteItem(ctx context.Context, knowledgeID, itemID int64) error {
+	if _, err := r.FindItemByID(ctx, knowledgeID, itemID); err != nil {
+		return err
+	}
+	tx, err := r.data.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	chunkPredicates := []predicate.Chunk{chunk.KnowledgeIDEQ(knowledgeID), chunk.ItemIDEQ(itemID)}
+	itemPredicates := []predicate.KnowledgeItem{knowledgeitem.IDEQ(itemID), knowledgeitem.KnowledgeIDEQ(knowledgeID), knowledgeitem.DeletedAtIsNil()}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		chunkPredicates = append(chunkPredicates, chunk.TenantIDEQ(tenantID))
+		itemPredicates = append(itemPredicates, knowledgeitem.TenantIDEQ(tenantID))
+	}
+	if _, err = tx.Chunk.Delete().Where(chunkPredicates...).Exec(ctx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if _, err = tx.KnowledgeItem.Update().Where(itemPredicates...).SetDeletedAt(time.Now()).Save(ctx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *knowledgeRepo) CountItemChunks(ctx context.Context, itemID int64) (int, error) {
+	predicates := []predicate.Chunk{chunk.ItemIDEQ(itemID)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, chunk.TenantIDEQ(tenantID))
+	}
+	return r.data.db.Chunk.Query().Where(predicates...).Count(ctx)
+}
+
+func (r *knowledgeRepo) FindChunkByID(ctx context.Context, knowledgeID, chunkID int64) (*ent.Chunk, error) {
+	predicates := []predicate.Chunk{chunk.IDEQ(chunkID), chunk.KnowledgeIDEQ(knowledgeID)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, chunk.TenantIDEQ(tenantID))
+	}
+	po, err := r.data.db.Chunk.Query().Where(predicates...).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrChunkNotFound
+	}
+	return po, err
+}
+
+func (r *knowledgeRepo) ListChunks(ctx context.Context, query knowledgebiz.KnowledgeChunkListQuery) ([]*ent.Chunk, int, error) {
+	if _, err := r.FindItemByID(ctx, query.KnowledgeID, query.ItemID); err != nil {
+		return nil, 0, err
+	}
+	predicates := []predicate.Chunk{chunk.KnowledgeIDEQ(query.KnowledgeID), chunk.ItemIDEQ(query.ItemID)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, chunk.TenantIDEQ(tenantID))
+	}
+	if query.RootOnly {
+		predicates = append(predicates, chunk.ParentIDIsNil())
+	} else if query.ParentID != nil {
+		predicates = append(predicates, chunk.ParentIDEQ(*query.ParentID))
+	}
+	q := r.data.db.Chunk.Query().Where(predicates...)
+	total, err := q.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	offset, limit := pageBounds(query.Page, query.PageSize)
+	items, err := q.Order(chunk.BySequence()).Offset(offset).Limit(limit).All(ctx)
+	return items, total, err
+}
+
+func (r *knowledgeRepo) CreateChunk(ctx context.Context, po *ent.Chunk) (*ent.Chunk, error) {
+	if _, err := r.FindItemByID(ctx, po.KnowledgeID, po.ItemID); err != nil {
+		return nil, err
+	}
+	projectChunkTimeline(po)
+	builder := r.data.db.Chunk.Create().SetID(idgen.NextId()).SetKnowledgeID(po.KnowledgeID).SetItemID(po.ItemID).
+		SetKind(po.Kind).SetSequence(po.Sequence).SetContent(po.Content).SetEmbeddingContent(po.EmbeddingContent).
+		SetTokenCount(po.TokenCount).SetContentHash(po.ContentHash).SetLocator(po.Locator).SetMetadata(po.Metadata).
+		SetArtifacts(po.Artifacts).SetEnabled(po.Enabled).SetStatus(po.Status).SetFailReason(po.FailReason).
+		SetHitCount(po.HitCount).SetCreatorID(po.CreatorID).
+		SetNillableTimelineStartMs(po.TimelineStartMs).SetNillableTimelineEndMs(po.TimelineEndMs)
+	if po.ParentID != nil {
+		builder.SetParentID(*po.ParentID)
 	}
 	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
-		conditions = append(conditions, chunk.TenantIDEQ(tenantID))
+		builder.SetTenantID(tenantID)
+	} else {
+		builder.SetTenantID(po.TenantID)
 	}
-	return r.data.db.Chunk.Query().Where(conditions...).Count(ctx)
+	return builder.Save(ctx)
 }
 
-func (r *knowledgeRepo) UpdateChunk(ctx context.Context, c *ent.Chunk) (*ent.Chunk, error) {
-	builder := r.data.db.Chunk.UpdateOneID(c.ID)
-	if c.Content != "" {
-		builder.SetContent(c.Content)
-	}
-	if c.MetadataJSON != "" {
-		builder.SetMetadataJSON(c.MetadataJSON)
-	}
-	po, err := builder.Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) CreateChunks(ctx context.Context, chunks []*ent.Chunk) error {
-	if len(chunks) == 0 {
+func (r *knowledgeRepo) CreateChunks(ctx context.Context, items []*ent.Chunk) error {
+	if len(items) == 0 {
 		return nil
 	}
-	builders := make([]*ent.ChunkCreate, 0, len(chunks))
-	for _, c := range chunks {
-		builder := r.data.db.Chunk.Create().
-			SetID(idgen.NextId()).
-			SetDocumentID(c.DocumentID).
-			SetContent(c.Content)
-		if c.KnowledgeID > 0 {
-			builder.SetKnowledgeID(c.KnowledgeID)
+	builders := make([]*ent.ChunkCreate, 0, len(items))
+	for _, po := range items {
+		projectChunkTimeline(po)
+		if po.ID == 0 {
+			po.ID = idgen.NextId()
 		}
-		if c.TenantID > 0 {
-			builder.SetTenantID(c.TenantID)
-		} else if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder := r.data.db.Chunk.Create().SetID(po.ID).SetKnowledgeID(po.KnowledgeID).SetItemID(po.ItemID).
+			SetKind(po.Kind).SetSequence(po.Sequence).SetContent(po.Content).SetEmbeddingContent(po.EmbeddingContent).
+			SetTokenCount(po.TokenCount).SetContentHash(po.ContentHash).SetLocator(po.Locator).SetMetadata(po.Metadata).
+			SetArtifacts(po.Artifacts).SetEnabled(po.Enabled).SetStatus(po.Status).SetFailReason(po.FailReason).
+			SetHitCount(po.HitCount).SetCreatorID(po.CreatorID).
+			SetNillableTimelineStartMs(po.TimelineStartMs).SetNillableTimelineEndMs(po.TimelineEndMs)
+		if po.ParentID != nil {
+			builder.SetParentID(*po.ParentID)
+		}
+		if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
 			builder.SetTenantID(tenantID)
-		}
-		builder.SetSequence(c.Sequence)
-		if c.MetadataJSON != "" {
-			builder.SetMetadataJSON(c.MetadataJSON)
+		} else {
+			builder.SetTenantID(po.TenantID)
 		}
 		builders = append(builders, builder)
 	}
@@ -327,79 +357,54 @@ func (r *knowledgeRepo) CreateChunks(ctx context.Context, chunks []*ent.Chunk) e
 	return err
 }
 
-func (r *knowledgeRepo) SearchByKeyword(ctx context.Context, knowledgeID int64, query string, topK int) ([]*ent.Chunk, error) {
-	if topK <= 0 {
-		topK = 5
+func (r *knowledgeRepo) UpdateChunk(ctx context.Context, po *ent.Chunk) (*ent.Chunk, error) {
+	projectChunkTimeline(po)
+	builder := r.data.db.Chunk.UpdateOneID(po.ID).Where(chunk.KnowledgeIDEQ(po.KnowledgeID)).SetKind(po.Kind).
+		SetSequence(po.Sequence).SetContent(po.Content).SetEmbeddingContent(po.EmbeddingContent).SetTokenCount(po.TokenCount).
+		SetContentHash(po.ContentHash).SetLocator(po.Locator).SetMetadata(po.Metadata).SetArtifacts(po.Artifacts).
+		SetEnabled(po.Enabled).SetStatus(po.Status).SetFailReason(po.FailReason).SetHitCount(po.HitCount)
+	if po.ParentID != nil {
+		builder.SetParentID(*po.ParentID)
+	} else {
+		builder.ClearParentID()
 	}
-	docIDs, err := r.data.db.KnowledgeDocument.Query().
-		Where(
-			knowledgedocument.KnowledgeIDEQ(knowledgeID),
-		).
-		IDs(ctx)
-	if err != nil {
-		return nil, err
+	if po.TimelineStartMs != nil && po.TimelineEndMs != nil {
+		builder.SetTimelineStartMs(*po.TimelineStartMs).SetTimelineEndMs(*po.TimelineEndMs)
+	} else {
+		builder.ClearTimelineStartMs().ClearTimelineEndMs()
 	}
-	if len(docIDs) == 0 {
-		return nil, nil
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		builder.Where(chunk.TenantIDEQ(tenantID))
 	}
-
-	pos, err := r.data.db.Chunk.Query().
-		Where(
-			chunk.DocumentIDIn(docIDs...),
-			chunk.ContentContains(query),
-		).
-		Limit(topK).
-		All(ctx)
-	if err != nil {
-		return nil, err
+	updated, err := builder.Save(ctx)
+	if ent.IsNotFound(err) {
+		return nil, knowledgebiz.ErrChunkNotFound
 	}
-	return pos, nil
+	return updated, err
 }
 
-func (r *knowledgeRepo) UpdateEmbeddingStatus(ctx context.Context, chunkID int64, status int32) error {
-	_, err := r.data.db.Chunk.UpdateOneID(chunkID).
-		SetEmbeddingStatus(status).
-		Save(ctx)
+func projectChunkTimeline(po *ent.Chunk) {
+	if po == nil {
+		return
+	}
+	startMS, endMS, ok := chunkTimeline(po.Locator)
+	if !ok {
+		po.TimelineStartMs = nil
+		po.TimelineEndMs = nil
+		return
+	}
+	po.TimelineStartMs = &startMS
+	po.TimelineEndMs = &endMS
+}
+
+func (r *knowledgeRepo) DeleteChunk(ctx context.Context, knowledgeID, chunkID int64) error {
+	predicates := []predicate.Chunk{chunk.IDEQ(chunkID), chunk.KnowledgeIDEQ(knowledgeID)}
+	if tenantID := TenantIDFromCtx(ctx); tenantID > 0 {
+		predicates = append(predicates, chunk.TenantIDEQ(tenantID))
+	}
+	count, err := r.data.db.Chunk.Delete().Where(predicates...).Exec(ctx)
+	if err == nil && count == 0 {
+		return knowledgebiz.ErrChunkNotFound
+	}
 	return err
-}
-
-// DocumentReview methods
-
-func (r *knowledgeRepo) CreateDocumentReview(ctx context.Context, review *ent.KnowledgeDocumentReview) (*ent.KnowledgeDocumentReview, error) {
-	po, err := r.data.db.KnowledgeDocumentReview.Create().
-		SetID(idgen.NextId()).
-		SetDocumentID(review.DocumentID).
-		SetReviewerID(review.ReviewerID).
-		SetStatus(review.Status).
-		SetComments(review.Comments).
-		Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) FindDocumentReviewByDocumentID(ctx context.Context, documentID int64) (*ent.KnowledgeDocumentReview, error) {
-	po, err := r.data.db.KnowledgeDocumentReview.Query().
-		Where(knowledgedocumentreview.DocumentIDEQ(documentID)).
-		First(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, biz.ErrDocumentReviewNotFound
-		}
-		return nil, err
-	}
-	return po, nil
-}
-
-func (r *knowledgeRepo) UpdateDocumentReview(ctx context.Context, review *ent.KnowledgeDocumentReview) (*ent.KnowledgeDocumentReview, error) {
-	po, err := r.data.db.KnowledgeDocumentReview.UpdateOneID(review.ID).
-		SetStatus(review.Status).
-		SetComments(review.Comments).
-		SetReviewerID(review.ReviewerID).
-		Save(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return po, nil
 }

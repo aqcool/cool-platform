@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 interface DataTableProps {
   columns: ColumnDef<TData, TValue>[];
@@ -73,7 +73,9 @@ const table = useVueTable({
   onColumnVisibilityChange: (updaterOrValue) => valueUpdater(updaterOrValue, columnVisibility),
   onRowSelectionChange: (updaterOrValue) => valueUpdater(updaterOrValue, rowSelection),
   manualPagination: true,
-  pageCount: computed(() => props.pageCount),
+  get pageCount() {
+    return props.pageCount;
+  },
   state: {
     get sorting() {
       return sorting.value;
@@ -95,10 +97,6 @@ const table = useVueTable({
     },
   },
 });
-
-function goToPage(page: number) {
-  emit('update:pageIndex', page);
-}
 
 function previousPage() {
   if (props.pageIndex > 0) {
@@ -187,7 +185,7 @@ function lastPage() {
 
     <!-- 分页区域 -->
     <div v-if="showPagination" class="flex items-center justify-between px-2 py-4 flex-shrink-0">
-      <div class="text-sm text-muted-foreground"> 共 {{ pageCount }} 页 </div>
+      <div class="text-sm text-muted-foreground">共 {{ pageCount }} 页</div>
       <div class="flex items-center space-x-2">
         <Button variant="outline" size="sm" @click="firstPage" :disabled="pageIndex === 0">
           <ChevronsLeft class="h-4 w-4" />

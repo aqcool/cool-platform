@@ -1,53 +1,23 @@
+import type { RouteMeta } from 'vue-router';
 import { useUserStore } from '@/store/modules/user';
 
 export function usePermission() {
-  const userStore = useUserStore();
+  const user = useUserStore();
+  const granted = (code: string) => user.getPermissions.includes(code);
 
-  /**
-   * 检查权限
-   * @param accesses
-   */
-  function _somePermissions(accesses: string[]) {
-    return userStore.getPermissions.some((item) => {
-      return accesses.includes(item);
-    });
+  function hasPermission(codes: string[]) {
+    return !codes?.length || codes.some(granted);
   }
 
-  /**
-   * 判断是否存在权限
-   * 可用于 v-if 显示逻辑
-   * */
-  function hasPermission(accesses: string[]): boolean {
-    if (!accesses || !accesses.length) return true;
-    return _somePermissions(accesses);
+  function canAccessRoute(meta: RouteMeta = {}) {
+    if (meta.requiresSuperAdmin && !user.isSuperAdmin) return false;
+    return !Array.isArray(meta.permissions) || hasPermission(meta.permissions);
   }
 
-  /**
-   * 是否包含指定的所有权限
-   * 检查用户是否拥有 accesses 列表中的每一个权限
-   * @param accesses 需要检查的权限列表
-   */
-  function hasEveryPermission(accesses: string[]): boolean {
-    const permissionsList = userStore.getPermissions;
-    if (Array.isArray(accesses)) {
-      // 检查给定列表中的每个权限用户都有
-      return accesses.every((access) => permissionsList.includes(access));
-    }
-    throw new Error(`[hasEveryPermission]: ${accesses} should be a array !`);
-  }
-
-  /**
-   * 是否包含其中某个权限
-   * @param accesses
-   * @param accessMap
-   */
-  function hasSomePermission(accesses: string[]): boolean {
-    const permissionsList = userStore.getPermissions;
-    if (Array.isArray(accesses)) {
-      return permissionsList.some((access) => accesses.includes(access));
-    }
-    throw new Error(`[hasSomePermission]: ${accesses} should be a array !`);
-  }
-
-  return { hasPermission, hasEveryPermission, hasSomePermission };
+  return {
+    hasPermission,
+    hasSomePermission: (codes: string[]) => codes.some(granted),
+    hasEveryPermission: (codes: string[]) => codes.every(granted),
+    canAccessRoute,
+  };
 }

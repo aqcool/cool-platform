@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/predicate"
 )
 
@@ -74,13 +75,18 @@ func KnowledgeID(v int64) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldKnowledgeID, v))
 }
 
-// DocumentID applies equality check predicate on the "document_id" field. It's identical to DocumentIDEQ.
-func DocumentID(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldDocumentID, v))
+// ItemID applies equality check predicate on the "item_id" field. It's identical to ItemIDEQ.
+func ItemID(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldItemID, v))
+}
+
+// ParentID applies equality check predicate on the "parent_id" field. It's identical to ParentIDEQ.
+func ParentID(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldParentID, v))
 }
 
 // Sequence applies equality check predicate on the "sequence" field. It's identical to SequenceEQ.
-func Sequence(v float64) predicate.Chunk {
+func Sequence(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldSequence, v))
 }
 
@@ -89,14 +95,34 @@ func Content(v string) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldContent, v))
 }
 
-// MetadataJSON applies equality check predicate on the "metadata_json" field. It's identical to MetadataJSONEQ.
-func MetadataJSON(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldMetadataJSON, v))
+// EmbeddingContent applies equality check predicate on the "embedding_content" field. It's identical to EmbeddingContentEQ.
+func EmbeddingContent(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldEmbeddingContent, v))
 }
 
-// EmbeddingStatus applies equality check predicate on the "embedding_status" field. It's identical to EmbeddingStatusEQ.
-func EmbeddingStatus(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldEmbeddingStatus, v))
+// TokenCount applies equality check predicate on the "token_count" field. It's identical to TokenCountEQ.
+func TokenCount(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTokenCount, v))
+}
+
+// ContentHash applies equality check predicate on the "content_hash" field. It's identical to ContentHashEQ.
+func ContentHash(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldContentHash, v))
+}
+
+// TimelineStartMs applies equality check predicate on the "timeline_start_ms" field. It's identical to TimelineStartMsEQ.
+func TimelineStartMs(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTimelineStartMs, v))
+}
+
+// TimelineEndMs applies equality check predicate on the "timeline_end_ms" field. It's identical to TimelineEndMsEQ.
+func TimelineEndMs(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTimelineEndMs, v))
+}
+
+// Enabled applies equality check predicate on the "enabled" field. It's identical to EnabledEQ.
+func Enabled(v bool) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldEnabled, v))
 }
 
 // CreatorID applies equality check predicate on the "creator_id" field. It's identical to CreatorIDEQ.
@@ -104,19 +130,14 @@ func CreatorID(v int64) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldCreatorID, v))
 }
 
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldStatus, v))
-}
-
 // FailReason applies equality check predicate on the "fail_reason" field. It's identical to FailReasonEQ.
 func FailReason(v string) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldFailReason, v))
 }
 
-// Hit applies equality check predicate on the "hit" field. It's identical to HitEQ.
-func Hit(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldHit, v))
+// HitCount applies equality check predicate on the "hit_count" field. It's identical to HitCountEQ.
+func HitCount(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldHitCount, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -259,103 +280,113 @@ func KnowledgeIDNotIn(vs ...int64) predicate.Chunk {
 	return predicate.Chunk(sql.FieldNotIn(FieldKnowledgeID, vs...))
 }
 
-// KnowledgeIDGT applies the GT predicate on the "knowledge_id" field.
-func KnowledgeIDGT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldKnowledgeID, v))
+// ItemIDEQ applies the EQ predicate on the "item_id" field.
+func ItemIDEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldItemID, v))
 }
 
-// KnowledgeIDGTE applies the GTE predicate on the "knowledge_id" field.
-func KnowledgeIDGTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldKnowledgeID, v))
+// ItemIDNEQ applies the NEQ predicate on the "item_id" field.
+func ItemIDNEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldItemID, v))
 }
 
-// KnowledgeIDLT applies the LT predicate on the "knowledge_id" field.
-func KnowledgeIDLT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldKnowledgeID, v))
+// ItemIDIn applies the In predicate on the "item_id" field.
+func ItemIDIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldItemID, vs...))
 }
 
-// KnowledgeIDLTE applies the LTE predicate on the "knowledge_id" field.
-func KnowledgeIDLTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldKnowledgeID, v))
+// ItemIDNotIn applies the NotIn predicate on the "item_id" field.
+func ItemIDNotIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldItemID, vs...))
 }
 
-// DocumentIDEQ applies the EQ predicate on the "document_id" field.
-func DocumentIDEQ(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldDocumentID, v))
+// ParentIDEQ applies the EQ predicate on the "parent_id" field.
+func ParentIDEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldParentID, v))
 }
 
-// DocumentIDNEQ applies the NEQ predicate on the "document_id" field.
-func DocumentIDNEQ(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNEQ(FieldDocumentID, v))
+// ParentIDNEQ applies the NEQ predicate on the "parent_id" field.
+func ParentIDNEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldParentID, v))
 }
 
-// DocumentIDIn applies the In predicate on the "document_id" field.
-func DocumentIDIn(vs ...int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldIn(FieldDocumentID, vs...))
+// ParentIDIn applies the In predicate on the "parent_id" field.
+func ParentIDIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldParentID, vs...))
 }
 
-// DocumentIDNotIn applies the NotIn predicate on the "document_id" field.
-func DocumentIDNotIn(vs ...int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotIn(FieldDocumentID, vs...))
+// ParentIDNotIn applies the NotIn predicate on the "parent_id" field.
+func ParentIDNotIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldParentID, vs...))
 }
 
-// DocumentIDGT applies the GT predicate on the "document_id" field.
-func DocumentIDGT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldDocumentID, v))
+// ParentIDIsNil applies the IsNil predicate on the "parent_id" field.
+func ParentIDIsNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldIsNull(FieldParentID))
 }
 
-// DocumentIDGTE applies the GTE predicate on the "document_id" field.
-func DocumentIDGTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldDocumentID, v))
+// ParentIDNotNil applies the NotNil predicate on the "parent_id" field.
+func ParentIDNotNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotNull(FieldParentID))
 }
 
-// DocumentIDLT applies the LT predicate on the "document_id" field.
-func DocumentIDLT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldDocumentID, v))
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v Kind) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldKind, v))
 }
 
-// DocumentIDLTE applies the LTE predicate on the "document_id" field.
-func DocumentIDLTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldDocumentID, v))
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v Kind) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldKind, v))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...Kind) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldKind, vs...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...Kind) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldKind, vs...))
 }
 
 // SequenceEQ applies the EQ predicate on the "sequence" field.
-func SequenceEQ(v float64) predicate.Chunk {
+func SequenceEQ(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldEQ(FieldSequence, v))
 }
 
 // SequenceNEQ applies the NEQ predicate on the "sequence" field.
-func SequenceNEQ(v float64) predicate.Chunk {
+func SequenceNEQ(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldNEQ(FieldSequence, v))
 }
 
 // SequenceIn applies the In predicate on the "sequence" field.
-func SequenceIn(vs ...float64) predicate.Chunk {
+func SequenceIn(vs ...int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldIn(FieldSequence, vs...))
 }
 
 // SequenceNotIn applies the NotIn predicate on the "sequence" field.
-func SequenceNotIn(vs ...float64) predicate.Chunk {
+func SequenceNotIn(vs ...int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldNotIn(FieldSequence, vs...))
 }
 
 // SequenceGT applies the GT predicate on the "sequence" field.
-func SequenceGT(v float64) predicate.Chunk {
+func SequenceGT(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldGT(FieldSequence, v))
 }
 
 // SequenceGTE applies the GTE predicate on the "sequence" field.
-func SequenceGTE(v float64) predicate.Chunk {
+func SequenceGTE(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldGTE(FieldSequence, v))
 }
 
 // SequenceLT applies the LT predicate on the "sequence" field.
-func SequenceLT(v float64) predicate.Chunk {
+func SequenceLT(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldLT(FieldSequence, v))
 }
 
 // SequenceLTE applies the LTE predicate on the "sequence" field.
-func SequenceLTE(v float64) predicate.Chunk {
+func SequenceLTE(v int) predicate.Chunk {
 	return predicate.Chunk(sql.FieldLTE(FieldSequence, v))
 }
 
@@ -424,119 +455,324 @@ func ContentContainsFold(v string) predicate.Chunk {
 	return predicate.Chunk(sql.FieldContainsFold(FieldContent, v))
 }
 
-// MetadataJSONEQ applies the EQ predicate on the "metadata_json" field.
-func MetadataJSONEQ(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldMetadataJSON, v))
+// EmbeddingContentEQ applies the EQ predicate on the "embedding_content" field.
+func EmbeddingContentEQ(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONNEQ applies the NEQ predicate on the "metadata_json" field.
-func MetadataJSONNEQ(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNEQ(FieldMetadataJSON, v))
+// EmbeddingContentNEQ applies the NEQ predicate on the "embedding_content" field.
+func EmbeddingContentNEQ(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONIn applies the In predicate on the "metadata_json" field.
-func MetadataJSONIn(vs ...string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldIn(FieldMetadataJSON, vs...))
+// EmbeddingContentIn applies the In predicate on the "embedding_content" field.
+func EmbeddingContentIn(vs ...string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldEmbeddingContent, vs...))
 }
 
-// MetadataJSONNotIn applies the NotIn predicate on the "metadata_json" field.
-func MetadataJSONNotIn(vs ...string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotIn(FieldMetadataJSON, vs...))
+// EmbeddingContentNotIn applies the NotIn predicate on the "embedding_content" field.
+func EmbeddingContentNotIn(vs ...string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldEmbeddingContent, vs...))
 }
 
-// MetadataJSONGT applies the GT predicate on the "metadata_json" field.
-func MetadataJSONGT(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldMetadataJSON, v))
+// EmbeddingContentGT applies the GT predicate on the "embedding_content" field.
+func EmbeddingContentGT(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONGTE applies the GTE predicate on the "metadata_json" field.
-func MetadataJSONGTE(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldMetadataJSON, v))
+// EmbeddingContentGTE applies the GTE predicate on the "embedding_content" field.
+func EmbeddingContentGTE(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONLT applies the LT predicate on the "metadata_json" field.
-func MetadataJSONLT(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldMetadataJSON, v))
+// EmbeddingContentLT applies the LT predicate on the "embedding_content" field.
+func EmbeddingContentLT(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONLTE applies the LTE predicate on the "metadata_json" field.
-func MetadataJSONLTE(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldMetadataJSON, v))
+// EmbeddingContentLTE applies the LTE predicate on the "embedding_content" field.
+func EmbeddingContentLTE(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONContains applies the Contains predicate on the "metadata_json" field.
-func MetadataJSONContains(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldContains(FieldMetadataJSON, v))
+// EmbeddingContentContains applies the Contains predicate on the "embedding_content" field.
+func EmbeddingContentContains(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldContains(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONHasPrefix applies the HasPrefix predicate on the "metadata_json" field.
-func MetadataJSONHasPrefix(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldHasPrefix(FieldMetadataJSON, v))
+// EmbeddingContentHasPrefix applies the HasPrefix predicate on the "embedding_content" field.
+func EmbeddingContentHasPrefix(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldHasPrefix(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONHasSuffix applies the HasSuffix predicate on the "metadata_json" field.
-func MetadataJSONHasSuffix(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldHasSuffix(FieldMetadataJSON, v))
+// EmbeddingContentHasSuffix applies the HasSuffix predicate on the "embedding_content" field.
+func EmbeddingContentHasSuffix(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldHasSuffix(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONIsNil applies the IsNil predicate on the "metadata_json" field.
-func MetadataJSONIsNil() predicate.Chunk {
-	return predicate.Chunk(sql.FieldIsNull(FieldMetadataJSON))
+// EmbeddingContentIsNil applies the IsNil predicate on the "embedding_content" field.
+func EmbeddingContentIsNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldIsNull(FieldEmbeddingContent))
 }
 
-// MetadataJSONNotNil applies the NotNil predicate on the "metadata_json" field.
-func MetadataJSONNotNil() predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotNull(FieldMetadataJSON))
+// EmbeddingContentNotNil applies the NotNil predicate on the "embedding_content" field.
+func EmbeddingContentNotNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotNull(FieldEmbeddingContent))
 }
 
-// MetadataJSONEqualFold applies the EqualFold predicate on the "metadata_json" field.
-func MetadataJSONEqualFold(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEqualFold(FieldMetadataJSON, v))
+// EmbeddingContentEqualFold applies the EqualFold predicate on the "embedding_content" field.
+func EmbeddingContentEqualFold(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEqualFold(FieldEmbeddingContent, v))
 }
 
-// MetadataJSONContainsFold applies the ContainsFold predicate on the "metadata_json" field.
-func MetadataJSONContainsFold(v string) predicate.Chunk {
-	return predicate.Chunk(sql.FieldContainsFold(FieldMetadataJSON, v))
+// EmbeddingContentContainsFold applies the ContainsFold predicate on the "embedding_content" field.
+func EmbeddingContentContainsFold(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldContainsFold(FieldEmbeddingContent, v))
 }
 
-// EmbeddingStatusEQ applies the EQ predicate on the "embedding_status" field.
-func EmbeddingStatusEQ(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldEmbeddingStatus, v))
+// TokenCountEQ applies the EQ predicate on the "token_count" field.
+func TokenCountEQ(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTokenCount, v))
 }
 
-// EmbeddingStatusNEQ applies the NEQ predicate on the "embedding_status" field.
-func EmbeddingStatusNEQ(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNEQ(FieldEmbeddingStatus, v))
+// TokenCountNEQ applies the NEQ predicate on the "token_count" field.
+func TokenCountNEQ(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldTokenCount, v))
 }
 
-// EmbeddingStatusIn applies the In predicate on the "embedding_status" field.
-func EmbeddingStatusIn(vs ...int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldIn(FieldEmbeddingStatus, vs...))
+// TokenCountIn applies the In predicate on the "token_count" field.
+func TokenCountIn(vs ...int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldTokenCount, vs...))
 }
 
-// EmbeddingStatusNotIn applies the NotIn predicate on the "embedding_status" field.
-func EmbeddingStatusNotIn(vs ...int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotIn(FieldEmbeddingStatus, vs...))
+// TokenCountNotIn applies the NotIn predicate on the "token_count" field.
+func TokenCountNotIn(vs ...int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldTokenCount, vs...))
 }
 
-// EmbeddingStatusGT applies the GT predicate on the "embedding_status" field.
-func EmbeddingStatusGT(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldEmbeddingStatus, v))
+// TokenCountGT applies the GT predicate on the "token_count" field.
+func TokenCountGT(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldTokenCount, v))
 }
 
-// EmbeddingStatusGTE applies the GTE predicate on the "embedding_status" field.
-func EmbeddingStatusGTE(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldEmbeddingStatus, v))
+// TokenCountGTE applies the GTE predicate on the "token_count" field.
+func TokenCountGTE(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldTokenCount, v))
 }
 
-// EmbeddingStatusLT applies the LT predicate on the "embedding_status" field.
-func EmbeddingStatusLT(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldEmbeddingStatus, v))
+// TokenCountLT applies the LT predicate on the "token_count" field.
+func TokenCountLT(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldTokenCount, v))
 }
 
-// EmbeddingStatusLTE applies the LTE predicate on the "embedding_status" field.
-func EmbeddingStatusLTE(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldEmbeddingStatus, v))
+// TokenCountLTE applies the LTE predicate on the "token_count" field.
+func TokenCountLTE(v int) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldTokenCount, v))
+}
+
+// ContentHashEQ applies the EQ predicate on the "content_hash" field.
+func ContentHashEQ(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldContentHash, v))
+}
+
+// ContentHashNEQ applies the NEQ predicate on the "content_hash" field.
+func ContentHashNEQ(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldContentHash, v))
+}
+
+// ContentHashIn applies the In predicate on the "content_hash" field.
+func ContentHashIn(vs ...string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldContentHash, vs...))
+}
+
+// ContentHashNotIn applies the NotIn predicate on the "content_hash" field.
+func ContentHashNotIn(vs ...string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldContentHash, vs...))
+}
+
+// ContentHashGT applies the GT predicate on the "content_hash" field.
+func ContentHashGT(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldContentHash, v))
+}
+
+// ContentHashGTE applies the GTE predicate on the "content_hash" field.
+func ContentHashGTE(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldContentHash, v))
+}
+
+// ContentHashLT applies the LT predicate on the "content_hash" field.
+func ContentHashLT(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldContentHash, v))
+}
+
+// ContentHashLTE applies the LTE predicate on the "content_hash" field.
+func ContentHashLTE(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldContentHash, v))
+}
+
+// ContentHashContains applies the Contains predicate on the "content_hash" field.
+func ContentHashContains(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldContains(FieldContentHash, v))
+}
+
+// ContentHashHasPrefix applies the HasPrefix predicate on the "content_hash" field.
+func ContentHashHasPrefix(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldHasPrefix(FieldContentHash, v))
+}
+
+// ContentHashHasSuffix applies the HasSuffix predicate on the "content_hash" field.
+func ContentHashHasSuffix(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldHasSuffix(FieldContentHash, v))
+}
+
+// ContentHashIsNil applies the IsNil predicate on the "content_hash" field.
+func ContentHashIsNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldIsNull(FieldContentHash))
+}
+
+// ContentHashNotNil applies the NotNil predicate on the "content_hash" field.
+func ContentHashNotNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotNull(FieldContentHash))
+}
+
+// ContentHashEqualFold applies the EqualFold predicate on the "content_hash" field.
+func ContentHashEqualFold(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEqualFold(FieldContentHash, v))
+}
+
+// ContentHashContainsFold applies the ContainsFold predicate on the "content_hash" field.
+func ContentHashContainsFold(v string) predicate.Chunk {
+	return predicate.Chunk(sql.FieldContainsFold(FieldContentHash, v))
+}
+
+// TimelineStartMsEQ applies the EQ predicate on the "timeline_start_ms" field.
+func TimelineStartMsEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsNEQ applies the NEQ predicate on the "timeline_start_ms" field.
+func TimelineStartMsNEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsIn applies the In predicate on the "timeline_start_ms" field.
+func TimelineStartMsIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldTimelineStartMs, vs...))
+}
+
+// TimelineStartMsNotIn applies the NotIn predicate on the "timeline_start_ms" field.
+func TimelineStartMsNotIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldTimelineStartMs, vs...))
+}
+
+// TimelineStartMsGT applies the GT predicate on the "timeline_start_ms" field.
+func TimelineStartMsGT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsGTE applies the GTE predicate on the "timeline_start_ms" field.
+func TimelineStartMsGTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsLT applies the LT predicate on the "timeline_start_ms" field.
+func TimelineStartMsLT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsLTE applies the LTE predicate on the "timeline_start_ms" field.
+func TimelineStartMsLTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldTimelineStartMs, v))
+}
+
+// TimelineStartMsIsNil applies the IsNil predicate on the "timeline_start_ms" field.
+func TimelineStartMsIsNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldIsNull(FieldTimelineStartMs))
+}
+
+// TimelineStartMsNotNil applies the NotNil predicate on the "timeline_start_ms" field.
+func TimelineStartMsNotNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotNull(FieldTimelineStartMs))
+}
+
+// TimelineEndMsEQ applies the EQ predicate on the "timeline_end_ms" field.
+func TimelineEndMsEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsNEQ applies the NEQ predicate on the "timeline_end_ms" field.
+func TimelineEndMsNEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsIn applies the In predicate on the "timeline_end_ms" field.
+func TimelineEndMsIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldTimelineEndMs, vs...))
+}
+
+// TimelineEndMsNotIn applies the NotIn predicate on the "timeline_end_ms" field.
+func TimelineEndMsNotIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldTimelineEndMs, vs...))
+}
+
+// TimelineEndMsGT applies the GT predicate on the "timeline_end_ms" field.
+func TimelineEndMsGT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsGTE applies the GTE predicate on the "timeline_end_ms" field.
+func TimelineEndMsGTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsLT applies the LT predicate on the "timeline_end_ms" field.
+func TimelineEndMsLT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsLTE applies the LTE predicate on the "timeline_end_ms" field.
+func TimelineEndMsLTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldTimelineEndMs, v))
+}
+
+// TimelineEndMsIsNil applies the IsNil predicate on the "timeline_end_ms" field.
+func TimelineEndMsIsNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldIsNull(FieldTimelineEndMs))
+}
+
+// TimelineEndMsNotNil applies the NotNil predicate on the "timeline_end_ms" field.
+func TimelineEndMsNotNil() predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotNull(FieldTimelineEndMs))
+}
+
+// EnabledEQ applies the EQ predicate on the "enabled" field.
+func EnabledEQ(v bool) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldEnabled, v))
+}
+
+// EnabledNEQ applies the NEQ predicate on the "enabled" field.
+func EnabledNEQ(v bool) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldEnabled, v))
+}
+
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v Status) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldStatus, v))
+}
+
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v Status) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldStatus, v))
+}
+
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...Status) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldStatus, vs...))
+}
+
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...Status) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldStatus, vs...))
 }
 
 // CreatorIDEQ applies the EQ predicate on the "creator_id" field.
@@ -577,46 +813,6 @@ func CreatorIDLT(v int64) predicate.Chunk {
 // CreatorIDLTE applies the LTE predicate on the "creator_id" field.
 func CreatorIDLTE(v int64) predicate.Chunk {
 	return predicate.Chunk(sql.FieldLTE(FieldCreatorID, v))
-}
-
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldStatus, v))
-}
-
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNEQ(FieldStatus, v))
-}
-
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldIn(FieldStatus, vs...))
-}
-
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldStatus, v))
-}
-
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldStatus, v))
-}
-
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldStatus, v))
-}
-
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v int32) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldStatus, v))
 }
 
 // FailReasonEQ applies the EQ predicate on the "fail_reason" field.
@@ -694,44 +890,136 @@ func FailReasonContainsFold(v string) predicate.Chunk {
 	return predicate.Chunk(sql.FieldContainsFold(FieldFailReason, v))
 }
 
-// HitEQ applies the EQ predicate on the "hit" field.
-func HitEQ(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldEQ(FieldHit, v))
+// HitCountEQ applies the EQ predicate on the "hit_count" field.
+func HitCountEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldEQ(FieldHitCount, v))
 }
 
-// HitNEQ applies the NEQ predicate on the "hit" field.
-func HitNEQ(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNEQ(FieldHit, v))
+// HitCountNEQ applies the NEQ predicate on the "hit_count" field.
+func HitCountNEQ(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNEQ(FieldHitCount, v))
 }
 
-// HitIn applies the In predicate on the "hit" field.
-func HitIn(vs ...int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldIn(FieldHit, vs...))
+// HitCountIn applies the In predicate on the "hit_count" field.
+func HitCountIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldIn(FieldHitCount, vs...))
 }
 
-// HitNotIn applies the NotIn predicate on the "hit" field.
-func HitNotIn(vs ...int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldNotIn(FieldHit, vs...))
+// HitCountNotIn applies the NotIn predicate on the "hit_count" field.
+func HitCountNotIn(vs ...int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldNotIn(FieldHitCount, vs...))
 }
 
-// HitGT applies the GT predicate on the "hit" field.
-func HitGT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGT(FieldHit, v))
+// HitCountGT applies the GT predicate on the "hit_count" field.
+func HitCountGT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGT(FieldHitCount, v))
 }
 
-// HitGTE applies the GTE predicate on the "hit" field.
-func HitGTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldGTE(FieldHit, v))
+// HitCountGTE applies the GTE predicate on the "hit_count" field.
+func HitCountGTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldGTE(FieldHitCount, v))
 }
 
-// HitLT applies the LT predicate on the "hit" field.
-func HitLT(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLT(FieldHit, v))
+// HitCountLT applies the LT predicate on the "hit_count" field.
+func HitCountLT(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLT(FieldHitCount, v))
 }
 
-// HitLTE applies the LTE predicate on the "hit" field.
-func HitLTE(v int64) predicate.Chunk {
-	return predicate.Chunk(sql.FieldLTE(FieldHit, v))
+// HitCountLTE applies the LTE predicate on the "hit_count" field.
+func HitCountLTE(v int64) predicate.Chunk {
+	return predicate.Chunk(sql.FieldLTE(FieldHitCount, v))
+}
+
+// HasKnowledge applies the HasEdge predicate on the "knowledge" edge.
+func HasKnowledge() predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, KnowledgeTable, KnowledgeColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKnowledgeWith applies the HasEdge predicate on the "knowledge" edge with a given conditions (other predicates).
+func HasKnowledgeWith(preds ...predicate.Knowledge) predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := newKnowledgeStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasItem applies the HasEdge predicate on the "item" edge.
+func HasItem() predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasItemWith applies the HasEdge predicate on the "item" edge with a given conditions (other predicates).
+func HasItemWith(preds ...predicate.KnowledgeItem) predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := newItemStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasParent applies the HasEdge predicate on the "parent" edge.
+func HasParent() predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ParentTable, ParentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasParentWith applies the HasEdge predicate on the "parent" edge with a given conditions (other predicates).
+func HasParentWith(preds ...predicate.Chunk) predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := newParentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasChildren applies the HasEdge predicate on the "children" edge.
+func HasChildren() predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ChildrenTable, ChildrenColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChildrenWith applies the HasEdge predicate on the "children" edge with a given conditions (other predicates).
+func HasChildrenWith(preds ...predicate.Chunk) predicate.Chunk {
+	return predicate.Chunk(func(s *sql.Selector) {
+		step := newChildrenStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

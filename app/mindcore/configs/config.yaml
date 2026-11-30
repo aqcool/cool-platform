@@ -8,24 +8,22 @@ server:
 data:
   database:
     driver: postgres
-    source: host=127.0.0.1 port=5432 user=postgres password=REPLACE_ME dbname=mindcore sslmode=disable
+    source: host=127.0.0.1 port=5432 user=postgres password=12345678 dbname=cool-platform sslmode=disable
   redis:
     addr: 127.0.0.1:6379
+    password: "123456"
     read_timeout: 0.2s
     write_timeout: 0.2s
 encryption:
-  secret_key: "REPLACE_ME"  # 32 字节密钥，生产环境应使用环境变量或密钥管理服务
-auth:
-  secret: REPLACE_ME  # JWT Secret，与 storage 服务保持一致
-  expires: 86400  # Token 过期时间（秒），24小时
+  secret_key: "${MINDCORE_ENCRYPTION_SECRET_KEY}"  # 必须通过环境变量注入 32 字节密钥
 
 storage:
   # When set, knowledge uploads use the storage microservice (/v1/file/*) instead of direct S3 below.
   # service_url: http://127.0.0.1:8103
   s3:
     endpoint: 127.0.0.1:9000
-    access_key: REPLACE_ME
-    secret_key: REPLACE_ME
+    access_key: rustfsadmin
+    secret_key: rustfsadmin
     use_ssl: false
     region: us-east-1
   bucket:
@@ -50,3 +48,38 @@ hatchet:
     isolation_enabled: true
     max_concurrent_per_tenant: 10
     max_queue_depth_per_tenant: 100
+
+knowledge:
+  media_parser:
+    ffmpeg_executable: "ffmpeg"
+    ffprobe_executable: "ffprobe"
+    temporary_directory: ""
+    timeout_seconds: 300
+    max_source_bytes: 4294967296
+  document_parser:
+    executable: "pdf2md"
+    timeout_seconds: 120
+    max_source_bytes: 268435456
+    max_asset_bytes: 67108864
+    max_total_asset_bytes: 268435456
+    max_concurrent: 2
+  qdrant:
+    endpoint: "http://127.0.0.1:6333"
+    api_key: ""
+    collection_prefix: "mindcore_knowledge"
+    timeout_seconds: 30
+  neo4j:
+    uri: "neo4j://127.0.0.1:7687"
+    username: "neo4j"
+    password: "mindcore-neo4j"
+    database: "neo4j"
+    timeout_seconds: 30
+
+observability:
+  otel:
+    endpoint: "127.0.0.1:4317"
+    tracing_enabled: true
+    sampling_ratio: 1.0
+  loki:
+    endpoint: "http://127.0.0.1:3100"
+    query_timeout: 30

@@ -110,20 +110,6 @@ func (_u *PluginOAuthAuthUpdate) AddPluginID(v int64) *PluginOAuthAuthUpdate {
 	return _u
 }
 
-// SetIsDraft sets the "is_draft" field.
-func (_u *PluginOAuthAuthUpdate) SetIsDraft(v bool) *PluginOAuthAuthUpdate {
-	_u.mutation.SetIsDraft(v)
-	return _u
-}
-
-// SetNillableIsDraft sets the "is_draft" field if the given value is not nil.
-func (_u *PluginOAuthAuthUpdate) SetNillableIsDraft(v *bool) *PluginOAuthAuthUpdate {
-	if v != nil {
-		_u.SetIsDraft(*v)
-	}
-	return _u
-}
-
 // SetOauthConfig sets the "oauth_config" field.
 func (_u *PluginOAuthAuthUpdate) SetOauthConfig(v map[string]interface{}) *PluginOAuthAuthUpdate {
 	_u.mutation.SetOauthConfig(v)
@@ -161,6 +147,12 @@ func (_u *PluginOAuthAuthUpdate) SetNillableRefreshToken(v *string) *PluginOAuth
 	if v != nil {
 		_u.SetRefreshToken(*v)
 	}
+	return _u
+}
+
+// ClearRefreshToken clears the value of the "refresh_token" field.
+func (_u *PluginOAuthAuthUpdate) ClearRefreshToken() *PluginOAuthAuthUpdate {
+	_u.mutation.ClearRefreshToken()
 	return _u
 }
 
@@ -319,9 +311,6 @@ func (_u *PluginOAuthAuthUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.AddedPluginID(); ok {
 		_spec.AddField(pluginoauthauth.FieldPluginID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.IsDraft(); ok {
-		_spec.SetField(pluginoauthauth.FieldIsDraft, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.OauthConfig(); ok {
 		_spec.SetField(pluginoauthauth.FieldOauthConfig, field.TypeJSON, value)
 	}
@@ -333,6 +322,9 @@ func (_u *PluginOAuthAuthUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if value, ok := _u.mutation.RefreshToken(); ok {
 		_spec.SetField(pluginoauthauth.FieldRefreshToken, field.TypeString, value)
+	}
+	if _u.mutation.RefreshTokenCleared() {
+		_spec.ClearField(pluginoauthauth.FieldRefreshToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.TokenExpiredAt(); ok {
 		_spec.SetField(pluginoauthauth.FieldTokenExpiredAt, field.TypeInt64, value)
@@ -463,20 +455,6 @@ func (_u *PluginOAuthAuthUpdateOne) AddPluginID(v int64) *PluginOAuthAuthUpdateO
 	return _u
 }
 
-// SetIsDraft sets the "is_draft" field.
-func (_u *PluginOAuthAuthUpdateOne) SetIsDraft(v bool) *PluginOAuthAuthUpdateOne {
-	_u.mutation.SetIsDraft(v)
-	return _u
-}
-
-// SetNillableIsDraft sets the "is_draft" field if the given value is not nil.
-func (_u *PluginOAuthAuthUpdateOne) SetNillableIsDraft(v *bool) *PluginOAuthAuthUpdateOne {
-	if v != nil {
-		_u.SetIsDraft(*v)
-	}
-	return _u
-}
-
 // SetOauthConfig sets the "oauth_config" field.
 func (_u *PluginOAuthAuthUpdateOne) SetOauthConfig(v map[string]interface{}) *PluginOAuthAuthUpdateOne {
 	_u.mutation.SetOauthConfig(v)
@@ -514,6 +492,12 @@ func (_u *PluginOAuthAuthUpdateOne) SetNillableRefreshToken(v *string) *PluginOA
 	if v != nil {
 		_u.SetRefreshToken(*v)
 	}
+	return _u
+}
+
+// ClearRefreshToken clears the value of the "refresh_token" field.
+func (_u *PluginOAuthAuthUpdateOne) ClearRefreshToken() *PluginOAuthAuthUpdateOne {
+	_u.mutation.ClearRefreshToken()
 	return _u
 }
 
@@ -702,9 +686,6 @@ func (_u *PluginOAuthAuthUpdateOne) sqlSave(ctx context.Context) (_node *PluginO
 	if value, ok := _u.mutation.AddedPluginID(); ok {
 		_spec.AddField(pluginoauthauth.FieldPluginID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.IsDraft(); ok {
-		_spec.SetField(pluginoauthauth.FieldIsDraft, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.OauthConfig(); ok {
 		_spec.SetField(pluginoauthauth.FieldOauthConfig, field.TypeJSON, value)
 	}
@@ -716,6 +697,9 @@ func (_u *PluginOAuthAuthUpdateOne) sqlSave(ctx context.Context) (_node *PluginO
 	}
 	if value, ok := _u.mutation.RefreshToken(); ok {
 		_spec.SetField(pluginoauthauth.FieldRefreshToken, field.TypeString, value)
+	}
+	if _u.mutation.RefreshTokenCleared() {
+		_spec.ClearField(pluginoauthauth.FieldRefreshToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.TokenExpiredAt(); ok {
 		_spec.SetField(pluginoauthauth.FieldTokenExpiredAt, field.TypeInt64, value)

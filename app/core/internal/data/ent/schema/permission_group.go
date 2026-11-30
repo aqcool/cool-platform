@@ -20,6 +20,7 @@ type PermissionGroup struct {
 func (PermissionGroup) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "permission_group"},
+		schema.Comment("权限组表"),
 	}
 }
 

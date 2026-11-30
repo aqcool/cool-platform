@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthnchallenge"
 )
 
-// WebauthnChallenge is the model entity for the WebauthnChallenge schema.
+// WebAuthn挑战表
 type WebauthnChallenge struct {
 	config `json:"-"`
 	// ID of the ent.

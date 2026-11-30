@@ -129,7 +129,6 @@ async function loadFolders() {
       (item: StorageFile) => item.id !== excludeId.value
     );
   } catch (e) {
-    console.error(e);
     toast.error('加载目录失败');
   } finally {
     loading.value = false;
@@ -245,7 +244,6 @@ async function handleSubmit() {
     closeModal();
     emit('success');
   } catch (e) {
-    console.error(e);
     toast.error(isBatchMode.value ? '部分移动失败' : '移动失败');
   } finally {
     submitting.value = false;

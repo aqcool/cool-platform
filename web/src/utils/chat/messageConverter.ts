@@ -157,7 +157,6 @@ export function convertContentItemsToUIMessageParts(
           mediaType: item.data.mediaType || getDefaultMediaType(item.type),
           filename: item.data.filename,
           url: item.data.url || '',
-          state: item.status === 'complete' ? 'done' : 'streaming',
         });
         break;
 
@@ -253,7 +252,6 @@ export function convertToAIMessage(message: {
           mediaType: attachment.mediaType || 'image/jpeg',
           filename: attachment.name,
           url: attachment.url || '',
-          state: 'done',
         });
       } else if (attachment.type === 'audio') {
         parts.push({
@@ -261,7 +259,6 @@ export function convertToAIMessage(message: {
           mediaType: attachment.mediaType || 'audio/mp3',
           filename: attachment.name,
           url: attachment.url || '',
-          state: 'done',
         });
       }
     });

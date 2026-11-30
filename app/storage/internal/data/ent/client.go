@@ -15,7 +15,6 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/file"
-	"github.com/aqcool/cool-platform/app/storage/internal/data/ent/tenantstorageconfig"
 )
 
 // Client is the client that holds all ent builders.
@@ -25,8 +24,6 @@ type Client struct {
 	Schema *migrate.Schema
 	// File is the client for interacting with the File builders.
 	File *FileClient
-	// TenantStorageConfig is the client for interacting with the TenantStorageConfig builders.
-	TenantStorageConfig *TenantStorageConfigClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -39,7 +36,6 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.File = NewFileClient(c.config)
-	c.TenantStorageConfig = NewTenantStorageConfigClient(c.config)
 }
 
 type (
@@ -130,10 +126,9 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		File:                NewFileClient(cfg),
-		TenantStorageConfig: NewTenantStorageConfigClient(cfg),
+		ctx:    ctx,
+		config: cfg,
+		File:   NewFileClient(cfg),
 	}, nil
 }
 
@@ -151,10 +146,9 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		File:                NewFileClient(cfg),
-		TenantStorageConfig: NewTenantStorageConfigClient(cfg),
+		ctx:    ctx,
+		config: cfg,
+		File:   NewFileClient(cfg),
 	}, nil
 }
 
@@ -184,14 +178,12 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	c.File.Use(hooks...)
-	c.TenantStorageConfig.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	c.File.Intercept(interceptors...)
-	c.TenantStorageConfig.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
@@ -199,8 +191,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *FileMutation:
 		return c.File.mutate(ctx, m)
-	case *TenantStorageConfigMutation:
-		return c.TenantStorageConfig.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -339,145 +329,12 @@ func (c *FileClient) mutate(ctx context.Context, m *FileMutation) (Value, error)
 	}
 }
 
-// TenantStorageConfigClient is a client for the TenantStorageConfig schema.
-type TenantStorageConfigClient struct {
-	config
-}
-
-// NewTenantStorageConfigClient returns a client for the TenantStorageConfig from the given config.
-func NewTenantStorageConfigClient(c config) *TenantStorageConfigClient {
-	return &TenantStorageConfigClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tenantstorageconfig.Hooks(f(g(h())))`.
-func (c *TenantStorageConfigClient) Use(hooks ...Hook) {
-	c.hooks.TenantStorageConfig = append(c.hooks.TenantStorageConfig, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tenantstorageconfig.Intercept(f(g(h())))`.
-func (c *TenantStorageConfigClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TenantStorageConfig = append(c.inters.TenantStorageConfig, interceptors...)
-}
-
-// Create returns a builder for creating a TenantStorageConfig entity.
-func (c *TenantStorageConfigClient) Create() *TenantStorageConfigCreate {
-	mutation := newTenantStorageConfigMutation(c.config, OpCreate)
-	return &TenantStorageConfigCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TenantStorageConfig entities.
-func (c *TenantStorageConfigClient) CreateBulk(builders ...*TenantStorageConfigCreate) *TenantStorageConfigCreateBulk {
-	return &TenantStorageConfigCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TenantStorageConfigClient) MapCreateBulk(slice any, setFunc func(*TenantStorageConfigCreate, int)) *TenantStorageConfigCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TenantStorageConfigCreateBulk{err: fmt.Errorf("calling to TenantStorageConfigClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TenantStorageConfigCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TenantStorageConfigCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TenantStorageConfig.
-func (c *TenantStorageConfigClient) Update() *TenantStorageConfigUpdate {
-	mutation := newTenantStorageConfigMutation(c.config, OpUpdate)
-	return &TenantStorageConfigUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TenantStorageConfigClient) UpdateOne(_m *TenantStorageConfig) *TenantStorageConfigUpdateOne {
-	mutation := newTenantStorageConfigMutation(c.config, OpUpdateOne, withTenantStorageConfig(_m))
-	return &TenantStorageConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TenantStorageConfigClient) UpdateOneID(id int64) *TenantStorageConfigUpdateOne {
-	mutation := newTenantStorageConfigMutation(c.config, OpUpdateOne, withTenantStorageConfigID(id))
-	return &TenantStorageConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TenantStorageConfig.
-func (c *TenantStorageConfigClient) Delete() *TenantStorageConfigDelete {
-	mutation := newTenantStorageConfigMutation(c.config, OpDelete)
-	return &TenantStorageConfigDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TenantStorageConfigClient) DeleteOne(_m *TenantStorageConfig) *TenantStorageConfigDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TenantStorageConfigClient) DeleteOneID(id int64) *TenantStorageConfigDeleteOne {
-	builder := c.Delete().Where(tenantstorageconfig.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TenantStorageConfigDeleteOne{builder}
-}
-
-// Query returns a query builder for TenantStorageConfig.
-func (c *TenantStorageConfigClient) Query() *TenantStorageConfigQuery {
-	return &TenantStorageConfigQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTenantStorageConfig},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TenantStorageConfig entity by its id.
-func (c *TenantStorageConfigClient) Get(ctx context.Context, id int64) (*TenantStorageConfig, error) {
-	return c.Query().Where(tenantstorageconfig.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TenantStorageConfigClient) GetX(ctx context.Context, id int64) *TenantStorageConfig {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *TenantStorageConfigClient) Hooks() []Hook {
-	return c.hooks.TenantStorageConfig
-}
-
-// Interceptors returns the client interceptors.
-func (c *TenantStorageConfigClient) Interceptors() []Interceptor {
-	return c.inters.TenantStorageConfig
-}
-
-func (c *TenantStorageConfigClient) mutate(ctx context.Context, m *TenantStorageConfigMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TenantStorageConfigCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TenantStorageConfigUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TenantStorageConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TenantStorageConfigDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown TenantStorageConfig mutation op: %q", m.Op())
-	}
-}
-
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		File, TenantStorageConfig []ent.Hook
+		File []ent.Hook
 	}
 	inters struct {
-		File, TenantStorageConfig []ent.Interceptor
+		File []ent.Interceptor
 	}
 )

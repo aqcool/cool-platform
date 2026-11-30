@@ -1,5 +1,4 @@
 import { messageAlova } from '@/api/shared/alova';
-import type { PageRequest } from '@/api/shared/types';
 
 export interface SmsSendLog {
   id: number;
@@ -22,19 +21,17 @@ export interface SmsSendLog {
   updated_at?: string;
 }
 
-export interface SmsSendLogSet {
-  items: SmsSendLog[];
-  total?: number;
-}
-
 export interface SendSmsRequest {
-  to: string[];
-  template_code: string;
-  variables?: Record<string, string>;
+  phones: string[];
+  content: string;
+  sign_name?: string;
 }
 
-export interface SendBatchSmsRequest {
-  sms: SendSmsRequest[];
+export interface SendTemplateSmsRequest {
+  phones: string[];
+  template_code: string;
+  template_params?: Record<string, string>;
+  sign_name?: string;
 }
 
 /**
@@ -42,15 +39,15 @@ export interface SendBatchSmsRequest {
  * POST /v1/sms/send
  */
 export function sendSms(data: SendSmsRequest) {
-  return messageAlova.Post<SmsSendLog>('/v1/sms/send', data);
+  return messageAlova.Post<SmsSendLog>('/message/v1/sms/send', data);
 }
 
 /**
- * 批量发送短信
- * POST /v1/sms/send-batch
+ * 发送模板短信
+ * POST /v1/sms/send-template
  */
-export function sendBatchSms(data: SendBatchSmsRequest) {
-  return messageAlova.Post<SmsSendLogSet>('/v1/sms/send-batch', data);
+export function sendTemplateSms(data: SendTemplateSmsRequest) {
+  return messageAlova.Post<SmsSendLog>('/message/v1/sms/send-template', data);
 }
 
 /**
@@ -58,13 +55,5 @@ export function sendBatchSms(data: SendBatchSmsRequest) {
  * GET /v1/sms/detail
  */
 export function getSmsStatus(id: number) {
-  return messageAlova.Get<SmsSendLog>('/v1/sms/detail', { params: { id } });
-}
-
-/**
- * 列出短信发送记录
- * GET /v1/send-log/list
- */
-export function listSmsSendLogs(params?: PageRequest) {
-  return messageAlova.Get<SmsSendLogSet>('/v1/send-log/list', { params });
+  return messageAlova.Get<SmsSendLog>('/message/v1/sms/detail', { params: { id } });
 }

@@ -12,12 +12,18 @@ import (
 )
 
 // deviceTrustRepo 设备信任仓库实现
+// 方法集覆盖两个正交接口：biz.DeviceTrustRepo（风险评估）和 biz.DeviceTrustQuery（设备管理）
 type deviceTrustRepo struct {
 	data *Data
 }
 
-// NewDeviceTrustRepo 创建设备信任仓库
-func NewDeviceTrustRepo(data *Data) *deviceTrustRepo {
+// NewDeviceTrustRepo 设备信任仓库（风险评估用）
+func NewDeviceTrustRepo(data *Data) biz.DeviceTrustRepo {
+	return &deviceTrustRepo{data: data}
+}
+
+// NewDeviceTrustQuery 设备信任查询（设备管理用）
+func NewDeviceTrustQuery(data *Data) biz.DeviceTrustQuery {
 	return &deviceTrustRepo{data: data}
 }
 
@@ -106,29 +112,6 @@ func (r *deviceTrustRepo) ListTrustedDevices(ctx context.Context, userID int64) 
 		).
 		Order(ent.Desc(devicetrust.FieldLastUsedAt)).
 		All(ctx)
-}
-
-// ListTrustedDevicesBiz 获取用户的信任设备列表（领域模型）
-func (r *deviceTrustRepo) ListTrustedDevicesBiz(ctx context.Context, userID int64) ([]*biz.TrustedDevice, error) {
-	devices, err := r.ListTrustedDevices(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	result := make([]*biz.TrustedDevice, 0, len(devices))
-	for _, device := range devices {
-		result = append(result, &biz.TrustedDevice{
-			ID:         device.ID,
-			DeviceName: device.DeviceName,
-			IPAddress:  device.IPAddress,
-			UserAgent:  device.UserAgent,
-			TrustLevel: device.TrustLevel,
-			LastUsedAt: device.LastUsedAt.Unix(),
-			ExpiresAt:  device.ExpiresAt.Unix(),
-		})
-	}
-
-	return result, nil
 }
 
 // RemoveTrustedDevice 移除信任设备

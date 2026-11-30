@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package message.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "message/v1/email.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/message/v1;v1";
+
+// SendSMSRequest 发送短信请求
+message SendSMSRequest {
+  repeated string phones = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2 [(google.api.field_behavior) = REQUIRED];
+  string sign_name = 3;
+}
+
+// SendTemplateSMSRequest 发送模板短信请求
+message SendTemplateSMSRequest {
+  repeated string phones = 1 [(google.api.field_behavior) = REQUIRED];
+  string template_code = 2 [(google.api.field_behavior) = REQUIRED];
+  map<string, string> template_params = 3;
+  string sign_name = 4;
+}
+
+// SendVerificationCodeRequest 发送验证码请求
+message SendVerificationCodeRequest {
+  string target = 1 [(google.api.field_behavior) = REQUIRED]; // 手机号或邮箱
+  string purpose = 2 [(google.api.field_behavior) = REQUIRED]; // register/login/reset_password
+  int32 channel = 3; // 1邮件 2短信，默认短信
+}
+
+// SendVerificationCodeResponse 发送验证码响应
+message SendVerificationCodeResponse {
+  bool success = 1;
+  string message = 2;
+  int32 expires_in = 3; // 过期时间(秒)
+}
+
+// VerifyCodeRequest 验证验证码请求
+message VerifyCodeRequest {
+  string target = 1 [(google.api.field_behavior) = REQUIRED]; // 手机号或邮箱
+  string code = 2 [(google.api.field_behavior) = REQUIRED];
+  string purpose = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// VerifyCodeResponse 验证验证码响应
+message VerifyCodeResponse {
+  bool valid = 1;
+  string message = 2;
+}
+
+// GetSMSStatusRequest 获取短信状态请求
+message GetSMSStatusRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SMSService 短信服务
+service SMSService {
+  // 发送短信
+  rpc SendSMS(SendSMSRequest) returns (SendLog) {
+    option (google.api.http) = {
+      post: "/v1/sms/send"
+      body: "*"
+    };
+  }
+
+  // 发送模板短信
+  rpc SendTemplateSMS(SendTemplateSMSRequest) returns (SendLog) {
+    option (google.api.http) = {
+      post: "/v1/sms/send-template"
+      body: "*"
+    };
+  }
+
+  // 发送验证码
+  rpc SendVerificationCode(SendVerificationCodeRequest) returns (SendVerificationCodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/sms/send-verification-code"
+      body: "*"
+    };
+  }
+
+  // 验证验证码
+  rpc VerifyCode(VerifyCodeRequest) returns (VerifyCodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/sms/verify-code"
+      body: "*"
+    };
+  }
+
+  // 获取短信状态
+  rpc GetSMSStatus(GetSMSStatusRequest) returns (SendLog) {
+    option (google.api.http) = {
+      get: "/v1/sms/detail"
+    };
+  }
+}

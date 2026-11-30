@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // VerificationCode holds the schema definition for the VerificationCode entity.
@@ -19,6 +19,7 @@ type VerificationCode struct {
 func (VerificationCode) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "verification_code"},
+		schema.Comment("验证码表"),
 	}
 }
 

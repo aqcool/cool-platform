@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	"github.com/aqcool/cool-platform/app/message/internal/data/ent/schema/mixin"
+	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
 // Template holds the schema definition for the Template entity.
@@ -18,7 +18,8 @@ type Template struct {
 // Annotations of the Template.
 func (Template) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "template"},
+		entsql.Annotation{Table: "message_template"},
+		schema.Comment("消息模板表"),
 	}
 }
 
@@ -26,17 +27,23 @@ func (Template) Annotations() []schema.Annotation {
 func (Template) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.TimeMixin{},
-		mixin.TenantMixin{},
 	}
 }
 
 // Fields of the Template.
+// NOTE: tenant_id is defined manually (not via TenantMixin) to avoid generating
+// a standalone "template_tenant_id" index that collides with mindcore's Template
+// type in the shared database. The composite index (tenant_id, code) below
+// already covers tenant_id prefix lookups.
 func (Template) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").
 			Unique().
 			Immutable().
 			Comment("模板ID"),
+		field.Int64("tenant_id").
+			Default(0).
+			Comment("租户ID"),
 		field.String("code").
 			MaxLen(50).
 			Comment("模板编码"),
