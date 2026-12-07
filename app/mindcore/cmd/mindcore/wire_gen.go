@@ -34,26 +34,19 @@ import (
 
 // wireApp init kratos application.
 func wireApp(configServer *config.Server, confData *conf.Data, encryption *conf.Encryption, storage *conf.Storage, hatchet *conf.Hatchet, knowledgeRuntime *conf.KnowledgeRuntime, logger *slog.Logger) (*kratos.App, func(), error) {
-	client, cleanup, err := data.NewRedisClient(confData)
+	authzService, cleanup, err := data.NewAuthorizationService(confData, logger)
 	if err != nil {
-		return nil, nil, err
-	}
-	authzService, cleanup2, err := data.NewAuthorizationService(confData, client, logger)
-	if err != nil {
-		cleanup()
 		return nil, nil, err
 	}
 	policyResolver := service.NewAuthorizationPolicy(authzService)
 	grpcServer := server.NewGRPCServer(configServer, authzService, policyResolver)
-	entClient, err := data.NewEntClient(confData, logger)
+	client, err := data.NewEntClient(confData, logger)
 	if err != nil {
-		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	dataData, cleanup3, err := data.NewData(entClient, encryption, logger)
+	dataData, cleanup2, err := data.NewData(client, encryption, logger)
 	if err != nil {
-		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
@@ -61,6 +54,12 @@ func wireApp(configServer *config.Server, confData *conf.Data, encryption *conf.
 	agentUsecase := agent.NewAgentUsecase(agentRepo, logger)
 	agentRunRepo := data.NewAgentRunRepo(dataData)
 	workflowRepo := data.NewWorkflowRepo(dataData)
+	redisClient, cleanup3, err := data.NewRedisClient(confData)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	integrationRepo := data.NewIntegrationRepo(dataData, logger)
 	knowledgeRepo := data.NewKnowledgeRepo(dataData)
 	parserService, err := data.NewKnowledgeParserService(knowledgeRuntime, integrationRepo, logger)
@@ -93,7 +92,7 @@ func wireApp(configServer *config.Server, confData *conf.Data, encryption *conf.
 		return nil, nil, err
 	}
 	artifactService := data.NewArtifactService(storage, dataData, logger)
-	engine, cleanup6, err := data.NewEngine(dataData, client, integrationRepo, knowledgeRepo, knowledgeRetriever, workflowRepo, databaseRepo, pluginRepo, pluginOAuthRepo, pluginToolExecutor, skillRepo, sessionRepo, artifactService, logger)
+	engine, cleanup6, err := data.NewEngine(dataData, redisClient, integrationRepo, knowledgeRepo, knowledgeRetriever, workflowRepo, databaseRepo, pluginRepo, pluginOAuthRepo, pluginToolExecutor, skillRepo, sessionRepo, artifactService, logger)
 	if err != nil {
 		cleanup5()
 		cleanup4()

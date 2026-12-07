@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
@@ -113,10 +114,10 @@ return 1
 `)
 
 var markRotatedScript = redis.NewScript(`
-if redis.call("EXISTS", KEYS[1]) == 1 or redis.call("EXISTS", KEYS[6]) == 1 or redis.call("EXISTS", KEYS[8]) == 1 then
+if redis.call("EXISTS", KEYS[1]) == 1 or redis.call("EXISTS", KEYS[6]) == 1 then
     return 0
 end
-local user_revoked_at_ms_raw = redis.call("GET", KEYS[10])
+local user_revoked_at_ms_raw = redis.call("GET", KEYS[8])
 local user_revoked_at_ms = tonumber(user_revoked_at_ms_raw)
 if user_revoked_at_ms_raw and not user_revoked_at_ms then
     return redis.error_reply("invalid millisecond user revocation cutoff")
@@ -148,14 +149,8 @@ for i = 2, 5 do
         ttl = current_ttl
     end
 end
-for i = 8, 9 do
-    local current_ttl = redis.call("PTTL", KEYS[i])
-    if current_ttl > ttl then
-        ttl = current_ttl
-    end
-end
 
-local session_key = redis.call("GET", KEYS[11])
+local session_key = redis.call("GET", KEYS[9])
 if session_key then
     if string.sub(session_key, 1, string.len(ARGV[6])) ~= ARGV[6] then
         return redis.error_reply("invalid session family reverse mapping")
@@ -163,7 +158,7 @@ if session_key then
     if redis.call("GET", session_key) ~= ARGV[1] then
         return redis.error_reply("inconsistent session family mapping")
     end
-    local reverse_ttl = redis.call("PTTL", KEYS[11])
+    local reverse_ttl = redis.call("PTTL", KEYS[9])
     if reverse_ttl > ttl then
         ttl = reverse_ttl
     end
@@ -181,9 +176,8 @@ redis.call("SET", KEYS[2], ARGV[2], "PX", ttl)
 redis.call("SET", KEYS[3], ARGV[2], "PX", ttl)
 redis.call("SET", KEYS[4], ARGV[1], "PX", ttl)
 redis.call("SET", KEYS[5], ARGV[1], "PX", ttl)
-redis.call("SET", KEYS[9], ARGV[2], "PX", ttl)
 if session_key then
-    redis.call("PEXPIRE", KEYS[11], ttl)
+    redis.call("PEXPIRE", KEYS[9], ttl)
     redis.call("PEXPIRE", session_key, ttl)
 end
 return 1
@@ -306,7 +300,7 @@ local minimum_ttl = tonumber(ARGV[2])
 if ttl < minimum_ttl then
     ttl = minimum_ttl
 end
-for i = 1, 6 do
+for i = 1, 3 do
     local current_ttl = redis.call("PTTL", KEYS[i])
     if current_ttl > ttl then
         ttl = current_ttl
@@ -316,12 +310,11 @@ if ttl < 1 then
     ttl = 1
 end
 redis.call("SET", KEYS[1], "1", "PX", ttl)
-redis.call("SET", KEYS[4], "1", "PX", ttl)
 
 local token_count = tonumber(ARGV[3])
 for i = 1, token_count do
     local token_ttl = tonumber(ARGV[3 + i]) - now_ms
-    local token_key = KEYS[6 + i]
+    local token_key = KEYS[3 + i]
     local current_ttl = redis.call("PTTL", token_key)
     if current_ttl > token_ttl then
         token_ttl = current_ttl
@@ -449,7 +442,49 @@ func (r *tokenRevocationRepo) FamilyForSession(ctx context.Context, sessionID in
 	return familyID, true, nil
 }
 
-func (r *tokenRevocationRepo) MarkRotated(ctx context.Context, familyID, legacyFamilyID, oldJTI, newJTI string, userID int64, oldIssuedAt, accessExpiresAt, refreshExpiresAt time.Time) (bool, error) {
+func (r *tokenRevocationRepo) SessionForFamily(ctx context.Context, familyID string) (int64, bool, error) {
+	if familyID == "" {
+		return 0, false, nil
+	}
+	sessionKey, err := r.redis.Get(ctx, familySessionKeyPrefix+familyID).Result()
+	if err == redis.Nil {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	rawID, ok := strings.CutPrefix(sessionKey, sessionFamilyKeyPrefix)
+	if !ok || rawID == "" {
+		return 0, false, nil
+	}
+	sessionID, err := strconv.ParseInt(rawID, 10, 64)
+	if err != nil || sessionID <= 0 {
+		return 0, false, nil
+	}
+	mappedFamily, err := r.redis.Get(ctx, sessionKey).Result()
+	if err == redis.Nil {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	if mappedFamily != familyID {
+		return 0, false, nil
+	}
+	return sessionID, true, nil
+}
+
+func (r *tokenRevocationRepo) MarkSessionActivityThrottled(ctx context.Context, sessionID int64, interval time.Duration) (bool, error) {
+	if sessionID <= 0 {
+		return false, nil
+	}
+	if interval <= 0 {
+		interval = 2 * time.Minute
+	}
+	return r.redis.SetNX(ctx, "session:active-touch:"+strconv.FormatInt(sessionID, 10), "1", interval).Result()
+}
+
+func (r *tokenRevocationRepo) MarkRotated(ctx context.Context, familyID, oldJTI, newJTI string, userID int64, oldIssuedAt, accessExpiresAt, refreshExpiresAt time.Time) (bool, error) {
 	if familyID == "" || oldJTI == "" || newJTI == "" || userID <= 0 || oldIssuedAt.IsZero() {
 		return false, fmt.Errorf("refresh rotation requires family, JTIs, user and issue time")
 	}
@@ -461,23 +496,14 @@ func (r *tokenRevocationRepo) MarkRotated(ctx context.Context, familyID, legacyF
 	if minimumTTLMilliseconds < 1 {
 		minimumTTLMilliseconds = 1
 	}
-	familyBlacklistKey := "blacklist:family:" + familyID
-	legacyBlacklistKey := familyBlacklistKey
-	legacyLatestKey := "family:" + familyID + ":latest"
-	if legacyFamilyID != "" {
-		legacyBlacklistKey = "blacklist:family:" + legacyFamilyID
-		legacyLatestKey = "family:" + legacyFamilyID + ":latest"
-	}
 	result, err := markRotatedScript.Run(ctx, r.redis, []string{
 		"blacklist:token:" + oldJTI,
 		"rotated:" + oldJTI,
 		"family:" + familyID + ":latest",
 		refreshFamilyKeyPrefix + oldJTI,
 		refreshFamilyKeyPrefix + newJTI,
-		familyBlacklistKey,
+		"blacklist:family:" + familyID,
 		"blacklist:user:" + strconv.FormatInt(userID, 10),
-		legacyBlacklistKey,
-		legacyLatestKey,
 		userRevocationMillisPrefix + strconv.FormatInt(userID, 10),
 		familySessionKeyPrefix + familyID,
 	}, familyID, newJTI, maxExpiresAt.UnixMilli(), minimumTTLMilliseconds, oldIssuedAt.UnixMilli(), sessionFamilyKeyPrefix).Int()
@@ -496,15 +522,12 @@ func (r *tokenRevocationRepo) RotatedTo(ctx context.Context, jti string) (string
 }
 
 func (r *tokenRevocationRepo) RevokeFamily(ctx context.Context, familyID string, expiresAt time.Time) error {
-	return r.RevokeFamilyAndTokens(ctx, familyID, "", expiresAt, nil)
+	return r.RevokeFamilyAndTokens(ctx, familyID, expiresAt, nil)
 }
 
-func (r *tokenRevocationRepo) RevokeFamilyAndTokens(ctx context.Context, familyID, legacyFamilyID string, expiresAt time.Time, tokens map[string]time.Time) error {
+func (r *tokenRevocationRepo) RevokeFamilyAndTokens(ctx context.Context, familyID string, expiresAt time.Time, tokens map[string]time.Time) error {
 	if familyID == "" {
 		return fmt.Errorf("family revocation requires a family ID")
-	}
-	if legacyFamilyID == "" {
-		legacyFamilyID = familyID
 	}
 	minimumTTLMilliseconds := r.refreshTTL.Milliseconds()
 	if minimumTTLMilliseconds < 1 {
@@ -522,9 +545,6 @@ func (r *tokenRevocationRepo) RevokeFamilyAndTokens(ctx context.Context, familyI
 		"blacklist:family:" + familyID,
 		"family:" + familyID + ":latest",
 		refreshFamilyKeyPrefix + familyID,
-		"blacklist:family:" + legacyFamilyID,
-		"family:" + legacyFamilyID + ":latest",
-		refreshFamilyKeyPrefix + legacyFamilyID,
 	}
 	args := []any{expiresAt.UnixMilli(), minimumTTLMilliseconds, len(jtiList)}
 	for _, jti := range jtiList {
@@ -673,7 +693,14 @@ func NewOidcIssuer(c *conf.Auth) string {
 
 // ==================== 登录流程存储 ====================
 
-const loginFlowStateKeyPrefix = "login_flow:"
+const (
+	loginFlowStateKeyPrefix    = "login_flow:"
+	passwordResetCodeKeyPrefix = "pwd_reset_code:"
+	contactVerifyCodeKeyPrefix = "contact_verify_code:"
+	registerCodeKeyPrefix      = "register_code:"
+	registerHourlyKeyPrefix    = "register_hourly:"
+	inviteTokenKeyPrefix       = "account_invite:"
+)
 
 type loginFlowStore struct {
 	rdb *redis.Client
@@ -722,6 +749,99 @@ func (s *loginFlowStore) IncrCodeHourlyCount(ctx context.Context, accountID int6
 	pipe.Expire(ctx, key, ttl)
 	_, err := pipe.Exec(ctx)
 	return err
+}
+
+func (s *loginFlowStore) GetResetCode(ctx context.Context, key string) ([]byte, bool, error) {
+	data, err := s.rdb.Get(ctx, passwordResetCodeKeyPrefix+key).Bytes()
+	if err == redis.Nil {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return data, true, nil
+}
+
+func (s *loginFlowStore) SaveResetCode(ctx context.Context, key string, data []byte, ttl time.Duration) error {
+	return s.rdb.Set(ctx, passwordResetCodeKeyPrefix+key, data, ttl).Err()
+}
+
+func (s *loginFlowStore) DeleteResetCode(ctx context.Context, key string) error {
+	return s.rdb.Del(ctx, passwordResetCodeKeyPrefix+key).Err()
+}
+
+func (s *loginFlowStore) GetContactVerifyCode(ctx context.Context, key string) ([]byte, bool, error) {
+	data, err := s.rdb.Get(ctx, contactVerifyCodeKeyPrefix+key).Bytes()
+	if err == redis.Nil {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return data, true, nil
+}
+
+func (s *loginFlowStore) SaveContactVerifyCode(ctx context.Context, key string, data []byte, ttl time.Duration) error {
+	return s.rdb.Set(ctx, contactVerifyCodeKeyPrefix+key, data, ttl).Err()
+}
+
+func (s *loginFlowStore) DeleteContactVerifyCode(ctx context.Context, key string) error {
+	return s.rdb.Del(ctx, contactVerifyCodeKeyPrefix+key).Err()
+}
+
+func (s *loginFlowStore) GetRegisterCode(ctx context.Context, key string) ([]byte, bool, error) {
+	data, err := s.rdb.Get(ctx, registerCodeKeyPrefix+key).Bytes()
+	if err == redis.Nil {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return data, true, nil
+}
+
+func (s *loginFlowStore) SaveRegisterCode(ctx context.Context, key string, data []byte, ttl time.Duration) error {
+	return s.rdb.Set(ctx, registerCodeKeyPrefix+key, data, ttl).Err()
+}
+
+func (s *loginFlowStore) DeleteRegisterCode(ctx context.Context, key string) error {
+	return s.rdb.Del(ctx, registerCodeKeyPrefix+key).Err()
+}
+
+func (s *loginFlowStore) GetRegisterHourlyCount(ctx context.Context, key string) (int64, error) {
+	count, err := s.rdb.Get(ctx, registerHourlyKeyPrefix+key).Int64()
+	if err == redis.Nil {
+		return 0, nil
+	}
+	return count, err
+}
+
+func (s *loginFlowStore) IncrRegisterHourlyCount(ctx context.Context, key string, ttl time.Duration) error {
+	fullKey := registerHourlyKeyPrefix + key
+	pipe := s.rdb.Pipeline()
+	pipe.Incr(ctx, fullKey)
+	pipe.Expire(ctx, fullKey, ttl)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+func (s *loginFlowStore) GetInviteToken(ctx context.Context, token string) ([]byte, bool, error) {
+	data, err := s.rdb.Get(ctx, inviteTokenKeyPrefix+token).Bytes()
+	if err == redis.Nil {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return data, true, nil
+}
+
+func (s *loginFlowStore) SaveInviteToken(ctx context.Context, token string, data []byte, ttl time.Duration) error {
+	return s.rdb.Set(ctx, inviteTokenKeyPrefix+token, data, ttl).Err()
+}
+
+func (s *loginFlowStore) DeleteInviteToken(ctx context.Context, token string) error {
+	return s.rdb.Del(ctx, inviteTokenKeyPrefix+token).Err()
 }
 
 // ==================== 风险评估状态存储 ====================

@@ -25,7 +25,6 @@ const (
 	WebAuthNService_StartAuthentication_FullMethodName  = "/core.v1.WebAuthNService/StartAuthentication"
 	WebAuthNService_FinishAuthentication_FullMethodName = "/core.v1.WebAuthNService/FinishAuthentication"
 	WebAuthNService_ListCredentials_FullMethodName      = "/core.v1.WebAuthNService/ListCredentials"
-	WebAuthNService_GetCredential_FullMethodName        = "/core.v1.WebAuthNService/GetCredential"
 	WebAuthNService_UpdateCredential_FullMethodName     = "/core.v1.WebAuthNService/UpdateCredential"
 	WebAuthNService_DeleteCredential_FullMethodName     = "/core.v1.WebAuthNService/DeleteCredential"
 )
@@ -34,28 +33,21 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// WebAuthNService WebAuthN/Passkeys 认证服务
-// 实现 FIDO2 无密码认证
+// WebAuthNService 提供标准 Passkey（FIDO2 / WebAuthN）注册、登录验证与凭证管理能力。
 type WebAuthNServiceClient interface {
-	// StartRegistration 开始注册流程
-	// 返回 credential creation options，前端调用 navigator.credentials.create()
+	// StartRegistration 开始添加通行密钥
 	StartRegistration(ctx context.Context, in *StartRegistrationRequest, opts ...grpc.CallOption) (*StartRegistrationResponse, error)
-	// FinishRegistration 完成注册流程
-	// 验证并存储凭证
+	// FinishRegistration 完成添加通行密钥并保存公钥凭证
 	FinishRegistration(ctx context.Context, in *FinishRegistrationRequest, opts ...grpc.CallOption) (*FinishRegistrationResponse, error)
-	// StartAuthentication 开始认证流程
-	// 返回 credential request options，前端调用 navigator.credentials.get()
+	// StartAuthentication 开始通行密钥验证（支持一键免密登录或 2FA 验证）
 	StartAuthentication(ctx context.Context, in *StartAuthenticationRequest, opts ...grpc.CallOption) (*StartAuthenticationResponse, error)
-	// FinishAuthentication 完成认证流程
-	// 验证签名并返回登录凭证
+	// FinishAuthentication 完成通行密钥签名验证并签发会话令牌
 	FinishAuthentication(ctx context.Context, in *FinishAuthenticationRequest, opts ...grpc.CallOption) (*FinishAuthenticationResponse, error)
-	// ListCredentials 列出用户的所有凭证
-	ListCredentials(ctx context.Context, in *ListCredentialsRequest, opts ...grpc.CallOption) (*ListCredentialsResponse, error)
-	// GetCredential 获取单个凭证详情
-	GetCredential(ctx context.Context, in *GetCredentialRequest, opts ...grpc.CallOption) (*GetCredentialResponse, error)
-	// UpdateCredential 更新凭证（名称、状态）
+	// ListCredentials 列出当前账号的通行密钥
+	ListCredentials(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListCredentialsResponse, error)
+	// UpdateCredential 重命名通行密钥
 	UpdateCredential(ctx context.Context, in *UpdateCredentialRequest, opts ...grpc.CallOption) (*UpdateCredentialResponse, error)
-	// DeleteCredential 删除凭证
+	// DeleteCredential 删除通行密钥
 	DeleteCredential(ctx context.Context, in *DeleteCredentialRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -107,20 +99,10 @@ func (c *webAuthNServiceClient) FinishAuthentication(ctx context.Context, in *Fi
 	return out, nil
 }
 
-func (c *webAuthNServiceClient) ListCredentials(ctx context.Context, in *ListCredentialsRequest, opts ...grpc.CallOption) (*ListCredentialsResponse, error) {
+func (c *webAuthNServiceClient) ListCredentials(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListCredentialsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListCredentialsResponse)
 	err := c.cc.Invoke(ctx, WebAuthNService_ListCredentials_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *webAuthNServiceClient) GetCredential(ctx context.Context, in *GetCredentialRequest, opts ...grpc.CallOption) (*GetCredentialResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCredentialResponse)
-	err := c.cc.Invoke(ctx, WebAuthNService_GetCredential_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -151,28 +133,21 @@ func (c *webAuthNServiceClient) DeleteCredential(ctx context.Context, in *Delete
 // All implementations must embed UnimplementedWebAuthNServiceServer
 // for forward compatibility.
 //
-// WebAuthNService WebAuthN/Passkeys 认证服务
-// 实现 FIDO2 无密码认证
+// WebAuthNService 提供标准 Passkey（FIDO2 / WebAuthN）注册、登录验证与凭证管理能力。
 type WebAuthNServiceServer interface {
-	// StartRegistration 开始注册流程
-	// 返回 credential creation options，前端调用 navigator.credentials.create()
+	// StartRegistration 开始添加通行密钥
 	StartRegistration(context.Context, *StartRegistrationRequest) (*StartRegistrationResponse, error)
-	// FinishRegistration 完成注册流程
-	// 验证并存储凭证
+	// FinishRegistration 完成添加通行密钥并保存公钥凭证
 	FinishRegistration(context.Context, *FinishRegistrationRequest) (*FinishRegistrationResponse, error)
-	// StartAuthentication 开始认证流程
-	// 返回 credential request options，前端调用 navigator.credentials.get()
+	// StartAuthentication 开始通行密钥验证（支持一键免密登录或 2FA 验证）
 	StartAuthentication(context.Context, *StartAuthenticationRequest) (*StartAuthenticationResponse, error)
-	// FinishAuthentication 完成认证流程
-	// 验证签名并返回登录凭证
+	// FinishAuthentication 完成通行密钥签名验证并签发会话令牌
 	FinishAuthentication(context.Context, *FinishAuthenticationRequest) (*FinishAuthenticationResponse, error)
-	// ListCredentials 列出用户的所有凭证
-	ListCredentials(context.Context, *ListCredentialsRequest) (*ListCredentialsResponse, error)
-	// GetCredential 获取单个凭证详情
-	GetCredential(context.Context, *GetCredentialRequest) (*GetCredentialResponse, error)
-	// UpdateCredential 更新凭证（名称、状态）
+	// ListCredentials 列出当前账号的通行密钥
+	ListCredentials(context.Context, *emptypb.Empty) (*ListCredentialsResponse, error)
+	// UpdateCredential 重命名通行密钥
 	UpdateCredential(context.Context, *UpdateCredentialRequest) (*UpdateCredentialResponse, error)
-	// DeleteCredential 删除凭证
+	// DeleteCredential 删除通行密钥
 	DeleteCredential(context.Context, *DeleteCredentialRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedWebAuthNServiceServer()
 }
@@ -196,11 +171,8 @@ func (UnimplementedWebAuthNServiceServer) StartAuthentication(context.Context, *
 func (UnimplementedWebAuthNServiceServer) FinishAuthentication(context.Context, *FinishAuthenticationRequest) (*FinishAuthenticationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FinishAuthentication not implemented")
 }
-func (UnimplementedWebAuthNServiceServer) ListCredentials(context.Context, *ListCredentialsRequest) (*ListCredentialsResponse, error) {
+func (UnimplementedWebAuthNServiceServer) ListCredentials(context.Context, *emptypb.Empty) (*ListCredentialsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCredentials not implemented")
-}
-func (UnimplementedWebAuthNServiceServer) GetCredential(context.Context, *GetCredentialRequest) (*GetCredentialResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetCredential not implemented")
 }
 func (UnimplementedWebAuthNServiceServer) UpdateCredential(context.Context, *UpdateCredentialRequest) (*UpdateCredentialResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateCredential not implemented")
@@ -302,7 +274,7 @@ func _WebAuthNService_FinishAuthentication_Handler(srv interface{}, ctx context.
 }
 
 func _WebAuthNService_ListCredentials_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListCredentialsRequest)
+	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -314,25 +286,7 @@ func _WebAuthNService_ListCredentials_Handler(srv interface{}, ctx context.Conte
 		FullMethod: WebAuthNService_ListCredentials_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WebAuthNServiceServer).ListCredentials(ctx, req.(*ListCredentialsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _WebAuthNService_GetCredential_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCredentialRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(WebAuthNServiceServer).GetCredential(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: WebAuthNService_GetCredential_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WebAuthNServiceServer).GetCredential(ctx, req.(*GetCredentialRequest))
+		return srv.(WebAuthNServiceServer).ListCredentials(ctx, req.(*emptypb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -399,10 +353,6 @@ var WebAuthNService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCredentials",
 			Handler:    _WebAuthNService_ListCredentials_Handler,
-		},
-		{
-			MethodName: "GetCredential",
-			Handler:    _WebAuthNService_GetCredential_Handler,
 		},
 		{
 			MethodName: "UpdateCredential",

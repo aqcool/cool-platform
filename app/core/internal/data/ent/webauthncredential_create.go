@@ -20,6 +20,20 @@ type WebauthnCredentialCreate struct {
 	hooks    []Hook
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_c *WebauthnCredentialCreate) SetTenantID(v int64) *WebauthnCredentialCreate {
+	_c.mutation.SetTenantID(v)
+	return _c
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_c *WebauthnCredentialCreate) SetNillableTenantID(v *int64) *WebauthnCredentialCreate {
+	if v != nil {
+		_c.SetTenantID(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *WebauthnCredentialCreate) SetUserID(v int64) *WebauthnCredentialCreate {
 	_c.mutation.SetUserID(v)
@@ -62,6 +76,20 @@ func (_c *WebauthnCredentialCreate) SetAaguid(v string) *WebauthnCredentialCreat
 func (_c *WebauthnCredentialCreate) SetNillableAaguid(v *string) *WebauthnCredentialCreate {
 	if v != nil {
 		_c.SetAaguid(*v)
+	}
+	return _c
+}
+
+// SetAttestationType sets the "attestation_type" field.
+func (_c *WebauthnCredentialCreate) SetAttestationType(v string) *WebauthnCredentialCreate {
+	_c.mutation.SetAttestationType(v)
+	return _c
+}
+
+// SetNillableAttestationType sets the "attestation_type" field if the given value is not nil.
+func (_c *WebauthnCredentialCreate) SetNillableAttestationType(v *string) *WebauthnCredentialCreate {
+	if v != nil {
+		_c.SetAttestationType(*v)
 	}
 	return _c
 }
@@ -195,6 +223,10 @@ func (_c *WebauthnCredentialCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *WebauthnCredentialCreate) defaults() {
+	if _, ok := _c.mutation.TenantID(); !ok {
+		v := webauthncredential.DefaultTenantID
+		_c.mutation.SetTenantID(v)
+	}
 	if _, ok := _c.mutation.SignCount(); !ok {
 		v := webauthncredential.DefaultSignCount
 		_c.mutation.SetSignCount(v)
@@ -202,6 +234,10 @@ func (_c *WebauthnCredentialCreate) defaults() {
 	if _, ok := _c.mutation.Aaguid(); !ok {
 		v := webauthncredential.DefaultAaguid
 		_c.mutation.SetAaguid(v)
+	}
+	if _, ok := _c.mutation.AttestationType(); !ok {
+		v := webauthncredential.DefaultAttestationType
+		_c.mutation.SetAttestationType(v)
 	}
 	if _, ok := _c.mutation.CredentialType(); !ok {
 		v := webauthncredential.DefaultCredentialType
@@ -219,6 +255,9 @@ func (_c *WebauthnCredentialCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *WebauthnCredentialCreate) check() error {
+	if _, ok := _c.mutation.TenantID(); !ok {
+		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "WebauthnCredential.tenant_id"`)}
+	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "WebauthnCredential.user_id"`)}
 	}
@@ -242,6 +281,14 @@ func (_c *WebauthnCredentialCreate) check() error {
 	if v, ok := _c.mutation.Aaguid(); ok {
 		if err := webauthncredential.AaguidValidator(v); err != nil {
 			return &ValidationError{Name: "aaguid", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.aaguid": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AttestationType(); !ok {
+		return &ValidationError{Name: "attestation_type", err: errors.New(`ent: missing required field "WebauthnCredential.attestation_type"`)}
+	}
+	if v, ok := _c.mutation.AttestationType(); ok {
+		if err := webauthncredential.AttestationTypeValidator(v); err != nil {
+			return &ValidationError{Name: "attestation_type", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.attestation_type": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CredentialType(); !ok {
@@ -301,6 +348,10 @@ func (_c *WebauthnCredentialCreate) createSpec() (*WebauthnCredential, *sqlgraph
 		_node.ID = id
 		_spec.ID.Value = id
 	}
+	if value, ok := _c.mutation.TenantID(); ok {
+		_spec.SetField(webauthncredential.FieldTenantID, field.TypeInt64, value)
+		_node.TenantID = value
+	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(webauthncredential.FieldUserID, field.TypeInt64, value)
 		_node.UserID = value
@@ -320,6 +371,10 @@ func (_c *WebauthnCredentialCreate) createSpec() (*WebauthnCredential, *sqlgraph
 	if value, ok := _c.mutation.Aaguid(); ok {
 		_spec.SetField(webauthncredential.FieldAaguid, field.TypeString, value)
 		_node.Aaguid = value
+	}
+	if value, ok := _c.mutation.AttestationType(); ok {
+		_spec.SetField(webauthncredential.FieldAttestationType, field.TypeString, value)
+		_node.AttestationType = value
 	}
 	if value, ok := _c.mutation.CredentialType(); ok {
 		_spec.SetField(webauthncredential.FieldCredentialType, field.TypeString, value)

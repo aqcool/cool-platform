@@ -2,50 +2,52 @@ package data
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"time"
 
-	"log/slog"
-
+	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthnchallenge"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/webauthncredential"
+	"github.com/redis/go-redis/v9"
 	"github.com/yitter/idgenerator-go/idgen"
 )
 
-// WebAuthNCredentialRepo WebAuthN 凭证仓库
-type WebAuthNCredentialRepo struct {
+const webAuthnSessionPrefix = "webauthn:session:"
+
+type webAuthNRepo struct {
 	data   *Data
 	logger *slog.Logger
 }
 
-// NewWebAuthNCredentialRepo 创建 WebAuthN 凭证仓库
-func NewWebAuthNCredentialRepo(data *Data, logger *slog.Logger) *WebAuthNCredentialRepo {
-	return &WebAuthNCredentialRepo{
+// NewWebAuthNRepo 创建 WebAuthN 凭证与 Redis 会话挑战仓储。
+func NewWebAuthNRepo(data *Data, logger *slog.Logger) biz.WebAuthNRepo {
+	return &webAuthNRepo{
 		data:   data,
 		logger: logger,
 	}
 }
 
-// Create 创建凭证
-func (r *WebAuthNCredentialRepo) Create(ctx context.Context, cred *ent.WebauthnCredential) (*ent.WebauthnCredential, error) {
+func (r *webAuthNRepo) CreateCredential(ctx context.Context, cred *ent.WebauthnCredential) (*ent.WebauthnCredential, error) {
 	if cred.ID == 0 {
 		cred.ID = idgen.NextId()
 	}
 	now := time.Now()
 	create := r.data.db.WebauthnCredential.Create().
 		SetID(cred.ID).
+		SetTenantID(cred.TenantID).
 		SetUserID(cred.UserID).
 		SetCredentialID(cred.CredentialID).
 		SetPublicKey(cred.PublicKey).
 		SetSignCount(cred.SignCount).
 		SetAaguid(cred.Aaguid).
+		SetAttestationType(cred.AttestationType).
 		SetCredentialType(cred.CredentialType).
 		SetFlags(cred.Flags).
 		SetStatus(cred.Status).
 		SetCreatedAt(now).
 		SetUpdatedAt(now)
 
-	// Optional fields
 	if len(cred.Transports) > 0 {
 		create.SetTransports(cred.Transports)
 	}
@@ -55,144 +57,87 @@ func (r *WebAuthNCredentialRepo) Create(ctx context.Context, cred *ent.WebauthnC
 	if cred.LastUsedAt != nil {
 		create.SetLastUsedAt(*cred.LastUsedAt)
 	}
-
 	return create.Save(ctx)
 }
 
-// FindByCredentialID 根据 WebAuthN 凭证ID查找
-func (r *WebAuthNCredentialRepo) FindByCredentialID(ctx context.Context, credentialID string) (*ent.WebauthnCredential, error) {
-	return r.data.db.WebauthnCredential.Query().
+func (r *webAuthNRepo) FindCredentialByID(ctx context.Context, id int64) (*ent.WebauthnCredential, error) {
+	po, err := r.data.db.WebauthnCredential.Query().
+		Where(webauthncredential.IDEQ(id)).
+		Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrCredentialNotFound
+		}
+		return nil, err
+	}
+	return po, nil
+}
+
+func (r *webAuthNRepo) FindCredentialByCredentialID(ctx context.Context, credentialID string) (*ent.WebauthnCredential, error) {
+	po, err := r.data.db.WebauthnCredential.Query().
 		Where(webauthncredential.CredentialIDEQ(credentialID)).
 		Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrCredentialNotFound
+		}
+		return nil, err
+	}
+	return po, nil
 }
 
-// FindByUserAndCredentialID 根据用户ID和凭证ID查找
-func (r *WebAuthNCredentialRepo) FindByUserAndCredentialID(ctx context.Context, userID int64, credentialID string) (*ent.WebauthnCredential, error) {
-	return r.data.db.WebauthnCredential.Query().
-		Where(
-			webauthncredential.UserIDEQ(userID),
-			webauthncredential.CredentialIDEQ(credentialID),
-		).
-		Only(ctx)
-}
-
-// ListByUserID 列出用户所有凭证
-func (r *WebAuthNCredentialRepo) ListByUserID(ctx context.Context, userID int64) ([]*ent.WebauthnCredential, error) {
+func (r *webAuthNRepo) ListCredentialsByUserID(ctx context.Context, userID int64) ([]*ent.WebauthnCredential, error) {
 	return r.data.db.WebauthnCredential.Query().
 		Where(webauthncredential.UserIDEQ(userID)).
 		Order(ent.Desc(webauthncredential.FieldCreatedAt)).
 		All(ctx)
 }
 
-// UpdateSignCount 更新签名计数
-func (r *WebAuthNCredentialRepo) UpdateSignCount(ctx context.Context, id int64, signCount int64) error {
+func (r *webAuthNRepo) UpdateCredentialUsage(ctx context.Context, id int64, signCount int64, flags int32) error {
+	now := time.Now()
 	return r.data.db.WebauthnCredential.UpdateOneID(id).
 		SetSignCount(signCount).
-		SetLastUsedAt(time.Now()).
-		SetUpdatedAt(time.Now()).
+		SetFlags(flags).
+		SetLastUsedAt(now).
+		SetUpdatedAt(now).
 		Exec(ctx)
 }
 
-// UpdateStatus 更新状态
-func (r *WebAuthNCredentialRepo) UpdateStatus(ctx context.Context, id int64, status int32) error {
-	return r.data.db.WebauthnCredential.UpdateOneID(id).
-		SetStatus(status).
-		SetUpdatedAt(time.Now()).
-		Exec(ctx)
-}
-
-// UpdateDisplayName 更新展示名称
-func (r *WebAuthNCredentialRepo) UpdateDisplayName(ctx context.Context, id int64, displayName string) error {
+func (r *webAuthNRepo) UpdateCredentialDisplayName(ctx context.Context, id int64, displayName string) error {
 	return r.data.db.WebauthnCredential.UpdateOneID(id).
 		SetDisplayName(displayName).
 		SetUpdatedAt(time.Now()).
 		Exec(ctx)
 }
 
-// Delete 删除凭证
-func (r *WebAuthNCredentialRepo) Delete(ctx context.Context, id int64) error {
+func (r *webAuthNRepo) DeleteCredential(ctx context.Context, id int64) error {
 	return r.data.db.WebauthnCredential.DeleteOneID(id).Exec(ctx)
 }
 
-// DeleteByUser 删除用户所有凭证
-func (r *WebAuthNCredentialRepo) DeleteByUser(ctx context.Context, userID int64) error {
+func (r *webAuthNRepo) DeleteCredentialsByUser(ctx context.Context, userID int64) error {
 	_, err := r.data.db.WebauthnCredential.Delete().
 		Where(webauthncredential.UserIDEQ(userID)).
 		Exec(ctx)
 	return err
 }
 
-// WebAuthNChallengeRepo WebAuthN 挑战仓库
-type WebAuthNChallengeRepo struct {
-	data   *Data
-	logger *slog.Logger
-}
-
-// NewWebAuthNChallengeRepo 创建 WebAuthN 挑战仓库
-func NewWebAuthNChallengeRepo(data *Data, logger *slog.Logger) *WebAuthNChallengeRepo {
-	return &WebAuthNChallengeRepo{
-		data:   data,
-		logger: logger,
+func (r *webAuthNRepo) SaveSession(ctx context.Context, challengeID string, payload []byte, ttl time.Duration) error {
+	if r.data.redis == nil {
+		return errors.New("redis client unavailable")
 	}
+	return r.data.redis.Set(ctx, webAuthnSessionPrefix+challengeID, payload, ttl).Err()
 }
 
-// Create 创建挑战
-func (r *WebAuthNChallengeRepo) Create(ctx context.Context, challenge *ent.WebauthnChallenge) (*ent.WebauthnChallenge, error) {
-	if challenge.ID == 0 {
-		challenge.ID = idgen.NextId()
+func (r *webAuthNRepo) ConsumeSession(ctx context.Context, challengeID string) ([]byte, error) {
+	if r.data.redis == nil {
+		return nil, errors.New("redis client unavailable")
 	}
-	return r.data.db.WebauthnChallenge.Create().
-		SetID(challenge.ID).
-		SetUserID(challenge.UserID).
-		SetNillableSessionID(challenge.SessionID).
-		SetChallengeType(challenge.ChallengeType).
-		SetChallenge(challenge.Challenge).
-		SetSessionData(challenge.SessionData).
-		SetUserVerification(challenge.UserVerification).
-		SetNillableAuthenticatorSelection(challenge.AuthenticatorSelection).
-		SetResidentKey(challenge.ResidentKey).
-		SetNillableOrigin(challenge.Origin).
-		SetStatus(challenge.Status).
-		SetExpiresAt(challenge.ExpiresAt).
-		SetCreatedAt(time.Now()).
-		Save(ctx)
-}
-
-// FindByChallenge 根据挑战值查找
-func (r *WebAuthNChallengeRepo) FindByChallenge(ctx context.Context, challenge string) (*ent.WebauthnChallenge, error) {
-	return r.data.db.WebauthnChallenge.Query().
-		Where(webauthnchallenge.ChallengeEQ(challenge)).
-		Only(ctx)
-}
-
-// FindByID 根据ID查找
-func (r *WebAuthNChallengeRepo) FindByID(ctx context.Context, id int64) (*ent.WebauthnChallenge, error) {
-	return r.data.db.WebauthnChallenge.Query().
-		Where(webauthnchallenge.IDEQ(id)).
-		Only(ctx)
-}
-
-// MarkCompleted 标记为已完成
-func (r *WebAuthNChallengeRepo) MarkCompleted(ctx context.Context, id int64) error {
-	return r.data.db.WebauthnChallenge.UpdateOneID(id).
-		SetStatus("completed").
-		SetCompletedAt(time.Now()).
-		Exec(ctx)
-}
-
-// MarkExpired 标记为已过期
-func (r *WebAuthNChallengeRepo) MarkExpired(ctx context.Context, id int64) error {
-	return r.data.db.WebauthnChallenge.UpdateOneID(id).
-		SetStatus("expired").
-		Exec(ctx)
-}
-
-// DeleteExpired 清理过期挑战
-func (r *WebAuthNChallengeRepo) DeleteExpired(ctx context.Context) (int, error) {
-	return r.data.db.WebauthnChallenge.Delete().
-		Where(
-			webauthnchallenge.ExpiresAtLT(time.Now()),
-			webauthnchallenge.StatusEQ("pending"),
-		).
-		Exec(ctx)
+	data, err := r.data.redis.GetDel(ctx, webAuthnSessionPrefix+challengeID).Bytes()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return nil, biz.ErrChallengeInvalid
+		}
+		return nil, err
+	}
+	return data, nil
 }

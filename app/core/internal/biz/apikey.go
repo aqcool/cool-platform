@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -85,6 +86,23 @@ func (uc *APIKeyUsecase) CreateAPIKey(ctx context.Context, req *v1.CreateAPIKeyR
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      created.TenantID,
+		EventType:     "apikey.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceAPIKey,
+		TargetType:    "apikey",
+		TargetID:      auditID(created.ID),
+		TargetName:    created.Name,
+		Summary:       fmt.Sprintf("创建 API Key %s", created.Name),
+		Representation: map[string]any{
+			"name":       created.Name,
+			"scopes":     created.Scopes,
+			"rate_limit": created.RateLimit,
+			"status":     created.Status,
+		},
+	})
+
 	return &v1.CreateAPIKeyResponse{
 		ApiKey: convertAPIKeyToProto(created),
 		Secret: secret,
@@ -164,6 +182,23 @@ func (uc *APIKeyUsecase) UpdateAPIKey(ctx context.Context, req *v1.UpdateAPIKeyR
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      updated.TenantID,
+		EventType:     "apikey.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceAPIKey,
+		TargetType:    "apikey",
+		TargetID:      auditID(updated.ID),
+		TargetName:    updated.Name,
+		Summary:       fmt.Sprintf("更新 API Key %s", updated.Name),
+		Representation: map[string]any{
+			"name":       updated.Name,
+			"scopes":     updated.Scopes,
+			"rate_limit": updated.RateLimit,
+			"status":     updated.Status,
+		},
+	})
+
 	return convertAPIKeyToProto(updated), nil
 }
 
@@ -177,6 +212,15 @@ func (uc *APIKeyUsecase) DeleteAPIKey(ctx context.Context, req *v1.DeleteAPIKeyR
 	if err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      claims.TenantID,
+		EventType:     "apikey.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceAPIKey,
+		TargetType:    "apikey",
+		TargetID:      auditID(req.Id),
+		Summary:       fmt.Sprintf("删除 API Key #%d", req.Id),
+	})
 	return &emptypb.Empty{}, nil
 }
 
@@ -190,6 +234,15 @@ func (uc *APIKeyUsecase) RegenerateSecret(ctx context.Context, req *v1.Regenerat
 	if err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      claims.TenantID,
+		EventType:     "apikey.secret.regenerated",
+		OperationType: AdminOperationAction,
+		ResourceType:  AdminResourceAPIKey,
+		TargetType:    "apikey",
+		TargetID:      auditID(req.Id),
+		Summary:       fmt.Sprintf("重置 API Key #%d 的密钥", req.Id),
+	})
 	return &v1.RegenerateSecretResponse{
 		Secret: secret,
 	}, nil

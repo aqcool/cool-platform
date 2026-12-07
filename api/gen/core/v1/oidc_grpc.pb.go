@@ -20,11 +20,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	OIDCService_Discovery_FullMethodName           = "/core.v1.OIDCService/Discovery"
-	OIDCService_JWKS_FullMethodName                = "/core.v1.OIDCService/JWKS"
-	OIDCService_UserInfo_FullMethodName            = "/core.v1.OIDCService/UserInfo"
-	OIDCService_EndSession_FullMethodName          = "/core.v1.OIDCService/EndSession"
-	OIDCService_DeviceAuthorization_FullMethodName = "/core.v1.OIDCService/DeviceAuthorization"
+	OIDCService_Discovery_FullMethodName  = "/core.v1.OIDCService/Discovery"
+	OIDCService_JWKS_FullMethodName       = "/core.v1.OIDCService/JWKS"
+	OIDCService_UserInfo_FullMethodName   = "/core.v1.OIDCService/UserInfo"
+	OIDCService_EndSession_FullMethodName = "/core.v1.OIDCService/EndSession"
 )
 
 // OIDCServiceClient is the client API for OIDCService service.
@@ -42,8 +41,6 @@ type OIDCServiceClient interface {
 	UserInfo(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*UserInfoResponse, error)
 	// EndSession RP-Initiated Logout 端点 (OIDC RP-Initiated Logout 1.0)
 	EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error)
-	// DeviceAuthorization 设备授权端点 (RFC 8628)
-	DeviceAuthorization(ctx context.Context, in *DeviceAuthorizationRequest, opts ...grpc.CallOption) (*DeviceAuthorizationResponse, error)
 }
 
 type oIDCServiceClient struct {
@@ -94,16 +91,6 @@ func (c *oIDCServiceClient) EndSession(ctx context.Context, in *EndSessionReques
 	return out, nil
 }
 
-func (c *oIDCServiceClient) DeviceAuthorization(ctx context.Context, in *DeviceAuthorizationRequest, opts ...grpc.CallOption) (*DeviceAuthorizationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeviceAuthorizationResponse)
-	err := c.cc.Invoke(ctx, OIDCService_DeviceAuthorization_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // OIDCServiceServer is the server API for OIDCService service.
 // All implementations must embed UnimplementedOIDCServiceServer
 // for forward compatibility.
@@ -119,8 +106,6 @@ type OIDCServiceServer interface {
 	UserInfo(context.Context, *emptypb.Empty) (*UserInfoResponse, error)
 	// EndSession RP-Initiated Logout 端点 (OIDC RP-Initiated Logout 1.0)
 	EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error)
-	// DeviceAuthorization 设备授权端点 (RFC 8628)
-	DeviceAuthorization(context.Context, *DeviceAuthorizationRequest) (*DeviceAuthorizationResponse, error)
 	mustEmbedUnimplementedOIDCServiceServer()
 }
 
@@ -142,9 +127,6 @@ func (UnimplementedOIDCServiceServer) UserInfo(context.Context, *emptypb.Empty) 
 }
 func (UnimplementedOIDCServiceServer) EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EndSession not implemented")
-}
-func (UnimplementedOIDCServiceServer) DeviceAuthorization(context.Context, *DeviceAuthorizationRequest) (*DeviceAuthorizationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeviceAuthorization not implemented")
 }
 func (UnimplementedOIDCServiceServer) mustEmbedUnimplementedOIDCServiceServer() {}
 func (UnimplementedOIDCServiceServer) testEmbeddedByValue()                     {}
@@ -239,24 +221,6 @@ func _OIDCService_EndSession_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _OIDCService_DeviceAuthorization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeviceAuthorizationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(OIDCServiceServer).DeviceAuthorization(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: OIDCService_DeviceAuthorization_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(OIDCServiceServer).DeviceAuthorization(ctx, req.(*DeviceAuthorizationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // OIDCService_ServiceDesc is the grpc.ServiceDesc for OIDCService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -279,10 +243,6 @@ var OIDCService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EndSession",
 			Handler:    _OIDCService_EndSession_Handler,
-		},
-		{
-			MethodName: "DeviceAuthorization",
-			Handler:    _OIDCService_DeviceAuthorization_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

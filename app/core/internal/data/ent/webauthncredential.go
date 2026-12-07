@@ -19,6 +19,8 @@ type WebauthnCredential struct {
 	// ID of the ent.
 	// 凭证ID
 	ID int64 `json:"id,omitempty"`
+	// 租户ID
+	TenantID int64 `json:"tenant_id,omitempty"`
 	// 用户ID
 	UserID int64 `json:"user_id,omitempty"`
 	// WebAuthN凭证ID
@@ -29,6 +31,8 @@ type WebauthnCredential struct {
 	SignCount int64 `json:"sign_count,omitempty"`
 	// 认证器GUID
 	Aaguid string `json:"aaguid,omitempty"`
+	// 认证证明类型
+	AttestationType string `json:"attestation_type,omitempty"`
 	// 凭证类型
 	CredentialType string `json:"credential_type,omitempty"`
 	// 传输方式
@@ -55,9 +59,9 @@ func (*WebauthnCredential) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case webauthncredential.FieldTransports:
 			values[i] = new([]byte)
-		case webauthncredential.FieldID, webauthncredential.FieldUserID, webauthncredential.FieldSignCount, webauthncredential.FieldFlags, webauthncredential.FieldStatus:
+		case webauthncredential.FieldID, webauthncredential.FieldTenantID, webauthncredential.FieldUserID, webauthncredential.FieldSignCount, webauthncredential.FieldFlags, webauthncredential.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case webauthncredential.FieldCredentialID, webauthncredential.FieldPublicKey, webauthncredential.FieldAaguid, webauthncredential.FieldCredentialType, webauthncredential.FieldDisplayName:
+		case webauthncredential.FieldCredentialID, webauthncredential.FieldPublicKey, webauthncredential.FieldAaguid, webauthncredential.FieldAttestationType, webauthncredential.FieldCredentialType, webauthncredential.FieldDisplayName:
 			values[i] = new(sql.NullString)
 		case webauthncredential.FieldLastUsedAt, webauthncredential.FieldCreatedAt, webauthncredential.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -82,6 +86,12 @@ func (_m *WebauthnCredential) assignValues(columns []string, values []any) error
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int64(value.Int64)
+		case webauthncredential.FieldTenantID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+			} else if value.Valid {
+				_m.TenantID = value.Int64
+			}
 		case webauthncredential.FieldUserID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
@@ -111,6 +121,12 @@ func (_m *WebauthnCredential) assignValues(columns []string, values []any) error
 				return fmt.Errorf("unexpected type %T for field aaguid", values[i])
 			} else if value.Valid {
 				_m.Aaguid = value.String
+			}
+		case webauthncredential.FieldAttestationType:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field attestation_type", values[i])
+			} else if value.Valid {
+				_m.AttestationType = value.String
 			}
 		case webauthncredential.FieldCredentialType:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -200,6 +216,9 @@ func (_m *WebauthnCredential) String() string {
 	var builder strings.Builder
 	builder.WriteString("WebauthnCredential(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("tenant_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
@@ -214,6 +233,9 @@ func (_m *WebauthnCredential) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("aaguid=")
 	builder.WriteString(_m.Aaguid)
+	builder.WriteString(", ")
+	builder.WriteString("attestation_type=")
+	builder.WriteString(_m.AttestationType)
 	builder.WriteString(", ")
 	builder.WriteString("credential_type=")
 	builder.WriteString(_m.CredentialType)

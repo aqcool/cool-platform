@@ -18,15 +18,12 @@ var _ = new(context.Context)
 
 const _ = http.SupportPackageIsVersion3
 
-const OperationOIDCServiceDeviceAuthorization = "/core.v1.OIDCService/DeviceAuthorization"
 const OperationOIDCServiceDiscovery = "/core.v1.OIDCService/Discovery"
 const OperationOIDCServiceEndSession = "/core.v1.OIDCService/EndSession"
 const OperationOIDCServiceJWKS = "/core.v1.OIDCService/JWKS"
 const OperationOIDCServiceUserInfo = "/core.v1.OIDCService/UserInfo"
 
 type OIDCServiceHTTPServer interface {
-	// DeviceAuthorization DeviceAuthorization 设备授权端点 (RFC 8628)
-	DeviceAuthorization(context.Context, *DeviceAuthorizationRequest) (*DeviceAuthorizationResponse, error)
 	// Discovery Discovery OIDC Discovery 端点 (RFC 8414)
 	Discovery(context.Context, *emptypb.Empty) (*DiscoveryResponse, error)
 	// EndSession EndSession RP-Initiated Logout 端点 (OIDC RP-Initiated Logout 1.0)
@@ -44,7 +41,6 @@ func RegisterOIDCServiceHTTPServer(s *http.Server, srv OIDCServiceHTTPServer) {
 	r.Handle("GET", "/.well-known/jwks.json", _OIDCService_JWKS0_HTTP_Handler(srv))
 	r.Handle("GET", "/oauth/userinfo", _OIDCService_UserInfo0_HTTP_Handler(srv))
 	r.Handle("GET", "/oauth/logout", _OIDCService_EndSession0_HTTP_Handler(srv))
-	r.Handle("POST", "/oauth/device_authorization", _OIDCService_DeviceAuthorization0_HTTP_Handler(srv))
 }
 
 func _OIDCService_Discovery0_HTTP_Handler(srv OIDCServiceHTTPServer) func(ctx http.Context) error {
@@ -123,28 +119,7 @@ func _OIDCService_EndSession0_HTTP_Handler(srv OIDCServiceHTTPServer) func(ctx h
 	}
 }
 
-func _OIDCService_DeviceAuthorization0_HTTP_Handler(srv OIDCServiceHTTPServer) func(ctx http.Context) error {
-	return func(ctx http.Context) error {
-		var in DeviceAuthorizationRequest
-		if err := ctx.Bind(&in); err != nil {
-			return err
-		}
-		http.SetOperation(ctx, OperationOIDCServiceDeviceAuthorization)
-		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.DeviceAuthorization(ctx, req.(*DeviceAuthorizationRequest))
-		})
-		out, err := h(ctx, &in)
-		if err != nil {
-			return err
-		}
-		reply := out.(*DeviceAuthorizationResponse)
-		return ctx.Result(200, reply)
-	}
-}
-
 type OIDCServiceHTTPClient interface {
-	// DeviceAuthorization DeviceAuthorization 设备授权端点 (RFC 8628)
-	DeviceAuthorization(ctx context.Context, req *DeviceAuthorizationRequest, opts ...http.CallOption) (rsp *DeviceAuthorizationResponse, err error)
 	// Discovery Discovery OIDC Discovery 端点 (RFC 8414)
 	Discovery(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *DiscoveryResponse, err error)
 	// EndSession EndSession RP-Initiated Logout 端点 (OIDC RP-Initiated Logout 1.0)
@@ -162,24 +137,6 @@ type OIDCServiceHTTPClientImpl struct {
 
 func NewOIDCServiceHTTPClient(client *http.Client) OIDCServiceHTTPClient {
 	return &OIDCServiceHTTPClientImpl{client}
-}
-
-// DeviceAuthorization DeviceAuthorization 设备授权端点 (RFC 8628)
-func (c *OIDCServiceHTTPClientImpl) DeviceAuthorization(ctx context.Context, in *DeviceAuthorizationRequest, opts ...http.CallOption) (*DeviceAuthorizationResponse, error) {
-	var out DeviceAuthorizationResponse
-	pattern := "/oauth/device_authorization"
-	path := http.BuildPath(pattern, in)
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.ContentType("application/protojson"),
-		http.Operation(OperationOIDCServiceDeviceAuthorization),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
 }
 
 // Discovery Discovery OIDC Discovery 端点 (RFC 8414)

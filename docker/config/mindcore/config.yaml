@@ -14,6 +14,9 @@ data:
     password: "${REDIS_PASSWORD}"
     read_timeout: 0.2s
     write_timeout: 0.2s
+  openfga:
+    api_url: http://openfga:8082
+    store_name: cool-platform
 auth:
   internal_jwt:
     secret: "${INTERNAL_JWT_SECRET}"

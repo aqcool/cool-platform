@@ -41,7 +41,6 @@ func (r *tenantRepo) Create(ctx context.Context, t *ent.Tenant) (*ent.Tenant, er
 		SetType(t.Type).
 		SetStatus(t.Status).
 		SetMaxUsers(t.MaxUsers).
-		SetMaxStorage(t.MaxStorage).
 		SetNillableExpireAt(t.ExpireAt).
 		Save(ctx)
 	if err != nil {
@@ -139,9 +138,6 @@ func (r *tenantRepo) Update(ctx context.Context, t *ent.Tenant) (*ent.Tenant, er
 	if t.MaxUsers > 0 {
 		update = update.SetMaxUsers(t.MaxUsers)
 	}
-	if t.MaxStorage > 0 {
-		update = update.SetMaxStorage(t.MaxStorage)
-	}
 	if t.ExpireAt != nil {
 		update = update.SetNillableExpireAt(t.ExpireAt)
 	}
@@ -209,11 +205,10 @@ func (r *tenantRepo) GetTenantInfo(ctx context.Context, tenantID int64) (*middle
 		return nil, err
 	}
 	return &middleware.TenantInfo{
-		ID:         po.ID,
-		Slug:       po.Slug,
-		Status:     po.Status,
-		MaxUsers:   po.MaxUsers,
-		MaxStorage: po.MaxStorage,
+		ID:       po.ID,
+		Slug:     po.Slug,
+		Status:   po.Status,
+		MaxUsers: po.MaxUsers,
 	}, nil
 }
 

@@ -299,12 +299,12 @@ func (_q *PermissionGroupQuery) WithPermissions(opts ...func(*PermissionQuery)) 
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		TenantID int64 `json:"tenant_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.PermissionGroup.Query().
-//		GroupBy(permissiongroup.FieldName).
+//		GroupBy(permissiongroup.FieldTenantID).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *PermissionGroupQuery) GroupBy(field string, fields ...string) *PermissionGroupGroupBy {
@@ -322,11 +322,11 @@ func (_q *PermissionGroupQuery) GroupBy(field string, fields ...string) *Permiss
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		TenantID int64 `json:"tenant_id,omitempty"`
 //	}
 //
 //	client.PermissionGroup.Query().
-//		Select(permissiongroup.FieldName).
+//		Select(permissiongroup.FieldTenantID).
 //		Scan(ctx, &v)
 func (_q *PermissionGroupQuery) Select(fields ...string) *PermissionGroupSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

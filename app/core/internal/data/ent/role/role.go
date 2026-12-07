@@ -15,28 +15,22 @@ const (
 	FieldID = "id"
 	// FieldTenantID holds the string denoting the tenant_id field in the database.
 	FieldTenantID = "tenant_id"
+	// FieldAppID holds the string denoting the app_id field in the database.
+	FieldAppID = "app_id"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldKey holds the string denoting the key field in the database.
 	FieldKey = "key"
-	// FieldDataScope holds the string denoting the data_scope field in the database.
-	FieldDataScope = "data_scope"
-	// FieldCustomDept holds the string denoting the custom_dept field in the database.
-	FieldCustomDept = "custom_dept"
-	// FieldPid holds the string denoting the pid field in the database.
-	FieldPid = "pid"
-	// FieldLevel holds the string denoting the level field in the database.
-	FieldLevel = "level"
-	// FieldTree holds the string denoting the tree field in the database.
-	FieldTree = "tree"
 	// FieldRemark holds the string denoting the remark field in the database.
 	FieldRemark = "remark"
 	// FieldSort holds the string denoting the sort field in the database.
 	FieldSort = "sort"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldAccessPolicy holds the string denoting the access_policy field in the database.
-	FieldAccessPolicy = "access_policy"
+	// FieldValidFrom holds the string denoting the valid_from field in the database.
+	FieldValidFrom = "valid_from"
+	// FieldValidUntil holds the string denoting the valid_until field in the database.
+	FieldValidUntil = "valid_until"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -49,17 +43,14 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldTenantID,
+	FieldAppID,
 	FieldName,
 	FieldKey,
-	FieldDataScope,
-	FieldCustomDept,
-	FieldPid,
-	FieldLevel,
-	FieldTree,
 	FieldRemark,
 	FieldSort,
 	FieldStatus,
-	FieldAccessPolicy,
+	FieldValidFrom,
+	FieldValidUntil,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -77,14 +68,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultDataScope holds the default value on creation for the "data_scope" field.
-	DefaultDataScope int
-	// DefaultPid holds the default value on creation for the "pid" field.
-	DefaultPid int64
-	// DefaultLevel holds the default value on creation for the "level" field.
-	DefaultLevel int
-	// DefaultTree holds the default value on creation for the "tree" field.
-	DefaultTree string
+	// DefaultAppID holds the default value on creation for the "app_id" field.
+	DefaultAppID int64
 	// DefaultRemark holds the default value on creation for the "remark" field.
 	DefaultRemark string
 	// DefaultSort holds the default value on creation for the "sort" field.
@@ -112,6 +97,11 @@ func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
+// ByAppID orders the results by the app_id field.
+func ByAppID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAppID, opts...).ToFunc()
+}
+
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
@@ -120,26 +110,6 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByKey orders the results by the key field.
 func ByKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKey, opts...).ToFunc()
-}
-
-// ByDataScope orders the results by the data_scope field.
-func ByDataScope(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDataScope, opts...).ToFunc()
-}
-
-// ByPid orders the results by the pid field.
-func ByPid(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPid, opts...).ToFunc()
-}
-
-// ByLevel orders the results by the level field.
-func ByLevel(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLevel, opts...).ToFunc()
-}
-
-// ByTree orders the results by the tree field.
-func ByTree(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTree, opts...).ToFunc()
 }
 
 // ByRemark orders the results by the remark field.
@@ -155,6 +125,16 @@ func BySort(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByValidFrom orders the results by the valid_from field.
+func ByValidFrom(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldValidFrom, opts...).ToFunc()
+}
+
+// ByValidUntil orders the results by the valid_until field.
+func ByValidUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldValidUntil, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

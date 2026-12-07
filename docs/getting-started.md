@@ -16,23 +16,22 @@ Cool-Platform 是一个现代化的全栈企业级平台，采用 Go/Kratos 微�
 │          路由转发、JWT/API Key 认证、内部短 JWT (X-Internal-Token)         │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
-       ┌───────────────────┬────────┴────────┬───────────────────┐
-       ▼                   ▼                 ▼                   ▼
-┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
-│ Core (:8300) │   │ Storage      │   │ Message      │   │ MindCore     │
-│ gRPC :9300   │   │ :8103 / 9103 │   │ :8500 / 8600 │   │ :8400 / 9400 │
-├──────────────┤   ├──────────────┤   ├──────────────┤   ├──────────────┤
-│ • 身份认证    │   │ • 文件上传下载│   │ • IM/SocketIO│   │ • Agent      │
-│ • 账号/组织   │   │ • 目录管理    │   │ • 邮件/短信   │   │ • Workflow   │
-│ • 角色/权限   │   │ • S3 对象存储 │   │ • 通知/模板   │   │ • Knowledge  │
-│ • 多租户/配置 │   │              │   │              │   │ • Plugin     │
-└──────────────┘   └──────────────┘   └──────────────┘   └──────────────┘
-       │                   │                 │                   │
-       └───────────────────┴────────┬────────┴───────────────────┘
+                  ┌─────────────────┴─────────────────┐
+                  ▼                                   ▼
+      ┌───────────────────────┐           ┌───────────────────────┐
+      │ Core (:8300)          │           │ MindCore (:8400)      │
+      │ gRPC :9300            │           │ gRPC :9400            │
+      ├───────────────────────┤           ├───────────────────────┤
+      │ • 身份认证 / 组织权限  │           │ • Agent / Workflow    │
+      │ • 多租户 / 动态配置    │           │ • Knowledge / Plugin  │
+      │ • IAM 图片资产 & 发信  │           │ • 直接对接 pkg/storage │
+      └───────────────────────┘           └───────────────────────┘
+                  │                                   │
+                  └─────────────────┬─────────────────┘
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                              基础设施层                                   │
-│  PostgreSQL | Redis | Casbin | etcd | RustFS | Hatchet | Qdrant | Neo4j │
+│ PostgreSQL | Redis | OpenFGA | etcd | RustFS | Hatchet | Qdrant | Neo4j │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -40,7 +39,7 @@ Cool-Platform 是一个现代化的全栈企业级平台，采用 Go/Kratos 微�
 
 - **后端**：Go 1.26.0 · Kratos v3.0.0 · ENT v0.14.5 · Wire v0.6.0 · gRPC + Protocol Buffers（Google AIP 规范）
 - **前端**：Vue 3.5+ · Vite 8.0+ · TypeScript 6.0+ · Tailwind CSS 4.x · shadcn-vue · Pinia 3.0+ · alova 3.x
-- **基础设施**：PostgreSQL · Redis · Casbin · etcd · RustFS (S3) · Hatchet · Socket.IO · Qdrant · Neo4j
+- **基础设施**：PostgreSQL · Redis · OpenFGA · etcd · RustFS (S3) · Hatchet · Qdrant · Neo4j
 
 完整版本信息见 [技术栈](./system/tech-stack.md)。
 
@@ -112,7 +111,7 @@ docker compose ps
 
 ### 4. 启动后端服务
 
-至少启动 **Core** 与 **Gateway**（按需再启动 Storage、Message、MindCore）：
+至少启动 **Core** 与 **Gateway**（按需再启动 MindCore）：
 
 ```bash
 # 终端 1：启动 Core 服务
@@ -124,14 +123,8 @@ cd app/gateway
 go run ./cmd/gateway -conf ./configs/config.yaml -addr 0.0.0.0:8080
 ```
 
-如需本地启动其他业务服务：
+如需本地启动 AI 服务：
 ```bash
-# Storage 服务
-cd app/storage && go run ./cmd/storage -conf ./configs
-
-# Message 服务（含 Socket.IO）
-cd app/message && go run ./cmd/message -conf ./configs
-
 # MindCore 服务
 cd app/mindcore && go run ./cmd/mindcore -conf ./configs
 ```
@@ -143,8 +136,6 @@ cd app/mindcore && go run ./cmd/mindcore -conf ./configs
 | **Gateway** | `8080` | - | 统一入口 |
 | **Core** | `8300` | gRPC `9300` | `/core/v1/*`、`/.well-known/*`、`/oauth/*` |
 | **MindCore** | `8400` | gRPC `9400` | `/mindcore/v1/*` |
-| **Message** | `8500` | Socket.IO `8600`（无 gRPC） | `/message/v1/*`、`/socket.io/*` |
-| **Storage** | `8103` | gRPC `9103` | `/storage/v1/*` |
 | **Web 前端** | `8002` | - | 开发代理至 `127.0.0.1:8080` |
 
 ### 5. 启动前端
@@ -155,7 +146,7 @@ pnpm install  # 首次运行
 pnpm dev
 ```
 
-前端开发服务器默认监听 `http://localhost:8002`（由 `web/.env.development` 中的 `VITE_PORT` 配置），并将 `/core/v1`、`/mindcore/v1`、`/message/v1`、`/storage/v1`、`/socket.io` 自动代理到 Gateway（`http://127.0.0.1:8080`）。
+前端开发服务器默认监听 `http://localhost:8002`（由 `web/.env.development` 中的 `VITE_PORT` 配置），并将 `/core/v1`、`/mindcore/v1`、`/.well-known`、`/oauth` 自动代理到 Gateway（`http://127.0.0.1:8080`）。
 
 ### 6. 登录系统
 
@@ -169,12 +160,10 @@ pnpm dev
 cool-platform/
 ├── api/                      # Protocol Buffers 源文件 (proto/) 与生成代码 (gen/)
 ├── app/                      # 后端微服务
-│   ├── core/                 # 身份、账号、权限、租户、配置核心服务
+│   ├── core/                 # 身份、账号、权限、租户、配置与图片资产/消息投递核心服务
 │   ├── gateway/              # 统一 API 网关
-│   ├── storage/              # 文件存储服务
-│   ├── message/              # IM、邮件、短信、通知服务
 │   └── mindcore/             # AI Agent / Workflow / Knowledge 服务
-├── pkg/                      # 跨服务共享包（authn、authz、security、event 等）
+├── pkg/                      # 跨服务共享包（authn、authz、security、storage、message 等）
 ├── web/                      # 前端应用 (Vue 3)
 ├── docker/                   # Docker Compose 配置、.env.example 与密钥生成脚本
 └── docs/                     # 项目文档
@@ -210,7 +199,7 @@ docker compose down     # 停止并移除容器
 
 - **完整文档索引**：[docs/INDEX.md](./INDEX.md)
 - **系统架构**：[架构总览](./system/architecture.md) | [认证系统](./system/authentication.md) | [多租户](./system/multi-tenant.md) | [权限系统](./system/permissions.md)
-- **模块文档**：[Core](./module/core/architecture.md) | [Storage](./module/storage/architecture.md) | [Message](./module/message/architecture.md) | [Gateway](./module/gateway/architecture.md) | [MindCore](./module/mindcore/architecture.md)
+- **模块文档**：[Core](./module/core/architecture.md) | [Gateway](./module/gateway/architecture.md) | [MindCore](./module/mindcore/architecture.md)
 - **排错与术语**：[常见问题](./reference/faq.md) | [术语表](./reference/glossary.md) | [贡献指南](./contributing/README.md)
 
 ---

@@ -18,10 +18,12 @@ var _ = new(context.Context)
 
 const _ = http.SupportPackageIsVersion3
 
+const OperationAuthServiceActivateAccount = "/core.v1.AuthService/ActivateAccount"
 const OperationAuthServiceCheckIdentity = "/core.v1.AuthService/CheckIdentity"
 const OperationAuthServiceDisable2FA = "/core.v1.AuthService/Disable2FA"
 const OperationAuthServiceEnable2FA = "/core.v1.AuthService/Enable2FA"
 const OperationAuthServiceGenerateBackupCodes = "/core.v1.AuthService/GenerateBackupCodes"
+const OperationAuthServiceGetActivationInfo = "/core.v1.AuthService/GetActivationInfo"
 const OperationAuthServiceListSessions = "/core.v1.AuthService/ListSessions"
 const OperationAuthServiceListTrustedDevices = "/core.v1.AuthService/ListTrustedDevices"
 const OperationAuthServiceLogin = "/core.v1.AuthService/Login"
@@ -37,11 +39,12 @@ const OperationAuthServiceSendRegisterCode = "/core.v1.AuthService/SendRegisterC
 const OperationAuthServiceSendResetCode = "/core.v1.AuthService/SendResetCode"
 const OperationAuthServiceSendSmsCode = "/core.v1.AuthService/SendSmsCode"
 const OperationAuthServiceSwitchTenant = "/core.v1.AuthService/SwitchTenant"
-const OperationAuthServiceUnlockAccount = "/core.v1.AuthService/UnlockAccount"
 const OperationAuthServiceVerify2FA = "/core.v1.AuthService/Verify2FA"
 const OperationAuthServiceVerifyAndEnable2FA = "/core.v1.AuthService/VerifyAndEnable2FA"
 
 type AuthServiceHTTPServer interface {
+	// ActivateAccount ActivateAccount 通过受邀链接设置密码并激活账号
+	ActivateAccount(context.Context, *ActivateAccountRequest) (*AuthLoginResponse, error)
 	// CheckIdentity CheckIdentity 账号检查
 	CheckIdentity(context.Context, *CheckIdentityRequest) (*CheckIdentityResponse, error)
 	// Disable2FA Disable2FA 禁用2FA
@@ -50,6 +53,8 @@ type AuthServiceHTTPServer interface {
 	Enable2FA(context.Context, *Enable2FARequest) (*Enable2FAResponse, error)
 	// GenerateBackupCodes GenerateBackupCodes 生成备用码
 	GenerateBackupCodes(context.Context, *emptypb.Empty) (*BackupCodesResponse, error)
+	// GetActivationInfo GetActivationInfo 查询受邀账号激活链接详情
+	GetActivationInfo(context.Context, *GetActivationInfoRequest) (*GetActivationInfoResponse, error)
 	// ListSessions ListSessions 获取会话列表
 	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	// ListTrustedDevices ListTrustedDevices 获取信任设备列表
@@ -80,8 +85,6 @@ type AuthServiceHTTPServer interface {
 	SendSmsCode(context.Context, *SendSmsCodeRequest) (*SendSmsCodeResponse, error)
 	// SwitchTenant SwitchTenant 超管切换当前操作租户
 	SwitchTenant(context.Context, *SwitchTenantRequest) (*RefreshTokenResponse, error)
-	// UnlockAccount UnlockAccount 解锁账号
-	UnlockAccount(context.Context, *UnlockAccountRequest) (*emptypb.Empty, error)
 	// Verify2FA Verify2FA 验证2FA
 	Verify2FA(context.Context, *Verify2FARequest) (*Verify2FAResponse, error)
 	// VerifyAndEnable2FA VerifyAndEnable2FA 验证TOTP验证码并启用2FA
@@ -102,7 +105,8 @@ func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r.Handle("POST", "/v1/auth/send-email-code", _AuthService_SendEmailCode0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/reset-password", _AuthService_ResetPassword0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/send-reset-code", _AuthService_SendResetCode0_HTTP_Handler(srv))
-	r.Handle("POST", "/v1/auth/unlock-account", _AuthService_UnlockAccount1_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/auth/activate/info", _AuthService_GetActivationInfo0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/auth/activate", _AuthService_ActivateAccount0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/register", _AuthService_Register0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/send-register-code", _AuthService_SendRegisterCode0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/auth/trusted-devices", _AuthService_ListTrustedDevices0_HTTP_Handler(srv))
@@ -342,21 +346,40 @@ func _AuthService_SendResetCode0_HTTP_Handler(srv AuthServiceHTTPServer) func(ct
 	}
 }
 
-func _AuthService_UnlockAccount1_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+func _AuthService_GetActivationInfo0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in UnlockAccountRequest
-		if err := ctx.Bind(&in); err != nil {
+		var in GetActivationInfoRequest
+		if err := ctx.BindQuery(&in); err != nil {
 			return err
 		}
-		http.SetOperation(ctx, OperationAuthServiceUnlockAccount)
+		http.SetOperation(ctx, OperationAuthServiceGetActivationInfo)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.UnlockAccount(ctx, req.(*UnlockAccountRequest))
+			return srv.GetActivationInfo(ctx, req.(*GetActivationInfoRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*GetActivationInfoResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_ActivateAccount0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ActivateAccountRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceActivateAccount)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ActivateAccount(ctx, req.(*ActivateAccountRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*AuthLoginResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -533,6 +556,8 @@ func _AuthService_GenerateBackupCodes0_HTTP_Handler(srv AuthServiceHTTPServer) f
 }
 
 type AuthServiceHTTPClient interface {
+	// ActivateAccount ActivateAccount 通过受邀链接设置密码并激活账号
+	ActivateAccount(ctx context.Context, req *ActivateAccountRequest, opts ...http.CallOption) (rsp *AuthLoginResponse, err error)
 	// CheckIdentity CheckIdentity 账号检查
 	CheckIdentity(ctx context.Context, req *CheckIdentityRequest, opts ...http.CallOption) (rsp *CheckIdentityResponse, err error)
 	// Disable2FA Disable2FA 禁用2FA
@@ -541,6 +566,8 @@ type AuthServiceHTTPClient interface {
 	Enable2FA(ctx context.Context, req *Enable2FARequest, opts ...http.CallOption) (rsp *Enable2FAResponse, err error)
 	// GenerateBackupCodes GenerateBackupCodes 生成备用码
 	GenerateBackupCodes(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *BackupCodesResponse, err error)
+	// GetActivationInfo GetActivationInfo 查询受邀账号激活链接详情
+	GetActivationInfo(ctx context.Context, req *GetActivationInfoRequest, opts ...http.CallOption) (rsp *GetActivationInfoResponse, err error)
 	// ListSessions ListSessions 获取会话列表
 	ListSessions(ctx context.Context, req *ListSessionsRequest, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
 	// ListTrustedDevices ListTrustedDevices 获取信任设备列表
@@ -571,8 +598,6 @@ type AuthServiceHTTPClient interface {
 	SendSmsCode(ctx context.Context, req *SendSmsCodeRequest, opts ...http.CallOption) (rsp *SendSmsCodeResponse, err error)
 	// SwitchTenant SwitchTenant 超管切换当前操作租户
 	SwitchTenant(ctx context.Context, req *SwitchTenantRequest, opts ...http.CallOption) (rsp *RefreshTokenResponse, err error)
-	// UnlockAccount UnlockAccount 解锁账号
-	UnlockAccount(ctx context.Context, req *UnlockAccountRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// Verify2FA Verify2FA 验证2FA
 	Verify2FA(ctx context.Context, req *Verify2FARequest, opts ...http.CallOption) (rsp *Verify2FAResponse, err error)
 	// VerifyAndEnable2FA VerifyAndEnable2FA 验证TOTP验证码并启用2FA
@@ -585,6 +610,24 @@ type AuthServiceHTTPClientImpl struct {
 
 func NewAuthServiceHTTPClient(client *http.Client) AuthServiceHTTPClient {
 	return &AuthServiceHTTPClientImpl{client}
+}
+
+// ActivateAccount ActivateAccount 通过受邀链接设置密码并激活账号
+func (c *AuthServiceHTTPClientImpl) ActivateAccount(ctx context.Context, in *ActivateAccountRequest, opts ...http.CallOption) (*AuthLoginResponse, error) {
+	var out AuthLoginResponse
+	pattern := "/v1/auth/activate"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceActivateAccount),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // CheckIdentity CheckIdentity 账号检查
@@ -653,6 +696,23 @@ func (c *AuthServiceHTTPClientImpl) GenerateBackupCodes(ctx context.Context, in 
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetActivationInfo GetActivationInfo 查询受邀账号激活链接详情
+func (c *AuthServiceHTTPClientImpl) GetActivationInfo(ctx context.Context, in *GetActivationInfoRequest, opts ...http.CallOption) (*GetActivationInfoResponse, error) {
+	var out GetActivationInfoResponse
+	pattern := "/v1/auth/activate/info"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAuthServiceGetActivationInfo),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -918,24 +978,6 @@ func (c *AuthServiceHTTPClientImpl) SwitchTenant(ctx context.Context, in *Switch
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationAuthServiceSwitchTenant),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// UnlockAccount UnlockAccount 解锁账号
-func (c *AuthServiceHTTPClientImpl) UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
-	pattern := "/v1/auth/unlock-account"
-	path := http.BuildPath(pattern, in)
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.ContentType("application/protojson"),
-		http.Operation(OperationAuthServiceUnlockAccount),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)

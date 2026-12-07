@@ -1,7 +1,8 @@
 .DS_Store
 node_modules
+**/node_modules
 /screenshots
-/dist
+**/dist
 dist.zip
 dist_electron
 package-lock.json
@@ -25,9 +26,10 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
-/components.d.ts
+**/components.d.ts
+**/auto-imports.d.ts
 
 # Generated proto types (auto-generated, do not commit)
+packages/api/src/types
 src/api/types
 src/api.bak
-

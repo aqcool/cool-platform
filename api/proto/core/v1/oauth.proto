@@ -132,13 +132,15 @@ message RevokeRequest {
 // OAuthProvider OAuth 提供商
 message OAuthProvider {
   // 提供商 ID
-  int32 id = 1;
+  int64 id = 1;
   // 提供商名称
   string name = 2;
   // 显示名称
   string display_name = 3;
   // 是否启用
   bool enabled = 4;
+  // 提供商类型（如 github/wechat/oidc 等）
+  string provider_type = 5;
 }
 
 // ListProvidersResponse 提供商列表响应

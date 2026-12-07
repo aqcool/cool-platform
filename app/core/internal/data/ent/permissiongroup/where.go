@@ -55,6 +55,16 @@ func IDLTE(id int64) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldLTE(FieldID, id))
 }
 
+// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
+func TenantID(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldEQ(FieldTenantID, v))
+}
+
+// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
+func AppID(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldEQ(FieldAppID, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldEQ(FieldName, v))
@@ -75,11 +85,6 @@ func Sort(v int) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldEQ(FieldSort, v))
 }
 
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldEQ(FieldStatus, v))
-}
-
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldEQ(FieldCreatedAt, v))
@@ -88,6 +93,86 @@ func CreatedAt(v time.Time) predicate.PermissionGroup {
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
+func TenantIDEQ(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldEQ(FieldTenantID, v))
+}
+
+// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
+func TenantIDNEQ(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldNEQ(FieldTenantID, v))
+}
+
+// TenantIDIn applies the In predicate on the "tenant_id" field.
+func TenantIDIn(vs ...int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldIn(FieldTenantID, vs...))
+}
+
+// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
+func TenantIDNotIn(vs ...int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldNotIn(FieldTenantID, vs...))
+}
+
+// TenantIDGT applies the GT predicate on the "tenant_id" field.
+func TenantIDGT(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldGT(FieldTenantID, v))
+}
+
+// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
+func TenantIDGTE(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldGTE(FieldTenantID, v))
+}
+
+// TenantIDLT applies the LT predicate on the "tenant_id" field.
+func TenantIDLT(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldLT(FieldTenantID, v))
+}
+
+// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
+func TenantIDLTE(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldLTE(FieldTenantID, v))
+}
+
+// AppIDEQ applies the EQ predicate on the "app_id" field.
+func AppIDEQ(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldEQ(FieldAppID, v))
+}
+
+// AppIDNEQ applies the NEQ predicate on the "app_id" field.
+func AppIDNEQ(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldNEQ(FieldAppID, v))
+}
+
+// AppIDIn applies the In predicate on the "app_id" field.
+func AppIDIn(vs ...int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldIn(FieldAppID, vs...))
+}
+
+// AppIDNotIn applies the NotIn predicate on the "app_id" field.
+func AppIDNotIn(vs ...int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldNotIn(FieldAppID, vs...))
+}
+
+// AppIDGT applies the GT predicate on the "app_id" field.
+func AppIDGT(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldGT(FieldAppID, v))
+}
+
+// AppIDGTE applies the GTE predicate on the "app_id" field.
+func AppIDGTE(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldGTE(FieldAppID, v))
+}
+
+// AppIDLT applies the LT predicate on the "app_id" field.
+func AppIDLT(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldLT(FieldAppID, v))
+}
+
+// AppIDLTE applies the LTE predicate on the "app_id" field.
+func AppIDLTE(v int64) predicate.PermissionGroup {
+	return predicate.PermissionGroup(sql.FieldLTE(FieldAppID, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -323,46 +408,6 @@ func SortLT(v int) predicate.PermissionGroup {
 // SortLTE applies the LTE predicate on the "sort" field.
 func SortLTE(v int) predicate.PermissionGroup {
 	return predicate.PermissionGroup(sql.FieldLTE(FieldSort, v))
-}
-
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldEQ(FieldStatus, v))
-}
-
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldNEQ(FieldStatus, v))
-}
-
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldIn(FieldStatus, vs...))
-}
-
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldGT(FieldStatus, v))
-}
-
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldGTE(FieldStatus, v))
-}
-
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldLT(FieldStatus, v))
-}
-
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v int) predicate.PermissionGroup {
-	return predicate.PermissionGroup(sql.FieldLTE(FieldStatus, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

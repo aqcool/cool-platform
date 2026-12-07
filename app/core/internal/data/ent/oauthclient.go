@@ -35,6 +35,8 @@ type OAuthClient struct {
 	Scopes []string `json:"scopes,omitempty"`
 	// 是否机密客户端
 	IsConfidential bool `json:"is_confidential,omitempty"`
+	// 是否第三方应用
+	IsThirdParty bool `json:"is_third_party,omitempty"`
 	// Token有效期(秒)
 	TokenLifetime int `json:"token_lifetime,omitempty"`
 	// Refresh Token有效期(秒)
@@ -49,6 +51,12 @@ type OAuthClient struct {
 	RequireMfa bool `json:"require_mfa,omitempty"`
 	// 允许的受众列表
 	AllowedAudiences []string `json:"allowed_audiences,omitempty"`
+	// 登出后回调地址白名单
+	PostLogoutRedirectUris []string `json:"post_logout_redirect_uris,omitempty"`
+	// 应用自定义扩展数据(JSON)
+	CustomData string `json:"custom_data,omitempty"`
+	// 应用级访问授权策略(JSON)
+	AccessPolicy string `json:"access_policy,omitempty"`
 	// 应用描述
 	Description string `json:"description,omitempty"`
 	// 应用Logo
@@ -69,13 +77,13 @@ func (*OAuthClient) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauthclient.FieldRedirectUris, oauthclient.FieldGrantTypes, oauthclient.FieldScopes, oauthclient.FieldCorsOrigins, oauthclient.FieldAllowedAudiences:
+		case oauthclient.FieldRedirectUris, oauthclient.FieldGrantTypes, oauthclient.FieldScopes, oauthclient.FieldCorsOrigins, oauthclient.FieldAllowedAudiences, oauthclient.FieldPostLogoutRedirectUris:
 			values[i] = new([]byte)
-		case oauthclient.FieldIsConfidential, oauthclient.FieldRequirePkce, oauthclient.FieldRequireMfa:
+		case oauthclient.FieldIsConfidential, oauthclient.FieldIsThirdParty, oauthclient.FieldRequirePkce, oauthclient.FieldRequireMfa:
 			values[i] = new(sql.NullBool)
 		case oauthclient.FieldID, oauthclient.FieldTenantID, oauthclient.FieldTokenLifetime, oauthclient.FieldRefreshTokenLifetime, oauthclient.FieldIDTokenLifetime, oauthclient.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case oauthclient.FieldClientID, oauthclient.FieldClientSecret, oauthclient.FieldName, oauthclient.FieldDescription, oauthclient.FieldLogoURL, oauthclient.FieldHomepageURL:
+		case oauthclient.FieldClientID, oauthclient.FieldClientSecret, oauthclient.FieldName, oauthclient.FieldCustomData, oauthclient.FieldAccessPolicy, oauthclient.FieldDescription, oauthclient.FieldLogoURL, oauthclient.FieldHomepageURL:
 			values[i] = new(sql.NullString)
 		case oauthclient.FieldCreatedAt, oauthclient.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -154,6 +162,12 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.IsConfidential = value.Bool
 			}
+		case oauthclient.FieldIsThirdParty:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_third_party", values[i])
+			} else if value.Valid {
+				_m.IsThirdParty = value.Bool
+			}
 		case oauthclient.FieldTokenLifetime:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field token_lifetime", values[i])
@@ -199,6 +213,26 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.AllowedAudiences); err != nil {
 					return fmt.Errorf("unmarshal field allowed_audiences: %w", err)
 				}
+			}
+		case oauthclient.FieldPostLogoutRedirectUris:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field post_logout_redirect_uris", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.PostLogoutRedirectUris); err != nil {
+					return fmt.Errorf("unmarshal field post_logout_redirect_uris: %w", err)
+				}
+			}
+		case oauthclient.FieldCustomData:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field custom_data", values[i])
+			} else if value.Valid {
+				_m.CustomData = value.String
+			}
+		case oauthclient.FieldAccessPolicy:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field access_policy", values[i])
+			} else if value.Valid {
+				_m.AccessPolicy = value.String
 			}
 		case oauthclient.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -295,6 +329,9 @@ func (_m *OAuthClient) String() string {
 	builder.WriteString("is_confidential=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsConfidential))
 	builder.WriteString(", ")
+	builder.WriteString("is_third_party=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsThirdParty))
+	builder.WriteString(", ")
 	builder.WriteString("token_lifetime=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TokenLifetime))
 	builder.WriteString(", ")
@@ -315,6 +352,15 @@ func (_m *OAuthClient) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("allowed_audiences=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowedAudiences))
+	builder.WriteString(", ")
+	builder.WriteString("post_logout_redirect_uris=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PostLogoutRedirectUris))
+	builder.WriteString(", ")
+	builder.WriteString("custom_data=")
+	builder.WriteString(_m.CustomData)
+	builder.WriteString(", ")
+	builder.WriteString("access_policy=")
+	builder.WriteString(_m.AccessPolicy)
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

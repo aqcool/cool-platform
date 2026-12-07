@@ -9,7 +9,7 @@ inputs:
 plugins:
   # generate TypeScript types from proto (self-contained, no runtime dependency)
   - local: protoc-gen-ts_proto
-    out: ../web/src/api/types
+    out: ../web/packages/api/src/types
     opt:
       - env=browser
       - snakeToCamel=false

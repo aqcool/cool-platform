@@ -70,6 +70,11 @@ func NewHTTPServer(
 		"/v1/knowledge/item/upload",
 		middlewareAwareHTTPHandler(v1.KnowledgeService_UploadKnowledgeItem_FullMethodName, knowledgeSvc.UploadKnowledgeItemHTTP),
 	)
+	manual.Handle(
+		stdhttp.MethodGet,
+		"/v1/knowledge/object",
+		middlewareAwareHTTPHandler("/mindcore.v1.KnowledgeService/DownloadKnowledgeObject", knowledgeSvc.DownloadKnowledgeObjectHTTP),
+	)
 	// 浏览器 OAuth 回调需要返回 302 重定向而非 JSON；必须在 RegisterPluginHTTPServer
 	// 之前注册，以利用 gorilla/mux 先注册先匹配的规则覆盖自动生成的 JSON 路由。
 	manual.Handle(

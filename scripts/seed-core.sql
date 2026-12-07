@@ -11,14 +11,21 @@ BEGIN;
 \set console_redirect_uris '["http://localhost:8002/auth/console/callback","http://127.0.0.1:8002/auth/console/callback"]'
 \endif
 INSERT INTO oauth_client
-    (id, tenant_id, client_id, client_secret, name, redirect_uris, grant_types, scopes,
+    (id, tenant_id, client_id, client_secret, name, redirect_uris, post_logout_redirect_uris, grant_types, scopes,
      is_confidential, require_pkce, status, created_at, updated_at)
 VALUES
     (950000000000001, 0, 'web-console', '', 'Web 控制台', :'console_redirect_uris'::jsonb,
+     '["http://localhost:8002/login","http://127.0.0.1:8002/login"]'::jsonb,
      '["authorization_code","refresh_token"]', '["openid","profile"]',
      false, true, 1, NOW(), NOW())
 ON CONFLICT (client_id) DO UPDATE SET
-    redirect_uris = EXCLUDED.redirect_uris, grant_types = EXCLUDED.grant_types,
+    redirect_uris = EXCLUDED.redirect_uris,
+    post_logout_redirect_uris = CASE
+        WHEN oauth_client.post_logout_redirect_uris IS NULL OR oauth_client.post_logout_redirect_uris = '[]'::jsonb
+            THEN EXCLUDED.post_logout_redirect_uris
+        ELSE oauth_client.post_logout_redirect_uris
+    END,
+    grant_types = EXCLUDED.grant_types,
     scopes = EXCLUDED.scopes, is_confidential = false, require_pkce = true,
     client_secret = '', status = 1, updated_at = NOW()
 WHERE oauth_client.tenant_id = 0;
@@ -29,123 +36,203 @@ BEGIN
     END IF;
 END $$;
 
+-- MindCore 智能中枢使用独立的第一方公共客户端。部署时可通过 psql 变量传入完整回调地址。
+\if :{?mindcore_redirect_uris}
+\else
+\set mindcore_redirect_uris '["http://localhost:8003/auth/callback","http://127.0.0.1:8003/auth/callback"]'
+\endif
+INSERT INTO oauth_client
+    (id, tenant_id, client_id, client_secret, name, redirect_uris, post_logout_redirect_uris, grant_types, scopes,
+     is_confidential, require_pkce, status, created_at, updated_at)
+VALUES
+    (950000000000002, 0, 'web-mindcore', '', 'MindCore 智能中枢', :'mindcore_redirect_uris'::jsonb,
+     '["http://localhost:8003/","http://127.0.0.1:8003/"]'::jsonb,
+     '["authorization_code","refresh_token"]', '["openid","profile"]',
+     false, true, 1, NOW(), NOW())
+ON CONFLICT (client_id) DO UPDATE SET
+    redirect_uris = EXCLUDED.redirect_uris,
+    post_logout_redirect_uris = CASE
+        WHEN oauth_client.post_logout_redirect_uris IS NULL OR oauth_client.post_logout_redirect_uris = '[]'::jsonb
+            THEN EXCLUDED.post_logout_redirect_uris
+        ELSE oauth_client.post_logout_redirect_uris
+    END,
+    grant_types = EXCLUDED.grant_types,
+    scopes = EXCLUDED.scopes, is_confidential = false, require_pkce = true,
+    client_secret = '', status = 1, updated_at = NOW()
+WHERE oauth_client.tenant_id = 0;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM oauth_client WHERE tenant_id = 0 AND client_id = 'web-mindcore') THEN
+        RAISE EXCEPTION 'web-mindcore client_id is already registered to a tenant';
+    END IF;
+END $$;
+
 -- 退役接口的自定义权限码也按路径清理，角色成员和继承关系仍保留。
-WITH retired_permissions AS (
-    DELETE FROM permission
-    WHERE path LIKE '/v1/menu/%' OR path = '/v1/role/menus'
-       OR path LIKE '/v1/dict/%' OR resource IN ('dict', 'core.dict')
-       OR code LIKE 'core.dict.%' OR code LIKE 'dict:%'
-    RETURNING code
-)
-DELETE FROM casbin_rules WHERE ptype IN ('p', 'g2', 'g3')
-    OR (ptype = 'p2' AND (v2 IN (SELECT code FROM retired_permissions)
-                         OR v2 LIKE 'core.dict.%' OR v2 LIKE 'dict:%'));
-DELETE FROM permission_group g WHERE g.code IN ('core.menu', 'core.dict')
+DELETE FROM permission
+WHERE path LIKE '/v1/menu/%' OR path = '/v1/role/menus'
+   OR path IN ('/v1/role/move', '/v1/role/tree', '/v1/configuration/tenant-storage')
+   OR path LIKE '/v1/dict/%' OR resource IN ('dict', 'core.dict')
+   OR code LIKE 'core.dict.%' OR code LIKE 'dict:%'
+   OR code = 'core.configuration.get_tenant_storage_config'
+   OR code LIKE 'message.%' OR code LIKE 'storage.%'
+   OR resource LIKE 'message.%' OR resource LIKE 'storage.%'
+   OR path LIKE '/v1/file/%' OR path LIKE '/v1/email/%' OR path LIKE '/v1/sms/%'
+   OR path LIKE '/v1/template/%' OR path LIKE '/v1/notification/%' OR path LIKE '/v1/send-log/%'
+   OR code LIKE 'core.post.%' OR resource = 'core.post' OR path LIKE '/v1/post/%'
+   OR code LIKE 'core.dept.%' OR resource = 'core.dept' OR path LIKE '/v1/dept/%'
+   OR code = 'core.oidc.device_authorization' OR path = '/oauth/device_authorization'
+   OR code = 'core.auth.unlock_account' OR path = '/v1/auth/unlock-account';
+DELETE FROM permission_group g WHERE g.code IN ('core.menu', 'core.dict', 'core.post', 'core.dept', 'message.email', 'message.notification', 'message.sms', 'message.template', 'storage.storage')
     AND NOT EXISTS (SELECT 1 FROM permission p WHERE p.group_id = g.id);
-DROP TABLE IF EXISTS dict_data, dict_type;
+ALTER TABLE IF EXISTS user_group
+    ADD COLUMN IF NOT EXISTS parent_id BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS type VARCHAR(32) NOT NULL DEFAULT 'group',
+    ADD COLUMN IF NOT EXISTS leader_id BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE IF EXISTS user_group_member
+    ADD COLUMN IF NOT EXISTS is_primary BOOLEAN NOT NULL DEFAULT FALSE;
+DO $$
+BEGIN
+    IF to_regclass('public.dept') IS NOT NULL THEN
+        INSERT INTO user_group (id, tenant_id, parent_id, type, leader_id, code, name, description, sort, status, created_at, updated_at)
+        SELECT d.id,
+               d.tenant_id,
+               d.pid,
+               'org',
+               0,
+               CASE
+                   WHEN NULLIF(TRIM(d.code), '') IS NULL THEN 'org-' || d.id::text
+                   WHEN EXISTS (SELECT 1 FROM user_group g WHERE g.tenant_id = d.tenant_id AND g.code = TRIM(d.code) AND g.id <> d.id)
+                       THEN TRIM(d.code) || '-' || d.id::text
+                   ELSE TRIM(d.code)
+               END,
+               d.name,
+               '',
+               d.sort,
+               d.status,
+               d.created_at,
+               d.updated_at
+        FROM dept d
+        ON CONFLICT (id) DO NOTHING;
+
+        INSERT INTO user_group_member (id, tenant_id, group_id, account_id, is_primary, created_at)
+        SELECT a.id, a.tenant_id, a.dept_id, a.id, TRUE, NOW()
+        FROM account a
+        WHERE a.dept_id > 0
+          AND EXISTS (SELECT 1 FROM user_group g WHERE g.id = a.dept_id AND g.tenant_id = a.tenant_id)
+        ON CONFLICT (group_id, account_id) DO UPDATE SET is_primary = TRUE;
+
+        DROP TABLE IF EXISTS dept CASCADE;
+    END IF;
+END $$;
+DROP TABLE IF EXISTS account_post, dict_data, dict_type, file, lockout_policies, message_template, notification, post, send_log, webauthn_challenges;
+ALTER TABLE IF EXISTS webauthn_credentials ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS attestation_type VARCHAR(32) NOT NULL DEFAULT 'none';
+ALTER TABLE IF EXISTS account ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE IF EXISTS account DROP COLUMN IF EXISTS salt, DROP COLUMN IF EXISTS sex, DROP COLUMN IF EXISTS password_reset_token, DROP COLUMN IF EXISTS dept_id;
+ALTER TABLE IF EXISTS oauth DROP COLUMN IF EXISTS sex;
+ALTER TABLE IF EXISTS tenant DROP COLUMN IF EXISTS max_storage, DROP COLUMN IF EXISTS db_driver, DROP COLUMN IF EXISTS db_host, DROP COLUMN IF EXISTS db_port, DROP COLUMN IF EXISTS db_name, DROP COLUMN IF EXISTS db_user, DROP COLUMN IF EXISTS db_password, DROP COLUMN IF EXISTS db_ssl_mode, DROP COLUMN IF EXISTS db_pool_max_open, DROP COLUMN IF EXISTS db_pool_max_idle;
+ALTER TABLE IF EXISTS oauth_client DROP COLUMN IF EXISTS login_config, DROP COLUMN IF EXISTS security_config;
+DELETE FROM configuration
+WHERE tenant_id = 0
+   OR "group" = 'preview'
+   OR key IN (
+       'storage.is_custom',
+       'email.is_custom',
+       'sms.is_custom',
+       'login.dept_id',
+       'login.post_ids',
+       'storage.max_size',
+       'storage.file_type',
+       'storage.path',
+       'storage.domain',
+       'storage.upload_expire',
+       'storage.download_expire',
+       'email.sendgrid_api_key',
+       'email.aliyun_access_key_id',
+       'email.aliyun_access_key_secret',
+       'email.aliyun_region'
+   );
 
 -- =============================================================
 -- 2. 权限分组
 -- =============================================================
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 13, '系统权限配置', 'core.access', '开发环境的权限目录及菜单配置', 10, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 13, '系统权限配置', 'core.access', '开发环境的权限目录及菜单配置', 10, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.access');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000101, '系统·账号', 'core.account', '账号管理接口权限', 20, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000101, '系统·账号', 'core.account', '账号管理接口权限', 20, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.account');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000102, '系统·连接管理', 'core.apikey', 'API Key 管理接口权限', 21, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000102, '系统·连接管理', 'core.apikey', 'API Key 管理接口权限', 21, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.apikey');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000103, '系统·审计', 'core.audit', '审计日志接口权限', 22, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000103, '系统·审计', 'core.audit', '审计日志接口权限', 22, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.audit');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000104, '系统·认证会话', 'core.auth', '认证会话接口权限', 23, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000104, '系统·认证会话', 'core.auth', '认证会话接口权限', 23, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.auth');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000105, '系统·验证码', 'core.captcha', '验证码接口权限', 24, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000105, '系统·验证码', 'core.captcha', '验证码接口权限', 24, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.captcha');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000106, '系统·配置', 'core.configuration', '系统配置接口权限', 25, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000106, '系统·配置', 'core.configuration', '系统配置接口权限', 25, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.configuration');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000107, '系统·部门', 'core.dept', '部门管理接口权限', 26, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.dept');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000110, '系统·登录集成', 'core.oauth', '第三方身份源接口权限', 29, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000110, '系统·登录集成', 'core.oauth', '第三方身份源接口权限', 29, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.oauth');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000111, '系统·接入管理', 'core.oauth_client', 'OAuth 客户端接口权限', 30, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000111, '系统·接入管理', 'core.oauth_client', 'OAuth 客户端接口权限', 30, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.oauth_client');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000112, '系统·OIDC', 'core.oidc', 'OIDC 协议接口权限', 31, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000112, '系统·OIDC', 'core.oidc', 'OIDC 协议接口权限', 31, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.oidc');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000113, '系统·权限', 'core.permission', '权限管理接口权限', 32, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000113, '系统·权限', 'core.permission', '权限管理接口权限', 32, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.permission');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000114, '系统·岗位', 'core.post', '岗位管理接口权限', 33, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.post');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000115, '系统·角色', 'core.role', '角色管理接口权限', 34, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000114, '系统·用户组', 'core.group', '用户组管理接口权限', 33, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.group');
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000115, '系统·角色', 'core.role', '角色管理接口权限', 34, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.role');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000116, '系统·租户', 'core.tenant', '租户管理接口权限', 35, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000116, '系统·租户', 'core.tenant', '租户管理接口权限', 35, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'core.tenant');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000117, '消息·邮件', 'message.email', '邮件服务接口权限', 36, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'message.email');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000118, '消息·即时通讯', 'message.im', '即时通讯接口权限', 37, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'message.im');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000119, '消息·通知', 'message.notification', '站内通知接口权限', 38, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'message.notification');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000120, '消息·短信', 'message.sms', '短信服务接口权限', 39, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'message.sms');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000121, '消息·消息模板', 'message.template', '消息模板接口权限', 40, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'message.template');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000122, '智能中枢·智能体', 'mindcore.agent', '智能体接口权限', 41, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000122, '智能中枢·智能体', 'mindcore.agent', '智能体接口权限', 41, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.agent');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000123, '智能中枢·制品', 'mindcore.artifact', '制品管理接口权限', 42, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000123, '智能中枢·制品', 'mindcore.artifact', '制品管理接口权限', 42, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.artifact');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000124, '智能中枢·数据库', 'mindcore.database', '数据库建模接口权限', 43, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000124, '智能中枢·数据库', 'mindcore.database', '数据库建模接口权限', 43, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.database');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000125, '智能中枢·评测', 'mindcore.evaluation', '评测中心接口权限', 44, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000125, '智能中枢·评测', 'mindcore.evaluation', '评测中心接口权限', 44, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.evaluation');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000126, '智能中枢·收藏', 'mindcore.favorite', '我的收藏接口权限', 45, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000126, '智能中枢·收藏', 'mindcore.favorite', '我的收藏接口权限', 45, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.favorite');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000127, '智能中枢·集成', 'mindcore.integration', '集成管理接口权限', 46, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000127, '智能中枢·集成', 'mindcore.integration', '集成管理接口权限', 46, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.integration');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000128, '智能中枢·知识库', 'mindcore.knowledge', '知识库接口权限', 47, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000128, '智能中枢·知识库', 'mindcore.knowledge', '知识库接口权限', 47, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.knowledge');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000129, '智能中枢·插件', 'mindcore.plugin', '插件管理接口权限', 48, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000129, '智能中枢·插件', 'mindcore.plugin', '插件管理接口权限', 48, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.plugin');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000130, '智能中枢·提示词', 'mindcore.prompt_template', '提示词模板接口权限', 49, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000130, '智能中枢·提示词', 'mindcore.prompt_template', '提示词模板接口权限', 49, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.prompt_template');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000131, '智能中枢·会话', 'mindcore.session', '运行会话接口权限', 50, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000131, '智能中枢·会话', 'mindcore.session', '运行会话接口权限', 50, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.session');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000132, '智能中枢·技能', 'mindcore.skill', '技能管理接口权限', 51, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000132, '智能中枢·技能', 'mindcore.skill', '技能管理接口权限', 51, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.skill');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000133, '智能中枢·工作流', 'mindcore.workflow', '工作流接口权限', 52, 1, NOW(), NOW()
+INSERT INTO permission_group (id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000133, '智能中枢·工作流', 'mindcore.workflow', '工作流接口权限', 52, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'mindcore.workflow');
-INSERT INTO permission_group (id, name, code, description, sort, status, created_at, updated_at)
-SELECT 910000000000134, '存储·文件', 'storage.storage', '文件存储接口权限', 53, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'storage.storage');
 
 -- =============================================================
 -- 3. Fail-Closed 端点权限映射
@@ -252,6 +339,18 @@ FROM permission_group g
 WHERE g.code = 'core.account'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.account.unlock_account')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/account/unlock');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000458, g.id, '账号·重置密码', 'core.account.reset_account_password', 1, 'core.account', 'reset_account_password', '/v1/account/reset-password', 'POST', 'POST /v1/account/reset-password', 13, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.account.reset_account_password')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/account/reset-password');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000459, g.id, '账号·重发邀请', 'core.account.resend_account_invite', 1, 'core.account', 'resend_account_invite', '/v1/account/resend-invite', 'POST', 'POST /v1/account/resend-invite', 14, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.account.resend_account_invite')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/account/resend-invite');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000113, g.id, '连接管理·创建', 'core.apikey.create_api_key', 1, 'core.apikey', 'create_api_key', '/v1/apikey/create', 'POST', 'POST /v1/apikey/create', 13, 1, NOW(), NOW()
 FROM permission_group g
@@ -385,12 +484,6 @@ WHERE g.code = 'core.auth'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth.send_reset_code')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/auth/send-reset-code');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000135, g.id, '认证会话·解锁', 'core.auth.unlock_account', 1, 'core.auth', 'unlock_account', '/v1/auth/unlock-account', 'POST', 'POST /v1/auth/unlock-account', 35, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.auth'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth.unlock_account')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/auth/unlock-account');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000136, g.id, '认证会话·Register', 'core.auth.register', 1, 'core.auth', 'register', '/v1/auth/register', 'POST', 'POST /v1/auth/register', 36, 1, NOW(), NOW()
 FROM permission_group g
 WHERE g.code = 'core.auth'
@@ -511,53 +604,17 @@ WHERE g.code = 'core.configuration'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.configuration.get_public_login_config')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/public/configuration/login');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000156, g.id, '配置·查看详情', 'core.configuration.get_tenant_storage_config', 1, 'core.configuration', 'get_tenant_storage_config', '/v1/configuration/tenant-storage', 'GET', 'GET /v1/configuration/tenant-storage', 56, 1, NOW(), NOW()
+SELECT 920000000000156, g.id, '配置·邮件发送测试', 'core.configuration.test_email_config', 1, 'core.configuration', 'test_email_config', '/v1/configuration/email/test', 'POST', 'POST /v1/configuration/email/test', 56, 1, NOW(), NOW()
 FROM permission_group g
 WHERE g.code = 'core.configuration'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.configuration.get_tenant_storage_config')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/configuration/tenant-storage');
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.configuration.test_email_config')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/configuration/email/test');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000157, g.id, '部门·查看列表', 'core.dept.list_depts', 1, 'core.dept', 'list_depts', '/v1/dept/list', 'GET', 'GET /v1/dept/list', 57, 1, NOW(), NOW()
+SELECT 920000000000456, g.id, '配置·短信发送测试', 'core.configuration.test_sms_config', 1, 'core.configuration', 'test_sms_config', '/v1/configuration/sms/test', 'POST', 'POST /v1/configuration/sms/test', 56, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.list_depts')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/dept/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000158, g.id, '部门·查看详情', 'core.dept.get_dept', 1, 'core.dept', 'get_dept', '/v1/dept/detail', 'GET', 'GET /v1/dept/detail', 58, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.get_dept')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/dept/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000159, g.id, '部门·创建', 'core.dept.create_dept', 1, 'core.dept', 'create_dept', '/v1/dept/create', 'POST', 'POST /v1/dept/create', 59, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.create_dept')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/dept/create');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000160, g.id, '部门·修改', 'core.dept.update_dept', 1, 'core.dept', 'update_dept', '/v1/dept/update', 'POST', 'POST /v1/dept/update', 60, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.update_dept')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/dept/update');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000161, g.id, '部门·删除', 'core.dept.delete_dept', 1, 'core.dept', 'delete_dept', '/v1/dept/delete', 'POST', 'POST /v1/dept/delete', 61, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.delete_dept')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/dept/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000162, g.id, '部门·移动', 'core.dept.move_dept', 1, 'core.dept', 'move_dept', '/v1/dept/move', 'POST', 'POST /v1/dept/move', 62, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.move_dept')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/dept/move');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000163, g.id, '部门·查看树', 'core.dept.get_dept_tree', 1, 'core.dept', 'get_dept_tree', '/v1/dept/tree', 'GET', 'GET /v1/dept/tree', 63, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.dept'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.dept.get_dept_tree')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/dept/tree');
+WHERE g.code = 'core.configuration'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.configuration.test_sms_config')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/configuration/sms/test');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000181, g.id, '登录集成·Authorize', 'core.oauth.authorize', 1, 'core.oauth', 'authorize', '/oauth/authorize', 'GET', 'GET /oauth/authorize', 81, 1, NOW(), NOW()
 FROM permission_group g
@@ -715,12 +772,6 @@ WHERE g.code = 'core.oidc'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.oidc.end_session')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/oauth/logout');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000204, g.id, 'OIDC·DeviceAuthorization', 'core.oidc.device_authorization', 1, 'core.oidc', 'device_authorization', '/oauth/device_authorization', 'POST', 'POST /oauth/device_authorization', 104, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'core.oidc'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.oidc.device_authorization')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/oauth/device_authorization');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000206, g.id, '权限·修改', 'core.permission.update_permission', 1, 'core.permission', 'update_permission', '/v1/permission/update', 'POST', 'POST /v1/permission/update', 106, 1, NOW(), NOW()
 FROM permission_group g
 WHERE g.code = 'core.permission'
@@ -757,35 +808,71 @@ WHERE g.code = 'core.permission'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.permission.get_permission_group')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/permission/group/detail');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000215, g.id, '岗位·查看列表', 'core.post.list_posts', 1, 'core.post', 'list_posts', '/v1/post/list', 'GET', 'GET /v1/post/list', 115, 1, NOW(), NOW()
+SELECT 920000000000215, g.id, '用户组·查看列表', 'core.group.list_groups', 1, 'core.group', 'list_groups', '/v1/group/list', 'GET', 'GET /v1/group/list', 115, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.post'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.post.list_posts')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/post/list');
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.list_groups')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/group/list');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000216, g.id, '岗位·查看详情', 'core.post.get_post', 1, 'core.post', 'get_post', '/v1/post/detail', 'GET', 'GET /v1/post/detail', 116, 1, NOW(), NOW()
+SELECT 920000000000216, g.id, '用户组·查看详情', 'core.group.get_group', 1, 'core.group', 'get_group', '/v1/group/detail', 'GET', 'GET /v1/group/detail', 116, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.post'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.post.get_post')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/post/detail');
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.get_group')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/group/detail');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000217, g.id, '岗位·创建', 'core.post.create_post', 1, 'core.post', 'create_post', '/v1/post/create', 'POST', 'POST /v1/post/create', 117, 1, NOW(), NOW()
+SELECT 920000000000217, g.id, '用户组·创建', 'core.group.create_group', 1, 'core.group', 'create_group', '/v1/group/create', 'POST', 'POST /v1/group/create', 117, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.post'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.post.create_post')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/post/create');
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.create_group')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/create');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000218, g.id, '岗位·修改', 'core.post.update_post', 1, 'core.post', 'update_post', '/v1/post/update', 'POST', 'POST /v1/post/update', 118, 1, NOW(), NOW()
+SELECT 920000000000218, g.id, '用户组·修改', 'core.group.update_group', 1, 'core.group', 'update_group', '/v1/group/update', 'POST', 'POST /v1/group/update', 118, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.post'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.post.update_post')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/post/update');
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.update_group')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/update');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000219, g.id, '岗位·删除', 'core.post.delete_post', 1, 'core.post', 'delete_post', '/v1/post/delete', 'POST', 'POST /v1/post/delete', 119, 1, NOW(), NOW()
+SELECT 920000000000219, g.id, '用户组·删除', 'core.group.delete_group', 1, 'core.group', 'delete_group', '/v1/group/delete', 'POST', 'POST /v1/group/delete', 119, 1, NOW(), NOW()
 FROM permission_group g
-WHERE g.code = 'core.post'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.post.delete_post')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/post/delete');
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.delete_group')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/delete');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000442, g.id, '用户组·查看成员', 'core.group.list_group_members', 1, 'core.group', 'list_group_members', '/v1/group/members', 'GET', 'GET /v1/group/members', 120, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.list_group_members')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/group/members');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000443, g.id, '用户组·添加成员', 'core.group.add_group_members', 1, 'core.group', 'add_group_members', '/v1/group/members/add', 'POST', 'POST /v1/group/members/add', 121, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.add_group_members')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/members/add');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000444, g.id, '用户组·移出成员', 'core.group.remove_group_members', 1, 'core.group', 'remove_group_members', '/v1/group/members/remove', 'POST', 'POST /v1/group/members/remove', 122, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.remove_group_members')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/members/remove');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000445, g.id, '用户组·查看角色映射', 'core.group.get_group_roles', 1, 'core.group', 'get_group_roles', '/v1/group/roles', 'GET', 'GET /v1/group/roles', 123, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.get_group_roles')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/group/roles');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000446, g.id, '用户组·分配角色', 'core.group.set_group_roles', 1, 'core.group', 'set_group_roles', '/v1/group/roles', 'POST', 'POST /v1/group/roles', 124, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.set_group_roles')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/roles');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000457, g.id, '用户组·设置主归属', 'core.group.set_group_member_primary', 1, 'core.group', 'set_group_member_primary', '/v1/group/members/primary', 'POST', 'POST /v1/group/members/primary', 125, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.group'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.group.set_group_member_primary')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/group/members/primary');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000221, g.id, '角色·查看详情', 'core.role.get_role', 1, 'core.role', 'get_role', '/v1/role/detail', 'GET', 'GET /v1/role/detail', 121, 1, NOW(), NOW()
 FROM permission_group g
@@ -811,17 +898,17 @@ WHERE g.code = 'core.role'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.role.delete_role')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/role/delete');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000225, g.id, '角色·移动', 'core.role.move_role', 1, 'core.role', 'move_role', '/v1/role/move', 'POST', 'POST /v1/role/move', 125, 1, NOW(), NOW()
+SELECT 920000000000227, g.id, '角色·查看包含角色', 'core.role.get_included_roles', 1, 'core.role', 'get_included_roles', '/v1/role/included-roles', 'GET', 'GET /v1/role/included-roles', 127, 1, NOW(), NOW()
 FROM permission_group g
 WHERE g.code = 'core.role'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.role.move_role')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/role/move');
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.role.get_included_roles')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/role/included-roles');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000226, g.id, '角色·查看树', 'core.role.get_role_tree', 1, 'core.role', 'get_role_tree', '/v1/role/tree', 'GET', 'GET /v1/role/tree', 126, 1, NOW(), NOW()
+SELECT 920000000000228, g.id, '角色·设置包含角色', 'core.role.set_included_roles', 1, 'core.role', 'set_included_roles', '/v1/role/included-roles', 'POST', 'POST /v1/role/included-roles', 128, 1, NOW(), NOW()
 FROM permission_group g
 WHERE g.code = 'core.role'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.role.get_role_tree')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/role/tree');
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.role.set_included_roles')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/role/included-roles');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000229, g.id, '角色·分配', 'core.role.assign_role_to_user', 1, 'core.role', 'assign_role_to_user', '/v1/role/users', 'POST', 'POST /v1/role/users', 129, 1, NOW(), NOW()
 FROM permission_group g
@@ -894,270 +981,6 @@ FROM permission_group g
 WHERE g.code = 'core.tenant'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.tenant.delete_tenant')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/tenant/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000257, g.id, '邮件·发送', 'message.email.send_email', 1, 'message.email', 'send_email', '/v1/email/send', 'POST', 'POST /v1/email/send', 157, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.email'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.email.send_email')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/email/send');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000258, g.id, '邮件·发送', 'message.email.send_template_email', 1, 'message.email', 'send_template_email', '/v1/email/send-template', 'POST', 'POST /v1/email/send-template', 158, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.email'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.email.send_template_email')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/email/send-template');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000259, g.id, '邮件·发送', 'message.email.send_batch_email', 1, 'message.email', 'send_batch_email', '/v1/email/send-batch', 'POST', 'POST /v1/email/send-batch', 159, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.email'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.email.send_batch_email')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/email/send-batch');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000260, g.id, '邮件·查看详情', 'message.email.get_email_status', 1, 'message.email', 'get_email_status', '/v1/email/detail', 'GET', 'GET /v1/email/detail', 160, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.email'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.email.get_email_status')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/email/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000437, g.id, '邮件·发送日志', 'message.email.list_send_logs', 1, 'message.email', 'list_send_logs', '/v1/send-log/list', 'GET', 'GET /v1/send-log/list', 161, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.email'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.email.list_send_logs')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/send-log/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000261, g.id, '即时通讯·创建', 'message.im.create_conversation', 1, 'message.im', 'create_conversation', '/v1/conversation/create', 'POST', 'POST /v1/conversation/create', 161, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.create_conversation')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/conversation/create');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000262, g.id, '即时通讯·查看详情', 'message.im.get_conversation', 1, 'message.im', 'get_conversation', '/v1/conversation/detail', 'GET', 'GET /v1/conversation/detail', 162, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_conversation')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/conversation/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000263, g.id, '即时通讯·查看详情', 'message.im.get_conversations', 1, 'message.im', 'get_conversations', '/v1/conversation/list', 'GET', 'GET /v1/conversation/list', 163, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_conversations')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/conversation/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000264, g.id, '即时通讯·查看详情', 'message.im.get_history', 1, 'message.im', 'get_history', '/v1/message/list', 'GET', 'GET /v1/message/list', 164, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_history')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/message/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000265, g.id, '即时通讯·标记已读', 'message.im.mark_messages_as_read', 1, 'message.im', 'mark_messages_as_read', '/v1/conversation/mark-read', 'POST', 'POST /v1/conversation/mark-read', 165, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.mark_messages_as_read')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/conversation/mark-read');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000266, g.id, '即时通讯·撤回消息', 'message.im.recall_message', 1, 'message.im', 'recall_message', '/v1/message/recall', 'POST', 'POST /v1/message/recall', 166, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.recall_message')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/message/recall');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000267, g.id, '即时通讯·加入会话', 'message.im.join_conversation', 1, 'message.im', 'join_conversation', '/v1/conversation/join', 'POST', 'POST /v1/conversation/join', 167, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.join_conversation')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/conversation/join');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000268, g.id, '即时通讯·离开会话', 'message.im.leave_conversation', 1, 'message.im', 'leave_conversation', '/v1/conversation/leave', 'POST', 'POST /v1/conversation/leave', 168, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.leave_conversation')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/conversation/leave');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000269, g.id, '即时通讯·签发令牌', 'message.im.generate_im_token', 1, 'message.im', 'generate_im_token', '/v1/im/token', 'POST', 'POST /v1/im/token', 169, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.generate_im_token')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/im/token');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000270, g.id, '即时通讯·查看详情', 'message.im.get_presence', 1, 'message.im', 'get_presence', '/v1/conversation/presence', 'GET', 'GET /v1/conversation/presence', 170, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_presence')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/conversation/presence');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000271, g.id, '即时通讯·查看详情', 'message.im.get_message_read_status', 1, 'message.im', 'get_message_read_status', '/v1/message/read-status', 'GET', 'GET /v1/message/read-status', 171, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_message_read_status')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/message/read-status');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000272, g.id, '即时通讯·搜索消息', 'message.im.search_messages', 1, 'message.im', 'search_messages', '/v1/message/search', 'GET', 'GET /v1/message/search', 172, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.search_messages')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/message/search');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000273, g.id, '即时通讯·创建', 'message.im.create_file_upload', 1, 'message.im', 'create_file_upload', '/v1/im-file/upload', 'POST', 'POST /v1/im-file/upload', 173, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.create_file_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/im-file/upload');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000274, g.id, '即时通讯·查看详情', 'message.im.get_file_info', 1, 'message.im', 'get_file_info', '/v1/im-file/detail', 'GET', 'GET /v1/im-file/detail', 174, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_file_info')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/im-file/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000275, g.id, '即时通讯·删除', 'message.im.delete_file', 1, 'message.im', 'delete_file', '/v1/im-file/delete', 'POST', 'POST /v1/im-file/delete', 175, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.delete_file')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/im-file/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000276, g.id, '即时通讯·查看详情', 'message.im.get_user_presence', 1, 'message.im', 'get_user_presence', '/v1/user/presence', 'GET', 'GET /v1/user/presence', 176, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_user_presence')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/user/presence');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000277, g.id, '即时通讯·编辑消息', 'message.im.edit_message', 1, 'message.im', 'edit_message', '/v1/message/edit', 'POST', 'POST /v1/message/edit', 177, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.edit_message')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/message/edit');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000278, g.id, '即时通讯·置顶消息', 'message.im.pin_message', 1, 'message.im', 'pin_message', '/v1/message/pin', 'POST', 'POST /v1/message/pin', 178, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.pin_message')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/message/pin');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000279, g.id, '即时通讯·查看详情', 'message.im.get_pinned_messages', 1, 'message.im', 'get_pinned_messages', '/v1/conversation/pinned', 'GET', 'GET /v1/conversation/pinned', 179, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.im'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.im.get_pinned_messages')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/conversation/pinned');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000280, g.id, '通知·创建', 'message.notification.create_notification', 1, 'message.notification', 'create_notification', '/v1/notification/create', 'POST', 'POST /v1/notification/create', 180, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.create_notification')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/notification/create');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000281, g.id, '通知·创建', 'message.notification.create_broadcast_notification', 1, 'message.notification', 'create_broadcast_notification', '/v1/notification/broadcast', 'POST', 'POST /v1/notification/broadcast', 181, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.create_broadcast_notification')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/notification/broadcast');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000282, g.id, '通知·查看详情', 'message.notification.get_notification', 1, 'message.notification', 'get_notification', '/v1/notification/detail', 'GET', 'GET /v1/notification/detail', 182, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.get_notification')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/notification/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000283, g.id, '通知·查看列表', 'message.notification.list_notifications', 1, 'message.notification', 'list_notifications', '/v1/notification/list', 'GET', 'GET /v1/notification/list', 183, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.list_notifications')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/notification/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000284, g.id, '通知·MarkAsRead', 'message.notification.mark_as_read', 1, 'message.notification', 'mark_as_read', '/v1/notification/mark-read', 'POST', 'POST /v1/notification/mark-read', 184, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.mark_as_read')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/notification/mark-read');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000285, g.id, '通知·MarkAllAsRead', 'message.notification.mark_all_as_read', 1, 'message.notification', 'mark_all_as_read', '/v1/notification/mark-all-read', 'POST', 'POST /v1/notification/mark-all-read', 185, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.mark_all_as_read')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/notification/mark-all-read');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000286, g.id, '通知·查看详情', 'message.notification.get_unread_count', 1, 'message.notification', 'get_unread_count', '/v1/notification/unread-count', 'GET', 'GET /v1/notification/unread-count', 186, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.get_unread_count')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/notification/unread-count');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000287, g.id, '通知·删除', 'message.notification.delete_notification', 1, 'message.notification', 'delete_notification', '/v1/notification/delete', 'POST', 'POST /v1/notification/delete', 187, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.notification'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.notification.delete_notification')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/notification/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000288, g.id, '短信·发送', 'message.sms.send_sms', 1, 'message.sms', 'send_sms', '/v1/sms/send', 'POST', 'POST /v1/sms/send', 188, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.sms'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.sms.send_sms')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/sms/send');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000289, g.id, '短信·发送', 'message.sms.send_template_sms', 1, 'message.sms', 'send_template_sms', '/v1/sms/send-template', 'POST', 'POST /v1/sms/send-template', 189, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.sms'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.sms.send_template_sms')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/sms/send-template');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000290, g.id, '短信·发送', 'message.sms.send_verification_code', 1, 'message.sms', 'send_verification_code', '/v1/sms/send-verification-code', 'POST', 'POST /v1/sms/send-verification-code', 190, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.sms'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.sms.send_verification_code')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/sms/send-verification-code');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000291, g.id, '短信·VerifyCode', 'message.sms.verify_code', 1, 'message.sms', 'verify_code', '/v1/sms/verify-code', 'POST', 'POST /v1/sms/verify-code', 191, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.sms'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.sms.verify_code')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/sms/verify-code');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000292, g.id, '短信·查看详情', 'message.sms.get_sms_status', 1, 'message.sms', 'get_sms_status', '/v1/sms/detail', 'GET', 'GET /v1/sms/detail', 192, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.sms'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.sms.get_sms_status')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/sms/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000293, g.id, '消息模板·创建', 'message.template.create_template', 1, 'message.template', 'create_template', '/v1/template/create', 'POST', 'POST /v1/template/create', 193, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.create_template')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/template/create');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000294, g.id, '消息模板·修改', 'message.template.update_template', 1, 'message.template', 'update_template', '/v1/template/update', 'POST', 'POST /v1/template/update', 194, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.update_template')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/template/update');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000295, g.id, '消息模板·查看详情', 'message.template.get_template', 1, 'message.template', 'get_template', '/v1/template/detail', 'GET', 'GET /v1/template/detail', 195, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.get_template')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/template/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000296, g.id, '消息模板·查看详情', 'message.template.get_template_by_code', 1, 'message.template', 'get_template_by_code', '/v1/template/by-code', 'GET', 'GET /v1/template/by-code', 196, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.get_template_by_code')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/template/by-code');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000297, g.id, '消息模板·查看列表', 'message.template.list_templates', 1, 'message.template', 'list_templates', '/v1/template/list', 'GET', 'GET /v1/template/list', 197, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.list_templates')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/template/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000298, g.id, '消息模板·删除', 'message.template.delete_template', 1, 'message.template', 'delete_template', '/v1/template/delete', 'POST', 'POST /v1/template/delete', 198, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.delete_template')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/template/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000299, g.id, '消息模板·PreviewTemplate', 'message.template.preview_template', 1, 'message.template', 'preview_template', '/v1/template/preview', 'POST', 'POST /v1/template/preview', 199, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'message.template'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'message.template.preview_template')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/template/preview');
 INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
 SELECT 920000000000300, g.id, '智能体·创建', 'mindcore.agent.create_agent', 1, 'mindcore.agent', 'create_agent', '/v1/agent/create', 'POST', 'POST /v1/agent/create', 200, 1, NOW(), NOW()
 FROM permission_group g
@@ -1962,101 +1785,9 @@ FROM permission_group g
 WHERE g.code = 'mindcore.workflow'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'mindcore.workflow.node_panel_search')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/workflow/node-panel/search');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000241, g.id, '文件·InitiateUpload', 'storage.storage.initiate_upload', 1, 'storage.storage', 'initiate_upload', '/v1/file/initiate-upload', 'POST', 'POST /v1/file/initiate-upload', 141, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.initiate_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/initiate-upload');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000242, g.id, '文件·ConfirmUpload', 'storage.storage.confirm_upload', 1, 'storage.storage', 'confirm_upload', '/v1/file/confirm-upload', 'POST', 'POST /v1/file/confirm-upload', 142, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.confirm_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/confirm-upload');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000243, g.id, '文件·查看详情', 'storage.storage.get_download_url', 1, 'storage.storage', 'get_download_url', '/v1/file/download-url', 'GET', 'GET /v1/file/download-url', 143, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.get_download_url')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/file/download-url');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000244, g.id, '文件·查看列表', 'storage.storage.list_files', 1, 'storage.storage', 'list_files', '/v1/file/list', 'GET', 'GET /v1/file/list', 144, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.list_files')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/file/list');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000245, g.id, '文件·查看详情', 'storage.storage.get_file', 1, 'storage.storage', 'get_file', '/v1/file/detail', 'GET', 'GET /v1/file/detail', 145, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.get_file')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/file/detail');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000246, g.id, '文件·修改', 'storage.storage.update_file', 1, 'storage.storage', 'update_file', '/v1/file/update', 'POST', 'POST /v1/file/update', 146, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.update_file')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/update');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000247, g.id, '文件·删除', 'storage.storage.delete_file', 1, 'storage.storage', 'delete_file', '/v1/file/delete', 'POST', 'POST /v1/file/delete', 147, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.delete_file')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000248, g.id, '文件·BatchDeleteFiles', 'storage.storage.batch_delete_files', 1, 'storage.storage', 'batch_delete_files', '/v1/file/batch-delete', 'POST', 'POST /v1/file/batch-delete', 148, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.batch_delete_files')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/batch-delete');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000249, g.id, '文件·移动', 'storage.storage.move_file', 1, 'storage.storage', 'move_file', '/v1/file/move', 'POST', 'POST /v1/file/move', 149, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.move_file')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/move');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000250, g.id, '文件·BatchGetDownloadUrls', 'storage.storage.batch_get_download_urls', 1, 'storage.storage', 'batch_get_download_urls', '/v1/file/batch-download-urls', 'POST', 'POST /v1/file/batch-download-urls', 150, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.batch_get_download_urls')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/batch-download-urls');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000251, g.id, '文件·创建', 'storage.storage.create_folder', 1, 'storage.storage', 'create_folder', '/v1/file/create-folder', 'POST', 'POST /v1/file/create-folder', 151, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.create_folder')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/create-folder');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000252, g.id, '文件·删除', 'storage.storage.delete_folder', 1, 'storage.storage', 'delete_folder', '/v1/file/delete-folder', 'POST', 'POST /v1/file/delete-folder', 152, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.delete_folder')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/delete-folder');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000253, g.id, '文件·移动', 'storage.storage.move_folder', 1, 'storage.storage', 'move_folder', '/v1/file/move-folder', 'POST', 'POST /v1/file/move-folder', 153, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.move_folder')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/move-folder');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000254, g.id, '文件·InitiateMultipartUpload', 'storage.storage.initiate_multipart_upload', 1, 'storage.storage', 'initiate_multipart_upload', '/v1/file/initiate-multipart-upload', 'POST', 'POST /v1/file/initiate-multipart-upload', 154, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.initiate_multipart_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/initiate-multipart-upload');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000255, g.id, '文件·CompleteMultipartUpload', 'storage.storage.complete_multipart_upload', 1, 'storage.storage', 'complete_multipart_upload', '/v1/file/complete-multipart-upload', 'POST', 'POST /v1/file/complete-multipart-upload', 155, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.complete_multipart_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/complete-multipart-upload');
-INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
-SELECT 920000000000256, g.id, '文件·AbortMultipartUpload', 'storage.storage.abort_multipart_upload', 1, 'storage.storage', 'abort_multipart_upload', '/v1/file/abort-multipart-upload', 'POST', 'POST /v1/file/abort-multipart-upload', 156, 1, NOW(), NOW()
-FROM permission_group g
-WHERE g.code = 'storage.storage'
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'storage.storage.abort_multipart_upload')
-  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/file/abort-multipart-upload');
+
+-- 将 MindCore 智能中枢权限及分组归属到第一方应用 web-mindcore (950000000000002)
+UPDATE permission_group SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';
+UPDATE permission SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';
 
 COMMIT;

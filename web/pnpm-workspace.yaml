@@ -1,4 +1,6 @@
-packages: []
+packages:
+  - apps/*
+  - packages/*
 overrides:
   prosemirror-model: 1.25.9
 allowBuilds:

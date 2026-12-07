@@ -28,12 +28,20 @@ const (
 	EventTokenRefreshed EventType = "session.token.refreshed"
 	EventTokenRevoked   EventType = "session.token.revoked"
 
-	// 安全事件
-	EventSuspiciousActivity EventType = "session.suspicious"
-	EventAccountLocked      EventType = "session.account.locked"
-	EventAccountUnlocked    EventType = "session.account.unlocked"
-	EventMFAEnabled         EventType = "session.mfa.enabled"
-	EventMFADisabled        EventType = "session.mfa.disabled"
+	// 安全事件与生命周期变更（Keycloak User Events）
+	EventSuspiciousActivity    EventType = "session.suspicious"
+	EventAccountLocked         EventType = "session.account.locked"
+	EventAccountUnlocked       EventType = "session.account.unlocked"
+	EventMFAEnabled            EventType = "session.mfa.enabled"
+	EventMFADisabled           EventType = "session.mfa.disabled"
+	EventBackupCodesGenerated  EventType = "session.mfa.backup_codes_generated"
+	EventPasswordResetCodeSent EventType = "session.password.reset_code_sent"
+	EventPasswordReset         EventType = "session.password.reset"
+	EventPasswordChanged       EventType = "session.password.changed"
+	EventContactsUpdated       EventType = "session.contacts.updated"
+	EventOAuthBound            EventType = "session.oauth.bound"
+	EventOAuthUnbound          EventType = "session.oauth.unbound"
+	EventInviteAccepted        EventType = "session.invite.accepted"
 
 	// 审计事件
 	EventLoginSuccess EventType = "session.login.success"
@@ -80,7 +88,10 @@ func IsSuccessEvent(t EventType) bool {
 		EventOAuthAuthenticated,
 		EventTokenIssued, EventTokenRefreshed,
 		EventLoginSuccess, EventLogout,
-		EventMFAEnabled, EventAccountUnlocked:
+		EventMFAEnabled, EventMFADisabled, EventBackupCodesGenerated,
+		EventAccountUnlocked, EventPasswordResetCodeSent, EventPasswordReset,
+		EventPasswordChanged, EventContactsUpdated, EventOAuthBound, EventOAuthUnbound,
+		EventInviteAccepted:
 		return true
 	default:
 		return false

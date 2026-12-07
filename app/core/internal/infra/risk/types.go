@@ -1,6 +1,9 @@
 package risk
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // RiskLevel 风险等级
 type RiskLevel int
@@ -20,6 +23,7 @@ type RiskResult struct {
 	IPUnknown       bool       `json:"ip_unknown"`
 	DeviceUnknown   bool       `json:"device_unknown"`
 	GeoAbnormal     bool       `json:"geo_abnormal"`
+	GeoCountryCode  string     `json:"geo_country_code,omitempty"`
 	TimeAbnormal    bool       `json:"time_abnormal"`
 	NextStep        string     `json:"next_step"`
 	RequiredCodes   []CodeType `json:"required_codes"`
@@ -40,4 +44,5 @@ type DeviceTrustRepo interface {
 	IsTrustedDevice(ctx context.Context, userID int64, deviceHash string) (bool, error)
 	GetTrustLevel(ctx context.Context, userID int64, deviceHash string) (int, error)
 	AddTrustedDevice(ctx context.Context, userID int64, deviceHash, ip, ua string, trustLevel int) error
+	AddTrustedDeviceWithTTL(ctx context.Context, userID int64, deviceHash, ip, ua string, trustLevel int, ttl time.Duration) error
 }

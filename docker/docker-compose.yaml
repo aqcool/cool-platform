@@ -46,6 +46,51 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+  openfga-migrate:
+    image: openfga/openfga:v1.8.9
+    container_name: openfga-migrate
+    command: migrate
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-cool-platform2025}@postgres:5432/openfga?sslmode=disable
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+  openfga:
+    image: openfga/openfga:v1.8.9
+    container_name: openfga
+    command: run
+    ports:
+      - "127.0.0.1:8082:8082"
+      - "127.0.0.1:8083:8083"
+      - "127.0.0.1:3003:3003"
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-cool-platform2025}@postgres:5432/openfga?sslmode=disable
+      OPENFGA_DATASTORE_MAX_OPEN_CONNS: "20"
+      OPENFGA_DATASTORE_MAX_IDLE_CONNS: "5"
+      OPENFGA_CHECK_QUERY_CACHE_ENABLED: "true"
+      OPENFGA_CHECK_QUERY_CACHE_TTL: 10s
+      OPENFGA_PLAYGROUND_ENABLED: "true"
+      OPENFGA_PLAYGROUND_PORT: "3003"
+      OPENFGA_HTTP_ADDR: 0.0.0.0:8082
+      OPENFGA_GRPC_ADDR: 0.0.0.0:8083
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      openfga-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=127.0.0.1:8083"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
   qdrant:
     image: qdrant/qdrant:latest
     container_name: qdrant

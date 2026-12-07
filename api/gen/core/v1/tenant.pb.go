@@ -35,7 +35,6 @@ type Tenant struct {
 	// The status of the tenant. 1: normal, 2: suspended, 3: deleted.
 	Status        int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
 	MaxUsers      int32                  `protobuf:"varint,7,opt,name=max_users,json=maxUsers,proto3" json:"max_users,omitempty"`
-	MaxStorage    int32                  `protobuf:"varint,8,opt,name=max_storage,json=maxStorage,proto3" json:"max_storage,omitempty"`
 	ExpireAt      *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -122,13 +121,6 @@ func (x *Tenant) GetMaxUsers() int32 {
 	return 0
 }
 
-func (x *Tenant) GetMaxStorage() int32 {
-	if x != nil {
-		return x.MaxStorage
-	}
-	return 0
-}
-
 func (x *Tenant) GetExpireAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpireAt
@@ -209,7 +201,6 @@ type CreateTenantRequest struct {
 	Logo          string                 `protobuf:"bytes,3,opt,name=logo,proto3" json:"logo,omitempty"`
 	Type          int32                  `protobuf:"varint,4,opt,name=type,proto3" json:"type,omitempty"`
 	MaxUsers      int32                  `protobuf:"varint,5,opt,name=max_users,json=maxUsers,proto3" json:"max_users,omitempty"`
-	MaxStorage    int32                  `protobuf:"varint,6,opt,name=max_storage,json=maxStorage,proto3" json:"max_storage,omitempty"`
 	ExpireAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -276,13 +267,6 @@ func (x *CreateTenantRequest) GetType() int32 {
 func (x *CreateTenantRequest) GetMaxUsers() int32 {
 	if x != nil {
 		return x.MaxUsers
-	}
-	return 0
-}
-
-func (x *CreateTenantRequest) GetMaxStorage() int32 {
-	if x != nil {
-		return x.MaxStorage
 	}
 	return 0
 }
@@ -459,7 +443,6 @@ type UpdateTenantRequest struct {
 	Slug          string                 `protobuf:"bytes,3,opt,name=slug,proto3" json:"slug,omitempty"`
 	Logo          string                 `protobuf:"bytes,4,opt,name=logo,proto3" json:"logo,omitempty"`
 	MaxUsers      int32                  `protobuf:"varint,5,opt,name=max_users,json=maxUsers,proto3" json:"max_users,omitempty"`
-	MaxStorage    int32                  `protobuf:"varint,6,opt,name=max_storage,json=maxStorage,proto3" json:"max_storage,omitempty"`
 	ExpireAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -526,13 +509,6 @@ func (x *UpdateTenantRequest) GetLogo() string {
 func (x *UpdateTenantRequest) GetMaxUsers() int32 {
 	if x != nil {
 		return x.MaxUsers
-	}
-	return 0
-}
-
-func (x *UpdateTenantRequest) GetMaxStorage() int32 {
-	if x != nil {
-		return x.MaxStorage
 	}
 	return 0
 }
@@ -645,7 +621,7 @@ var File_core_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_core_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x14core/v1/tenant.proto\x12\acore.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xed\x02\n" +
+	"\x14core/v1/tenant.proto\x12\acore.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\"\xdf\x02\n" +
 	"\x06Tenant\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -653,27 +629,23 @@ const file_core_v1_tenant_proto_rawDesc = "" +
 	"\x04logo\x18\x04 \x01(\tR\x04logo\x12\x12\n" +
 	"\x04type\x18\x05 \x01(\x05R\x04type\x12\x16\n" +
 	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x1b\n" +
-	"\tmax_users\x18\a \x01(\x05R\bmaxUsers\x12\x1f\n" +
-	"\vmax_storage\x18\b \x01(\x05R\n" +
-	"maxStorage\x127\n" +
+	"\tmax_users\x18\a \x01(\x05R\bmaxUsers\x127\n" +
 	"\texpire_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAt\x129\n" +
 	"\n" +
 	"created_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"R\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtJ\x04\b\b\x10\tR\vmax_storage\"R\n" +
 	"\x13ListTenantsResponse\x12%\n" +
 	"\x05items\x18\x01 \x03(\v2\x0f.core.v1.TenantR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xe6\x01\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xd8\x01\n" +
 	"\x13CreateTenantRequest\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\x02R\x04name\x12\x17\n" +
 	"\x04slug\x18\x02 \x01(\tB\x03\xe0A\x02R\x04slug\x12\x12\n" +
 	"\x04logo\x18\x03 \x01(\tR\x04logo\x12\x12\n" +
 	"\x04type\x18\x04 \x01(\x05R\x04type\x12\x1b\n" +
-	"\tmax_users\x18\x05 \x01(\x05R\bmaxUsers\x12\x1f\n" +
-	"\vmax_storage\x18\x06 \x01(\x05R\n" +
-	"maxStorage\x127\n" +
-	"\texpire_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAt\"'\n" +
+	"\tmax_users\x18\x05 \x01(\x05R\bmaxUsers\x127\n" +
+	"\texpire_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAtJ\x04\b\x06\x10\aR\vmax_storage\"'\n" +
 	"\x10GetTenantRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"1\n" +
 	"\x16GetTenantBySlugRequest\x12\x17\n" +
@@ -682,16 +654,14 @@ const file_core_v1_tenant_proto_rawDesc = "" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x19\n" +
-	"\border_by\x18\x04 \x01(\tR\aorderBy\"\xdd\x01\n" +
+	"\border_by\x18\x04 \x01(\tR\aorderBy\"\xcf\x01\n" +
 	"\x13UpdateTenantRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04slug\x18\x03 \x01(\tR\x04slug\x12\x12\n" +
 	"\x04logo\x18\x04 \x01(\tR\x04logo\x12\x1b\n" +
-	"\tmax_users\x18\x05 \x01(\x05R\bmaxUsers\x12\x1f\n" +
-	"\vmax_storage\x18\x06 \x01(\x05R\n" +
-	"maxStorage\x127\n" +
-	"\texpire_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAt\"M\n" +
+	"\tmax_users\x18\x05 \x01(\x05R\bmaxUsers\x127\n" +
+	"\texpire_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAtJ\x04\b\x06\x10\aR\vmax_storage\"M\n" +
 	"\x19UpdateTenantStatusRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05B\x03\xe0A\x02R\x06status\"*\n" +

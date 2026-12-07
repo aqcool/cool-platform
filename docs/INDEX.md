@@ -26,8 +26,6 @@
 | 服务 | 架构入口 |
 | ------ | ------ |
 | Core | [docs/module/core/architecture.md](./module/core/architecture.md) |
-| Storage | [docs/module/storage/architecture.md](./module/storage/architecture.md) |
-| Message | [docs/module/message/architecture.md](./module/message/architecture.md) |
 | Gateway | [docs/module/gateway/architecture.md](./module/gateway/architecture.md) |
 | MindCore | [docs/module/mindcore/architecture.md](./module/mindcore/architecture.md) |
 
@@ -44,8 +42,6 @@ cool-platform/
 │   ├── system/              # 系统级文档（架构、认证、权限、多租户）
 │   ├── module/              # 服务模块文档
 │   │   ├── core/            # Core 服务模块
-│   │   ├── storage/         # Storage 服务模块
-│   │   ├── message/         # Message 服务模块
 │   │   ├── gateway/         # Gateway 网关模块
 │   │   └── mindcore/        # MindCore 服务模块
 │   ├── reference/           # 参考资料（FAQ、术语表）
@@ -72,7 +68,7 @@ cool-platform/
 | [技术栈](./system/tech-stack.md) | `#技术栈` `#go` `#vue` `#kratos` `#ent` | 后端/前端技术栈版本信息 |
 | [认证系统](./system/authentication.md) | `#oauth2` `#oidc` `#jwt` `#session` | OAuth/OIDC 认证流程、内部 JWT 与会话管理 |
 | [多租户架构](./system/multi-tenant.md) | `#tenant` `#数据隔离` `#租户模型` `#中间件` | 租户模型、数据隔离策略、租户上下文 |
-| [权限系统](./system/permissions.md) | `#casbin` `#rbac` `#细粒度` `#策略` `#授权` | Casbin 权限引擎、RBAC、策略模型 |
+| [权限系统](./system/permissions.md) | `#openfga` `#rbac` `#细粒度` `#策略` `#授权` | OpenFGA 权限引擎、RBAC、策略模型 |
 | [配置设计](./system/configuration-design.md) | `#配置管理` `#环境变量` `#动态配置` | 系统配置模块、配置加载策略 |
 | [演进规划](./system/evolution-plan.md) | `#演进` `#规划` `#架构决策` | 系统架构演进路线图 |
 
@@ -92,48 +88,19 @@ cool-platform/
 | ------ | ------ |
 | [认证 API](./module/core/api/auth.md) | 登录、登出、Token 刷新、会话管理 |
 | [账号管理 API](./module/core/api/account.md) | 账号 CRUD、角色分配 |
+| [审计日志 API](./module/core/api/audit.md) | 按操作人查询操作日志 |
 | [角色权限 API](./module/core/api/role.md) | 角色 CRUD、角色继承与权限码授权 |
-| [部门管理 API](./module/core/api/dept.md) | 部门 CRUD、部门树 |
-| [岗位管理 API](./module/core/api/post.md) | 岗位 CRUD |
-| [租户管理 API](./module/core/api/tenant.md) | 租户 CRUD、数据库配置 |
+| [用户组管理 API](./module/core/api/group.md) | 层级用户组与组织管理、主归属、成员与角色授权 |
+| [租户管理 API](./module/core/api/tenant.md) | 租户 CRUD |
 | [系统配置 API](./module/core/api/configuration.md) | 系统配置管理 |
-| [权限管理 API](./module/core/api/permission.md) | 权限检查、Casbin |
+| [权限管理 API](./module/core/api/permission.md) | 权限检查、OpenFGA |
 | [OAuth 客户端 API](./module/core/api/oauth-client.md) | OAuth 客户端管理 |
 | [OAuth 授权 API](./module/core/api/oauth.md) | OAuth 2.0 授权流程 |
 | [API 密钥 API](./module/core/api/apikey.md) | API 密钥管理 |
 
 ---
 
-### 3️⃣ Storage 服务模块 (`docs/module/storage/`)
-
-| 文档 | 核心内容 |
-| ------ | ---------- |
-| [架构设计](./module/storage/architecture.md) | 存储服务架构、文件上传下载链路 |
-| [待办事项](./module/storage/todo.md) | Storage 服务待办事项 |
-| [存储 API](./module/storage/api/storage.md) | 文件上传下载、预签名 URL |
-
----
-
-### 4️⃣ Message 服务模块 (`docs/module/message/`)
-
-| 文档 | 核心内容 |
-| ------ | ---------- |
-| [架构设计](./module/message/architecture.md) | IM 即时通讯、邮件、短信、系统通知、Socket.IO |
-| [待办事项](./module/message/todo.md) | Message 服务待办事项 |
-
-**API 文档**:
-
-| 文档 | 说明 |
-| ------ | ------ |
-| [邮件 API](./module/message/api/email.md) | 邮件发送、模板邮件 |
-| [IM API](./module/message/api/im.md) | 即时通讯、消息管理 |
-| [通知 API](./module/message/api/notification.md) | 系统通知、广播 |
-| [短信 API](./module/message/api/sms.md) | 短信发送、验证码 |
-| [模板 API](./module/message/api/template.md) | 消息模板管理 |
-
----
-
-### 5️⃣ Gateway 网关模块 (`docs/module/gateway/`)
+### 3️⃣ Gateway 网关模块 (`docs/module/gateway/`)
 
 | 文档 | 关键词标签 | 核心内容 |
 | ------ | ----------- | ---------- |
@@ -142,7 +109,7 @@ cool-platform/
 
 ---
 
-### 6️⃣ MindCore 服务模块 (`docs/module/mindcore/`)
+### 4️⃣ MindCore 服务模块 (`docs/module/mindcore/`)
 
 | 文档 | 核心内容 |
 | ------ | ---------- |
@@ -174,7 +141,7 @@ cool-platform/
 
 ---
 
-### 7️⃣ 参考资料 (`docs/reference/`)
+### 5️⃣ 参考资料 (`docs/reference/`)
 
 | 文档 | 关键词标签 | 核心内容 |
 | ------ | ----------- | ---------- |
@@ -215,8 +182,6 @@ cool-platform/
 | 服务 | 文档位置 |
 | ------ | ---------- |
 | Core（认证、账号、权限） | `docs/module/core/` |
-| Storage（文件存储） | `docs/module/storage/` |
-| Message（IM、邮件、短信） | `docs/module/message/` |
 | Gateway（API 网关） | `docs/module/gateway/` |
 | MindCore（AI 服务） | `docs/module/mindcore/` |
 

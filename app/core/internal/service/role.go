@@ -38,14 +38,6 @@ func (s *RoleService) DeleteRole(ctx context.Context, req *v1.DeleteRoleRequest)
 	return s.uc.DeleteRole(ctx, req)
 }
 
-func (s *RoleService) MoveRole(ctx context.Context, req *v1.MoveRoleRequest) (*v1.Role, error) {
-	return s.uc.MoveRole(ctx, req)
-}
-
-func (s *RoleService) GetRoleTree(ctx context.Context, req *v1.GetRoleTreeRequest) (*v1.RoleTree, error) {
-	return s.uc.GetRoleTree(ctx, req)
-}
-
 func (s *RoleService) AssignRoleToUser(ctx context.Context, req *v1.AssignRoleToUserRequest) (*emptypb.Empty, error) {
 	return s.uc.AssignRoleToUser(ctx, req)
 }
@@ -64,4 +56,12 @@ func (s *RoleService) AssignPermissions(ctx context.Context, req *v1.AssignPermi
 
 func (s *RoleService) GetRolePermissions(ctx context.Context, req *v1.GetRolePermissionsRequest) (*v1.GetRolePermissionsResponse, error) {
 	return s.uc.GetRolePermissions(ctx, req)
+}
+
+func (s *RoleService) GetIncludedRoles(ctx context.Context, req *v1.GetIncludedRolesRequest) (*v1.GetIncludedRolesResponse, error) {
+	return s.uc.GetIncludedRoles(ctx, req)
+}
+
+func (s *RoleService) SetIncludedRoles(ctx context.Context, req *v1.SetIncludedRolesRequest) (*emptypb.Empty, error) {
+	return s.uc.SetIncludedRoles(ctx, req)
 }

@@ -7,18 +7,19 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/adminevent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/configuration"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/lockoutpolicy"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/loginsession"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthprovider"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthtoken"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/roleinclusion"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/sessionevent"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/usergroup"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/usergroupmember"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/kratos/v3/errors"
@@ -32,19 +33,20 @@ var ErrCrossTenantOperation = errors.Forbidden("CROSS_TENANT_OPERATION", "cross-
 // tenantScopedEntities 记录 Core 中所有包含 tenant_id 列的 ENT 实体类型。
 // 平台全局表（如 Tenant、Permission、PermissionGroup）不在此集合中，自动跳过租户拦截。
 var tenantScopedEntities = map[string]struct{}{
-	ent.TypeAccount:       {},
-	ent.TypeApikey:        {},
-	ent.TypeCertificate:   {},
-	ent.TypeConfiguration: {},
-	ent.TypeDept:          {},
-	ent.TypeLockoutPolicy: {},
-	ent.TypeLoginSession:  {},
-	ent.TypeOAuthClient:   {},
-	ent.TypeOAuthProvider: {},
-	ent.TypeOAuthToken:    {},
-	ent.TypePost:          {},
-	ent.TypeRole:          {},
-	ent.TypeSessionEvent:  {},
+	ent.TypeAccount:         {},
+	ent.TypeAdminEvent:      {},
+	ent.TypeApikey:          {},
+	ent.TypeCertificate:     {},
+	ent.TypeConfiguration:   {},
+	ent.TypeLoginSession:    {},
+	ent.TypeOAuthClient:     {},
+	ent.TypeOAuthProvider:   {},
+	ent.TypeOAuthToken:      {},
+	ent.TypeRole:            {},
+	ent.TypeRoleInclusion:   {},
+	ent.TypeSessionEvent:    {},
+	ent.TypeUserGroup:       {},
+	ent.TypeUserGroupMember: {},
 }
 
 type tenantWhereP interface {
@@ -149,16 +151,14 @@ func tenantQueryInterceptor() ent.Interceptor {
 		switch q := q.(type) {
 		case *ent.AccountQuery:
 			q.Where(account.TenantIDEQ(tenantID))
+		case *ent.AdminEventQuery:
+			q.Where(adminevent.TenantIDEQ(tenantID))
 		case *ent.ApikeyQuery:
 			q.Where(apikey.TenantIDEQ(tenantID))
 		case *ent.CertificateQuery:
 			q.Where(certificate.TenantIDEQ(tenantID))
 		case *ent.ConfigurationQuery:
 			q.Where(configuration.TenantIDEQ(tenantID))
-		case *ent.DeptQuery:
-			q.Where(dept.TenantIDEQ(tenantID))
-		case *ent.LockoutPolicyQuery:
-			q.Where(lockoutpolicy.TenantIDEQ(tenantID))
 		case *ent.LoginSessionQuery:
 			q.Where(loginsession.TenantIDEQ(tenantID))
 		case *ent.OAuthClientQuery:
@@ -167,12 +167,16 @@ func tenantQueryInterceptor() ent.Interceptor {
 			q.Where(oauthprovider.TenantIDEQ(tenantID))
 		case *ent.OAuthTokenQuery:
 			q.Where(oauthtoken.TenantIDEQ(tenantID))
-		case *ent.PostQuery:
-			q.Where(post.TenantIDEQ(tenantID))
 		case *ent.RoleQuery:
 			q.Where(role.TenantIDEQ(tenantID))
+		case *ent.RoleInclusionQuery:
+			q.Where(roleinclusion.TenantIDEQ(tenantID))
 		case *ent.SessionEventQuery:
 			q.Where(sessionevent.TenantIDEQ(tenantID))
+		case *ent.UserGroupQuery:
+			q.Where(usergroup.TenantIDEQ(tenantID))
+		case *ent.UserGroupMemberQuery:
+			q.Where(usergroupmember.TenantIDEQ(tenantID))
 		}
 		return nil
 	})

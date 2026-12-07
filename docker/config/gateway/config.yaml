@@ -16,7 +16,7 @@ auth:
     secret: "${INTERNAL_JWT_SECRET}"
 
 cors:
-  allow_origins: ["http://localhost:5173", "http://localhost:8000"]
+  allow_origins: ["http://localhost:5173", "http://localhost:8000", "http://localhost:8002", "http://127.0.0.1:8002", "http://localhost:8003", "http://127.0.0.1:8003"]
   allow_methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
   allow_headers: ["Origin", "Content-Length", "Content-Type", "Authorization", "X-Tenant-Slug", "X-API-Key", "X-API-Secret"]
   allow_credentials: true
@@ -76,32 +76,7 @@ endpoints:
         options:
           strip_prefix: "/mindcore"
 
-  - path: /message/v1/*
-    backend:
-      - target: message:8500
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/message"
-
-  - path: /socket.io/*
-    backend:
-      - target: message:8600
-    middlewares: []
-
-  - path: /storage/v1/*
-    backend:
-      - target: storage:8103
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/storage"
-
-  # Storage 返回同源对象路径；这里保留签名查询参数并转发给 RustFS。
-  - path: /cool-platform-storage/*
-    backend:
-      - target: rustfs:9000
-    middlewares: []
+# 全局中间件
 
 # 全局中间件
 middlewares:

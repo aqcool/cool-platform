@@ -18,7 +18,8 @@ app/core/
     │   ├── permission.go    # 权限定义与授权契约
     │   ├── tenant.go        # 租户管理
     │   ├── apikey.go        # API 密钥
-    │   ├── audit.go         # 登录审计和技术日志查询
+    │   ├── audit.go         # 双流 IAM 审计查询与技术日志代理
+    │   ├── audit_event.go   # 管理事件（AdminEvent）与安全事件记录器
     │   └── biz.go           # 聚合既有构造函数的 Wire ProviderSet
     ├── data/                # 数据访问 + ENT
     │   └── ent/schema/     # 数据库 Schema
@@ -33,18 +34,18 @@ Service 调用 `internal/biz` 的用例，Data 实现相应仓储。账号与角
 
 - `internal/biz/token.go` 中的具体 `Tokens` 负责平台 Access/Refresh Token 的签发和 Core 协议端点所需的解析。
 - `internal/data/certificate.go` 负责数据库签名密钥、PEM 与 ENT 转换；`internal/data/auth_provider.go` 通过 Redis Lua 原子维护 JTI、用户、Token Family 及 Session/Family 吊销索引。
-- `internal/biz/oauth.go` 负责 OAuth Scope、PKCE、授权码消费、令牌轮换、内省与吊销。
+- `internal/biz/oauth.go` 负责标准 OIDC 浏览器 302 `/oauth/authorize` 与 `cool_idp_session` HttpOnly Cookie 单点登录、授权同意、PKCE、授权码消费、令牌轮换、form-urlencoded/Basic `/oauth/token`、内省、吊销、`require_mfa` 强认证门禁与 `/oauth/logout` 会话清理；同时托管第三方身份源 OAuth 登录与绑定（按租户上下文隔离）。
 - OAuth Provider HTTP 客户端和 API Key Redis 投影归 Core Data。
 - 业务代码通过 `authn.FromContext(ctx)` 读取强类型 Claims，不解析 MapClaims，也不重新验证 Gateway 已消费的 Bearer。
 
-Core 内部 gRPC 同样收口到内部短 JWT：服务间调用通过 `pkg/middleware.InternalJWTClientMiddleware` 透传当前用户身份或签发 `SubjectService` 短期令牌。`corePolicyResolver` 对 `APIKeyService/ValidateAPIKey`、`ConfigurationService/GetTenantStorageConfig` 放行无租户上下文的 `SubjectService` 调用（`TenantOptional`），对 `AccountService/GetProfile`、`DeptService/GetDept` 要求已认证身份（`Authenticated`）。Voice Worker、LiveKit 和 Socket.IO 的认证协议分别由其所属服务边界管理。
+Core 内部 gRPC 同样收口到内部短 JWT：服务间调用通过 `pkg/middleware.InternalJWTClientMiddleware` 透传当前用户身份或签发 `SubjectService` 短期令牌。`corePolicyResolver` 对 `APIKeyService/ValidateAPIKey` 放行无租户上下文的 `SubjectService` 调用（`TenantOptional`），对 `AccountService/GetProfile` 要求已认证身份（`Authenticated`）。Core 认证在登录验证码及密码重置链路中，通过 `data/message_sender.go` 读取当前租户的 `email`/`sms` 配置并直接实例化 `pkg/message` 驱动（SMTP、阿里云/华为云/腾讯云短信）完成投递；IAM 展示型图片（头像/站点 Logo/登录品牌图标）通过无数据库表的 `POST /v1/assets/upload`（魔法字节校验与旧图自动清理）与公共只读端点 `GET /v1/assets/{key}`（基于 `pkg/storage` 按租户路由至 S3 或本地目录）托管。
 
 ### 平台级与租户级权限边界
 
 Core 严格区分平台超级用户（`is_super = true`）与普通租户管理员的操作边界：
 
 - **租户管理**：租户创建、详情、列表、更新、状态变更与删除均仅限平台超级用户；跨租户操作必须通过 `POST /v1/auth/switch-tenant` 显式换发目标租户 Token，禁止通过请求参数越权切换租户。
-- **角色赋权防提权**：非平台超级用户在 `POST /v1/role/permissions` 分配权限时，禁止分配平台级权限（`core.tenant.*`、`core.permission.*`、`core.audit.delete_audit_logs` 及对应历史权限码），且仅允许分配调用者自身已拥有的权限子集。
+- **角色赋权防提权**：非平台超级用户在 `POST /v1/role/permissions` 或 `POST /v1/role/included-roles` 分配权限与复合角色包含关系时，禁止直接或传递包含平台级权限（`core.tenant.*`、`core.permission.*`、`core.audit.delete_audit_logs` 及对应历史权限码），且仅允许包含调用者自身已拥有的权限子集。
 - **OAuth Client 租户隔离**：OAuth 客户端的创建、列表、详情、更新、删除与密钥重置均强制绑定 `claims.TenantID`（Biz 与 Data 双层校验），非平台超级用户严禁跨租户读写。
 
 ## 业务逻辑
@@ -53,23 +54,20 @@ Core 严格区分平台超级用户（`is_super = true`）与普通租户管理�
 
 | 模块 | 说明 |
 |------|------|
-| Account | 账号管理（增删改查、密码管理、状态管理） |
-| Role | 角色管理（角色定义、权限绑定） |
-| Dept | 部门管理（组织架构树） |
-| Post | 岗位管理 |
-| Tenant | 租户管理（多租户隔离） |
-| Permission | 权限管理（Casbin 集成） |
-| Configuration | 系统配置管理 |
+| Account | 账号管理（增删改查、首次登录强制改密、24 小时邮箱邀请激活、管理员重置密码、状态管理） |
+| Role | 角色管理（角色定义、应用作用域隔离、OpenFGA `time_window` 有效期、复合角色包含图与权限绑定） |
+| Group | 统一层级用户组管理（兼容 `org` 组织节点与 `group` 虚拟组、`parent_id` 层级树、`leader_id` 负责人、`is_primary` 主归属与角色继承，同步 OpenFGA `group#member_or_sub` 与 OIDC `groups` claim） |
+| Tenant | 租户管理（多租户隔离与 OpenFGA `tenant` 成员/超管同步） |
+| Permission | 权限管理（OpenFGA 关系模型集成，`tenant_id` 与 `app_id` 作用域隔离） |
+| Configuration | 系统配置管理（敏感凭据采用 AES-GCM `enc:v1:` 静态加密与读取脱敏） |
 
-各服务按 HTTP 方法和注册路径查询 `permission` 中启用的权限码。Casbin 在租户域内用 `g` 保存用户与角色关系、`g4` 保存角色继承、`p2` 保存角色获授的权限码。角色策略通过 Redis watcher 同步。
+各服务通过独立 `openfga` 容器（共享主库 PostgreSQL 的 `openfga` 数据库）进行授权裁决；Core 与 MindCore 通过带租户作用域与 30s TTL 缓存的 `PermissionCatalog` 查询 `permission` 表。OpenFGA 使用全局模型定义 `user`、`tenant`、`group`、`application`、`role`、`permission` 六类对象及基于 `valid_from`/`valid_until` 的 `time_window` 条件原语：用户通过 `tenant`、`group#member_or_sub`、`role#assignee`（扁平角色配合 `role.included_by` 显式复合包含有向无环图）获得 `permission.execute` 与 `application.can_access`。角色与权限同时通过 `app_id`（`0` 表示平台全局，`>0` 表示所属 OAuth 客户端应用）实现与 Authing/Keycloak 一致的多应用隔离，且应用角色仅能包含同应用角色，全局角色可跨应用聚合。
 
-Web 控制台作为内置公共 OIDC 客户端 `web-console` 接入。登录页完成现有身份验证后使用授权码和 S256 PKCE 换票。Web 的静态路由定义侧栏、页面和权限条件，服务端独立校验每个受保护请求。
+Web 控制台（`web-console`）与 MindCore 智能中枢（`web-mindcore`）作为平台内置第一方公共 OIDC 客户端接入。控制台登录页完成身份验证后使用授权码和 S256 PKCE 换票；独立业务前端（如 `web-mindcore`）未登录时跳转至授权端点完成无感第一方 SSO 授权并换取令牌。Web 的静态路由定义侧栏、页面和权限条件，服务端独立校验每个受保护请求。
 
 ### 组织与账号关联
 
-部门、岗位的仓储使用入口中间件提供的可信租户 ID。创建显式写入租户，所有读写及部门树操作均应用租户条件，缺少上下文即拒绝访问；更新不允许改变归属。编码重复检查也限定在同一租户。当前 Schema 的编码没有唯一索引，接口沿用 Biz 重复检查，不提供并发创建时的数据库唯一性保证。
-
-部门路径包含自身 ID，后代匹配以逗号限定路径边界。移动操作在同一事务内更新父节点、层级及同租户后代路径；Biz 拒绝跨租户父节点和循环关系。账号用例复用 `DeptRepo`、`PostRepo`，在账号和关联写入前验证部门、岗位属于当前租户；创建账号也使用该租户上下文。`account_post` 没有租户字段，读取通过账号和岗位两端过滤归属，写入由已验证的账号与岗位 ID 建立关系。
+用户组的仓储使用入口中间件提供的可信租户 ID。创建显式写入租户，所有读写与树构建操作均应用租户条件，缺少上下文即拒绝访问；更新不允许改变归属。统一用户组通过 `parent_id` 构成无环层级树，通过 `type`（`org` / `group`）区分组织节点与虚拟用户组，支持 `leader_id` 关联同租户真实成员，通过 `(tenant_id, code)` 唯一索引和成员表 `user_group_member`（含 `is_primary` 主归属标记）约束同一租户归属；禁用用户组会同步移出 OpenFGA 成员元组与父子边、启用时恢复，并在应用访问策略 `access_policy.group_ids` 中作为受控主体参与 `can_access` 裁决。账号用例复用 `GroupRepo`，在账号和关联写入前验证用户组属于当前租户，并同步更新 OpenFGA 成员边。
 
 现有 `tenant_id = 0` 组织数据及跨租户关联不自动迁移或清理，部署环境若存在这类历史数据，应先核对实际归属；运行时不会把它们当作共享组织数据。
 
@@ -77,18 +75,18 @@ Web 控制台作为内置公共 OIDC 客户端 `web-console` 接入。登录页�
 
 账号的 `is_super` 是系统保留身份。账号管理和 OAuth 创建链路使用 Schema 默认值 `false`，账号更新仓储不写入该字段；Biz 在任何写入或关联清理前拒绝创建超级管理员、变更超级管理员身份或删除内置账号。内置账号仅允许本人维护资料，禁止禁用和变更租户，密码与 MFA 仍走既有专用流程。规则按数据库中的身份标记判断，不依赖固定账号 ID。当前没有自动创建或重置内置账号的启动流程，已有内置账号由部署数据或受控运维维护。
 
-账号更新不允许改变租户归属。更新、修改密码和删除的数据库语句直接约束可信租户 ID，缺少租户上下文即拒绝写入。`AccountRepo.DeleteAccount` 在同一事务内删除租户范围内的账号及岗位关联，Biz 的正常删除与创建回滚复用该操作，不再单独清理 `account_post`；Casbin 策略仍由 Biz 按当前租户清理。登录、Refresh 和 OAuth 协议所需的既有账号查询路径保持原有语义。
+账号更新不允许改变租户归属。更新、修改密码和删除的数据库语句直接约束可信租户 ID，缺少租户上下文即拒绝写入。`AccountRepo.DeleteAccount` 删除租户范围内的账号，Biz 在删除前清理该用户的 `user_group_member` 关联与 OpenFGA 关系元组（角色/用户组/租户）。邮箱与手机号具备真实的 `email_verified` / `phone_verified` 持久化认证状态，修改联系方式时自动重置为未验证，OIDC UserInfo 与 ID Token 按真实状态签发声明。
 
 | 模块 | 说明 |
 |------|------|
-| Auth | 统一认证入口（登录、登出、Token 刷新、超管切换租户） |
-| OAuth | OAuth 2.0 授权（Client、Provider、Token 与 `client_credentials`） |
-| OIDC | OpenID Connect（Discovery、UserInfo、JWKS） |
+| Auth | 统一认证入口（登录、强制首次改密、登出、Token 刷新、超管切换租户、邮箱/短信自助注册闭环与邀请激活、统一读取 `security` 配置防爆破锁定策略） |
+| OAuth | OAuth 2.0 授权（Client、Provider 密钥静态加密、Token 与 `client_credentials`） |
+| OIDC | OpenID Connect（Discovery、UserInfo、JWKS、真实 `email_verified`/`phone_number_verified` 与 `groups`） |
 | TwoFactor | 双因素认证（TOTP 与备用码） |
+| WebAuthN | 标准 FIDO2 / Passkey 通行密钥（注册、一键免密登录、2FA 因子验证与凭证管理，`WebAuthNService` -> `WebAuthNUsecase` -> `WebAuthNRepo`） |
 | LoginSession | 登录会话管理 |
-| LockoutPolicy | 锁定策略与 Tarpit 防护 |
 
-> WebAuthN / Passkey、MFA 策略管理（MFA Policy）及自助注册/找回密码已归档为未来规划，详见 [Core 待办与未来规划](./todo.md)。
+> MFA 策略管理（MFA Policy）及自助注册/找回密码规划详见 [Core 待办与未来规划](./todo.md)。
 
 ### 安全模块
 
@@ -105,15 +103,13 @@ Web 控制台作为内置公共 OIDC 客户端 `web-console` 接入。登录页�
 
 | 表名 | 说明 |
 |------|------|
-| `account` | 账号表 |
-| `role` | 角色表 |
-| `dept` | 部门表 |
-| `post` | 岗位表 |
+| `account` | 账号表（含真实 `email_verified` / `phone_verified`、`must_change_password` 及 `status=3` 未激活状态） |
+| `role` | 角色表（含 `app_id` 应用作用域、`valid_from`/`valid_until` 生效有效期） |
+| `user_group` | 统一层级用户组表（含 `parent_id`、`type`、`leader_id` 与 `(tenant_id, code)` 唯一索引） |
+| `user_group_member` | 账号-用户组多对多成员关联表（含 `tenant_id` 与 `is_primary` 主归属标记） |
 | `tenant` | 租户表 |
-| `permission` | 权限表 |
-| `permission_group` | 权限组表 |
-| `casbin_rules` | Casbin 授权策略表；以 `g`、`g4`、`p2` 分别保存用户成员、角色继承及权限码授权 |
-| `account_post` | 账号-岗位关联表 |
+| `permission` | 权限表（含 `tenant_id`、`app_id` 作用域与 `(tenant_id, app_id, code)` 唯一索引） |
+| `permission_group` | 权限组表（含 `tenant_id`、`app_id` 作用域与 `(tenant_id, app_id, code)` 唯一索引） |
 
 ### 认证相关表
 
@@ -124,11 +120,12 @@ Web 控制台作为内置公共 OIDC 客户端 `web-console` 接入。登录页�
 | `oauth_token` | OAuth Token |
 | `oauth_consent` | OAuth 授权同意 |
 | `login_session` | 登录会话 |
-| `session_events` | 会话与登录安全事件；保存登录身份、IP、User-Agent、风险信息和 Trace ID 快照 |
-| `audit_logs` | HTTP 访问日志与服务告警/错误日志；未配置 Loki 时的默认异步批量存储后端 |
+| `session_events` | 用户安全事件；保存登录、登出、密码重置/修改、联系信息变更、第三方绑定与 MFA 变更快照 |
+| `admin_events` | IAM 管理变更事件；保存管理域写操作、多目标索引 `target_refs` 与脱敏变更详情 |
 | `two_factor_config` | 双因素配置 |
+| `webauthn_credentials` | FIDO2 / Passkey 公钥凭证（含 `tenant_id` 与 `attestation_type`；临时挑战统一存 Redis `webauthn:session:<id>`） |
 
-`session_events` 是登录审计的权威数据源。`login_log` 查询、详情和按时间清理直接访问 PostgreSQL；`access_log` 与 `serve_log` 默认异步批量落库至 `audit_logs`（按 `tenant_id` 隔离），当显式配置 `observability.loki.endpoint` 时可切换为 Loki 后端。
+`session_events` 与 `admin_events` 是 IAM 审计的权威数据源。`login_log`（用户安全事件）与 `admin_event`（管理操作日志）的查询、详情和按时间清理直接访问 PostgreSQL；技术运行日志仅输出至 stdout / OTel（由外部日志平台承接，Core 不再提供技术日志查询后端）。
 
 `apikey` 表是 API Key 的事实源。管理链路的创建、详情、列表、更新、删除和 Secret 轮换均以可信身份的租户 ID 限定数据范围，不接受请求字段切换租户；按原始 Key 的全局查询只用于运行时凭据验证。Core 在变更时同步维护 Redis Session，并通过 `BeforeStart` 在服务监听前投影已有记录；同步失败会阻止 Core 启动或令当前管理操作失败。共享包只保留 Session 的跨进程数据格式和 Key 派生函数，具体写入归 Core Data、读取验证归 Gateway。
 
@@ -150,6 +147,9 @@ Web 控制台作为内置公共 OIDC 客户端 `web-console` 接入。登录页�
 | `/v1/auth/refresh` | POST | 刷新 Token |
 | `/v1/auth/switch-tenant` | POST | 切换租户（仅平台超管） |
 | `/v1/auth/check-identity` | POST | 登录前检查 |
+| `/v1/webauthn/register/{start,finish}` | POST | 通行密钥注册开始/完成（需认证） |
+| `/v1/webauthn/authenticate/{start,finish}` | POST | 通行密钥免密登录及 2FA 验证（公开） |
+| `/v1/webauthn/credentials{,/update,/delete}` | GET/POST | 通行密钥列表、重命名与删除（需认证） |
 
 ### 账号 API
 

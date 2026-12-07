@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "types": ["vite/client"],
+    "typeRoots": ["../../node_modules/@types/", "../../packages/shared/src/types"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@cool/api/*": ["../../packages/api/src/*"],
+      "@cool/ui/*": ["../../packages/ui/src/*"],
+      "@cool/shared/*": ["../../packages/shared/src/*"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "../../packages/shared/src/types/**/*.d.ts",
+    "components.d.ts",
+    "auto-imports.d.ts",
+    "vite.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "**/*.js"]
+}

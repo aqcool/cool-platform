@@ -81,6 +81,7 @@ type Loki struct {
 type Data struct {
 	Database *config.Database `json:"database" yaml:"database"`
 	Redis    *config.Redis    `json:"redis" yaml:"redis"`
+	OpenFGA  *config.OpenFGA  `json:"openfga" yaml:"openfga"`
 	Llm      *LLM             `json:"llm" yaml:"llm"`
 }
 
@@ -104,11 +105,10 @@ type Encryption struct {
 
 // Storage Storage configuration
 type Storage struct {
-	// ServiceURL is the storage microservice base URL (e.g. http://127.0.0.1:8103).
-	// When set, knowledge uploads use POST /v1/file/initiate-upload instead of direct S3.
-	ServiceURL string  `json:"service_url" yaml:"service_url"`
-	S3         *S3     `json:"s3" yaml:"s3"`
-	Bucket     *Bucket `json:"bucket" yaml:"bucket"`
+	Driver   string  `json:"driver" yaml:"driver"`
+	LocalDir string  `json:"local_dir" yaml:"local_dir"`
+	S3       *S3     `json:"s3" yaml:"s3"`
+	Bucket   *Bucket `json:"bucket" yaml:"bucket"`
 }
 
 // S3 S3 configuration

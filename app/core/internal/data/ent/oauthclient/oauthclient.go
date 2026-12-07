@@ -29,6 +29,8 @@ const (
 	FieldScopes = "scopes"
 	// FieldIsConfidential holds the string denoting the is_confidential field in the database.
 	FieldIsConfidential = "is_confidential"
+	// FieldIsThirdParty holds the string denoting the is_third_party field in the database.
+	FieldIsThirdParty = "is_third_party"
 	// FieldTokenLifetime holds the string denoting the token_lifetime field in the database.
 	FieldTokenLifetime = "token_lifetime"
 	// FieldRefreshTokenLifetime holds the string denoting the refresh_token_lifetime field in the database.
@@ -43,6 +45,12 @@ const (
 	FieldRequireMfa = "require_mfa"
 	// FieldAllowedAudiences holds the string denoting the allowed_audiences field in the database.
 	FieldAllowedAudiences = "allowed_audiences"
+	// FieldPostLogoutRedirectUris holds the string denoting the post_logout_redirect_uris field in the database.
+	FieldPostLogoutRedirectUris = "post_logout_redirect_uris"
+	// FieldCustomData holds the string denoting the custom_data field in the database.
+	FieldCustomData = "custom_data"
+	// FieldAccessPolicy holds the string denoting the access_policy field in the database.
+	FieldAccessPolicy = "access_policy"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldLogoURL holds the string denoting the logo_url field in the database.
@@ -70,6 +78,7 @@ var Columns = []string{
 	FieldGrantTypes,
 	FieldScopes,
 	FieldIsConfidential,
+	FieldIsThirdParty,
 	FieldTokenLifetime,
 	FieldRefreshTokenLifetime,
 	FieldRequirePkce,
@@ -77,6 +86,9 @@ var Columns = []string{
 	FieldIDTokenLifetime,
 	FieldRequireMfa,
 	FieldAllowedAudiences,
+	FieldPostLogoutRedirectUris,
+	FieldCustomData,
+	FieldAccessPolicy,
 	FieldDescription,
 	FieldLogoURL,
 	FieldHomepageURL,
@@ -106,6 +118,8 @@ var (
 	NameValidator func(string) error
 	// DefaultIsConfidential holds the default value on creation for the "is_confidential" field.
 	DefaultIsConfidential bool
+	// DefaultIsThirdParty holds the default value on creation for the "is_third_party" field.
+	DefaultIsThirdParty bool
 	// DefaultTokenLifetime holds the default value on creation for the "token_lifetime" field.
 	DefaultTokenLifetime int
 	// DefaultRefreshTokenLifetime holds the default value on creation for the "refresh_token_lifetime" field.
@@ -171,6 +185,11 @@ func ByIsConfidential(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsConfidential, opts...).ToFunc()
 }
 
+// ByIsThirdParty orders the results by the is_third_party field.
+func ByIsThirdParty(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsThirdParty, opts...).ToFunc()
+}
+
 // ByTokenLifetime orders the results by the token_lifetime field.
 func ByTokenLifetime(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTokenLifetime, opts...).ToFunc()
@@ -194,6 +213,16 @@ func ByIDTokenLifetime(opts ...sql.OrderTermOption) OrderOption {
 // ByRequireMfa orders the results by the require_mfa field.
 func ByRequireMfa(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequireMfa, opts...).ToFunc()
+}
+
+// ByCustomData orders the results by the custom_data field.
+func ByCustomData(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomData, opts...).ToFunc()
+}
+
+// ByAccessPolicy orders the results by the access_policy field.
+func ByAccessPolicy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccessPolicy, opts...).ToFunc()
 }
 
 // ByDescription orders the results by the description field.

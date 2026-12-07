@@ -13,10 +13,10 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/event"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/captcha"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
 	"github.com/aqcool/cool-platform/pkg/config"
 	"github.com/aqcool/cool-platform/pkg/middleware"
-	"github.com/aqcool/cool-platform/pkg/utility/utils"
 	"github.com/go-kratos/kratos/contrib/registry/etcd/v3"
 	"github.com/go-kratos/kratos/v3/registry"
 	"github.com/google/wire"
@@ -31,19 +31,16 @@ var ProviderSet = wire.NewSet(
 	NewData,
 	NewEntClient,
 	NewRedisClient,
-	NewPolicyChecker,
 	NewAuthzService,
-	wire.Bind(new(biz.AuthorizationService), new(*casbinAuthzService)),
-	wire.Bind(new(pkgAuthz.Service), new(*casbinAuthzService)),
+	wire.Bind(new(biz.AuthorizationService), new(*openfgaAuthzService)),
+	wire.Bind(new(pkgAuthz.Service), new(*openfgaAuthzService)),
 	NewAccountRepo,
 
 	NewRoleRepo,
-	NewDeptRepo,
-	NewPostRepo,
+	NewGroupRepo,
 	NewConfigurationRepo,
 	NewAPIKeyRepo,
 	NewLoginSessionRepo,
-	NewLockoutPolicyRepo,
 	NewOAuthClientRepo,
 	NewAuthorizationCodeStore,
 	NewOAuthTokenRepoAdapter,
@@ -64,32 +61,21 @@ var ProviderSet = wire.NewSet(
 	NewTenantResolver,
 	NewSessionEventRepo,
 	NewLoginAuditRepo,
-	NewAuditLogRecorder,
 	NewEventPublisher,
 	NewGeoIPService,
 	NewCertificateRepo,
-	NewWebAuthNCredentialRepo,
-	NewWebAuthNChallengeRepo,
-	NewWebAuthNVerifierAdapter,
+	NewWebAuthNRepo,
 	NewDeviceTrustQuery,
+	NewMessageSender,
+	NewAssetStore,
 	AuthProviderSet,
-	NewLokiClientProvider,
 )
 
-// NewLokiClientProvider 根据 Observability 配置创建 Loki 客户端。
-// Loki 仅承载 serve_log/access_log；login_log 已由 PostgreSQL 提供。
-func NewLokiClientProvider(obs *conf.Observability) biz.LokiClient {
-	if obs == nil || obs.Loki == nil || obs.Loki.Endpoint == "" {
-		return nil
-	}
-	return NewLokiClient(obs.Loki.Endpoint, obs.Loki.QueryTimeout)
-}
-
 type Data struct {
-	db         *ent.Client
-	redis      *redis.Client
-	etcdClient *clientv3.Client
-	auditLog   *auditLogStore
+	db          *ent.Client
+	redis       *redis.Client
+	etcdClient  *clientv3.Client
+	adminEvents *adminEventStore
 }
 
 func NewData(c *conf.Data, entClient *ent.Client, redis *redis.Client, etcdClient *clientv3.Client, logger *slog.Logger) (*Data, func(), error) {
@@ -99,16 +85,18 @@ func NewData(c *conf.Data, entClient *ent.Client, redis *redis.Client, etcdClien
 	}
 	idgen.SetIdGenerator(idgen.NewIdGeneratorOptions(uint16(workerId)))
 
-	auditStore := newAuditLogStore(entClient, logger)
+	adminStore := newAdminEventStore(entClient, logger)
+	biz.SetDefaultAdminEventRecorder(adminStore)
 	data := &Data{
-		db:         entClient,
-		redis:      redis,
-		etcdClient: etcdClient,
-		auditLog:   auditStore,
+		db:          entClient,
+		redis:       redis,
+		etcdClient:  etcdClient,
+		adminEvents: adminStore,
 	}
 
 	cleanup := func() {
-		auditStore.Close()
+		biz.SetDefaultAdminEventRecorder(nil)
+		adminStore.Close()
 		redis.Close()
 		etcdClient.Close()
 	}
@@ -146,19 +134,14 @@ func NewRedisClient(c *conf.Data) *redis.Client {
 	return client
 }
 
-func NewPolicyChecker(redis *redis.Client, geoipService *utils.GeoIPService, logger *slog.Logger) *pkgAuthz.PolicyChecker {
-	return pkgAuthz.NewPolicyChecker(redis, geoipService, logger)
-}
-
 func NewAuthzService(
 	c *conf.Data,
-	redis *redis.Client,
-	policyChecker *pkgAuthz.PolicyChecker,
+	db *ent.Client,
 	logger *slog.Logger,
-) (*casbinAuthzService, func(), error) {
-	svc, err := newCasbinAuthz(c.Database.Driver, c.Database.Source, policyChecker, redis, logger)
+) (*openfgaAuthzService, func(), error) {
+	svc, err := newOpenFGAAuthz(c.Database.Driver, c.Database.Source, c.OpenFGA, db, logger)
 	if err != nil {
-		return nil, nil, fmt.Errorf("create casbin authz service: %w", err)
+		return nil, nil, fmt.Errorf("create openfga authz service: %w", err)
 	}
 	return svc, svc.Close, nil
 }
@@ -245,9 +228,11 @@ func (a *TenantResolverAdapter) GetTenant(ctx context.Context, tenantID int64) (
 // Ensure TenantResolverAdapter implements middleware.TenantResolver
 var _ middleware.TenantResolver = (*TenantResolverAdapter)(nil)
 
-// NewEventPublisher 创建事件发布器
+// NewEventPublisher 创建事件发布器并注册默认用户安全事件发布器。
 func NewEventPublisher(store event.EventStore, logger *slog.Logger) event.Publisher {
-	return event.NewPublisher(store, logger, 1000)
+	pub := event.NewPublisher(store, logger, 1000)
+	biz.SetDefaultUserEventPublisher(pub)
+	return pub
 }
 
 // NewCaptcha 创建验证码引擎

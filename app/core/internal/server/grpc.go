@@ -19,7 +19,8 @@ func NewGRPCServer(
 	authzService pkgAuthz.Service,
 	authzPolicy pkgAuthz.PolicyResolver,
 	account *service.AccountService,
-	dept *service.DeptService,
+	webauthn *service.WebAuthNService,
+	group *service.GroupService,
 	configuration *service.ConfigurationService,
 	apiKey *service.APIKeyService,
 ) (*grpc.Server, error) {
@@ -42,7 +43,8 @@ func NewGRPCServer(
 	}
 	srv := grpc.NewServer(opts...)
 	v1.RegisterAccountServiceServer(srv, account)
-	v1.RegisterDeptServiceServer(srv, dept)
+	v1.RegisterWebAuthNServiceServer(srv, webauthn)
+	v1.RegisterGroupServiceServer(srv, group)
 	v1.RegisterConfigurationServiceServer(srv, configuration)
 	v1.RegisterAPIKeyServiceServer(srv, apiKey)
 	return srv, nil

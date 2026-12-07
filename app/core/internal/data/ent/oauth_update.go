@@ -91,27 +91,6 @@ func (_u *OauthUpdate) SetNillableOauthOpenid(v *string) *OauthUpdate {
 	return _u
 }
 
-// SetSex sets the "sex" field.
-func (_u *OauthUpdate) SetSex(v int) *OauthUpdate {
-	_u.mutation.ResetSex()
-	_u.mutation.SetSex(v)
-	return _u
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_u *OauthUpdate) SetNillableSex(v *int) *OauthUpdate {
-	if v != nil {
-		_u.SetSex(*v)
-	}
-	return _u
-}
-
-// AddSex adds value to the "sex" field.
-func (_u *OauthUpdate) AddSex(v int) *OauthUpdate {
-	_u.mutation.AddSex(v)
-	return _u
-}
-
 // SetNickname sets the "nickname" field.
 func (_u *OauthUpdate) SetNickname(v string) *OauthUpdate {
 	_u.mutation.SetNickname(v)
@@ -218,12 +197,6 @@ func (_u *OauthUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.OauthOpenid(); ok {
 		_spec.SetField(oauth.FieldOauthOpenid, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Sex(); ok {
-		_spec.SetField(oauth.FieldSex, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSex(); ok {
-		_spec.AddField(oauth.FieldSex, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Nickname(); ok {
 		_spec.SetField(oauth.FieldNickname, field.TypeString, value)
 	}
@@ -316,27 +289,6 @@ func (_u *OauthUpdateOne) SetNillableOauthOpenid(v *string) *OauthUpdateOne {
 	if v != nil {
 		_u.SetOauthOpenid(*v)
 	}
-	return _u
-}
-
-// SetSex sets the "sex" field.
-func (_u *OauthUpdateOne) SetSex(v int) *OauthUpdateOne {
-	_u.mutation.ResetSex()
-	_u.mutation.SetSex(v)
-	return _u
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_u *OauthUpdateOne) SetNillableSex(v *int) *OauthUpdateOne {
-	if v != nil {
-		_u.SetSex(*v)
-	}
-	return _u
-}
-
-// AddSex adds value to the "sex" field.
-func (_u *OauthUpdateOne) AddSex(v int) *OauthUpdateOne {
-	_u.mutation.AddSex(v)
 	return _u
 }
 
@@ -475,12 +427,6 @@ func (_u *OauthUpdateOne) sqlSave(ctx context.Context) (_node *Oauth, err error)
 	}
 	if value, ok := _u.mutation.OauthOpenid(); ok {
 		_spec.SetField(oauth.FieldOauthOpenid, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Sex(); ok {
-		_spec.SetField(oauth.FieldSex, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSex(); ok {
-		_spec.AddField(oauth.FieldSex, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Nickname(); ok {
 		_spec.SetField(oauth.FieldNickname, field.TypeString, value)

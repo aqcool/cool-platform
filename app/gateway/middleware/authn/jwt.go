@@ -185,20 +185,9 @@ func (r *revocationReader) checkFamily(ctx context.Context, claims *platformToke
 	if claims.Family == "none" {
 		return nil
 	}
-	legacyFamilyID := ""
-	if claims.ClientID != "" && claims.UserID > 0 {
-		legacyFamilyID = strconv.FormatInt(claims.UserID, 10) + ":" + claims.ClientID
-	}
 	refreshJTI, err := r.redis.Get(ctx, "token:access-refresh:"+claims.ID).Result()
 	if errors.Is(err, redis.Nil) {
-		if claims.Family == "required" {
-			// 新版 Core 对所有带 refresh 的用户 access token 显式声明映射要求。
-			// 缺失只能表示吊销状态损坏，不能再按旧 token 静默放行。
-			return unavailable("revocation_state_invalid", errors.New("access token refresh mapping is missing"))
-		}
-		// 此映射是在令牌族吊销闭环中新增的。部署前签发的 access token 没有映射，
-		// 仍由 JTI、用户级黑名单和 OAuth legacy family 保护，不能因滚动升级被整体拒绝。
-		return r.checkFamilyID(ctx, legacyFamilyID)
+		return unavailable("revocation_state_invalid", errors.New("access token refresh mapping is missing"))
 	}
 	if err != nil {
 		return unavailable("revocation_unavailable", err)
@@ -209,8 +198,6 @@ func (r *revocationReader) checkFamily(ctx context.Context, claims *platformToke
 
 	familyID, err := r.redis.Get(ctx, "refresh:family:"+refreshJTI).Result()
 	if errors.Is(err, redis.Nil) {
-		// 新版 access 与 refresh-family 映射由 Core 原子写入且使用相同 TTL；第一层
-		// 存在而第二层缺失代表吊销状态不完整，不能静默降级绕过 family 黑名单。
 		return unavailable("revocation_state_invalid", errors.New("refresh token family mapping is missing"))
 	}
 	if err != nil {
@@ -220,13 +207,7 @@ func (r *revocationReader) checkFamily(ctx context.Context, claims *platformToke
 		return unavailable("revocation_state_invalid", errors.New("refresh token family mapping is empty"))
 	}
 
-	if authErr := r.checkFamilyID(ctx, familyID); authErr != nil {
-		return authErr
-	}
-	if legacyFamilyID == familyID {
-		return nil
-	}
-	return r.checkFamilyID(ctx, legacyFamilyID)
+	return r.checkFamilyID(ctx, familyID)
 }
 
 func (r *revocationReader) checkFamilyID(ctx context.Context, familyID string) *authError {

@@ -7,6 +7,7 @@
 package corev1
 
 import (
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
@@ -25,20 +26,10 @@ const (
 
 type StartRegistrationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 用户展示名称（可选，用于凭证命名）
-	DisplayName string `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// 认证器类型：platform（设备内置）/ cross-platform（安全密钥）
-	AuthenticatorType string `protobuf:"bytes,2,opt,name=authenticator_type,json=authenticatorType,proto3" json:"authenticator_type,omitempty"`
-	// 用户验证要求：required/preferred/discouraged
-	UserVerification string `protobuf:"bytes,3,opt,name=user_verification,json=userVerification,proto3" json:"user_verification,omitempty"`
-	// 是否要求居住凭证（Resident Key）
-	ResidentKey bool `protobuf:"varint,4,opt,name=resident_key,json=residentKey,proto3" json:"resident_key,omitempty"`
-	// 是否要求可发现凭证
-	DiscoverableCredential bool `protobuf:"varint,5,opt,name=discoverable_credential,json=discoverableCredential,proto3" json:"discoverable_credential,omitempty"`
-	// 可选的凭证别名
-	CredentialAlias string `protobuf:"bytes,6,opt,name=credential_alias,json=credentialAlias,proto3" json:"credential_alias,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// 可选。预设名称，留空时由服务端按浏览器与系统自动命名
+	DisplayName   string `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StartRegistrationRequest) Reset() {
@@ -78,53 +69,12 @@ func (x *StartRegistrationRequest) GetDisplayName() string {
 	return ""
 }
 
-func (x *StartRegistrationRequest) GetAuthenticatorType() string {
-	if x != nil {
-		return x.AuthenticatorType
-	}
-	return ""
-}
-
-func (x *StartRegistrationRequest) GetUserVerification() string {
-	if x != nil {
-		return x.UserVerification
-	}
-	return ""
-}
-
-func (x *StartRegistrationRequest) GetResidentKey() bool {
-	if x != nil {
-		return x.ResidentKey
-	}
-	return false
-}
-
-func (x *StartRegistrationRequest) GetDiscoverableCredential() bool {
-	if x != nil {
-		return x.DiscoverableCredential
-	}
-	return false
-}
-
-func (x *StartRegistrationRequest) GetCredentialAlias() string {
-	if x != nil {
-		return x.CredentialAlias
-	}
-	return ""
-}
-
 type StartRegistrationResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 挑战ID（用于后续 FinishRegistration）
-	ChallengeId string `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
-	// WebAuthN 创建选项（JSON格式，前端直接使用）
-	CreationOptions string `protobuf:"bytes,2,opt,name=creation_options,json=creationOptions,proto3" json:"creation_options,omitempty"`
-	// 挑战值（base64url编码）
-	Challenge string `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty"`
-	// 过期时间
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ChallengeId     string                 `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
+	CreationOptions string                 `protobuf:"bytes,2,opt,name=creation_options,json=creationOptions,proto3" json:"creation_options,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *StartRegistrationResponse) Reset() {
@@ -171,36 +121,13 @@ func (x *StartRegistrationResponse) GetCreationOptions() string {
 	return ""
 }
 
-func (x *StartRegistrationResponse) GetChallenge() string {
-	if x != nil {
-		return x.Challenge
-	}
-	return ""
-}
-
-func (x *StartRegistrationResponse) GetExpiresAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.ExpiresAt
-	}
-	return nil
-}
-
 type FinishRegistrationRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 挑战ID
-	ChallengeId string `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
-	// 客户端数据（base64url编码）
-	ClientDataJson string `protobuf:"bytes,2,opt,name=client_data_json,json=clientDataJson,proto3" json:"client_data_json,omitempty"`
-	// 认证器响应数据（base64url编码）
-	AttestationObject string `protobuf:"bytes,3,opt,name=attestation_object,json=attestationObject,proto3" json:"attestation_object,omitempty"`
-	// 凭证类型
-	CredentialType string `protobuf:"bytes,4,opt,name=credential_type,json=credentialType,proto3" json:"credential_type,omitempty"`
-	// 传输方式提示
-	Transports []string `protobuf:"bytes,5,rep,name=transports,proto3" json:"transports,omitempty"`
-	// 用户展示名称
-	DisplayName   string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ChallengeId    string                 `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
+	CredentialJson string                 `protobuf:"bytes,2,opt,name=credential_json,json=credentialJson,proto3" json:"credential_json,omitempty"`
+	DisplayName    string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *FinishRegistrationRequest) Reset() {
@@ -240,32 +167,11 @@ func (x *FinishRegistrationRequest) GetChallengeId() string {
 	return ""
 }
 
-func (x *FinishRegistrationRequest) GetClientDataJson() string {
+func (x *FinishRegistrationRequest) GetCredentialJson() string {
 	if x != nil {
-		return x.ClientDataJson
+		return x.CredentialJson
 	}
 	return ""
-}
-
-func (x *FinishRegistrationRequest) GetAttestationObject() string {
-	if x != nil {
-		return x.AttestationObject
-	}
-	return ""
-}
-
-func (x *FinishRegistrationRequest) GetCredentialType() string {
-	if x != nil {
-		return x.CredentialType
-	}
-	return ""
-}
-
-func (x *FinishRegistrationRequest) GetTransports() []string {
-	if x != nil {
-		return x.Transports
-	}
-	return nil
 }
 
 func (x *FinishRegistrationRequest) GetDisplayName() string {
@@ -276,21 +182,8 @@ func (x *FinishRegistrationRequest) GetDisplayName() string {
 }
 
 type FinishRegistrationResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证ID
-	CredentialId int64 `protobuf:"varint,1,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
-	// 凭证展示名称
-	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// 认证器类型标识
-	Aaguid string `protobuf:"bytes,3,opt,name=aaguid,proto3" json:"aaguid,omitempty"`
-	// 认证器标志位
-	Flags int32 `protobuf:"varint,4,opt,name=flags,proto3" json:"flags,omitempty"`
-	// 签名计数
-	SignCount int64 `protobuf:"varint,5,opt,name=sign_count,json=signCount,proto3" json:"sign_count,omitempty"`
-	// 是否成功
-	Success bool `protobuf:"varint,6,opt,name=success,proto3" json:"success,omitempty"`
-	// 消息
-	Message       string `protobuf:"bytes,7,opt,name=message,proto3" json:"message,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Credential    *Credential            `protobuf:"bytes,1,opt,name=credential,proto3" json:"credential,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -325,65 +218,21 @@ func (*FinishRegistrationResponse) Descriptor() ([]byte, []int) {
 	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *FinishRegistrationResponse) GetCredentialId() int64 {
+func (x *FinishRegistrationResponse) GetCredential() *Credential {
 	if x != nil {
-		return x.CredentialId
+		return x.Credential
 	}
-	return 0
-}
-
-func (x *FinishRegistrationResponse) GetDisplayName() string {
-	if x != nil {
-		return x.DisplayName
-	}
-	return ""
-}
-
-func (x *FinishRegistrationResponse) GetAaguid() string {
-	if x != nil {
-		return x.Aaguid
-	}
-	return ""
-}
-
-func (x *FinishRegistrationResponse) GetFlags() int32 {
-	if x != nil {
-		return x.Flags
-	}
-	return 0
-}
-
-func (x *FinishRegistrationResponse) GetSignCount() int64 {
-	if x != nil {
-		return x.SignCount
-	}
-	return 0
-}
-
-func (x *FinishRegistrationResponse) GetSuccess() bool {
-	if x != nil {
-		return x.Success
-	}
-	return false
-}
-
-func (x *FinishRegistrationResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
+	return nil
 }
 
 type StartAuthenticationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 用户名或邮箱（可选，用于用户名认证流程）
+	// 可选。用户名、邮箱或手机号；留空表示可发现通行密钥免密登录
 	Identity string `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
-	// 用户验证要求
-	UserVerification string `protobuf:"bytes,2,opt,name=user_verification,json=userVerification,proto3" json:"user_verification,omitempty"`
-	// 是否允许使用已存储的凭证
-	AllowCredentials bool `protobuf:"varint,3,opt,name=allow_credentials,json=allowCredentials,proto3" json:"allow_credentials,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// 可选。密码验证后的渐进式登录流程令牌（2FA 环节必传）
+	LoginSessionToken string `protobuf:"bytes,2,opt,name=login_session_token,json=loginSessionToken,proto3" json:"login_session_token,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *StartAuthenticationRequest) Reset() {
@@ -423,34 +272,19 @@ func (x *StartAuthenticationRequest) GetIdentity() string {
 	return ""
 }
 
-func (x *StartAuthenticationRequest) GetUserVerification() string {
+func (x *StartAuthenticationRequest) GetLoginSessionToken() string {
 	if x != nil {
-		return x.UserVerification
+		return x.LoginSessionToken
 	}
 	return ""
 }
 
-func (x *StartAuthenticationRequest) GetAllowCredentials() bool {
-	if x != nil {
-		return x.AllowCredentials
-	}
-	return false
-}
-
 type StartAuthenticationResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 挑战ID
-	ChallengeId string `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
-	// WebAuthN 请求选项（JSON格式）
-	RequestOptions string `protobuf:"bytes,2,opt,name=request_options,json=requestOptions,proto3" json:"request_options,omitempty"`
-	// 挑战值
-	Challenge string `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty"`
-	// 用户ID（如果通过用户名查找）
-	UserId int64 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// 过期时间
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ChallengeId    string                 `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
+	RequestOptions string                 `protobuf:"bytes,2,opt,name=request_options,json=requestOptions,proto3" json:"request_options,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *StartAuthenticationResponse) Reset() {
@@ -497,43 +331,13 @@ func (x *StartAuthenticationResponse) GetRequestOptions() string {
 	return ""
 }
 
-func (x *StartAuthenticationResponse) GetChallenge() string {
-	if x != nil {
-		return x.Challenge
-	}
-	return ""
-}
-
-func (x *StartAuthenticationResponse) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *StartAuthenticationResponse) GetExpiresAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.ExpiresAt
-	}
-	return nil
-}
-
 type FinishAuthenticationRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 挑战ID
-	ChallengeId string `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
-	// 凭证ID（base64url编码）
-	CredentialId string `protobuf:"bytes,2,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
-	// 客户端数据
-	ClientDataJson string `protobuf:"bytes,3,opt,name=client_data_json,json=clientDataJson,proto3" json:"client_data_json,omitempty"`
-	// 认证器数据
-	AuthenticatorData string `protobuf:"bytes,4,opt,name=authenticator_data,json=authenticatorData,proto3" json:"authenticator_data,omitempty"`
-	// 签名（base64url编码）
-	Signature string `protobuf:"bytes,5,opt,name=signature,proto3" json:"signature,omitempty"`
-	// 用户句柄（可选，用于非可发现凭证）
-	UserHandle    string `protobuf:"bytes,6,opt,name=user_handle,json=userHandle,proto3" json:"user_handle,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ChallengeId       string                 `protobuf:"bytes,1,opt,name=challenge_id,json=challengeId,proto3" json:"challenge_id,omitempty"`
+	CredentialJson    string                 `protobuf:"bytes,2,opt,name=credential_json,json=credentialJson,proto3" json:"credential_json,omitempty"`
+	LoginSessionToken string                 `protobuf:"bytes,3,opt,name=login_session_token,json=loginSessionToken,proto3" json:"login_session_token,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *FinishAuthenticationRequest) Reset() {
@@ -573,59 +377,27 @@ func (x *FinishAuthenticationRequest) GetChallengeId() string {
 	return ""
 }
 
-func (x *FinishAuthenticationRequest) GetCredentialId() string {
+func (x *FinishAuthenticationRequest) GetCredentialJson() string {
 	if x != nil {
-		return x.CredentialId
+		return x.CredentialJson
 	}
 	return ""
 }
 
-func (x *FinishAuthenticationRequest) GetClientDataJson() string {
+func (x *FinishAuthenticationRequest) GetLoginSessionToken() string {
 	if x != nil {
-		return x.ClientDataJson
-	}
-	return ""
-}
-
-func (x *FinishAuthenticationRequest) GetAuthenticatorData() string {
-	if x != nil {
-		return x.AuthenticatorData
-	}
-	return ""
-}
-
-func (x *FinishAuthenticationRequest) GetSignature() string {
-	if x != nil {
-		return x.Signature
-	}
-	return ""
-}
-
-func (x *FinishAuthenticationRequest) GetUserHandle() string {
-	if x != nil {
-		return x.UserHandle
+		return x.LoginSessionToken
 	}
 	return ""
 }
 
 type FinishAuthenticationResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 是否成功
-	Success bool `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
-	// 访问令牌
-	AccessToken string `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// 刷新令牌
-	RefreshToken string `protobuf:"bytes,3,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	// 令牌类型
-	TokenType string `protobuf:"bytes,4,opt,name=token_type,json=tokenType,proto3" json:"token_type,omitempty"`
-	// 过期时间（秒）
-	ExpiresIn int64 `protobuf:"varint,5,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	// 会话ID
-	SessionId string `protobuf:"bytes,6,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// 用户ID
-	UserId int64 `protobuf:"varint,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// 消息
-	Message       string `protobuf:"bytes,8,opt,name=message,proto3" json:"message,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
+	TokenType     string                 `protobuf:"bytes,3,opt,name=token_type,json=tokenType,proto3" json:"token_type,omitempty"`
+	ExpiresIn     int64                  `protobuf:"varint,4,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	SessionId     string                 `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -658,13 +430,6 @@ func (x *FinishAuthenticationResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use FinishAuthenticationResponse.ProtoReflect.Descriptor instead.
 func (*FinishAuthenticationResponse) Descriptor() ([]byte, []int) {
 	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *FinishAuthenticationResponse) GetSuccess() bool {
-	if x != nil {
-		return x.Success
-	}
-	return false
 }
 
 func (x *FinishAuthenticationResponse) GetAccessToken() string {
@@ -702,89 +467,16 @@ func (x *FinishAuthenticationResponse) GetSessionId() string {
 	return ""
 }
 
-func (x *FinishAuthenticationResponse) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *FinishAuthenticationResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-type ListCredentialsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 分页大小
-	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	// 分页标记
-	PageToken     string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListCredentialsRequest) Reset() {
-	*x = ListCredentialsRequest{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListCredentialsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListCredentialsRequest) ProtoMessage() {}
-
-func (x *ListCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListCredentialsRequest.ProtoReflect.Descriptor instead.
-func (*ListCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *ListCredentialsRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-func (x *ListCredentialsRequest) GetPageToken() string {
-	if x != nil {
-		return x.PageToken
-	}
-	return ""
-}
-
 type ListCredentialsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证列表
-	Credentials []*Credential `protobuf:"bytes,1,rep,name=credentials,proto3" json:"credentials,omitempty"`
-	// 下一页标记
-	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	// 总数
-	Total         int32 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Credentials   []*Credential          `protobuf:"bytes,1,rep,name=credentials,proto3" json:"credentials,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListCredentialsResponse) Reset() {
 	*x = ListCredentialsResponse{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[9]
+	mi := &file_core_v1_webauthn_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -796,7 +488,7 @@ func (x *ListCredentialsResponse) String() string {
 func (*ListCredentialsResponse) ProtoMessage() {}
 
 func (x *ListCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[9]
+	mi := &file_core_v1_webauthn_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -809,7 +501,7 @@ func (x *ListCredentialsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*ListCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{9}
+	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListCredentialsResponse) GetCredentials() []*Credential {
@@ -819,53 +511,20 @@ func (x *ListCredentialsResponse) GetCredentials() []*Credential {
 	return nil
 }
 
-func (x *ListCredentialsResponse) GetNextPageToken() string {
-	if x != nil {
-		return x.NextPageToken
-	}
-	return ""
-}
-
-func (x *ListCredentialsResponse) GetTotal() int32 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
 type Credential struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证ID（数据库）
-	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	// WebAuthN 凭证ID（base64url）
-	CredentialId string `protobuf:"bytes,2,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
-	// 展示名称
-	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// 认证器GUID
-	Aaguid string `protobuf:"bytes,4,opt,name=aaguid,proto3" json:"aaguid,omitempty"`
-	// 凭证类型
-	CredentialType string `protobuf:"bytes,5,opt,name=credential_type,json=credentialType,proto3" json:"credential_type,omitempty"`
-	// 传输方式
-	Transports []string `protobuf:"bytes,6,rep,name=transports,proto3" json:"transports,omitempty"`
-	// 签名计数
-	SignCount int64 `protobuf:"varint,7,opt,name=sign_count,json=signCount,proto3" json:"sign_count,omitempty"`
-	// 认证器标志位
-	Flags int32 `protobuf:"varint,8,opt,name=flags,proto3" json:"flags,omitempty"`
-	// 状态
-	Status int32 `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
-	// 最后使用时间
-	LastUsedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
-	// 创建时间
-	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// 更新时间
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Transports    []string               `protobuf:"bytes,3,rep,name=transports,proto3" json:"transports,omitempty"`
+	LastUsedAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Credential) Reset() {
 	*x = Credential{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[10]
+	mi := &file_core_v1_webauthn_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -877,7 +536,7 @@ func (x *Credential) String() string {
 func (*Credential) ProtoMessage() {}
 
 func (x *Credential) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[10]
+	mi := &file_core_v1_webauthn_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -890,7 +549,7 @@ func (x *Credential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credential.ProtoReflect.Descriptor instead.
 func (*Credential) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{10}
+	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Credential) GetId() int64 {
@@ -900,30 +559,9 @@ func (x *Credential) GetId() int64 {
 	return 0
 }
 
-func (x *Credential) GetCredentialId() string {
-	if x != nil {
-		return x.CredentialId
-	}
-	return ""
-}
-
 func (x *Credential) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
-	}
-	return ""
-}
-
-func (x *Credential) GetAaguid() string {
-	if x != nil {
-		return x.Aaguid
-	}
-	return ""
-}
-
-func (x *Credential) GetCredentialType() string {
-	if x != nil {
-		return x.CredentialType
 	}
 	return ""
 }
@@ -933,27 +571,6 @@ func (x *Credential) GetTransports() []string {
 		return x.Transports
 	}
 	return nil
-}
-
-func (x *Credential) GetSignCount() int64 {
-	if x != nil {
-		return x.SignCount
-	}
-	return 0
-}
-
-func (x *Credential) GetFlags() int32 {
-	if x != nil {
-		return x.Flags
-	}
-	return 0
-}
-
-func (x *Credential) GetStatus() int32 {
-	if x != nil {
-		return x.Status
-	}
-	return 0
 }
 
 func (x *Credential) GetLastUsedAt() *timestamppb.Timestamp {
@@ -970,118 +587,17 @@ func (x *Credential) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Credential) GetUpdatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return nil
-}
-
-type GetCredentialRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证ID
-	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCredentialRequest) Reset() {
-	*x = GetCredentialRequest{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCredentialRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCredentialRequest) ProtoMessage() {}
-
-func (x *GetCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCredentialRequest.ProtoReflect.Descriptor instead.
-func (*GetCredentialRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *GetCredentialRequest) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-type GetCredentialResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证详情
-	Credential    *Credential `protobuf:"bytes,1,opt,name=credential,proto3" json:"credential,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCredentialResponse) Reset() {
-	*x = GetCredentialResponse{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCredentialResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCredentialResponse) ProtoMessage() {}
-
-func (x *GetCredentialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCredentialResponse.ProtoReflect.Descriptor instead.
-func (*GetCredentialResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *GetCredentialResponse) GetCredential() *Credential {
-	if x != nil {
-		return x.Credential
-	}
-	return nil
-}
-
 type UpdateCredentialRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证ID
-	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	// 新展示名称
-	DisplayName string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// 状态
-	Status        int32 `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateCredentialRequest) Reset() {
 	*x = UpdateCredentialRequest{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[13]
+	mi := &file_core_v1_webauthn_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1093,7 +609,7 @@ func (x *UpdateCredentialRequest) String() string {
 func (*UpdateCredentialRequest) ProtoMessage() {}
 
 func (x *UpdateCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[13]
+	mi := &file_core_v1_webauthn_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1106,7 +622,7 @@ func (x *UpdateCredentialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCredentialRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCredentialRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{13}
+	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateCredentialRequest) GetId() int64 {
@@ -1123,24 +639,16 @@ func (x *UpdateCredentialRequest) GetDisplayName() string {
 	return ""
 }
 
-func (x *UpdateCredentialRequest) GetStatus() int32 {
-	if x != nil {
-		return x.Status
-	}
-	return 0
-}
-
 type UpdateCredentialResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 更新后的凭证
-	Credential    *Credential `protobuf:"bytes,1,opt,name=credential,proto3" json:"credential,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Credential    *Credential            `protobuf:"bytes,1,opt,name=credential,proto3" json:"credential,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateCredentialResponse) Reset() {
 	*x = UpdateCredentialResponse{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[14]
+	mi := &file_core_v1_webauthn_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +660,7 @@ func (x *UpdateCredentialResponse) String() string {
 func (*UpdateCredentialResponse) ProtoMessage() {}
 
 func (x *UpdateCredentialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[14]
+	mi := &file_core_v1_webauthn_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1165,7 +673,7 @@ func (x *UpdateCredentialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCredentialResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCredentialResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{14}
+	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateCredentialResponse) GetCredential() *Credential {
@@ -1176,16 +684,15 @@ func (x *UpdateCredentialResponse) GetCredential() *Credential {
 }
 
 type DeleteCredentialRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 凭证ID
-	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteCredentialRequest) Reset() {
 	*x = DeleteCredentialRequest{}
-	mi := &file_core_v1_webauthn_proto_msgTypes[15]
+	mi := &file_core_v1_webauthn_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1197,7 +704,7 @@ func (x *DeleteCredentialRequest) String() string {
 func (*DeleteCredentialRequest) ProtoMessage() {}
 
 func (x *DeleteCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_webauthn_proto_msgTypes[15]
+	mi := &file_core_v1_webauthn_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1210,7 +717,7 @@ func (x *DeleteCredentialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCredentialRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCredentialRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{15}
+	return file_core_v1_webauthn_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DeleteCredentialRequest) GetId() int64 {
@@ -1224,123 +731,69 @@ var File_core_v1_webauthn_proto protoreflect.FileDescriptor
 
 const file_core_v1_webauthn_proto_rawDesc = "" +
 	"\n" +
-	"\x16core/v1/webauthn.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa0\x02\n" +
+	"\x16core/v1/webauthn.proto\x12\acore.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"=\n" +
 	"\x18StartRegistrationRequest\x12!\n" +
-	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\x12-\n" +
-	"\x12authenticator_type\x18\x02 \x01(\tR\x11authenticatorType\x12+\n" +
-	"\x11user_verification\x18\x03 \x01(\tR\x10userVerification\x12!\n" +
-	"\fresident_key\x18\x04 \x01(\bR\vresidentKey\x127\n" +
-	"\x17discoverable_credential\x18\x05 \x01(\bR\x16discoverableCredential\x12)\n" +
-	"\x10credential_alias\x18\x06 \x01(\tR\x0fcredentialAlias\"\xc2\x01\n" +
+	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\"i\n" +
 	"\x19StartRegistrationResponse\x12!\n" +
 	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12)\n" +
-	"\x10creation_options\x18\x02 \x01(\tR\x0fcreationOptions\x12\x1c\n" +
-	"\tchallenge\x18\x03 \x01(\tR\tchallenge\x129\n" +
-	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x83\x02\n" +
+	"\x10creation_options\x18\x02 \x01(\tR\x0fcreationOptions\"\x8a\x01\n" +
 	"\x19FinishRegistrationRequest\x12!\n" +
-	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12(\n" +
-	"\x10client_data_json\x18\x02 \x01(\tR\x0eclientDataJson\x12-\n" +
-	"\x12attestation_object\x18\x03 \x01(\tR\x11attestationObject\x12'\n" +
-	"\x0fcredential_type\x18\x04 \x01(\tR\x0ecredentialType\x12\x1e\n" +
-	"\n" +
-	"transports\x18\x05 \x03(\tR\n" +
-	"transports\x12!\n" +
-	"\fdisplay_name\x18\x06 \x01(\tR\vdisplayName\"\xe5\x01\n" +
-	"\x1aFinishRegistrationResponse\x12#\n" +
-	"\rcredential_id\x18\x01 \x01(\x03R\fcredentialId\x12!\n" +
-	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x16\n" +
-	"\x06aaguid\x18\x03 \x01(\tR\x06aaguid\x12\x14\n" +
-	"\x05flags\x18\x04 \x01(\x05R\x05flags\x12\x1d\n" +
-	"\n" +
-	"sign_count\x18\x05 \x01(\x03R\tsignCount\x12\x18\n" +
-	"\asuccess\x18\x06 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\a \x01(\tR\amessage\"\x92\x01\n" +
-	"\x1aStartAuthenticationRequest\x12\x1a\n" +
-	"\bidentity\x18\x01 \x01(\tR\bidentity\x12+\n" +
-	"\x11user_verification\x18\x02 \x01(\tR\x10userVerification\x12+\n" +
-	"\x11allow_credentials\x18\x03 \x01(\bR\x10allowCredentials\"\xdb\x01\n" +
-	"\x1bStartAuthenticationResponse\x12!\n" +
 	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12'\n" +
-	"\x0frequest_options\x18\x02 \x01(\tR\x0erequestOptions\x12\x1c\n" +
-	"\tchallenge\x18\x03 \x01(\tR\tchallenge\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\x03R\x06userId\x129\n" +
-	"\n" +
-	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xfd\x01\n" +
-	"\x1bFinishAuthenticationRequest\x12!\n" +
-	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12#\n" +
-	"\rcredential_id\x18\x02 \x01(\tR\fcredentialId\x12(\n" +
-	"\x10client_data_json\x18\x03 \x01(\tR\x0eclientDataJson\x12-\n" +
-	"\x12authenticator_data\x18\x04 \x01(\tR\x11authenticatorData\x12\x1c\n" +
-	"\tsignature\x18\x05 \x01(\tR\tsignature\x12\x1f\n" +
-	"\vuser_handle\x18\x06 \x01(\tR\n" +
-	"userHandle\"\x90\x02\n" +
-	"\x1cFinishAuthenticationResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\x12!\n" +
-	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12#\n" +
-	"\rrefresh_token\x18\x03 \x01(\tR\frefreshToken\x12\x1d\n" +
-	"\n" +
-	"token_type\x18\x04 \x01(\tR\ttokenType\x12\x1d\n" +
-	"\n" +
-	"expires_in\x18\x05 \x01(\x03R\texpiresIn\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x06 \x01(\tR\tsessionId\x12\x17\n" +
-	"\auser_id\x18\a \x01(\x03R\x06userId\x12\x18\n" +
-	"\amessage\x18\b \x01(\tR\amessage\"T\n" +
-	"\x16ListCredentialsRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
-	"\n" +
-	"page_token\x18\x02 \x01(\tR\tpageToken\"\x8e\x01\n" +
-	"\x17ListCredentialsResponse\x125\n" +
-	"\vcredentials\x18\x01 \x03(\v2\x13.core.v1.CredentialR\vcredentials\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x14\n" +
-	"\x05total\x18\x03 \x01(\x05R\x05total\"\xc6\x03\n" +
-	"\n" +
-	"Credential\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12#\n" +
-	"\rcredential_id\x18\x02 \x01(\tR\fcredentialId\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x16\n" +
-	"\x06aaguid\x18\x04 \x01(\tR\x06aaguid\x12'\n" +
-	"\x0fcredential_type\x18\x05 \x01(\tR\x0ecredentialType\x12\x1e\n" +
-	"\n" +
-	"transports\x18\x06 \x03(\tR\n" +
-	"transports\x12\x1d\n" +
-	"\n" +
-	"sign_count\x18\a \x01(\x03R\tsignCount\x12\x14\n" +
-	"\x05flags\x18\b \x01(\x05R\x05flags\x12\x16\n" +
-	"\x06status\x18\t \x01(\x05R\x06status\x12<\n" +
-	"\flast_used_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"lastUsedAt\x129\n" +
-	"\n" +
-	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\n" +
-	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"&\n" +
-	"\x14GetCredentialRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"L\n" +
-	"\x15GetCredentialResponse\x123\n" +
+	"\x0fcredential_json\x18\x02 \x01(\tR\x0ecredentialJson\x12!\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"Q\n" +
+	"\x1aFinishRegistrationResponse\x123\n" +
 	"\n" +
 	"credential\x18\x01 \x01(\v2\x13.core.v1.CredentialR\n" +
-	"credential\"d\n" +
+	"credential\"h\n" +
+	"\x1aStartAuthenticationRequest\x12\x1a\n" +
+	"\bidentity\x18\x01 \x01(\tR\bidentity\x12.\n" +
+	"\x13login_session_token\x18\x02 \x01(\tR\x11loginSessionToken\"i\n" +
+	"\x1bStartAuthenticationResponse\x12!\n" +
+	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12'\n" +
+	"\x0frequest_options\x18\x02 \x01(\tR\x0erequestOptions\"\x99\x01\n" +
+	"\x1bFinishAuthenticationRequest\x12!\n" +
+	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12'\n" +
+	"\x0fcredential_json\x18\x02 \x01(\tR\x0ecredentialJson\x12.\n" +
+	"\x13login_session_token\x18\x03 \x01(\tR\x11loginSessionToken\"\xc3\x01\n" +
+	"\x1cFinishAuthenticationResponse\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12#\n" +
+	"\rrefresh_token\x18\x02 \x01(\tR\frefreshToken\x12\x1d\n" +
+	"\n" +
+	"token_type\x18\x03 \x01(\tR\ttokenType\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x04 \x01(\x03R\texpiresIn\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\"P\n" +
+	"\x17ListCredentialsResponse\x125\n" +
+	"\vcredentials\x18\x01 \x03(\v2\x13.core.v1.CredentialR\vcredentials\"\xd8\x01\n" +
+	"\n" +
+	"Credential\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1e\n" +
+	"\n" +
+	"transports\x18\x03 \x03(\tR\n" +
+	"transports\x12<\n" +
+	"\flast_used_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastUsedAt\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"L\n" +
 	"\x17UpdateCredentialRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
-	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\x05R\x06status\"O\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\"O\n" +
 	"\x18UpdateCredentialResponse\x123\n" +
 	"\n" +
 	"credential\x18\x01 \x01(\v2\x13.core.v1.CredentialR\n" +
 	"credential\")\n" +
 	"\x17DeleteCredentialRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id2\xe0\x05\n" +
-	"\x0fWebAuthNService\x12Z\n" +
-	"\x11StartRegistration\x12!.core.v1.StartRegistrationRequest\x1a\".core.v1.StartRegistrationResponse\x12]\n" +
-	"\x12FinishRegistration\x12\".core.v1.FinishRegistrationRequest\x1a#.core.v1.FinishRegistrationResponse\x12`\n" +
-	"\x13StartAuthentication\x12#.core.v1.StartAuthenticationRequest\x1a$.core.v1.StartAuthenticationResponse\x12c\n" +
-	"\x14FinishAuthentication\x12$.core.v1.FinishAuthenticationRequest\x1a%.core.v1.FinishAuthenticationResponse\x12T\n" +
-	"\x0fListCredentials\x12\x1f.core.v1.ListCredentialsRequest\x1a .core.v1.ListCredentialsResponse\x12N\n" +
-	"\rGetCredential\x12\x1d.core.v1.GetCredentialRequest\x1a\x1e.core.v1.GetCredentialResponse\x12W\n" +
-	"\x10UpdateCredential\x12 .core.v1.UpdateCredentialRequest\x1a!.core.v1.UpdateCredentialResponse\x12L\n" +
-	"\x10DeleteCredential\x12 .core.v1.DeleteCredentialRequest\x1a\x16.google.protobuf.EmptyB\x91\x01\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id2\xb0\a\n" +
+	"\x0fWebAuthNService\x12\x82\x01\n" +
+	"\x11StartRegistration\x12!.core.v1.StartRegistrationRequest\x1a\".core.v1.StartRegistrationResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/webauthn/register/start\x12\x86\x01\n" +
+	"\x12FinishRegistration\x12\".core.v1.FinishRegistrationRequest\x1a#.core.v1.FinishRegistrationResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/webauthn/register/finish\x12\x8c\x01\n" +
+	"\x13StartAuthentication\x12#.core.v1.StartAuthenticationRequest\x1a$.core.v1.StartAuthenticationResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/webauthn/authenticate/start\x12\x90\x01\n" +
+	"\x14FinishAuthentication\x12$.core.v1.FinishAuthenticationRequest\x1a%.core.v1.FinishAuthenticationResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /v1/webauthn/authenticate/finish\x12m\n" +
+	"\x0fListCredentials\x12\x16.google.protobuf.Empty\x1a .core.v1.ListCredentialsResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/webauthn/credentials\x12\x83\x01\n" +
+	"\x10UpdateCredential\x12 .core.v1.UpdateCredentialRequest\x1a!.core.v1.UpdateCredentialResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/webauthn/credentials/update\x12x\n" +
+	"\x10DeleteCredential\x12 .core.v1.DeleteCredentialRequest\x1a\x16.google.protobuf.Empty\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/webauthn/credentials/deleteB\x91\x01\n" +
 	"\vcom.core.v1B\rWebauthnProtoP\x01Z6github.com/aqcool/cool-platform/api/gen/core/v1;corev1\xa2\x02\x03CXX\xaa\x02\aCore.V1\xca\x02\aCore\\V1\xe2\x02\x13Core\\V1\\GPBMetadata\xea\x02\bCore::V1b\x06proto3"
 
 var (
@@ -1355,7 +808,7 @@ func file_core_v1_webauthn_proto_rawDescGZIP() []byte {
 	return file_core_v1_webauthn_proto_rawDescData
 }
 
-var file_core_v1_webauthn_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_core_v1_webauthn_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_core_v1_webauthn_proto_goTypes = []any{
 	(*StartRegistrationRequest)(nil),     // 0: core.v1.StartRegistrationRequest
 	(*StartRegistrationResponse)(nil),    // 1: core.v1.StartRegistrationResponse
@@ -1365,47 +818,39 @@ var file_core_v1_webauthn_proto_goTypes = []any{
 	(*StartAuthenticationResponse)(nil),  // 5: core.v1.StartAuthenticationResponse
 	(*FinishAuthenticationRequest)(nil),  // 6: core.v1.FinishAuthenticationRequest
 	(*FinishAuthenticationResponse)(nil), // 7: core.v1.FinishAuthenticationResponse
-	(*ListCredentialsRequest)(nil),       // 8: core.v1.ListCredentialsRequest
-	(*ListCredentialsResponse)(nil),      // 9: core.v1.ListCredentialsResponse
-	(*Credential)(nil),                   // 10: core.v1.Credential
-	(*GetCredentialRequest)(nil),         // 11: core.v1.GetCredentialRequest
-	(*GetCredentialResponse)(nil),        // 12: core.v1.GetCredentialResponse
-	(*UpdateCredentialRequest)(nil),      // 13: core.v1.UpdateCredentialRequest
-	(*UpdateCredentialResponse)(nil),     // 14: core.v1.UpdateCredentialResponse
-	(*DeleteCredentialRequest)(nil),      // 15: core.v1.DeleteCredentialRequest
-	(*timestamppb.Timestamp)(nil),        // 16: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                // 17: google.protobuf.Empty
+	(*ListCredentialsResponse)(nil),      // 8: core.v1.ListCredentialsResponse
+	(*Credential)(nil),                   // 9: core.v1.Credential
+	(*UpdateCredentialRequest)(nil),      // 10: core.v1.UpdateCredentialRequest
+	(*UpdateCredentialResponse)(nil),     // 11: core.v1.UpdateCredentialResponse
+	(*DeleteCredentialRequest)(nil),      // 12: core.v1.DeleteCredentialRequest
+	(*timestamppb.Timestamp)(nil),        // 13: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                // 14: google.protobuf.Empty
 }
 var file_core_v1_webauthn_proto_depIdxs = []int32{
-	16, // 0: core.v1.StartRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
-	16, // 1: core.v1.StartAuthenticationResponse.expires_at:type_name -> google.protobuf.Timestamp
-	10, // 2: core.v1.ListCredentialsResponse.credentials:type_name -> core.v1.Credential
-	16, // 3: core.v1.Credential.last_used_at:type_name -> google.protobuf.Timestamp
-	16, // 4: core.v1.Credential.created_at:type_name -> google.protobuf.Timestamp
-	16, // 5: core.v1.Credential.updated_at:type_name -> google.protobuf.Timestamp
-	10, // 6: core.v1.GetCredentialResponse.credential:type_name -> core.v1.Credential
-	10, // 7: core.v1.UpdateCredentialResponse.credential:type_name -> core.v1.Credential
-	0,  // 8: core.v1.WebAuthNService.StartRegistration:input_type -> core.v1.StartRegistrationRequest
-	2,  // 9: core.v1.WebAuthNService.FinishRegistration:input_type -> core.v1.FinishRegistrationRequest
-	4,  // 10: core.v1.WebAuthNService.StartAuthentication:input_type -> core.v1.StartAuthenticationRequest
-	6,  // 11: core.v1.WebAuthNService.FinishAuthentication:input_type -> core.v1.FinishAuthenticationRequest
-	8,  // 12: core.v1.WebAuthNService.ListCredentials:input_type -> core.v1.ListCredentialsRequest
-	11, // 13: core.v1.WebAuthNService.GetCredential:input_type -> core.v1.GetCredentialRequest
-	13, // 14: core.v1.WebAuthNService.UpdateCredential:input_type -> core.v1.UpdateCredentialRequest
-	15, // 15: core.v1.WebAuthNService.DeleteCredential:input_type -> core.v1.DeleteCredentialRequest
-	1,  // 16: core.v1.WebAuthNService.StartRegistration:output_type -> core.v1.StartRegistrationResponse
-	3,  // 17: core.v1.WebAuthNService.FinishRegistration:output_type -> core.v1.FinishRegistrationResponse
-	5,  // 18: core.v1.WebAuthNService.StartAuthentication:output_type -> core.v1.StartAuthenticationResponse
-	7,  // 19: core.v1.WebAuthNService.FinishAuthentication:output_type -> core.v1.FinishAuthenticationResponse
-	9,  // 20: core.v1.WebAuthNService.ListCredentials:output_type -> core.v1.ListCredentialsResponse
-	12, // 21: core.v1.WebAuthNService.GetCredential:output_type -> core.v1.GetCredentialResponse
-	14, // 22: core.v1.WebAuthNService.UpdateCredential:output_type -> core.v1.UpdateCredentialResponse
-	17, // 23: core.v1.WebAuthNService.DeleteCredential:output_type -> google.protobuf.Empty
-	16, // [16:24] is the sub-list for method output_type
-	8,  // [8:16] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	9,  // 0: core.v1.FinishRegistrationResponse.credential:type_name -> core.v1.Credential
+	9,  // 1: core.v1.ListCredentialsResponse.credentials:type_name -> core.v1.Credential
+	13, // 2: core.v1.Credential.last_used_at:type_name -> google.protobuf.Timestamp
+	13, // 3: core.v1.Credential.created_at:type_name -> google.protobuf.Timestamp
+	9,  // 4: core.v1.UpdateCredentialResponse.credential:type_name -> core.v1.Credential
+	0,  // 5: core.v1.WebAuthNService.StartRegistration:input_type -> core.v1.StartRegistrationRequest
+	2,  // 6: core.v1.WebAuthNService.FinishRegistration:input_type -> core.v1.FinishRegistrationRequest
+	4,  // 7: core.v1.WebAuthNService.StartAuthentication:input_type -> core.v1.StartAuthenticationRequest
+	6,  // 8: core.v1.WebAuthNService.FinishAuthentication:input_type -> core.v1.FinishAuthenticationRequest
+	14, // 9: core.v1.WebAuthNService.ListCredentials:input_type -> google.protobuf.Empty
+	10, // 10: core.v1.WebAuthNService.UpdateCredential:input_type -> core.v1.UpdateCredentialRequest
+	12, // 11: core.v1.WebAuthNService.DeleteCredential:input_type -> core.v1.DeleteCredentialRequest
+	1,  // 12: core.v1.WebAuthNService.StartRegistration:output_type -> core.v1.StartRegistrationResponse
+	3,  // 13: core.v1.WebAuthNService.FinishRegistration:output_type -> core.v1.FinishRegistrationResponse
+	5,  // 14: core.v1.WebAuthNService.StartAuthentication:output_type -> core.v1.StartAuthenticationResponse
+	7,  // 15: core.v1.WebAuthNService.FinishAuthentication:output_type -> core.v1.FinishAuthenticationResponse
+	8,  // 16: core.v1.WebAuthNService.ListCredentials:output_type -> core.v1.ListCredentialsResponse
+	11, // 17: core.v1.WebAuthNService.UpdateCredential:output_type -> core.v1.UpdateCredentialResponse
+	14, // 18: core.v1.WebAuthNService.DeleteCredential:output_type -> google.protobuf.Empty
+	12, // [12:19] is the sub-list for method output_type
+	5,  // [5:12] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_core_v1_webauthn_proto_init() }
@@ -1419,7 +864,7 @@ func file_core_v1_webauthn_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_webauthn_proto_rawDesc), len(file_core_v1_webauthn_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

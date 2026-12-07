@@ -4,12 +4,9 @@ import (
 	"context"
 	"time"
 
-	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/accountpost"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/aip-go/ents"
@@ -41,6 +38,17 @@ func (r *accountRepo) FindByID(ctx context.Context, id int64) (*ent.Account, err
 		return nil, err
 	}
 	return po, nil
+}
+
+func (r *accountRepo) FindByIDs(ctx context.Context, ids []int64) ([]*ent.Account, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q := r.data.db.Account.Query().Where(account.IDIn(ids...))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(account.TenantIDEQ(tenantID))
+	}
+	return q.All(ctx)
 }
 
 func (r *accountRepo) FindByName(ctx context.Context, name string) (*ent.Account, error) {
@@ -95,6 +103,9 @@ func (r *accountRepo) ListAccounts(ctx context.Context, opts ...biz.ListOption) 
 	}
 
 	query := r.data.db.Account.Query().Where(ents.ApplyFilter(o.Filter))
+	if len(o.AccountIDs) > 0 {
+		query = query.Where(account.IDIn(o.AccountIDs...))
+	}
 	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
 		query = query.Where(account.TenantIDEQ(tenantID))
 	}
@@ -122,14 +133,14 @@ func (r *accountRepo) CreateAccount(ctx context.Context, acct *ent.Account) (*en
 		SetName(acct.Name).
 		SetUsername(acct.Username).
 		SetEmail(acct.Email).
+		SetEmailVerified(acct.EmailVerified).
 		SetMobile(acct.Mobile).
+		SetPhoneVerified(acct.PhoneVerified).
 		SetAvatar(acct.Avatar).
 		SetPasswordHash(acct.PasswordHash).
 		SetNillablePasswordChangedAt(acct.PasswordChangedAt).
-		SetSalt(acct.Salt).
+		SetMustChangePassword(acct.MustChangePassword).
 		SetRealName(acct.RealName).
-		SetDeptID(acct.DeptID).
-		SetSex(acct.Sex).
 		SetRemark(acct.Remark).
 		SetStatus(acct.Status).
 		Save(ctx)
@@ -149,12 +160,13 @@ func (r *accountRepo) UpdateAccount(ctx context.Context, acct *ent.Account) (*en
 		Where(account.TenantIDEQ(tenantID)).
 		SetName(acct.Name).
 		SetEmail(acct.Email).
+		SetEmailVerified(acct.EmailVerified).
 		SetAvatar(acct.Avatar).
-		SetDeptID(acct.DeptID).
 		SetRealName(acct.RealName).
 		SetUsername(acct.Username).
-		SetSex(acct.Sex).
 		SetMobile(acct.Mobile).
+		SetPhoneVerified(acct.PhoneVerified).
+		SetMustChangePassword(acct.MustChangePassword).
 		SetRemark(acct.Remark).
 		SetStatus(acct.Status)
 	// Only update the password hash if it's not empty
@@ -171,104 +183,38 @@ func (r *accountRepo) UpdateAccount(ctx context.Context, acct *ent.Account) (*en
 	return po, nil
 }
 
-func (r *accountRepo) GetAccountPostIDs(ctx context.Context, accountID int64) ([]int64, error) {
-	tenantID := middleware.GetTenantIDFromContext(ctx)
-	if tenantID <= 0 {
-		return nil, middleware.ErrTenantNotFound
-	}
-	// 关联表没有租户字段，读取时同时限定两端归属，旧的跨租户关系也不能暴露岗位 ID。
-	rows, err := r.data.db.AccountPost.Query().
-		Where(accountpost.AccountIDEQ(accountID), func(s *sql.Selector) {
-			accounts := sql.Table(account.Table)
-			posts := sql.Table(post.Table)
-			s.Where(sql.In(s.C(accountpost.FieldAccountID), sql.Select(accounts.C(account.FieldID)).
-				From(accounts).Where(sql.EQ(accounts.C(account.FieldTenantID), tenantID))))
-			s.Where(sql.In(s.C(accountpost.FieldPostID), sql.Select(posts.C(post.FieldID)).
-				From(posts).Where(sql.EQ(posts.C(post.FieldTenantID), tenantID))))
-		}).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	postIDs := make([]int64, 0, len(rows))
-	for _, row := range rows {
-		postIDs = append(postIDs, row.PostID)
-	}
-	return postIDs, nil
-}
-
-func (r *accountRepo) SyncAccountPosts(ctx context.Context, accountID int64, postIDs []int64) error {
-	tenantID := middleware.GetTenantIDFromContext(ctx)
-	if tenantID <= 0 {
-		return middleware.ErrTenantNotFound
-	}
-
-	// 去重目标岗位 ID，避免重复插入冲突。
-	seen := make(map[int64]struct{}, len(postIDs))
-	uniquePostIDs := make([]int64, 0, len(postIDs))
-	for _, id := range postIDs {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		uniquePostIDs = append(uniquePostIDs, id)
-	}
-
-	tx, err := r.data.db.Tx(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// 在同一事务内先删后批量插，避免中途失败留下半更新的岗位关联状态。
-	if _, err := tx.AccountPost.Delete().
-		Where(accountpost.AccountIDEQ(accountID)).
-		Exec(ctx); err != nil {
-		return err
-	}
-
-	if len(uniquePostIDs) > 0 {
-		creates := make([]*ent.AccountPostCreate, 0, len(uniquePostIDs))
-		for _, id := range uniquePostIDs {
-			creates = append(creates, tx.AccountPost.Create().
-				SetAccountID(accountID).
-				SetPostID(id))
-		}
-		if err := tx.AccountPost.CreateBulk(creates...).Exec(ctx); err != nil {
-			return err
-		}
-	}
-
-	return tx.Commit()
-}
-
 func (r *accountRepo) DeleteAccount(ctx context.Context, id int64) error {
 	tenantID := middleware.GetTenantIDFromContext(ctx)
 	if tenantID <= 0 {
 		return middleware.ErrTenantNotFound
 	}
-	tx, err := r.data.db.Tx(ctx)
-	if err != nil {
-		return err
+	err := r.data.db.Account.DeleteOneID(id).Where(account.TenantIDEQ(tenantID)).Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrAccountNotFound
 	}
-	defer func() { _ = tx.Rollback() }()
-
-	// account_post 没有外键或租户字段。先按租户删除账号证明归属，再在同一事务中
-	// 清理关联；账号不存在或属于其他租户时不能触碰关系，清理失败也必须恢复账号。
-	if err := tx.Account.DeleteOneID(id).Where(account.TenantIDEQ(tenantID)).Exec(ctx); err != nil {
-		if ent.IsNotFound(err) {
-			return biz.ErrAccountNotFound
-		}
-		return err
-	}
-	if _, err := tx.AccountPost.Delete().Where(accountpost.AccountIDEQ(id)).Exec(ctx); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return err
 }
 
-// UpdatePassword updates password hash and history
+// UpdatePassword updates password hash and history, clearing any forced-change flag.
 func (r *accountRepo) UpdatePassword(ctx context.Context, userID int64, passwordHash string, passwordHistory []string, passwordChangedAt time.Time) error {
+	q := r.data.db.Account.UpdateOneID(userID)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(account.TenantIDEQ(tenantID))
+	}
+	err := q.
+		SetPasswordHash(passwordHash).
+		SetPasswordHistory(passwordHistory).
+		SetPasswordChangedAt(passwordChangedAt).
+		SetMustChangePassword(false).
+		Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrAccountNotFound
+	}
+	return err
+}
+
+// AdminResetPassword 管理员在当前租户作用域内强制重置密码，可选要求下次登录修改密码。
+func (r *accountRepo) AdminResetPassword(ctx context.Context, userID int64, passwordHash string, passwordHistory []string, passwordChangedAt time.Time, mustChangePassword bool) error {
 	tenantID := middleware.GetTenantIDFromContext(ctx)
 	if tenantID <= 0 {
 		return middleware.ErrTenantNotFound
@@ -278,6 +224,25 @@ func (r *accountRepo) UpdatePassword(ctx context.Context, userID int64, password
 		SetPasswordHash(passwordHash).
 		SetPasswordHistory(passwordHistory).
 		SetPasswordChangedAt(passwordChangedAt).
+		SetMustChangePassword(mustChangePassword).
+		ClearLockedUntil().
+		Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrAccountNotFound
+	}
+	return err
+}
+
+// ActivatePendingAccount 完成待激活账号的密码设置与邮箱已验证标记，激活后置为正常状态。
+func (r *accountRepo) ActivatePendingAccount(ctx context.Context, userID int64, tenantID int64, passwordHash string, passwordChangedAt time.Time) error {
+	err := r.data.db.Account.UpdateOneID(userID).
+		Where(account.TenantIDEQ(tenantID), account.StatusEQ(biz.AccountStatusPending)).
+		SetPasswordHash(passwordHash).
+		SetPasswordChangedAt(passwordChangedAt).
+		SetStatus(biz.AccountStatusActive).
+		SetEmailVerified(true).
+		SetMustChangePassword(false).
+		ClearLockedUntil().
 		Exec(ctx)
 	if ent.IsNotFound(err) {
 		return biz.ErrAccountNotFound
@@ -295,6 +260,30 @@ func (r *accountRepo) UpdateLockedUntil(ctx context.Context, userID int64, locke
 		q = q.ClearLockedUntil()
 	} else {
 		q = q.SetLockedUntil(*lockedUntil)
+	}
+	err := q.Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrAccountNotFound
+	}
+	return err
+}
+
+func (r *accountRepo) MarkEmailVerified(ctx context.Context, accountID int64, verified bool) error {
+	q := r.data.db.Account.UpdateOneID(accountID).SetEmailVerified(verified)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(account.TenantIDEQ(tenantID))
+	}
+	err := q.Exec(ctx)
+	if ent.IsNotFound(err) {
+		return biz.ErrAccountNotFound
+	}
+	return err
+}
+
+func (r *accountRepo) MarkPhoneVerified(ctx context.Context, accountID int64, verified bool) error {
+	q := r.data.db.Account.UpdateOneID(accountID).SetPhoneVerified(verified)
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(account.TenantIDEQ(tenantID))
 	}
 	err := q.Exec(ctx)
 	if ent.IsNotFound(err) {

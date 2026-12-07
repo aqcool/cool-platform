@@ -27,7 +27,9 @@ GET /oauth/authorize?response_type=code&client_id={client_id}&redirect_uri={redi
 | `code_challenge` | string | 推荐 | PKCE code_challenge |
 | `code_challenge_method` | string | 否 | PKCE 方法，固定为 `S256` |
 
-接口返回含 `code`、`state` 和 `redirect_url` 的 JSON，调用方完成浏览器跳转。内置公共客户端 `web-console` 使用精确登记的 `/auth/console/callback` 回调与 S256 PKCE，校验状态及 ID Token 后返回登录前页面。授权码换票和续期均使用 `POST /oauth/token` 并提供相同的 `client_id`。
+浏览器请求采用标准 OIDC 302 重定向与 `cool_idp_session` HttpOnly 会话 Cookie 闭环：未登录时重定向至控制台 `/login?redirect=...`，首次需授权的第三方应用重定向至控制台 `/oauth/authorize` 授权确认页，已授权或第一方应用直接 302 回调并附带 `code` 与 `state`；携带 `Authorization: Bearer` 且非 HTML 请求的一等 SPA 仍可直接获取 JSON 响应（`code`/`state`/`redirect_url`）。若客户端启用 `require_mfa`，则强制校验会话已通过 TOTP 或 WebAuthN 等多因素认证。内置第一方公共客户端 `web-console`（回调 `/auth/console/callback`）与 `web-mindcore`（回调 `/auth/callback`）均使用精确登记的回调地址与 S256 PKCE，免授权确认页直接签发授权码，校验状态及 ID Token 后返回登录前页面。授权码换票和续期均使用 `POST /oauth/token`（同时兼容 `application/x-www-form-urlencoded`、HTTP Basic 与 `application/json`）并提供相同的 `client_id`。
+
+OIDC Discovery（`/.well-known/openid-configuration`）完整暴露 `authorization_endpoint`、`token_endpoint`、`userinfo_endpoint`、`end_session_endpoint`、`revocation_endpoint`、`introspection_endpoint`、`jwks_uri`、`grant_types_supported` 与 `code_challenge_methods_supported`。`GET/POST /oauth/logout` 支持携带 `id_token_hint`、`client_id`、`post_logout_redirect_uri` 与 `state`：吊销当前 IdP 浏览器会话及目标客户端活跃令牌，清除 `cool_idp_session` Cookie，并严格校验 `post_logout_redirect_uri` 属于客户端已登记的 `post_logout_redirect_uris` 后执行 302 重定向。已移除未实现的 `POST /oauth/device_authorization` 存根端点。
 
 ---
 
@@ -386,11 +388,18 @@ Authorization: Bearer {token}
 
 | 提供商 | 类型 (`provider_type`) | 说明 |
 |--------|------------------------|------|
-| 钉钉 | `dingtalk` | 钉钉 OAuth 2.0 登录 |
-| 企业微信 | `wecom` | 企业微信 OAuth 登录（需在 `extra_config` 配置 `agent_id`） |
+| 钉钉 | `dingtalk` | 钉钉 OAuth 2.0 登录（`extra_config.login_mode` 默认 `h5_app`，企业内部 H5 微应用） |
+| 企业微信 | `wecom` | 企业微信 OAuth 登录（需在 `extra_config` 配置 `agent_id`，`login_mode` 默认 `self_built` 表示自建应用扫码） |
 | 飞书 | `feishu` | 飞书 OIDC 登录 |
-| 微信 | `wechat` | 微信开放平台扫码登录 |
-| QQ | `qq` | QQ 互联 OAuth 2.0 登录 |
+| 微信 | `wechat` | 支持通过 `extra_config.login_mode` 指定登录模式：`pc_qr`（默认，PC 微信扫码）、`mp_oauth`（公众号网页授权，可选 `scope`）、`miniprogram`（微信小程序 `jscode2session`） |
+| QQ | `qq` | QQ 互联 OAuth 2.0 登录（`extra_config.login_mode` 默认 `web`，Web 端授权登录） |
+| GitHub | `github` | GitHub OAuth 2.0 登录（`extra_config.login_mode` 默认 `web`，Web 端授权登录；默认 scope `read:user user:email`） |
+| Google | `google` | Google OAuth 2.0 登录（默认 scope `openid profile email`） |
+| Gitee | `gitee` | Gitee 码云 OAuth 2.0 登录（默认 scope `user_info emails`） |
+| GitLab | `gitlab` | GitLab OAuth 2.0 登录（支持 `extra_config.base_url` 配置私有部署地址） |
+| Microsoft Entra ID | `microsoft` | 微软身份平台登录（支持 `extra_config.tenant` 指定租户，默认 `common`） |
+| 自定义 OAuth 2.0 | `oauth2` | 标准 OAuth 2.0 授权码模式（需在 `extra_config` 配置 `auth_url`、`token_url`、`userinfo_url`，可选 `scope`） |
+| 自定义 OIDC | `oidc` | 标准 OIDC 授权码模式（需在 `extra_config` 配置 `auth_url`、`token_url`、`userinfo_url`，默认 scope `openid profile email`） |
 
 ---
 

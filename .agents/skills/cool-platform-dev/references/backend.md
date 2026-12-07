@@ -140,7 +140,7 @@
 - 使用 `authn.FromContext(ctx)` 读取强类型 Claims。
 - 直接读取 Claims 的 `UserID`、`TenantID`、`IsSuper`、`Scopes` 等字段。
 - 不恢复旧 `pkg/auth` 字段访问方式。
-- 权限检查放在当前模块已有的权威鉴权边界；不要仅凭函数名推测 Casbin action。
+- 权限检查放在当前模块已有的权威鉴权边界；不要仅凭函数名推测权限码或 OpenFGA 关系。
 
 ## 多租户
 

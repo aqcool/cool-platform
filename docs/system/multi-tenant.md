@@ -19,9 +19,7 @@ Cool-Platform 采用共享数据库多租户架构（当前业务服务默认共
 | `type` | int | 租户类型（`1` 企业 / `2` 个人） |
 | `status` | int | 状态（`1` 正常 / `2` 暂停 / `3` 删除） |
 | `max_users` | int | 最大用户数配额 |
-| `max_storage` | int | 最大存储空间配额（GB） |
 | `expire_at` | time | 过期时间（可选） |
-| `db_*` | - | 预留独立数据库配置字段（当前未启用运行时多库路由） |
 
 ## 租户识别与唯一事实来源
 
@@ -57,17 +55,15 @@ Cool-Platform 采用共享数据库多租户架构（当前业务服务默认共
 | 归属层级 | 涉及资源 | 隔离与访问控制 |
 |----------|----------|----------------|
 | **平台级资源** | 租户（`tenant`）、平台权限定义（`permission`）、全平台审计日志删除（`audit:delete`） | 全局共享或由平台统一维护；写操作与敏感操作在 Biz 层硬校验 `claims.IsSuper`，非超管禁止分配平台级权限 |
-| **租户级资源（Core）** | 账号、部门、岗位、角色、角色权限与菜单关联、动态配置（`tenant_id=0` 为全局默认）、OAuth Client、API Key、租户审计日志 | Schema 含 `tenant_id`（含联合唯一索引）；所有 CRUD 与关联查询均以 `claims.TenantID` 限定范围 |
-| **租户级资源（Storage）** | 文件元数据、目录、租户自定义 S3 配置 | 元数据按 `tenant_id` 隔离；Storage 通过内部 gRPC `GetTenantStorageConfig` 按租户拉取生效存储配置 |
-| **租户级资源（Message）** | IM 会话/消息/文件、系统通知、消息通道与模板、用户在线态 | HTTP 与 Socket.IO 连接均绑定认证租户与用户 ID，跨租户读写拒绝 |
-| **租户级资源（MindCore）** | Agent、Workflow、Knowledge Base、Plugin、Model Provider、Session、Artifact、Favorite | 所有资源表带 `tenant_id`（个人态资源同时绑定 `user_id`），向量检索（Qdrant）与图谱（Neo4j）按租户隔离 |
+| **租户级资源（Core）** | 账号、部门、用户组、角色、角色权限与动态配置（`tenant_id=0` 为全局默认）、OAuth Client、API Key、租户审计日志、无表图片资产（`tenants/{tenant_id}/...`） | Schema 含 `tenant_id`（含联合唯一索引）；所有 CRUD、配置读取、邮件/短信发送与图片上传/替换均以 `claims.TenantID` 限定范围 |
+| **租户级资源（MindCore）** | Agent、Workflow、Knowledge Base、Plugin、Model Provider、Session、Artifact、Favorite | 所有资源表带 `tenant_id`（个人态资源同时绑定 `user_id`），向量检索（Qdrant）、图谱（Neo4j）与对象读取代理均按租户隔离 |
 
 ## 安全与开发规范
 
 1. **禁止信任客户端租户参数**：业务层的创建、详情、列表、更新、删除、关联表查询必须从 `authn.FromContext(ctx)` 读取 `TenantID`，不得使用请求体或自定义 Header 中的租户字段。
 2. **Schema 与索引对齐**：新增租户级表时必须包含 `tenant_id` 字段，并将业务唯一索引调整为 `(tenant_id, ...)` 复合唯一索引。
-3. **Casbin 域隔离**：权限策略的 domain 直接使用十进制 `tenant_id`，缺少有效租户时拒绝读写策略，不提供全局通配回退。
-4. **配额校验**：创建账号、上传文件等场景遵循 `tenant.max_users`、`tenant.max_storage` 限制。
+3. **OpenFGA 租户隔离**：所有租户级对象键均携带 `{tenant_id}` 命名空间前缀，缺少有效租户时拒绝读写关系元组，不提供全局通配回退。
+4. **配额校验**：创建账号等场景遵循 `tenant.max_users` 限制。
 
 ## 相关文档
 

@@ -17,8 +17,8 @@ Authorization: Bearer {token}
 
 - `name` - 角色名称
 - `key` - 角色权限字符串
+- `app_id` - 所属应用 ID
 - `status` - 状态
-- `pid` - 父角色 ID
 
 **响应**：
 
@@ -29,7 +29,6 @@ Authorization: Bearer {token}
       "id": 1,
       "name": "管理员",
       "key": "admin",
-      "data_scope": 1,
       "status": 1
     }
   ],
@@ -53,17 +52,10 @@ Authorization: Bearer {token}
   "id": "1",
   "name": "管理员",
   "key": "admin",
-  "data_scope": 1,
-  "custom_dept": {
-    "dept_ids": [1, 2, 3]
-  },
-  "pid": "0",
-  "level": 1,
-  "tree": "1",
   "sort": 1,
   "status": 1,
-  "create_time": "2026-01-01T00:00:00Z",
-  "update_time": "2026-01-01T00:00:00Z"
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
 }
 ```
 
@@ -79,7 +71,6 @@ Content-Type: application/json
 {
   "name": "管理员",
   "key": "admin",
-  "data_scope": 1,
   "sort": 1,
   "status": 1
 }
@@ -97,11 +88,7 @@ Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "name": "超级管理员",
-  "data_scope": 2,
-  "custom_dept": {
-    "dept_ids": [1, 2, 3]
-  }
+  "name": "超级管理员"
 }
 ```
 
@@ -125,51 +112,6 @@ Content-Type: application/json
 
 ---
 
-### 移动角色层级
-
-```http
-POST /v1/role/move
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "new_parent_id": 2
-}
-```
-
-**响应**：返回更新后的角色对象
-
----
-
-### 获取角色树
-
-```http
-GET /v1/role/tree
-Authorization: Bearer {token}
-```
-
-**响应**：
-
-```json
-{
-  "role": {
-    "id": "1",
-    "name": "管理员"
-  },
-  "children": [
-    {
-      "role": {
-        "id": "2",
-        "name": "普通用户"
-      },
-      "children": []
-    }
-  ]
-}
-```
-
----
-
 ### 分配操作权限
 
 ```http
@@ -188,7 +130,7 @@ Content-Type: application/json
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `role_id` | int64 | 是 | 角色 ID |
-| `codes` | string[] | 否 | 权限编码列表（全量覆盖同步到 Casbin） |
+| `codes` | string[] | 否 | 权限编码列表（全量覆盖同步到 OpenFGA） |
 
 **权限与防提权约束**：
 - 非平台超级用户（`is_super = false`）**禁止分配平台级权限**（`core.tenant.*`、`core.permission.*`、`core.audit.delete_audit_logs` 及对应历史权限码），违者返回 `403 ROLE_PLATFORM_PERMISSION_FORBIDDEN`。
@@ -213,24 +155,66 @@ Authorization: Bearer {token}
 }
 ```
 
-## 数据范围说明
+---
 
-| 值 | 说明 |
-|----|------|
-| 1 | 全部数据 |
-| 2 | 自定义部门（需配合 custom_dept） |
-| 3 | 本部门数据 |
-| 4 | 本部门及以下数据 |
-| 5 | 仅本人数据 |
+### 获取复合角色直接包含的子角色
+
+```http
+GET /v1/role/included-roles?role_id={role_id}
+Authorization: Bearer {token}
+```
+
+**响应**：
+
+```json
+{
+  "included_role_ids": ["1001", "1002"]
+}
+```
+
+---
+
+### 设置复合角色直接包含的子角色
+
+```http
+POST /v1/role/included-roles
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "role_id": "1",
+  "included_role_ids": ["1001", "1002"]
+}
+```
+
+**业务与安全约束**：
+- **有向无环图（DAG）防环**：禁止包含自身或形成任意长度的包含环路，违者返回 `400 ROLE_COMPOSITE_CYCLE`。
+- **应用作用域约束**：全局角色（`app_id = 0`）可包含全局及任意应用角色；应用角色（`app_id > 0`）仅能包含同 `app_id` 角色，跨应用包含返回 `400 ROLE_COMPOSITE_APP_MISMATCH`。
+- **传递防提权**：非平台超级用户设置包含角色时，对传递闭合集合内的所有角色权限校验同样适用 `403 ROLE_PLATFORM_PERMISSION_FORBIDDEN` 与 `403 ROLE_PERMISSION_ESCALATION_FORBIDDEN`。
+
+**响应**：空
+
+---
+
+### 查询角色直属成员与关联用户组
+
+```http
+GET /v1/role/users?role_id={role_id}
+Authorization: Bearer {token}
+```
+
+**响应**：返回直接分配该角色的 `user_ids` 及关联 `group_ids`（启用的组成员通过用户组继承该角色）。
+
+---
 
 ## 错误码
 
 | 错误码 | 说明 |
 |--------|------|
-| 400 | 参数错误（如权限编码不存在） |
+| 400 | 参数错误（如权限编码不存在、包含环路 `ROLE_COMPOSITE_CYCLE`、跨应用包含 `ROLE_COMPOSITE_APP_MISMATCH`） |
 | 403 | 权限不足（含 `ROLE_PLATFORM_PERMISSION_FORBIDDEN`、`ROLE_PERMISSION_ESCALATION_FORBIDDEN`） |
 | 404 | 角色不存在 |
 | 409 | 角色权限字符串已存在 |
 ---
 
-**更新时间**: 2026-11-27
+**更新时间**: 2026-12-02

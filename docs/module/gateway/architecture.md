@@ -1,6 +1,6 @@
 # Gateway 网关
 
-Gateway 是公网 HTTP 入口，负责 CORS、外部凭据验证、可信身份传播、路由和反向代理。细粒度授权由目标服务执行，Gateway 不维护 Casbin 策略或公共接口清单。
+Gateway 是公网 HTTP 入口，负责 CORS、外部凭据验证、可信身份传播、路由和反向代理。细粒度授权由目标服务执行，Gateway 不维护 OpenFGA 策略或公共接口清单。
 
 ## 请求处理顺序
 
@@ -90,11 +90,7 @@ middlewares:
 
 ## 路由
 
-Gateway 按 `/core/`、`/storage/`、`/message/` 和 `/mindcore/` 前缀路由，并在转发前移除服务前缀。`/.well-known/*` 与 `/oauth/*` 路由到 Core；它们是否需要用户身份仍由 Core 端点策略决定。
-
-`/socket.io/*` 使用流式反向代理转发到 Message 8600，支持 Engine.IO polling 与 WebSocket 双向升级。路由 `timeout: 60s` 限制单次 polling 请求和 WebSocket 握手；收到 101 后解除握手超时，长连接由 Socket.IO 心跳和 Message 的身份到期清理管理。
-
-浏览器先在 polling 请求的 Authorization Header 中提交 Access Token，继续复用全局认证 Handler。升级请求通常不携带 Authorization，Gateway 按既有匿名转发语义处理并清除外部身份头；Message 从初始 Engine.IO 会话恢复已经认证的身份。Gateway 不保存 Socket.IO 会话、不读取 `auth` 载荷、不验证会话成员资格。匿名建立的 Engine.IO 会话无法通过 Message 的命名空间认证，不能加入业务房间或处理业务事件。
+Gateway 按 `/core/` 和 `/mindcore/` 前缀路由，并在转发前移除服务前缀。`/.well-known/*` 与 `/oauth/*` 路由到 Core；它们是否需要用户身份仍由 Core 端点策略决定。
 
 ---
 

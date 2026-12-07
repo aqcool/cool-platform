@@ -82,7 +82,13 @@ Content-Type: application/json
 }
 ```
 
-当 `status` 为 `continue` 时，前端应根据 `next_step` 继续补充验证码、密码或 2FA 信息后再次调用同一个 `POST /v1/auth/login` 接口。
+当 `status` 为 `continue` 时，前端应根据 `next_step` 继续补充验证码、密码或 2FA 信息后再次调用同一个 `POST /v1/auth/login` 接口：
+
+- `STEP_2FA`：用户已绑定认证器或通行密钥时返回 `mfa_methods`（如 `["totp"]`、`["webauthn"]`），要求输入 6 位 TOTP 码、8 位备用恢复码或走 Passkey 验证。
+- `STEP_CHANGE_PASSWORD`：账号 `must_change_password = true`（首次登录或经管理员重置密码要求改密）时触发，客户端提示设置新密码并携带 `new_password` 再次提交 `POST /v1/auth/login`；改密通过后清除 `must_change_password` 标记并继续完成登录或后续首次 2FA 绑定。
+- `STEP_2FA_SETUP`：当租户策略触发强制 MFA 且用户尚未绑定任何 2FA / Passkey 凭证时返回 `totp_setup_secret` 与 `totp_setup_qr_code`（base64 PNG）。前端引导用户扫码后提交 `verification_code_type: "VERIFICATION_CODE_TYPE_TOTP"` 与 6 位 `verification_code` 至 `POST /v1/auth/login`，服务端校验通过后完成首次 TOTP 绑定、签发令牌并返回一次性 `backup_codes`。
+
+> 未激活账号（`status = 3`）尝试直接登录时将返回 `403 ACCOUNT_PENDING_ACTIVATION`，引导用户先查收激活邮件。
 
 ### 登出
 
@@ -162,6 +168,17 @@ GET /v1/auth/sessions
 Authorization: Bearer {token}
 ```
 
+**查询参数**:
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `user_id` | int64 | 否 | 目标用户 ID（仅超管可查看其他用户） |
+| `all_users` | bool | 否 | 设为 `true` 查询当前租户内全部未过期在线会话（超管或具备 `core.auth.list_sessions` 权限的租户管理员可用） |
+| `group_id` | int64 | 否 | 按用户组筛选（含子组，`all_users=true` 时生效） |
+| `keyword` | string | 否 | 按用户名、姓名、IP 或设备模糊匹配（`all_users=true` 时生效） |
+| `page` | int32 | 否 | 页码，从 1 开始（`all_users=true` 时生效，默认 1） |
+| `page_size` | int32 | 否 | 每页数量（`all_users=true` 时生效，默认 20，最大 100） |
+
 **响应**:
 
 ```json
@@ -177,7 +194,14 @@ Authorization: Bearer {token}
       "status": 1,
       "last_active_at": "2026-11-27T10:00:00Z",
       "expires_at": "2026-12-04T08:00:00Z",
-      "created_at": "2026-11-27T08:00:00Z"
+      "created_at": "2026-11-27T08:00:00Z",
+      "username": "admin",
+      "real_name": "系统管理员",
+      "avatar": "",
+      "primary_group_id": 10,
+      "primary_group_name": "研发中心",
+      "geo_city": "Hangzhou",
+      "geo_country": "CN"
     }
   ],
   "total": 1
@@ -212,13 +236,23 @@ OAuth 2.0 与 OIDC 协议端点由 Core 直接提供（Gateway 转发 `/oauth/*`
 | `/.well-known/openid-configuration` | GET | OIDC Discovery 元数据 |
 | `/.well-known/jwks.json` | GET | RS256 JWKS 公钥集 |
 
-## 未来规划接口
+## 自助注册、邀请激活与密码找回
 
-以下接口已在 Proto 中预留声明，但依赖统一消息服务（Message）的验证码与模板投递闭环，当前服务端返回 `412 MESSAGE_SERVICE_NOT_CONFIGURED`（或 `ACCOUNT_UNLOCK_NOT_CONFIGURED`），已归档为未来规划（详见 [Core 待办与未来规划](../todo.md)）：
+### 找回与重置密码
 
-- 自助注册：`POST /v1/auth/register`、`POST /v1/auth/send-register-code`
-- 找回/重置密码：`POST /v1/auth/reset-password`、`POST /v1/auth/send-reset-code`
-- 邮件解锁账号：`POST /v1/auth/unlock-account`
+`POST /v1/auth/send-reset-code` 与 `POST /v1/auth/reset-password` 直接读取租户或平台默认 `email`/`sms` 配置并实例化 `pkg/message` 驱动发送 6 位验证码（Redis 存储 10 分钟有效期、60 秒发送冷却与每小时频控），校验通过并执行租户密码复杂度/历史策略后更新密码、清除锁定并吊销全部现有令牌与会话。
+
+### 自助注册闭环
+
+- `POST /v1/auth/send-register-code`：读取租户 `login.register_enable`（关闭则返回 `403 REGISTER_DISABLED`）、`login.captcha_enable`（开启时校验行为验证码），检查邮箱/手机号格式与同租户唯一性后发送 6 位注册验证码（10 分钟有效、60 秒冷却与每小时 5 次限流）。
+- `POST /v1/auth/register`：校验验证码（最多 5 次尝试）、密码复杂度与可选用户名后创建启用态账号并标记 `email_verified` / `phone_verified`，同步分配租户 `login.role_id` 与 `login.group_ids`（及 OpenFGA 成员/角色/用户组关系），随即签发访问/刷新令牌及 `cool_idp_session` Cookie 完成自动登录。
+
+### 邮箱邀请激活
+
+- `GET /v1/auth/activate/info?token=...`：查询受邀激活链接状态，返回 `{username, real_name, masked_email, valid, expires_at}`（链接无效、过期或已激活返回 `valid: false`）。
+- `POST /v1/auth/activate`：校验一次性激活令牌与租户密码策略，设置初始密码并将账号由 `status = 3` 置为 `1`（`email_verified = true`），消费令牌后立即签发登录令牌与 `cool_idp_session` Cookie。
+
+> 已移除公开空存根接口 `POST /v1/auth/unlock-account`，锁屏解封统一使用管理接口 `POST /v1/account/unlock`。
 
 ## JWT Token 说明
 
@@ -315,7 +349,7 @@ storage.set(REFRESH_TOKEN, refreshToken, refreshExpiresIn)
 | `SWITCH_TENANT_FORBIDDEN` | 403 | 非平台超级用户禁止切换租户 |
 | `TENANT_NOT_FOUND` | 404 | 目标租户不存在 |
 | `TENANT_DISABLED` | 403 | 目标租户未启用 |
-| `MESSAGE_SERVICE_NOT_CONFIGURED` | 412 | 消息服务未配置（自助注册/找回密码暂未开放） |
+| `EMAIL_NOT_CONFIGURED` / `SMS_NOT_CONFIGURED` | 400 | 当前租户/平台尚未配置有效的邮件或短信发送通道 |
 
 ## 安全建议
 

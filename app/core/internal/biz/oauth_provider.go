@@ -95,20 +95,80 @@ func ParseExtraConfig(extraConfig string) (map[string]string, error) {
 
 func isSupportedOAuthProviderType(providerType string) bool {
 	switch providerType {
-	case "dingtalk", "wecom", "feishu", "wechat", "qq":
+	case "dingtalk", "wecom", "feishu", "wechat", "qq",
+		"github", "google", "gitee", "gitlab", "microsoft",
+		"oauth2", "oidc":
 		return true
 	default:
 		return false
 	}
 }
 
-func validateOAuthProviderExtraConfig(extraConfig string) error {
-	trimmed := strings.TrimSpace(extraConfig)
+func isValidHTTPURL(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return nil
+		return false
 	}
-	if _, err := ParseExtraConfig(trimmed); err != nil {
-		return errors.BadRequest("INVALID_EXTRA_CONFIG", "扩展配置必须是合法的键值 JSON 对象")
+	parsed, err := url.ParseRequestURI(trimmed)
+	if err != nil {
+		return false
+	}
+	return (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+}
+
+func validateOAuthProviderExtraConfig(providerType, extraConfig string) error {
+	trimmed := strings.TrimSpace(extraConfig)
+	parsed := make(map[string]string)
+	if trimmed != "" {
+		cfg, err := ParseExtraConfig(trimmed)
+		if err != nil {
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "扩展配置必须是合法的键值 JSON 对象")
+		}
+		parsed = cfg
+	}
+
+	switch providerType {
+	case "oauth2", "oidc":
+		for _, field := range []struct {
+			key   string
+			label string
+		}{
+			{key: "auth_url", label: "授权端点 (auth_url)"},
+			{key: "token_url", label: "令牌端点 (token_url)"},
+			{key: "userinfo_url", label: "用户信息端点 (userinfo_url)"},
+		} {
+			if !isValidHTTPURL(parsed[field.key]) {
+				return errors.BadRequest("INVALID_EXTRA_CONFIG", fmt.Sprintf("请填写合法的 %s（需以 http:// 或 https:// 开头）", field.label))
+			}
+		}
+	case "gitlab":
+		if baseURL := strings.TrimSpace(parsed["base_url"]); baseURL != "" && !isValidHTTPURL(baseURL) {
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "GitLab 实例地址 (base_url) 必须是合法的 HTTP/HTTPS URL")
+		}
+	case "wechat":
+		switch strings.TrimSpace(parsed["login_mode"]) {
+		case "", "pc_qr", "mp_oauth", "miniprogram":
+		default:
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "暂不支持该微信登录模式，当前仅支持 PC 微信扫码、微信网页授权和微信小程序")
+		}
+	case "qq", "github":
+		switch strings.TrimSpace(parsed["login_mode"]) {
+		case "", "web":
+		default:
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "暂不支持该登录模式，当前仅支持 Web 端授权登录")
+		}
+	case "wecom":
+		switch strings.TrimSpace(parsed["login_mode"]) {
+		case "", "self_built":
+		default:
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "暂不支持该企业微信登录模式，当前仅支持企业微信自建应用扫码")
+		}
+	case "dingtalk":
+		switch strings.TrimSpace(parsed["login_mode"]) {
+		case "", "h5_app":
+		default:
+			return errors.BadRequest("INVALID_EXTRA_CONFIG", "暂不支持该钉钉登录模式，当前仅支持钉钉 H5 微应用（企业内部开发）")
+		}
 	}
 	return nil
 }
@@ -201,7 +261,7 @@ func (uc *OAuthProviderUsecase) CreateProviderConfigFromProto(ctx context.Contex
 	if !isSupportedOAuthProviderType(providerType) {
 		return nil, errors.BadRequest("UNSUPPORTED_PROVIDER_TYPE", "不支持的第三方身份源类型")
 	}
-	if err := validateOAuthProviderExtraConfig(extraConfig); err != nil {
+	if err := validateOAuthProviderExtraConfig(providerType, extraConfig); err != nil {
 		return nil, err
 	}
 
@@ -223,6 +283,22 @@ func (uc *OAuthProviderUsecase) CreateProviderConfigFromProto(ctx context.Contex
 	if err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      created.TenantID,
+		EventType:     "oauth_provider.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceOAuthProvider,
+		TargetType:    "oauth_provider",
+		TargetID:      auditID(created.ID),
+		TargetName:    created.DisplayName,
+		Summary:       fmt.Sprintf("新增第三方身份源 %s (%s)", created.DisplayName, created.ProviderType),
+		Representation: map[string]any{
+			"name":          created.Name,
+			"display_name":  created.DisplayName,
+			"provider_type": created.ProviderType,
+			"status":        created.Status,
+		},
+	})
 	return convertOAuthProviderConfig(created), nil
 }
 
@@ -253,13 +329,18 @@ func (uc *OAuthProviderUsecase) UpdateProviderConfigFromProto(ctx context.Contex
 		clientID = existing.ClientID
 	}
 	extraConfig := strings.TrimSpace(req.GetExtraConfig())
-	if err := validateOAuthProviderExtraConfig(extraConfig); err != nil {
+	if err := validateOAuthProviderExtraConfig(providerType, extraConfig); err != nil {
 		return nil, err
 	}
 
 	status := int(req.GetStatus())
 	if status != 1 && status != 2 {
 		status = existing.Status
+	}
+
+	clientSecret := strings.TrimSpace(req.GetClientSecret())
+	if clientSecret == ConfigSecretMask {
+		clientSecret = ""
 	}
 
 	updated, err := uc.Update(ctx, &ent.OAuthProvider{
@@ -269,24 +350,52 @@ func (uc *OAuthProviderUsecase) UpdateProviderConfigFromProto(ctx context.Contex
 		DisplayName:  displayName,
 		ProviderType: providerType,
 		ClientID:     clientID,
-		ClientSecret: strings.TrimSpace(req.GetClientSecret()),
+		ClientSecret: clientSecret,
 		ExtraConfig:  extraConfig,
 		Status:       status,
 	})
 	if err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      updated.TenantID,
+		EventType:     "oauth_provider.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceOAuthProvider,
+		TargetType:    "oauth_provider",
+		TargetID:      auditID(updated.ID),
+		TargetName:    updated.DisplayName,
+		Summary:       fmt.Sprintf("更新第三方身份源 %s", updated.DisplayName),
+		Representation: map[string]any{
+			"name":           updated.Name,
+			"display_name":   updated.DisplayName,
+			"provider_type":  updated.ProviderType,
+			"status":         updated.Status,
+			"secret_rotated": clientSecret != "",
+		},
+	})
 	return convertOAuthProviderConfig(updated), nil
 }
 
 // DeleteProviderConfigFromProto 删除 OAuth 提供商配置
 func (uc *OAuthProviderUsecase) DeleteProviderConfigFromProto(ctx context.Context, req *v1.DeleteOAuthProviderConfigRequest) (*emptypb.Empty, error) {
-	if _, err := uc.ensureProviderAccess(ctx, req.GetId()); err != nil {
+	existing, err := uc.ensureProviderAccess(ctx, req.GetId())
+	if err != nil {
 		return nil, err
 	}
 	if err := uc.Delete(ctx, req.GetId()); err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      existing.TenantID,
+		EventType:     "oauth_provider.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceOAuthProvider,
+		TargetType:    "oauth_provider",
+		TargetID:      auditID(existing.ID),
+		TargetName:    existing.DisplayName,
+		Summary:       fmt.Sprintf("删除第三方身份源 %s (%s)", existing.DisplayName, existing.ProviderType),
+	})
 	return &emptypb.Empty{}, nil
 }
 
@@ -336,6 +445,12 @@ func (uc *OAuthProviderUsecase) TestProviderConfigFromProto(ctx context.Context,
 			Subject: subject,
 			Name:    name,
 			Message: "授权码校验与用户信息获取成功",
+		}, nil
+	}
+
+	if provider.ProviderType == "wechat" && strings.TrimSpace(extra["login_mode"]) == "miniprogram" {
+		return &v1.TestOAuthProviderResponse{
+			Message: "微信小程序配置校验通过，请在小程序端通过 wx.login 获取 code 进行登录换取",
 		}, nil
 	}
 

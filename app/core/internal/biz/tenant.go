@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
@@ -74,9 +75,6 @@ func (uc *TenantUsecase) createTenant(ctx context.Context, t *ent.Tenant) (*ent.
 	}
 	if t.MaxUsers == 0 {
 		t.MaxUsers = 100 // 默认最大用户数
-	}
-	if t.MaxStorage == 0 {
-		t.MaxStorage = 10 // 默认最大存储空间 10GB
 	}
 
 	return uc.repo.Create(ctx, t)
@@ -160,12 +158,11 @@ func (uc *TenantUsecase) CreateTenant(ctx context.Context, req *v1.CreateTenantR
 	}
 	// 构建租户对象
 	tenant := &ent.Tenant{
-		Name:       req.Name,
-		Slug:       req.Slug,
-		Logo:       req.Logo,
-		Type:       int(req.Type),
-		MaxUsers:   int(req.MaxUsers),
-		MaxStorage: int(req.MaxStorage),
+		Name:     req.Name,
+		Slug:     req.Slug,
+		Logo:     req.Logo,
+		Type:     int(req.Type),
+		MaxUsers: int(req.MaxUsers),
 	}
 
 	// 设置过期时间
@@ -179,6 +176,23 @@ func (uc *TenantUsecase) CreateTenant(ctx context.Context, req *v1.CreateTenantR
 	if err != nil {
 		return nil, err
 	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      result.ID,
+		EventType:     "tenant.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceTenant,
+		TargetType:    "tenant",
+		TargetID:      auditID(result.ID),
+		TargetName:    result.Name,
+		Summary:       fmt.Sprintf("创建租户 %s (%s)", result.Name, result.Slug),
+		Representation: map[string]any{
+			"name":      result.Name,
+			"slug":      result.Slug,
+			"type":      result.Type,
+			"max_users": result.MaxUsers,
+		},
+	})
 
 	return convertTenant(result), nil
 }
@@ -264,11 +278,10 @@ func (uc *TenantUsecase) UpdateTenant(ctx context.Context, req *v1.UpdateTenantR
 	}
 	// 构建租户对象
 	tenant := &ent.Tenant{
-		ID:         req.Id,
-		Name:       req.Name,
-		Logo:       req.Logo,
-		MaxUsers:   int(req.MaxUsers),
-		MaxStorage: int(req.MaxStorage),
+		ID:       req.Id,
+		Name:     req.Name,
+		Logo:     req.Logo,
+		MaxUsers: int(req.MaxUsers),
 	}
 
 	// 设置过期时间
@@ -282,6 +295,22 @@ func (uc *TenantUsecase) UpdateTenant(ctx context.Context, req *v1.UpdateTenantR
 	if err != nil {
 		return nil, err
 	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      result.ID,
+		EventType:     "tenant.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceTenant,
+		TargetType:    "tenant",
+		TargetID:      auditID(result.ID),
+		TargetName:    result.Name,
+		Summary:       fmt.Sprintf("更新租户 %s (%s)", result.Name, result.Slug),
+		Representation: map[string]any{
+			"name":      result.Name,
+			"slug":      result.Slug,
+			"max_users": result.MaxUsers,
+		},
+	})
 
 	return convertTenant(result), nil
 }
@@ -302,6 +331,21 @@ func (uc *TenantUsecase) UpdateTenantStatus(ctx context.Context, req *v1.UpdateT
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      tenant.ID,
+		EventType:     "tenant.status.changed",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceTenant,
+		TargetType:    "tenant",
+		TargetID:      auditID(tenant.ID),
+		TargetName:    tenant.Name,
+		Summary:       fmt.Sprintf("变更租户 %s 状态为 %d", tenant.Name, tenant.Status),
+		Representation: map[string]any{
+			"slug":   tenant.Slug,
+			"status": tenant.Status,
+		},
+	})
+
 	return convertTenant(tenant), nil
 }
 
@@ -315,22 +359,31 @@ func (uc *TenantUsecase) DeleteTenant(ctx context.Context, req *v1.DeleteTenantR
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      req.Id,
+		EventType:     "tenant.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceTenant,
+		TargetType:    "tenant",
+		TargetID:      auditID(req.Id),
+		Summary:       fmt.Sprintf("删除租户 #%d", req.Id),
+	})
+
 	return &emptypb.Empty{}, nil
 }
 
 // convertTenant 转换租户对象为 Proto
 func convertTenant(t *ent.Tenant) *v1.Tenant {
 	proto := &v1.Tenant{
-		Id:         t.ID,
-		Name:       t.Name,
-		Slug:       t.Slug,
-		Logo:       t.Logo,
-		Type:       int32(t.Type),
-		Status:     int32(t.Status),
-		MaxUsers:   int32(t.MaxUsers),
-		MaxStorage: int32(t.MaxStorage),
-		CreatedAt:  timestamppb.New(t.CreatedAt),
-		UpdatedAt:  timestamppb.New(t.UpdatedAt),
+		Id:        t.ID,
+		Name:      t.Name,
+		Slug:      t.Slug,
+		Logo:      t.Logo,
+		Type:      int32(t.Type),
+		Status:    int32(t.Status),
+		MaxUsers:  int32(t.MaxUsers),
+		CreatedAt: timestamppb.New(t.CreatedAt),
+		UpdatedAt: timestamppb.New(t.UpdatedAt),
 	}
 
 	if t.ExpireAt != nil {

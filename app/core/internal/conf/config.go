@@ -15,10 +15,9 @@ type Bootstrap struct {
 	Observability *Observability   `json:"observability" yaml:"observability"`
 }
 
-// Observability 可观测性配置（OTel + Loki）
+// Observability 可观测性配置（OTel）
 type Observability struct {
 	Otel *Otel `json:"otel" yaml:"otel"`
-	Loki *Loki `json:"loki" yaml:"loki"`
 }
 
 // Otel OpenTelemetry 配置
@@ -31,20 +30,18 @@ type Otel struct {
 	SamplingRatio float64 `json:"sampling_ratio" yaml:"sampling_ratio"`
 }
 
-// Loki 日志查询后端配置
-type Loki struct {
-	// Loki HTTP API 地址（用于审计查询和删除）
-	Endpoint string `json:"endpoint" yaml:"endpoint"`
-	// 查询超时（秒）
-	QueryTimeout int `json:"query_timeout" yaml:"query_timeout"`
-}
-
 // Data Data layer configuration
 type Data struct {
-	Database    *config.Database `json:"database" yaml:"database"`
-	Redis       *config.Redis    `json:"redis" yaml:"redis"`
-	Geoip       *GeoIP           `json:"geoip" yaml:"geoip"`
-	AuthzEngine string           `json:"authz_engine" yaml:"authz_engine"`
+	Database *config.Database `json:"database" yaml:"database"`
+	Redis    *config.Redis    `json:"redis" yaml:"redis"`
+	Geoip    *GeoIP           `json:"geoip" yaml:"geoip"`
+	OpenFGA  *config.OpenFGA  `json:"openfga" yaml:"openfga"`
+	Storage  *Storage         `json:"storage" yaml:"storage"`
+}
+
+// Storage 本地资产存储兜底目录配置（租户未配置 S3 时使用）
+type Storage struct {
+	LocalDir string `json:"local_dir" yaml:"local_dir"`
 }
 
 // GeoIP GeoIP database configuration
@@ -67,9 +64,15 @@ type Auth struct {
 
 	// OIDC configuration
 	OidcIssuer string `json:"oidc_issuer" yaml:"oidc_issuer"` // OIDC Issuer URL
+	ConsoleURL string `json:"console_url" yaml:"console_url"` // 控制台前端基础 URL
 
 	// AES encryption configuration
 	AesKey string `json:"aes_key" yaml:"aes_key"` // AES 加密密钥
+
+	// WebAuthN / Passkey configuration (optional; defaults to trusted request origin when unset)
+	WebAuthnRPID      string   `json:"webauthn_rp_id" yaml:"webauthn_rp_id"`
+	WebAuthnRPName    string   `json:"webauthn_rp_name" yaml:"webauthn_rp_name"`
+	WebAuthnRPOrigins []string `json:"webauthn_rp_origins" yaml:"webauthn_rp_origins"`
 }
 
 // Tenant Tenant configuration

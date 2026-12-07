@@ -2,30 +2,22 @@ package server
 
 import (
 	"context"
-	"fmt"
-	"strings"
-	"time"
+	"log/slog"
+	stdhttp "net/http"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
-	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 	"github.com/aqcool/cool-platform/app/core/internal/service"
-	"github.com/aqcool/cool-platform/pkg/authn"
 	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
 	authzMiddleware "github.com/aqcool/cool-platform/pkg/authz/middleware"
 	"github.com/aqcool/cool-platform/pkg/config"
 	pkgEncoding "github.com/aqcool/cool-platform/pkg/encoding"
 	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 
-	"log/slog"
-
-	"github.com/go-kratos/kratos/v3/errors"
-	kratosMiddleware "github.com/go-kratos/kratos/v3/middleware"
+	"github.com/go-kratos/kratos/v3/middleware"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
-	"github.com/go-kratos/kratos/v3/transport"
 	"github.com/go-kratos/kratos/v3/transport/http"
-	"go.opentelemetry.io/otel/trace"
 )
 
 // NewHTTPServer new an HTTP server.
@@ -38,9 +30,9 @@ func NewHTTPServer(
 	logger *slog.Logger,
 	account *service.AccountService,
 	auth *service.AuthService,
+	webauthn *service.WebAuthNService,
 	role *service.RoleService,
-	dept *service.DeptService,
-	post *service.PostService,
+	group *service.GroupService,
 	configuration *service.ConfigurationService,
 	oauthClient *service.OAuthClientService,
 	oauthService *service.OAuthService,
@@ -51,7 +43,7 @@ func NewHTTPServer(
 	tenant *service.TenantService,
 	permission *service.PermissionService,
 	audit *service.AuditService,
-	auditRecorder biz.AuditLogRecorder,
+	asset *service.AssetService,
 ) (*http.Server, error) {
 	pkgEncoding.RegisterProtoJSONCodec()
 
@@ -69,7 +61,7 @@ func NewHTTPServer(
 		http.Middleware(
 			recovery.Recovery(),
 			pkgMiddleware.TrustedIdentityMiddleware(), // 还原可信网关写入的身份
-			auditLogMiddleware(auditRecorder),
+			sessionActivityMiddleware(auth),
 			authzMiddleware.Server(authzService, authzPolicy),
 			pkgMiddleware.TenantMiddleware(tenantResolver, tenantConf.DefaultTenantSlug),
 			utils.Middleware(),
@@ -86,12 +78,26 @@ func NewHTTPServer(
 	}
 	srv := http.NewServer(opts...)
 
+	// 资产上传与公共读取（multipart 上传与二进制输出不经过 Proto JSON 编解码，但仍复用统一认证授权链）。
+	manual := srv.Route("/")
+	manual.Handle(stdhttp.MethodPost, "/v1/assets/upload", middlewareAwareHTTPHandler("/core.v1.AssetService/Upload", asset.UploadAssetHTTP))
+	manual.Handle(stdhttp.MethodGet, "/v1/assets/{key:.+}", middlewareAwareHTTPHandler("/core.v1.AssetService/Serve", asset.ServeAssetHTTP))
+	manual.Handle(stdhttp.MethodHead, "/v1/assets/{key:.+}", middlewareAwareHTTPHandler("/core.v1.AssetService/Serve", asset.ServeAssetHTTP))
+
+	// 标准 OAuth 2.0 / OIDC HTTP 协议端点（先于自动生成的 JSON 路由注册，处理浏览器 302、IdP Cookie 与 form-urlencoded）。
+	manual.Handle(stdhttp.MethodGet, "/oauth/authorize", middlewareAwareHTTPHandler("/core.v1.OAuthService/Authorize", oauthService.AuthorizeHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/token", middlewareAwareHTTPHandler("/core.v1.OAuthService/Token", oauthService.TokenHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/introspect", middlewareAwareHTTPHandler("/core.v1.OAuthService/Introspect", oauthService.IntrospectHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/revoke", middlewareAwareHTTPHandler("/core.v1.OAuthService/Revoke", oauthService.RevokeHTTP))
+	manual.Handle(stdhttp.MethodGet, "/oauth/logout", middlewareAwareHTTPHandler("/core.v1.OIDCService/EndSession", oidcService.EndSessionHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/logout", middlewareAwareHTTPHandler("/core.v1.OIDCService/EndSession", oidcService.EndSessionHTTP))
+
 	// 注册 gRPC-HTTP 服务
 	v1.RegisterAccountServiceHTTPServer(srv, account)
 	v1.RegisterAuthServiceHTTPServer(srv, auth)
+	v1.RegisterWebAuthNServiceHTTPServer(srv, webauthn)
 	v1.RegisterRoleServiceHTTPServer(srv, role)
-	v1.RegisterDeptServiceHTTPServer(srv, dept)
-	v1.RegisterPostServiceHTTPServer(srv, post)
+	v1.RegisterGroupServiceHTTPServer(srv, group)
 	v1.RegisterConfigurationServiceHTTPServer(srv, configuration)
 	v1.RegisterOAuthClientServiceHTTPServer(srv, oauthClient)
 	v1.RegisterOAuthServiceHTTPServer(srv, oauthService)
@@ -105,111 +111,27 @@ func NewHTTPServer(
 	return srv, nil
 }
 
-// auditLogMiddleware 在 TrustedIdentityMiddleware 之后记录 HTTP 访问日志与异常服务日志。
-// 放置于身份还原之后，才能直接从 authn.FromContext(ctx) 读取真实 UserID/TenantID。
-func auditLogMiddleware(recorder biz.AuditLogRecorder) kratosMiddleware.Middleware {
-	return func(handler kratosMiddleware.Handler) kratosMiddleware.Handler {
+// sessionActivityMiddleware 按节流窗口刷新已认证请求的会话最后活跃时间。
+func sessionActivityMiddleware(auth *service.AuthService) middleware.Middleware {
+	return func(handler middleware.Handler) middleware.Handler {
 		return func(ctx context.Context, req any) (any, error) {
-			if recorder == nil {
-				return handler(ctx, req)
+			if auth != nil {
+				auth.TouchCurrentSession(ctx)
 			}
-			start := time.Now()
-			reply, err := handler(ctx, req)
-
-			httpReq, ok := http.RequestFromServerContext(ctx)
-			if !ok || httpReq == nil {
-				return reply, err
-			}
-			urlPath := httpReq.URL.Path
-			// 跳过审计日志自身的只读查询与健康/JWKS 探针，避免自产生噪音循环。
-			if strings.HasPrefix(urlPath, "/v1/audit/") || strings.HasPrefix(urlPath, "/.well-known/") {
-				return reply, err
-			}
-
-			statusCode := 200
-			errMsg := ""
-			if err != nil {
-				se := errors.FromError(err)
-				statusCode = int(se.Code)
-				if statusCode <= 0 {
-					statusCode = 500
-				}
-				errMsg = se.Message
-			}
-
-			var tenantID, userID int64
-			var username string
-			if claims, ok := authn.FromContext(ctx); ok {
-				tenantID = claims.TenantID
-				userID = claims.UserID
-				username = claims.SubjectID
-			}
-
-			ip := strings.TrimSpace(httpReq.Header.Get("X-Client-IP"))
-			if ip == "" {
-				ip = strings.TrimSpace(httpReq.Header.Get("X-Real-IP"))
-			}
-			if ip == "" {
-				ip = httpReq.RemoteAddr
-			}
-
-			traceID := ""
-			if sc := trace.SpanContextFromContext(ctx); sc.IsValid() {
-				traceID = sc.TraceID().String()
-			}
-
-			durationMs := time.Since(start).Milliseconds()
-			now := time.Now()
-			operation := ""
-			if tr, ok := transport.FromServerContext(ctx); ok {
-				operation = tr.Operation()
-			}
-
-			recorder.RecordAsync(&biz.AuditLogRecord{
-				TenantID:   tenantID,
-				UserID:     userID,
-				Username:   username,
-				LogType:    biz.LogTypeAccessLog,
-				Level:      "INFO",
-				Service:    "core",
-				Method:     httpReq.Method,
-				URL:        urlPath,
-				IP:         ip,
-				StatusCode: statusCode,
-				TakeUpTime: durationMs,
-				UserAgent:  httpReq.UserAgent(),
-				TraceID:    traceID,
-				Message:    fmt.Sprintf("%s %s (%d)", httpReq.Method, urlPath, statusCode),
-				Metadata:   map[string]any{"operation": operation},
-				CreatedAt:  now,
-			})
-
-			if statusCode >= 400 {
-				level := "WARN"
-				if statusCode >= 500 {
-					level = "ERROR"
-				}
-				recorder.RecordAsync(&biz.AuditLogRecord{
-					TenantID:   tenantID,
-					UserID:     userID,
-					Username:   username,
-					LogType:    biz.LogTypeServeLog,
-					Level:      level,
-					Service:    "core",
-					Method:     httpReq.Method,
-					URL:        urlPath,
-					IP:         ip,
-					StatusCode: statusCode,
-					TakeUpTime: durationMs,
-					UserAgent:  httpReq.UserAgent(),
-					TraceID:    traceID,
-					Message:    fmt.Sprintf("%s %s -> HTTP %d: %s", httpReq.Method, urlPath, statusCode, errMsg),
-					Metadata:   map[string]any{"operation": operation, "error": errMsg},
-					CreatedAt:  now,
-				})
-			}
-
-			return reply, err
+			return handler(ctx, req)
 		}
+	}
+}
+
+// middlewareAwareHTTPHandler 确保原生 HTTP 资产路由与自动生成端点共用同一套可信身份和权限中间件。
+func middlewareAwareHTTPHandler(operation string, handler stdhttp.HandlerFunc) http.HandlerFunc {
+	return func(ctx http.Context) error {
+		http.SetOperation(ctx, operation)
+		next := ctx.Middleware(func(runCtx context.Context, _ any) (any, error) {
+			handler(ctx.Response(), ctx.Request().WithContext(runCtx))
+			return nil, nil
+		})
+		_, err := next(ctx, nil)
+		return err
 	}
 }

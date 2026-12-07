@@ -11,6 +11,8 @@ const (
 	Label = "webauthn_credential"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldTenantID holds the string denoting the tenant_id field in the database.
+	FieldTenantID = "tenant_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldCredentialID holds the string denoting the credential_id field in the database.
@@ -21,6 +23,8 @@ const (
 	FieldSignCount = "sign_count"
 	// FieldAaguid holds the string denoting the aaguid field in the database.
 	FieldAaguid = "aaguid"
+	// FieldAttestationType holds the string denoting the attestation_type field in the database.
+	FieldAttestationType = "attestation_type"
 	// FieldCredentialType holds the string denoting the credential_type field in the database.
 	FieldCredentialType = "credential_type"
 	// FieldTransports holds the string denoting the transports field in the database.
@@ -44,11 +48,13 @@ const (
 // Columns holds all SQL columns for webauthncredential fields.
 var Columns = []string{
 	FieldID,
+	FieldTenantID,
 	FieldUserID,
 	FieldCredentialID,
 	FieldPublicKey,
 	FieldSignCount,
 	FieldAaguid,
+	FieldAttestationType,
 	FieldCredentialType,
 	FieldTransports,
 	FieldDisplayName,
@@ -70,6 +76,8 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
+	DefaultTenantID int64
 	// CredentialIDValidator is a validator for the "credential_id" field. It is called by the builders before save.
 	CredentialIDValidator func(string) error
 	// DefaultSignCount holds the default value on creation for the "sign_count" field.
@@ -78,6 +86,10 @@ var (
 	DefaultAaguid string
 	// AaguidValidator is a validator for the "aaguid" field. It is called by the builders before save.
 	AaguidValidator func(string) error
+	// DefaultAttestationType holds the default value on creation for the "attestation_type" field.
+	DefaultAttestationType string
+	// AttestationTypeValidator is a validator for the "attestation_type" field. It is called by the builders before save.
+	AttestationTypeValidator func(string) error
 	// DefaultCredentialType holds the default value on creation for the "credential_type" field.
 	DefaultCredentialType string
 	// CredentialTypeValidator is a validator for the "credential_type" field. It is called by the builders before save.
@@ -96,6 +108,11 @@ type OrderOption func(*sql.Selector)
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByTenantID orders the results by the tenant_id field.
+func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByUserID orders the results by the user_id field.
@@ -121,6 +138,11 @@ func BySignCount(opts ...sql.OrderTermOption) OrderOption {
 // ByAaguid orders the results by the aaguid field.
 func ByAaguid(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAaguid, opts...).ToFunc()
+}
+
+// ByAttestationType orders the results by the attestation_type field.
+func ByAttestationType(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAttestationType, opts...).ToFunc()
 }
 
 // ByCredentialType orders the results by the credential_type field.

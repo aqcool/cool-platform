@@ -11,6 +11,8 @@ import (
 
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
+	"github.com/go-kratos/kratos/v3/errors"
+	khttp "github.com/go-kratos/kratos/v3/transport/http"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -164,4 +166,28 @@ func (s *KnowledgeService) UploadKnowledgeItemHTTP(w http.ResponseWriter, r *htt
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(payload)
+}
+
+// DownloadKnowledgeObjectHTTP 提供按租户隔离的知识库原始/解析对象流式读取：GET /v1/knowledge/object?key=...
+func (s *KnowledgeService) DownloadKnowledgeObjectHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		khttp.DefaultErrorEncoder(w, r, errors.New(http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "method not allowed"))
+		return
+	}
+	objectKey := r.URL.Query().Get("key")
+	rc, contentType, err := s.uc.GetKnowledgeObject(r.Context(), objectKey)
+	if err != nil {
+		khttp.DefaultErrorEncoder(w, r, err)
+		return
+	}
+	defer rc.Close()
+
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = io.Copy(w, rc)
 }

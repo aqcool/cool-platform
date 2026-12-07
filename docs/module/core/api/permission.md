@@ -2,7 +2,7 @@
 
 ## 概述
 
-权限管理服务提供系统权限的定义、分组和管理功能。支持权限的增删改查以及按分组组织权限。受保护接口按 HTTP 方法和注册路径查询启用的权限码，角色在 Casbin 中持有该权限码。路径或启停状态的调整在下一次请求时生效。
+权限管理服务提供系统权限的定义、分组和管理功能。支持权限的增删改查以及按分组组织目录（权限分组仅用于管理端快速定位与角色赋权勾选，不参与 OpenFGA 运行时鉴权）。受保护接口按 HTTP 方法和注册路径查询启用的权限码，通过 OpenFGA 判定执行权限。路径或启停状态的调整在下一次请求（或缓存 TTL 过期）时生效。
 
 ## 接口列表
 
@@ -180,6 +180,8 @@ Authorization: Bearer {token}
 
 ### 权限分组管理
 
+> 定位：权限分组仅用于后台目录归类、快速定位与角色赋权树勾选，不参与 OpenFGA 关系建模与运行时鉴权。
+
 #### 创建权限分组
 
 ```http
@@ -191,8 +193,7 @@ Content-Type: application/json
   "name": "用户管理",
   "code": "user",
   "description": "用户相关权限",
-  "sort": 1,
-  "status": 1
+  "sort": 1
 }
 ```
 
@@ -201,10 +202,10 @@ Content-Type: application/json
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `name` | string | 是 | 分组名称 |
-| `code` | string | 是 | 分组编码（唯一） |
+| `code` | string | 是 | 分组编码（同作用域唯一） |
 | `description` | string | 否 | 分组描述 |
 | `sort` | int32 | 否 | 排序号 |
-| `status` | int32 | 否 | 状态：0 禁用，1 启用（默认 1） |
+| `app_id` | int64 | 否 | 所属应用 ID（`0` 为平台全局） |
 
 **响应**：返回创建的 PermissionGroup 对象
 
@@ -220,8 +221,7 @@ Content-Type: application/json
 {
   "id": 1,
   "name": "更新后的名称",
-  "description": "更新后的描述",
-  "status": 1
+  "description": "更新后的描述"
 }
 ```
 
@@ -234,7 +234,7 @@ Content-Type: application/json
 | `code` | string | 否 | 分组编码 |
 | `description` | string | 否 | 分组描述 |
 | `sort` | int32 | 否 | 排序号 |
-| `status` | int32 | 否 | 状态：0 禁用，1 启用 |
+| `app_id` | int64 | 否 | 所属应用 ID（分组下存在关联权限时禁止变更） |
 
 **响应**：返回更新后的 PermissionGroup 对象
 
@@ -284,7 +284,7 @@ Authorization: Bearer {token}
 #### 列出权限分组
 
 ```http
-GET /v1/permission/group/list?page=1&page_size=20&filter=status=1
+GET /v1/permission/group/list?page=1&page_size=20
 Authorization: Bearer {token}
 ```
 
@@ -296,6 +296,7 @@ Authorization: Bearer {token}
 | `page_size` | int32 | 每页数量，默认 20 |
 | `filter` | string | 过滤条件（AIP-160 格式） |
 | `order_by` | string | 排序字段 |
+| `app_id` | int64 | 按所属应用过滤（可选） |
 
 **响应**：
 
@@ -308,7 +309,8 @@ Authorization: Bearer {token}
       "code": "user",
       "description": "用户相关权限",
       "sort": 1,
-      "status": 1,
+      "tenant_id": 0,
+      "app_id": 0,
       "created_at": "2026-06-09T10:00:00Z",
       "updated_at": "2026-06-09T10:00:00Z"
     }
@@ -345,11 +347,12 @@ Authorization: Bearer {token}
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `id` | int64 | 分组 ID |
+| `tenant_id` | int64 | 所属租户 ID（`0` 为平台内置） |
+| `app_id` | int64 | 所属应用 ID（`0` 为平台全局） |
 | `name` | string | 分组名称 |
 | `code` | string | 分组编码 |
 | `description` | string | 分组描述 |
 | `sort` | int32 | 排序号 |
-| `status` | int32 | 状态：0 禁用，1 启用 |
 | `created_at` | timestamp | 创建时间 |
 | `updated_at` | timestamp | 更新时间 |
 

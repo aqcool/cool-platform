@@ -1,11 +1,11 @@
 # 认证系统
 
-Cool-Platform 将“凭据验证”和“业务授权”分为两个边界：Gateway 在公网边缘验证外部请求携带的 JWT 或 API Key，签发短生命周期内部 JWT；下游微服务通过统一中间件验签并还原强类型身份，再按本地端点策略与 Casbin / Scope 执行授权。无凭据不等于无权限；Gateway 将无凭据请求作为匿名流量转发，最终由目标服务的 Fail-Closed 策略决定是否放行。
+Cool-Platform 将“凭据验证”和“业务授权”分为两个边界：Gateway 在公网边缘验证外部请求携带的 JWT 或 API Key，签发短生命周期内部 JWT；下游微服务通过统一中间件验签并还原强类型身份，再按本地端点策略与 OpenFGA / Scope 执行授权。无凭据不等于无权限；Gateway 将无凭据请求作为匿名流量转发，最终由目标服务的 Fail-Closed 策略决定是否放行。
 
 ## 请求链路
 
 ```text
-外部 HTTP / Socket.IO
+外部 HTTP 请求
   → Gateway CORS / 预检
   → Gateway 边缘认证
       - 清除外部客户端自报的 X-Internal-Token 及历史 X-User-* 头
@@ -39,7 +39,7 @@ type Claims struct {
 
 | 类型 | 含义 | 授权方式 |
 |------|------|----------|
-| `user` | 平台登录用户 | Casbin 角色权限 |
+| `user` | 平台登录用户 | OpenFGA 角色权限 |
 | `apikey` | API Key 调用方 | 凭据 Scope |
 | `oauth_client` | `client_credentials` 客户端 | OAuth Scope |
 | `service` | 微服务间内部调用主体 | 仅允许显式登记的内部端点 |

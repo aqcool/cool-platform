@@ -160,6 +160,20 @@ func (_u *OAuthClientUpdate) SetNillableIsConfidential(v *bool) *OAuthClientUpda
 	return _u
 }
 
+// SetIsThirdParty sets the "is_third_party" field.
+func (_u *OAuthClientUpdate) SetIsThirdParty(v bool) *OAuthClientUpdate {
+	_u.mutation.SetIsThirdParty(v)
+	return _u
+}
+
+// SetNillableIsThirdParty sets the "is_third_party" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableIsThirdParty(v *bool) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetIsThirdParty(*v)
+	}
+	return _u
+}
+
 // SetTokenLifetime sets the "token_lifetime" field.
 func (_u *OAuthClientUpdate) SetTokenLifetime(v int) *OAuthClientUpdate {
 	_u.mutation.ResetTokenLifetime()
@@ -284,6 +298,64 @@ func (_u *OAuthClientUpdate) AppendAllowedAudiences(v []string) *OAuthClientUpda
 // ClearAllowedAudiences clears the value of the "allowed_audiences" field.
 func (_u *OAuthClientUpdate) ClearAllowedAudiences() *OAuthClientUpdate {
 	_u.mutation.ClearAllowedAudiences()
+	return _u
+}
+
+// SetPostLogoutRedirectUris sets the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdate) SetPostLogoutRedirectUris(v []string) *OAuthClientUpdate {
+	_u.mutation.SetPostLogoutRedirectUris(v)
+	return _u
+}
+
+// AppendPostLogoutRedirectUris appends value to the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdate) AppendPostLogoutRedirectUris(v []string) *OAuthClientUpdate {
+	_u.mutation.AppendPostLogoutRedirectUris(v)
+	return _u
+}
+
+// ClearPostLogoutRedirectUris clears the value of the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdate) ClearPostLogoutRedirectUris() *OAuthClientUpdate {
+	_u.mutation.ClearPostLogoutRedirectUris()
+	return _u
+}
+
+// SetCustomData sets the "custom_data" field.
+func (_u *OAuthClientUpdate) SetCustomData(v string) *OAuthClientUpdate {
+	_u.mutation.SetCustomData(v)
+	return _u
+}
+
+// SetNillableCustomData sets the "custom_data" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableCustomData(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetCustomData(*v)
+	}
+	return _u
+}
+
+// ClearCustomData clears the value of the "custom_data" field.
+func (_u *OAuthClientUpdate) ClearCustomData() *OAuthClientUpdate {
+	_u.mutation.ClearCustomData()
+	return _u
+}
+
+// SetAccessPolicy sets the "access_policy" field.
+func (_u *OAuthClientUpdate) SetAccessPolicy(v string) *OAuthClientUpdate {
+	_u.mutation.SetAccessPolicy(v)
+	return _u
+}
+
+// SetNillableAccessPolicy sets the "access_policy" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableAccessPolicy(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetAccessPolicy(*v)
+	}
+	return _u
+}
+
+// ClearAccessPolicy clears the value of the "access_policy" field.
+func (_u *OAuthClientUpdate) ClearAccessPolicy() *OAuthClientUpdate {
+	_u.mutation.ClearAccessPolicy()
 	return _u
 }
 
@@ -513,6 +585,9 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.IsConfidential(); ok {
 		_spec.SetField(oauthclient.FieldIsConfidential, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.IsThirdParty(); ok {
+		_spec.SetField(oauthclient.FieldIsThirdParty, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.TokenLifetime(); ok {
 		_spec.SetField(oauthclient.FieldTokenLifetime, field.TypeInt, value)
 	}
@@ -558,6 +633,29 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.AllowedAudiencesCleared() {
 		_spec.ClearField(oauthclient.FieldAllowedAudiences, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PostLogoutRedirectUris(); ok {
+		_spec.SetField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedPostLogoutRedirectUris(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthclient.FieldPostLogoutRedirectUris, value)
+		})
+	}
+	if _u.mutation.PostLogoutRedirectUrisCleared() {
+		_spec.ClearField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.CustomData(); ok {
+		_spec.SetField(oauthclient.FieldCustomData, field.TypeString, value)
+	}
+	if _u.mutation.CustomDataCleared() {
+		_spec.ClearField(oauthclient.FieldCustomData, field.TypeString)
+	}
+	if value, ok := _u.mutation.AccessPolicy(); ok {
+		_spec.SetField(oauthclient.FieldAccessPolicy, field.TypeString, value)
+	}
+	if _u.mutation.AccessPolicyCleared() {
+		_spec.ClearField(oauthclient.FieldAccessPolicy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(oauthclient.FieldDescription, field.TypeString, value)
@@ -737,6 +835,20 @@ func (_u *OAuthClientUpdateOne) SetNillableIsConfidential(v *bool) *OAuthClientU
 	return _u
 }
 
+// SetIsThirdParty sets the "is_third_party" field.
+func (_u *OAuthClientUpdateOne) SetIsThirdParty(v bool) *OAuthClientUpdateOne {
+	_u.mutation.SetIsThirdParty(v)
+	return _u
+}
+
+// SetNillableIsThirdParty sets the "is_third_party" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableIsThirdParty(v *bool) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetIsThirdParty(*v)
+	}
+	return _u
+}
+
 // SetTokenLifetime sets the "token_lifetime" field.
 func (_u *OAuthClientUpdateOne) SetTokenLifetime(v int) *OAuthClientUpdateOne {
 	_u.mutation.ResetTokenLifetime()
@@ -861,6 +973,64 @@ func (_u *OAuthClientUpdateOne) AppendAllowedAudiences(v []string) *OAuthClientU
 // ClearAllowedAudiences clears the value of the "allowed_audiences" field.
 func (_u *OAuthClientUpdateOne) ClearAllowedAudiences() *OAuthClientUpdateOne {
 	_u.mutation.ClearAllowedAudiences()
+	return _u
+}
+
+// SetPostLogoutRedirectUris sets the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdateOne) SetPostLogoutRedirectUris(v []string) *OAuthClientUpdateOne {
+	_u.mutation.SetPostLogoutRedirectUris(v)
+	return _u
+}
+
+// AppendPostLogoutRedirectUris appends value to the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdateOne) AppendPostLogoutRedirectUris(v []string) *OAuthClientUpdateOne {
+	_u.mutation.AppendPostLogoutRedirectUris(v)
+	return _u
+}
+
+// ClearPostLogoutRedirectUris clears the value of the "post_logout_redirect_uris" field.
+func (_u *OAuthClientUpdateOne) ClearPostLogoutRedirectUris() *OAuthClientUpdateOne {
+	_u.mutation.ClearPostLogoutRedirectUris()
+	return _u
+}
+
+// SetCustomData sets the "custom_data" field.
+func (_u *OAuthClientUpdateOne) SetCustomData(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetCustomData(v)
+	return _u
+}
+
+// SetNillableCustomData sets the "custom_data" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableCustomData(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetCustomData(*v)
+	}
+	return _u
+}
+
+// ClearCustomData clears the value of the "custom_data" field.
+func (_u *OAuthClientUpdateOne) ClearCustomData() *OAuthClientUpdateOne {
+	_u.mutation.ClearCustomData()
+	return _u
+}
+
+// SetAccessPolicy sets the "access_policy" field.
+func (_u *OAuthClientUpdateOne) SetAccessPolicy(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetAccessPolicy(v)
+	return _u
+}
+
+// SetNillableAccessPolicy sets the "access_policy" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableAccessPolicy(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetAccessPolicy(*v)
+	}
+	return _u
+}
+
+// ClearAccessPolicy clears the value of the "access_policy" field.
+func (_u *OAuthClientUpdateOne) ClearAccessPolicy() *OAuthClientUpdateOne {
+	_u.mutation.ClearAccessPolicy()
 	return _u
 }
 
@@ -1120,6 +1290,9 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	if value, ok := _u.mutation.IsConfidential(); ok {
 		_spec.SetField(oauthclient.FieldIsConfidential, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.IsThirdParty(); ok {
+		_spec.SetField(oauthclient.FieldIsThirdParty, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.TokenLifetime(); ok {
 		_spec.SetField(oauthclient.FieldTokenLifetime, field.TypeInt, value)
 	}
@@ -1165,6 +1338,29 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	}
 	if _u.mutation.AllowedAudiencesCleared() {
 		_spec.ClearField(oauthclient.FieldAllowedAudiences, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.PostLogoutRedirectUris(); ok {
+		_spec.SetField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedPostLogoutRedirectUris(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthclient.FieldPostLogoutRedirectUris, value)
+		})
+	}
+	if _u.mutation.PostLogoutRedirectUrisCleared() {
+		_spec.ClearField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.CustomData(); ok {
+		_spec.SetField(oauthclient.FieldCustomData, field.TypeString, value)
+	}
+	if _u.mutation.CustomDataCleared() {
+		_spec.ClearField(oauthclient.FieldCustomData, field.TypeString)
+	}
+	if value, ok := _u.mutation.AccessPolicy(); ok {
+		_spec.SetField(oauthclient.FieldAccessPolicy, field.TypeString, value)
+	}
+	if _u.mutation.AccessPolicyCleared() {
+		_spec.ClearField(oauthclient.FieldAccessPolicy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(oauthclient.FieldDescription, field.TypeString, value)

@@ -25,12 +25,10 @@ test:
 build-all:
 	go build -o /dev/null ./app/core/cmd/core
 	go build -o /dev/null ./app/gateway/cmd/gateway
-	go build -o /dev/null ./app/storage/cmd/storage
-	go build -o /dev/null ./app/message/cmd/message
 	CGO_LDFLAGS="$(MINDCORE_CGO_LDFLAGS)" go build -o /dev/null ./app/mindcore/cmd/mindcore
 
 web-check:
-	cd web && ./node_modules/.bin/vue-tsc --noEmit && ./node_modules/.bin/oxlint --quiet
+	cd web && pnpm -r typecheck && ./node_modules/.bin/oxlint --quiet
 
 docker-up:
 	docker compose -f docker/docker-compose.apps.yaml up -d
@@ -40,4 +38,4 @@ docker-down:
 
 # 幂等初始化 Core 控制台应用和 Fail-Closed 端点权限（可重复执行）
 seed:
-	docker exec -i postgres psql -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-cool-platform}" -v ON_ERROR_STOP=1 $${WEB_CONSOLE_REDIRECT_URIS:+-v "console_redirect_uris=$$WEB_CONSOLE_REDIRECT_URIS"} < scripts/seed-core.sql
+	docker exec -i postgres psql -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-cool-platform}" -v ON_ERROR_STOP=1 $${WEB_CONSOLE_REDIRECT_URIS:+-v "console_redirect_uris=$$WEB_CONSOLE_REDIRECT_URIS"} $${WEB_MINDCORE_REDIRECT_URIS:+-v "mindcore_redirect_uris=$$WEB_MINDCORE_REDIRECT_URIS"} < scripts/seed-core.sql

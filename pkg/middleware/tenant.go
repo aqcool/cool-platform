@@ -24,11 +24,10 @@ type TenantResolver interface {
 }
 
 type TenantInfo struct {
-	ID         int64
-	Slug       string
-	Status     int
-	MaxUsers   int
-	MaxStorage int
+	ID       int64
+	Slug     string
+	Status   int
+	MaxUsers int
 }
 
 type tenantIDKey struct{}
@@ -192,11 +191,11 @@ func isTenantExemptPath(path string) bool {
 		"/v1/auth/refresh":                  {},
 		"/.well-known/openid-configuration": {},
 		"/.well-known/jwks.json":            {},
+		"/oauth/authorize":                  {},
 		"/oauth/token":                      {},
 		"/oauth/introspect":                 {},
 		"/oauth/revoke":                     {},
 		"/oauth/logout":                     {},
-		"/oauth/device_authorization":       {},
 	}
 
 	if _, ok := exemptPaths[path]; ok {

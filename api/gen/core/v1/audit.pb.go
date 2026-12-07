@@ -27,32 +27,38 @@ const (
 // ListAuditLogsRequest 查询审计日志列表
 type ListAuditLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 日志类型: serve_log(服务日志) / login_log(登录审计) / access_log(HTTP访问日志)
+	// 日志类型: admin_event(IAM管理审计事件) / login_log(用户安全事件)
 	LogType string `protobuf:"bytes,1,opt,name=log_type,json=logType,proto3" json:"log_type,omitempty"`
 	// 页码，从1开始
 	Page int32 `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	// 每页数量
 	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	// 关键词搜索（traceId / content / username 等，根据 log_type 自动匹配）
+	// 关键词搜索（摘要、操作人、目标名称、IP、TraceID 等）
 	Keyword string `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
 	// 链路ID过滤
 	TraceId string `protobuf:"bytes,5,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
-	// 日志级别过滤（serve_log 专用）
-	Level int32 `protobuf:"varint,6,opt,name=level,proto3" json:"level,omitempty"`
 	// 用户名过滤（login_log 专用）
 	Username string `protobuf:"bytes,7,opt,name=username,proto3" json:"username,omitempty"`
-	// IP地址过滤（login_log / access_log）
+	// IP地址过滤
 	Ip string `protobuf:"bytes,8,opt,name=ip,proto3" json:"ip,omitempty"`
-	// HTTP请求方式（access_log 专用）
-	Method string `protobuf:"bytes,9,opt,name=method,proto3" json:"method,omitempty"`
-	// HTTP路径过滤（access_log 专用）
-	Url string `protobuf:"bytes,10,opt,name=url,proto3" json:"url,omitempty"`
-	// HTTP状态码（access_log 专用）
-	StatusCode int32 `protobuf:"varint,11,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`
-	// 查询起始时间（Unix 纳秒，0表示默认最近24小时）
+	// 查询起始时间（Unix 纳秒，0表示默认查询范围）
 	StartTime int64 `protobuf:"varint,12,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
 	// 查询结束时间（Unix 纳秒，0表示当前时间）
-	EndTime       int64 `protobuf:"varint,13,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	EndTime int64 `protobuf:"varint,13,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	// 按操作人账号 ID 精确筛选，0 表示全部操作人
+	UserId int64 `protobuf:"varint,14,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// admin_event 专用：主资源类型（GROUP / USER / ROLE / OAUTH_CLIENT 等）
+	ResourceType string `protobuf:"bytes,15,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// admin_event 专用：操作类型（CREATE / UPDATE / DELETE / ACTION）
+	OperationType string `protobuf:"bytes,16,opt,name=operation_type,json=operationType,proto3" json:"operation_type,omitempty"`
+	// 领域事件编码过滤（admin_event 与 login_log 均支持）
+	EventType string `protobuf:"bytes,17,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
+	// admin_event 多目标过滤：目标类型（group / user / role 等）
+	TargetType string `protobuf:"bytes,18,opt,name=target_type,json=targetType,proto3" json:"target_type,omitempty"`
+	// admin_event 多目标过滤：目标ID
+	TargetId string `protobuf:"bytes,19,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	// admin_event 专用：结果（success / failure）
+	Outcome       string `protobuf:"bytes,20,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -122,13 +128,6 @@ func (x *ListAuditLogsRequest) GetTraceId() string {
 	return ""
 }
 
-func (x *ListAuditLogsRequest) GetLevel() int32 {
-	if x != nil {
-		return x.Level
-	}
-	return 0
-}
-
 func (x *ListAuditLogsRequest) GetUsername() string {
 	if x != nil {
 		return x.Username
@@ -143,27 +142,6 @@ func (x *ListAuditLogsRequest) GetIp() string {
 	return ""
 }
 
-func (x *ListAuditLogsRequest) GetMethod() string {
-	if x != nil {
-		return x.Method
-	}
-	return ""
-}
-
-func (x *ListAuditLogsRequest) GetUrl() string {
-	if x != nil {
-		return x.Url
-	}
-	return ""
-}
-
-func (x *ListAuditLogsRequest) GetStatusCode() int32 {
-	if x != nil {
-		return x.StatusCode
-	}
-	return 0
-}
-
 func (x *ListAuditLogsRequest) GetStartTime() int64 {
 	if x != nil {
 		return x.StartTime
@@ -176,6 +154,55 @@ func (x *ListAuditLogsRequest) GetEndTime() int64 {
 		return x.EndTime
 	}
 	return 0
+}
+
+func (x *ListAuditLogsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListAuditLogsRequest) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetOperationType() string {
+	if x != nil {
+		return x.OperationType
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetEventType() string {
+	if x != nil {
+		return x.EventType
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetTargetType() string {
+	if x != nil {
+		return x.TargetType
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetOutcome() string {
+	if x != nil {
+		return x.Outcome
+	}
+	return ""
 }
 
 // ListAuditLogsResponse 审计日志列表响应
@@ -236,7 +263,7 @@ func (x *ListAuditLogsResponse) GetTotal() int32 {
 // DeleteAuditLogsRequest 删除审计日志
 type DeleteAuditLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 日志类型: serve_log / login_log / access_log
+	// 日志类型: admin_event / login_log
 	LogType string `protobuf:"bytes,1,opt,name=log_type,json=logType,proto3" json:"log_type,omitempty"`
 	// 删除起始时间（Unix 纳秒）
 	StartTime int64 `protobuf:"varint,2,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
@@ -346,9 +373,9 @@ func (x *AuditLogEntry) GetDetail() *structpb.Struct {
 // GetAuditLogRequest 获取单条审计日志详情
 type GetAuditLogRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 日志类型
+	// 日志类型: admin_event / login_log
 	LogType string `protobuf:"bytes,1,opt,name=log_type,json=logType,proto3" json:"log_type,omitempty"`
-	// 日志的行ID或唯一标识（Loki 的 fingerprint 或时间戳+内容哈希）
+	// PostgreSQL 审计事件记录 ID
 	LogId         string `protobuf:"bytes,2,opt,name=log_id,json=logId,proto3" json:"log_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -402,24 +429,29 @@ var File_core_v1_audit_proto protoreflect.FileDescriptor
 
 const file_core_v1_audit_proto_rawDesc = "" +
 	"\n" +
-	"\x13core/v1/audit.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xe3\x02\n" +
+	"\x13core/v1/audit.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x97\x04\n" +
 	"\x14ListAuditLogsRequest\x12\x1e\n" +
 	"\blog_type\x18\x01 \x01(\tB\x03\xe0A\x02R\alogType\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x18\n" +
 	"\akeyword\x18\x04 \x01(\tR\akeyword\x12\x19\n" +
-	"\btrace_id\x18\x05 \x01(\tR\atraceId\x12\x14\n" +
-	"\x05level\x18\x06 \x01(\x05R\x05level\x12\x1a\n" +
+	"\btrace_id\x18\x05 \x01(\tR\atraceId\x12\x1a\n" +
 	"\busername\x18\a \x01(\tR\busername\x12\x0e\n" +
-	"\x02ip\x18\b \x01(\tR\x02ip\x12\x16\n" +
-	"\x06method\x18\t \x01(\tR\x06method\x12\x10\n" +
-	"\x03url\x18\n" +
-	" \x01(\tR\x03url\x12\x1f\n" +
-	"\vstatus_code\x18\v \x01(\x05R\n" +
-	"statusCode\x12\x1d\n" +
+	"\x02ip\x18\b \x01(\tR\x02ip\x12\x1d\n" +
 	"\n" +
 	"start_time\x18\f \x01(\x03R\tstartTime\x12\x19\n" +
-	"\bend_time\x18\r \x01(\x03R\aendTime\"\\\n" +
+	"\bend_time\x18\r \x01(\x03R\aendTime\x12\x17\n" +
+	"\auser_id\x18\x0e \x01(\x03R\x06userId\x12#\n" +
+	"\rresource_type\x18\x0f \x01(\tR\fresourceType\x12%\n" +
+	"\x0eoperation_type\x18\x10 \x01(\tR\roperationType\x12\x1d\n" +
+	"\n" +
+	"event_type\x18\x11 \x01(\tR\teventType\x12\x1f\n" +
+	"\vtarget_type\x18\x12 \x01(\tR\n" +
+	"targetType\x12\x1b\n" +
+	"\ttarget_id\x18\x13 \x01(\tR\btargetId\x12\x18\n" +
+	"\aoutcome\x18\x14 \x01(\tR\aoutcomeJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\x05levelR\x06methodR\x03urlR\vstatus_code\"\\\n" +
 	"\x15ListAuditLogsResponse\x12-\n" +
 	"\x05items\x18\x01 \x03(\v2\x17.google.protobuf.StructR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"|\n" +

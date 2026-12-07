@@ -89,10 +89,12 @@ type TokenRevocationRepo interface {
 	IsUserRevoked(context.Context, int64, time.Time) (bool, error)
 	FamilyForRefresh(context.Context, string) (string, bool, error)
 	FamilyForSession(context.Context, int64) (string, bool, error)
-	MarkRotated(context.Context, string, string, string, string, int64, time.Time, time.Time, time.Time) (bool, error)
+	SessionForFamily(context.Context, string) (int64, bool, error)
+	MarkSessionActivityThrottled(context.Context, int64, time.Duration) (bool, error)
+	MarkRotated(context.Context, string, string, string, int64, time.Time, time.Time, time.Time) (bool, error)
 	RotatedTo(context.Context, string) (string, error)
 	RevokeFamily(context.Context, string, time.Time) error
-	RevokeFamilyAndTokens(context.Context, string, string, time.Time, map[string]time.Time) error
+	RevokeFamilyAndTokens(context.Context, string, time.Time, map[string]time.Time) error
 	IsFamilyRevoked(context.Context, string) (bool, error)
 	AcquireRefreshLock(context.Context, string, time.Duration) (string, bool, error)
 	ReleaseRefreshLock(context.Context, string, string) error
@@ -160,6 +162,7 @@ type OAuthTokenRepo interface {
 	GetByRefreshJTI(context.Context, string) (*OAuthToken, error)
 	Revoke(context.Context, string, string) error
 	RevokeByFamily(context.Context, string, string) error
+	ListActiveByUserAndClient(context.Context, int64, string) ([]*OAuthToken, error)
 	RevokeByUserAndClient(context.Context, int64, string, string) error
 	UpdateRotation(context.Context, string, string) error
 	DeleteExpired(context.Context) (int, error)

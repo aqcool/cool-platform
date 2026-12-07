@@ -55,6 +55,10 @@ func (s *ConfigurationService) GetPublicLoginConfig(ctx context.Context, req *em
 	return s.uc.GetPublicLoginConfigFromProto(ctx, req)
 }
 
-func (s *ConfigurationService) GetTenantStorageConfig(ctx context.Context, req *v1.GetTenantStorageConfigRequest) (*v1.TenantStorageConfigResponse, error) {
-	return s.uc.GetTenantStorageConfigFromProto(ctx, req)
+func (s *ConfigurationService) TestEmailConfig(ctx context.Context, req *v1.TestEmailConfigRequest) (*emptypb.Empty, error) {
+	return s.uc.TestEmailConfig(ctx, req)
+}
+
+func (s *ConfigurationService) TestSMSConfig(ctx context.Context, req *v1.TestSMSConfigRequest) (*emptypb.Empty, error) {
+	return s.uc.TestSMSConfig(ctx, req)
 }

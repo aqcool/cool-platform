@@ -12,6 +12,9 @@ option java_multiple_files = true;
 option java_package = "api.core.v1";
 
 message Tenant {
+  reserved 8;
+  reserved "max_storage";
+
   int64 id = 1;
   string name = 2;
   string slug = 3;
@@ -21,7 +24,6 @@ message Tenant {
   // The status of the tenant. 1: normal, 2: suspended, 3: deleted.
   int32 status = 6;
   int32 max_users = 7;
-  int32 max_storage = 8;
   google.protobuf.Timestamp expire_at = 9;
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp updated_at = 11;
@@ -88,12 +90,14 @@ service TenantService {
 }
 
 message CreateTenantRequest {
+  reserved 6;
+  reserved "max_storage";
+
   string name = 1 [(google.api.field_behavior) = REQUIRED];
   string slug = 2 [(google.api.field_behavior) = REQUIRED];
   string logo = 3;
   int32 type = 4;
   int32 max_users = 5;
-  int32 max_storage = 6;
   google.protobuf.Timestamp expire_at = 7;
 }
 
@@ -117,12 +121,14 @@ message ListTenantsRequest {
 }
 
 message UpdateTenantRequest {
+  reserved 6;
+  reserved "max_storage";
+
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
   string name = 2;
   string slug = 3;
   string logo = 4;
   int32 max_users = 5;
-  int32 max_storage = 6;
   google.protobuf.Timestamp expire_at = 7;
 }
 

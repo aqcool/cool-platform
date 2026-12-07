@@ -60,7 +60,25 @@ type OAuthClient struct {
 	// 创建时间
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// 更新时间
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// 是否第三方应用
+	IsThirdParty bool `protobuf:"varint,18,opt,name=is_third_party,json=isThirdParty,proto3" json:"is_third_party,omitempty"`
+	// 是否强制 PKCE
+	RequirePkce bool `protobuf:"varint,19,opt,name=require_pkce,json=requirePkce,proto3" json:"require_pkce,omitempty"`
+	// 允许的 CORS 来源
+	CorsOrigins []string `protobuf:"bytes,20,rep,name=cors_origins,json=corsOrigins,proto3" json:"cors_origins,omitempty"`
+	// ID Token 有效期（秒）
+	IdTokenLifetime int32 `protobuf:"varint,21,opt,name=id_token_lifetime,json=idTokenLifetime,proto3" json:"id_token_lifetime,omitempty"`
+	// 是否要求 MFA
+	RequireMfa bool `protobuf:"varint,22,opt,name=require_mfa,json=requireMfa,proto3" json:"require_mfa,omitempty"`
+	// 允许的受众列表
+	AllowedAudiences []string `protobuf:"bytes,23,rep,name=allowed_audiences,json=allowedAudiences,proto3" json:"allowed_audiences,omitempty"`
+	// 登出后回调地址白名单
+	PostLogoutRedirectUris []string `protobuf:"bytes,24,rep,name=post_logout_redirect_uris,json=postLogoutRedirectUris,proto3" json:"post_logout_redirect_uris,omitempty"`
+	// 应用自定义扩展数据（JSON 对象）
+	CustomData string `protobuf:"bytes,25,opt,name=custom_data,json=customData,proto3" json:"custom_data,omitempty"`
+	// 应用级访问授权策略（JSON 对象）
+	AccessPolicy  string `protobuf:"bytes,27,opt,name=access_policy,json=accessPolicy,proto3" json:"access_policy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -214,6 +232,69 @@ func (x *OAuthClient) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *OAuthClient) GetIsThirdParty() bool {
+	if x != nil {
+		return x.IsThirdParty
+	}
+	return false
+}
+
+func (x *OAuthClient) GetRequirePkce() bool {
+	if x != nil {
+		return x.RequirePkce
+	}
+	return false
+}
+
+func (x *OAuthClient) GetCorsOrigins() []string {
+	if x != nil {
+		return x.CorsOrigins
+	}
+	return nil
+}
+
+func (x *OAuthClient) GetIdTokenLifetime() int32 {
+	if x != nil {
+		return x.IdTokenLifetime
+	}
+	return 0
+}
+
+func (x *OAuthClient) GetRequireMfa() bool {
+	if x != nil {
+		return x.RequireMfa
+	}
+	return false
+}
+
+func (x *OAuthClient) GetAllowedAudiences() []string {
+	if x != nil {
+		return x.AllowedAudiences
+	}
+	return nil
+}
+
+func (x *OAuthClient) GetPostLogoutRedirectUris() []string {
+	if x != nil {
+		return x.PostLogoutRedirectUris
+	}
+	return nil
+}
+
+func (x *OAuthClient) GetCustomData() string {
+	if x != nil {
+		return x.CustomData
+	}
+	return ""
+}
+
+func (x *OAuthClient) GetAccessPolicy() string {
+	if x != nil {
+		return x.AccessPolicy
+	}
+	return ""
+}
+
 // CreateOAuthClientRequest 创建 OAuth 客户端请求
 type CreateOAuthClientRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -238,7 +319,9 @@ type CreateOAuthClientRequest struct {
 	// 应用 Logo
 	LogoUrl string `protobuf:"bytes,10,opt,name=logo_url,json=logoUrl,proto3" json:"logo_url,omitempty"`
 	// 应用主页
-	HomepageUrl   string `protobuf:"bytes,11,opt,name=homepage_url,json=homepageUrl,proto3" json:"homepage_url,omitempty"`
+	HomepageUrl string `protobuf:"bytes,11,opt,name=homepage_url,json=homepageUrl,proto3" json:"homepage_url,omitempty"`
+	// 是否第三方应用
+	IsThirdParty  bool `protobuf:"varint,12,opt,name=is_third_party,json=isThirdParty,proto3" json:"is_third_party,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -350,6 +433,13 @@ func (x *CreateOAuthClientRequest) GetHomepageUrl() string {
 	return ""
 }
 
+func (x *CreateOAuthClientRequest) GetIsThirdParty() bool {
+	if x != nil {
+		return x.IsThirdParty
+	}
+	return false
+}
+
 // CreateOAuthClientResponse 创建 OAuth 客户端响应
 type CreateOAuthClientResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -459,7 +549,9 @@ type ListOAuthClientsRequest struct {
 	// 页码
 	Page int32 `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	// 每页数量
-	PageSize      int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// 是否第三方应用（不传返回全部）
+	IsThirdParty  *bool `protobuf:"varint,4,opt,name=is_third_party,json=isThirdParty,proto3,oneof" json:"is_third_party,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -513,6 +605,13 @@ func (x *ListOAuthClientsRequest) GetPageSize() int32 {
 		return x.PageSize
 	}
 	return 0
+}
+
+func (x *ListOAuthClientsRequest) GetIsThirdParty() bool {
+	if x != nil && x.IsThirdParty != nil {
+		return *x.IsThirdParty
+	}
+	return false
 }
 
 // ListOAuthClientsResponse 列出 OAuth 客户端响应
@@ -594,9 +693,32 @@ type UpdateOAuthClientRequest struct {
 	// 应用主页
 	HomepageUrl string `protobuf:"bytes,10,opt,name=homepage_url,json=homepageUrl,proto3" json:"homepage_url,omitempty"`
 	// 状态
-	Status        int32 `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Status int32 `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
+	// 是否强制 PKCE
+	RequirePkce *bool `protobuf:"varint,12,opt,name=require_pkce,json=requirePkce,proto3,oneof" json:"require_pkce,omitempty"`
+	// 允许的 CORS 来源
+	CorsOrigins []string `protobuf:"bytes,13,rep,name=cors_origins,json=corsOrigins,proto3" json:"cors_origins,omitempty"`
+	// ID Token 有效期（秒）
+	IdTokenLifetime *int32 `protobuf:"varint,14,opt,name=id_token_lifetime,json=idTokenLifetime,proto3,oneof" json:"id_token_lifetime,omitempty"`
+	// 是否要求 MFA
+	RequireMfa *bool `protobuf:"varint,15,opt,name=require_mfa,json=requireMfa,proto3,oneof" json:"require_mfa,omitempty"`
+	// 允许的受众列表
+	AllowedAudiences []string `protobuf:"bytes,16,rep,name=allowed_audiences,json=allowedAudiences,proto3" json:"allowed_audiences,omitempty"`
+	// 登出后回调地址白名单
+	PostLogoutRedirectUris []string `protobuf:"bytes,17,rep,name=post_logout_redirect_uris,json=postLogoutRedirectUris,proto3" json:"post_logout_redirect_uris,omitempty"`
+	// 应用自定义扩展数据（JSON 对象）
+	CustomData *string `protobuf:"bytes,18,opt,name=custom_data,json=customData,proto3,oneof" json:"custom_data,omitempty"`
+	// 应用级访问授权策略（JSON 对象）
+	AccessPolicy *string `protobuf:"bytes,20,opt,name=access_policy,json=accessPolicy,proto3,oneof" json:"access_policy,omitempty"`
+	// 显式清空或替换列表/字符串字段标记
+	UpdateRedirectUris           bool `protobuf:"varint,22,opt,name=update_redirect_uris,json=updateRedirectUris,proto3" json:"update_redirect_uris,omitempty"`
+	UpdateCorsOrigins            bool `protobuf:"varint,23,opt,name=update_cors_origins,json=updateCorsOrigins,proto3" json:"update_cors_origins,omitempty"`
+	UpdatePostLogoutRedirectUris bool `protobuf:"varint,24,opt,name=update_post_logout_redirect_uris,json=updatePostLogoutRedirectUris,proto3" json:"update_post_logout_redirect_uris,omitempty"`
+	UpdateAllowedAudiences       bool `protobuf:"varint,25,opt,name=update_allowed_audiences,json=updateAllowedAudiences,proto3" json:"update_allowed_audiences,omitempty"`
+	UpdateHomepageUrl            bool `protobuf:"varint,26,opt,name=update_homepage_url,json=updateHomepageUrl,proto3" json:"update_homepage_url,omitempty"`
+	UpdateDescription            bool `protobuf:"varint,27,opt,name=update_description,json=updateDescription,proto3" json:"update_description,omitempty"`
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
 }
 
 func (x *UpdateOAuthClientRequest) Reset() {
@@ -704,6 +826,104 @@ func (x *UpdateOAuthClientRequest) GetStatus() int32 {
 		return x.Status
 	}
 	return 0
+}
+
+func (x *UpdateOAuthClientRequest) GetRequirePkce() bool {
+	if x != nil && x.RequirePkce != nil {
+		return *x.RequirePkce
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetCorsOrigins() []string {
+	if x != nil {
+		return x.CorsOrigins
+	}
+	return nil
+}
+
+func (x *UpdateOAuthClientRequest) GetIdTokenLifetime() int32 {
+	if x != nil && x.IdTokenLifetime != nil {
+		return *x.IdTokenLifetime
+	}
+	return 0
+}
+
+func (x *UpdateOAuthClientRequest) GetRequireMfa() bool {
+	if x != nil && x.RequireMfa != nil {
+		return *x.RequireMfa
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetAllowedAudiences() []string {
+	if x != nil {
+		return x.AllowedAudiences
+	}
+	return nil
+}
+
+func (x *UpdateOAuthClientRequest) GetPostLogoutRedirectUris() []string {
+	if x != nil {
+		return x.PostLogoutRedirectUris
+	}
+	return nil
+}
+
+func (x *UpdateOAuthClientRequest) GetCustomData() string {
+	if x != nil && x.CustomData != nil {
+		return *x.CustomData
+	}
+	return ""
+}
+
+func (x *UpdateOAuthClientRequest) GetAccessPolicy() string {
+	if x != nil && x.AccessPolicy != nil {
+		return *x.AccessPolicy
+	}
+	return ""
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateRedirectUris() bool {
+	if x != nil {
+		return x.UpdateRedirectUris
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateCorsOrigins() bool {
+	if x != nil {
+		return x.UpdateCorsOrigins
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdatePostLogoutRedirectUris() bool {
+	if x != nil {
+		return x.UpdatePostLogoutRedirectUris
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateAllowedAudiences() bool {
+	if x != nil {
+		return x.UpdateAllowedAudiences
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateHomepageUrl() bool {
+	if x != nil {
+		return x.UpdateHomepageUrl
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateDescription() bool {
+	if x != nil {
+		return x.UpdateDescription
+	}
+	return false
 }
 
 // UpdateOAuthClientResponse 更新 OAuth 客户端响应
@@ -894,7 +1114,7 @@ var File_core_v1_oauth_client_proto protoreflect.FileDescriptor
 
 const file_core_v1_oauth_client_proto_rawDesc = "" +
 	"\n" +
-	"\x1acore/v1/oauth_client.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xe2\x04\n" +
+	"\x1acore/v1/oauth_client.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xf4\a\n" +
 	"\vOAuthClient\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x1b\n" +
@@ -916,11 +1136,22 @@ const file_core_v1_oauth_client_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x9e\x03\n" +
-	"\x18CreateOAuthClientRequest\x12 \n" +
-	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\x12\x17\n" +
-	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12(\n" +
-	"\rredirect_uris\x18\x03 \x03(\tB\x03\xe0A\x02R\fredirectUris\x12\x1f\n" +
+	"updated_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12$\n" +
+	"\x0eis_third_party\x18\x12 \x01(\bR\fisThirdParty\x12!\n" +
+	"\frequire_pkce\x18\x13 \x01(\bR\vrequirePkce\x12!\n" +
+	"\fcors_origins\x18\x14 \x03(\tR\vcorsOrigins\x12*\n" +
+	"\x11id_token_lifetime\x18\x15 \x01(\x05R\x0fidTokenLifetime\x12\x1f\n" +
+	"\vrequire_mfa\x18\x16 \x01(\bR\n" +
+	"requireMfa\x12+\n" +
+	"\x11allowed_audiences\x18\x17 \x03(\tR\x10allowedAudiences\x129\n" +
+	"\x19post_logout_redirect_uris\x18\x18 \x03(\tR\x16postLogoutRedirectUris\x12\x1f\n" +
+	"\vcustom_data\x18\x19 \x01(\tR\n" +
+	"customData\x12#\n" +
+	"\raccess_policy\x18\x1b \x01(\tR\faccessPolicyJ\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dR\flogin_configR\x0fsecurity_config\"\xba\x03\n" +
+	"\x18CreateOAuthClientRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x17\n" +
+	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12#\n" +
+	"\rredirect_uris\x18\x03 \x03(\tR\fredirectUris\x12\x1f\n" +
 	"\vgrant_types\x18\x04 \x03(\tR\n" +
 	"grantTypes\x12\x16\n" +
 	"\x06scopes\x18\x05 \x03(\tR\x06scopes\x12'\n" +
@@ -930,19 +1161,22 @@ const file_core_v1_oauth_client_proto_rawDesc = "" +
 	"\vdescription\x18\t \x01(\tR\vdescription\x12\x19\n" +
 	"\blogo_url\x18\n" +
 	" \x01(\tR\alogoUrl\x12!\n" +
-	"\fhomepage_url\x18\v \x01(\tR\vhomepageUrl\"n\n" +
+	"\fhomepage_url\x18\v \x01(\tR\vhomepageUrl\x12$\n" +
+	"\x0eis_third_party\x18\f \x01(\bR\fisThirdParty\"n\n" +
 	"\x19CreateOAuthClientResponse\x12,\n" +
 	"\x06client\x18\x01 \x01(\v2\x14.core.v1.OAuthClientR\x06client\x12#\n" +
 	"\rclient_secret\x18\x02 \x01(\tR\fclientSecret\",\n" +
 	"\x15GetOAuthClientRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"l\n" +
-	"\x17ListOAuthClientsRequest\x12 \n" +
-	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\xa5\x01\n" +
+	"\x17ListOAuthClientsRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"\\\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12)\n" +
+	"\x0eis_third_party\x18\x04 \x01(\bH\x00R\fisThirdParty\x88\x01\x01B\x11\n" +
+	"\x0f_is_third_party\"\\\n" +
 	"\x18ListOAuthClientsResponse\x12*\n" +
 	"\x05items\x18\x01 \x03(\v2\x14.core.v1.OAuthClientR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xf6\x02\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\x97\t\n" +
 	"\x18UpdateOAuthClientRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
@@ -956,7 +1190,28 @@ const file_core_v1_oauth_client_proto_rawDesc = "" +
 	"\blogo_url\x18\t \x01(\tR\alogoUrl\x12!\n" +
 	"\fhomepage_url\x18\n" +
 	" \x01(\tR\vhomepageUrl\x12\x16\n" +
-	"\x06status\x18\v \x01(\x05R\x06status\"I\n" +
+	"\x06status\x18\v \x01(\x05R\x06status\x12&\n" +
+	"\frequire_pkce\x18\f \x01(\bH\x00R\vrequirePkce\x88\x01\x01\x12!\n" +
+	"\fcors_origins\x18\r \x03(\tR\vcorsOrigins\x12/\n" +
+	"\x11id_token_lifetime\x18\x0e \x01(\x05H\x01R\x0fidTokenLifetime\x88\x01\x01\x12$\n" +
+	"\vrequire_mfa\x18\x0f \x01(\bH\x02R\n" +
+	"requireMfa\x88\x01\x01\x12+\n" +
+	"\x11allowed_audiences\x18\x10 \x03(\tR\x10allowedAudiences\x129\n" +
+	"\x19post_logout_redirect_uris\x18\x11 \x03(\tR\x16postLogoutRedirectUris\x12$\n" +
+	"\vcustom_data\x18\x12 \x01(\tH\x03R\n" +
+	"customData\x88\x01\x01\x12(\n" +
+	"\raccess_policy\x18\x14 \x01(\tH\x04R\faccessPolicy\x88\x01\x01\x120\n" +
+	"\x14update_redirect_uris\x18\x16 \x01(\bR\x12updateRedirectUris\x12.\n" +
+	"\x13update_cors_origins\x18\x17 \x01(\bR\x11updateCorsOrigins\x12F\n" +
+	" update_post_logout_redirect_uris\x18\x18 \x01(\bR\x1cupdatePostLogoutRedirectUris\x128\n" +
+	"\x18update_allowed_audiences\x18\x19 \x01(\bR\x16updateAllowedAudiences\x12.\n" +
+	"\x13update_homepage_url\x18\x1a \x01(\bR\x11updateHomepageUrl\x12-\n" +
+	"\x12update_description\x18\x1b \x01(\bR\x11updateDescriptionB\x0f\n" +
+	"\r_require_pkceB\x14\n" +
+	"\x12_id_token_lifetimeB\x0e\n" +
+	"\f_require_mfaB\x0e\n" +
+	"\f_custom_dataB\x10\n" +
+	"\x0e_access_policyJ\x04\b\x13\x10\x14J\x04\b\x15\x10\x16R\flogin_configR\x0fsecurity_config\"I\n" +
 	"\x19UpdateOAuthClientResponse\x12,\n" +
 	"\x06client\x18\x01 \x01(\v2\x14.core.v1.OAuthClientR\x06client\"/\n" +
 	"\x18DeleteOAuthClientRequest\x12\x13\n" +
@@ -1032,6 +1287,8 @@ func file_core_v1_oauth_client_proto_init() {
 	if File_core_v1_oauth_client_proto != nil {
 		return
 	}
+	file_core_v1_oauth_client_proto_msgTypes[4].OneofWrappers = []any{}
+	file_core_v1_oauth_client_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

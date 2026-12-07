@@ -28,19 +28,17 @@ func (Account) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("管理员ID"),
 		field.Int64("tenant_id").Default(0).Comment("租户ID"),
-		field.Int64("dept_id").Default(0).Comment("部门ID"),
 		field.String("real_name").Default("").Comment("真实姓名"),
-		field.String("username").Unique().Comment("帐号"),
+		field.String("username").Comment("帐号"),
 		field.String("password_hash").Sensitive().Comment("密码"),
-		field.String("salt").Default("").Comment("密码盐"),
-		field.String("password_reset_token").Default("").Optional().Nillable().Sensitive().Comment("密码重置令牌"),
 		// 新增字段：密码策略
 		field.Time("password_changed_at").Optional().Nillable().Comment("密码最后修改时间"),
 		field.JSON("password_history", []string{}).Optional().Sensitive().Comment("密码历史哈希列表"),
 		field.String("avatar").Default("").Comment("头像"),
-		field.Int("sex").Default(0).Comment("性别"),
 		field.String("email").Default("").Comment("邮箱"),
+		field.Bool("email_verified").Default(false).Comment("邮箱是否已验证"),
 		field.String("mobile").Default("").Comment("手机号码"),
+		field.Bool("phone_verified").Default(false).Comment("手机号是否已验证"),
 		field.Time("last_active_at").Optional().Nillable().Comment("最后活跃时间"),
 		// 新增字段：登录统计
 		field.Int("failed_login_count").Default(0).Comment("连续登录失败次数"),
@@ -50,8 +48,9 @@ func (Account) Fields() []ent.Field {
 		// 新增字段：安全信息
 		field.Bool("mfa_enabled").Default(false).Comment("是否启用 MFA"),
 		field.Bool("mfa_enforced").Default(false).Comment("是否强制 MFA"),
+		field.Bool("must_change_password").Default(false).Comment("首次登录或重置后强制修改密码"),
 		field.String("remark").Default("").Comment("备注"),
-		field.Int("status").Default(1).Comment("状态"),
+		field.Int("status").Default(1).Comment("状态: 1=正常, 2=禁用, 3=未激活"),
 		field.Time("created_at").Default(time.Now).Immutable().Comment("创建时间"),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Comment("修改时间"),
 		// Admin fields
@@ -64,7 +63,7 @@ func (Account) Fields() []ent.Field {
 func (Account) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("tenant_id"),
-		index.Fields("username"),
+		index.Fields("tenant_id", "username").Unique(),
 		index.Fields("email"),
 		index.Fields("mobile"),
 		index.Fields("status"),

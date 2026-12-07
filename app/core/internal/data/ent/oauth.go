@@ -26,8 +26,6 @@ type Oauth struct {
 	OauthClient string `json:"oauth_client,omitempty"`
 	// 授权开放ID
 	OauthOpenid string `json:"oauth_openid,omitempty"`
-	// 性别
-	Sex int `json:"sex,omitempty"`
 	// 昵称
 	Nickname string `json:"nickname,omitempty"`
 	// 状态
@@ -44,7 +42,7 @@ func (*Oauth) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauth.FieldID, oauth.FieldAccountID, oauth.FieldSex, oauth.FieldStatus:
+		case oauth.FieldID, oauth.FieldAccountID, oauth.FieldStatus:
 			values[i] = new(sql.NullInt64)
 		case oauth.FieldUnionid, oauth.FieldOauthClient, oauth.FieldOauthOpenid, oauth.FieldNickname:
 			values[i] = new(sql.NullString)
@@ -94,12 +92,6 @@ func (_m *Oauth) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field oauth_openid", values[i])
 			} else if value.Valid {
 				_m.OauthOpenid = value.String
-			}
-		case oauth.FieldSex:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field sex", values[i])
-			} else if value.Valid {
-				_m.Sex = int(value.Int64)
 			}
 		case oauth.FieldNickname:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -172,9 +164,6 @@ func (_m *Oauth) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("oauth_openid=")
 	builder.WriteString(_m.OauthOpenid)
-	builder.WriteString(", ")
-	builder.WriteString("sex=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Sex))
 	builder.WriteString(", ")
 	builder.WriteString("nickname=")
 	builder.WriteString(_m.Nickname)

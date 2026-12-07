@@ -10,7 +10,7 @@
 
 **解决方案**：
 
-先确认各服务默认端口：Gateway `8080`、Core `8300`/`9300`、MindCore `8400`/`9400`、Message `8500`/`8600`、Storage `8103`/`9103`。
+先确认各服务默认端口：Gateway `8080`、Core `8300`/`9300`、MindCore `8400`/`9400`。
 
 ```bash
 # 查找占用端口的进程（以 Gateway 8080 或 Core 8300 为例）
@@ -127,7 +127,7 @@ kill -9 <PID>
 
 **解决方案**：
 
-1. **本地开发**：前端默认运行在 `http://localhost:8002`，`web/vite.config.ts` 已将 `/core/v1`、`/mindcore/v1`、`/message/v1`、`/storage/v1`、`/socket.io` 代理到 `http://127.0.0.1:8080`，优先使用同源代理路径请求，避免直接跨域请求后端端口。
+1. **本地开发**：前端默认运行在 `http://localhost:8002`，Vite 已将 `/core/v1`、`/mindcore/v1`、`/.well-known`、`/oauth` 代理到 `http://127.0.0.1:8080`，优先使用同源代理路径请求，避免直接跨域请求后端端口。
 2. **Gateway CORS 配置**：检查 `app/gateway/configs/config.yaml`（或 `docker/config/gateway/config.yaml`）中的 `cors.allow_origins`，确保包含前端访问源。
 
 ### TypeScript 类型错误

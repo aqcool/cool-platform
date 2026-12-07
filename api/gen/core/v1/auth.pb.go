@@ -78,11 +78,13 @@ func (RiskLevel) EnumDescriptor() ([]byte, []int) {
 type VerificationStep int32
 
 const (
-	VerificationStep_STEP_PASSWORD   VerificationStep = 0 // 输入密码
-	VerificationStep_STEP_CAPTCHA    VerificationStep = 1 // 行为验证码
-	VerificationStep_STEP_EMAIL_CODE VerificationStep = 2 // 邮箱验证码
-	VerificationStep_STEP_SMS_CODE   VerificationStep = 3 // 短信验证码
-	VerificationStep_STEP_2FA        VerificationStep = 4 // 2FA验证
+	VerificationStep_STEP_PASSWORD        VerificationStep = 0 // 输入密码
+	VerificationStep_STEP_CAPTCHA         VerificationStep = 1 // 行为验证码
+	VerificationStep_STEP_EMAIL_CODE      VerificationStep = 2 // 邮箱验证码
+	VerificationStep_STEP_SMS_CODE        VerificationStep = 3 // 短信验证码
+	VerificationStep_STEP_2FA             VerificationStep = 4 // 2FA验证
+	VerificationStep_STEP_2FA_SETUP       VerificationStep = 5 // 首次绑定2FA（策略要求MFA但用户未绑定）
+	VerificationStep_STEP_CHANGE_PASSWORD VerificationStep = 6 // 首次登录或管理员重置后强制改密
 )
 
 // Enum value maps for VerificationStep.
@@ -93,13 +95,17 @@ var (
 		2: "STEP_EMAIL_CODE",
 		3: "STEP_SMS_CODE",
 		4: "STEP_2FA",
+		5: "STEP_2FA_SETUP",
+		6: "STEP_CHANGE_PASSWORD",
 	}
 	VerificationStep_value = map[string]int32{
-		"STEP_PASSWORD":   0,
-		"STEP_CAPTCHA":    1,
-		"STEP_EMAIL_CODE": 2,
-		"STEP_SMS_CODE":   3,
-		"STEP_2FA":        4,
+		"STEP_PASSWORD":        0,
+		"STEP_CAPTCHA":         1,
+		"STEP_EMAIL_CODE":      2,
+		"STEP_SMS_CODE":        3,
+		"STEP_2FA":             4,
+		"STEP_2FA_SETUP":       5,
+		"STEP_CHANGE_PASSWORD": 6,
 	}
 )
 
@@ -210,7 +216,23 @@ type LoginSession struct {
 	// 创建时间
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// 更新时间
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// 用户名
+	Username string `protobuf:"bytes,12,opt,name=username,proto3" json:"username,omitempty"`
+	// 姓名
+	RealName string `protobuf:"bytes,13,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
+	// 头像
+	Avatar string `protobuf:"bytes,14,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	// 主属组织/用户组 ID
+	PrimaryGroupId int64 `protobuf:"varint,15,opt,name=primary_group_id,json=primaryGroupId,proto3" json:"primary_group_id,omitempty"`
+	// 主属组织/用户组名称
+	PrimaryGroupName string `protobuf:"bytes,16,opt,name=primary_group_name,json=primaryGroupName,proto3" json:"primary_group_name,omitempty"`
+	// 登录城市
+	GeoCity string `protobuf:"bytes,17,opt,name=geo_city,json=geoCity,proto3" json:"geo_city,omitempty"`
+	// 登录国家/地区
+	GeoCountry string `protobuf:"bytes,18,opt,name=geo_country,json=geoCountry,proto3" json:"geo_country,omitempty"`
+	// 是否当前请求使用的会话
+	IsCurrent     bool `protobuf:"varint,19,opt,name=is_current,json=isCurrent,proto3" json:"is_current,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -322,6 +344,62 @@ func (x *LoginSession) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *LoginSession) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *LoginSession) GetRealName() string {
+	if x != nil {
+		return x.RealName
+	}
+	return ""
+}
+
+func (x *LoginSession) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
+func (x *LoginSession) GetPrimaryGroupId() int64 {
+	if x != nil {
+		return x.PrimaryGroupId
+	}
+	return 0
+}
+
+func (x *LoginSession) GetPrimaryGroupName() string {
+	if x != nil {
+		return x.PrimaryGroupName
+	}
+	return ""
+}
+
+func (x *LoginSession) GetGeoCity() string {
+	if x != nil {
+		return x.GeoCity
+	}
+	return ""
+}
+
+func (x *LoginSession) GetGeoCountry() string {
+	if x != nil {
+		return x.GeoCountry
+	}
+	return ""
+}
+
+func (x *LoginSession) GetIsCurrent() bool {
+	if x != nil {
+		return x.IsCurrent
+	}
+	return false
+}
+
 // ListSessionsResponse 会话列表响应
 type ListSessionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -402,8 +480,10 @@ type AuthLoginRequest struct {
 	RememberDevice bool `protobuf:"varint,10,opt,name=remember_device,json=rememberDevice,proto3" json:"remember_device,omitempty"`
 	// 可选。浏览器指纹（用于设备识别和风险评估）
 	DeviceFingerprint string `protobuf:"bytes,11,opt,name=device_fingerprint,json=deviceFingerprint,proto3" json:"device_fingerprint,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// 可选。强制修改密码步骤的新密码
+	NewPassword   string `protobuf:"bytes,12,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AuthLoginRequest) Reset() {
@@ -513,6 +593,13 @@ func (x *AuthLoginRequest) GetDeviceFingerprint() string {
 	return ""
 }
 
+func (x *AuthLoginRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
 // AuthLoginResponse 认证登录响应
 type AuthLoginResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -531,7 +618,15 @@ type AuthLoginResponse struct {
 	// 刷新令牌
 	RefreshToken string `protobuf:"bytes,7,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	// 会话 ID
-	SessionId     int64 `protobuf:"varint,8,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	SessionId int64 `protobuf:"varint,8,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// 需要 2FA 时可用的验证方式列表（如 totp / webauthn）
+	MfaMethods []string `protobuf:"bytes,9,rep,name=mfa_methods,json=mfaMethods,proto3" json:"mfa_methods,omitempty"`
+	// 首次绑定 2FA 时返回的 TOTP 密钥（用于手动输入）
+	TotpSetupSecret string `protobuf:"bytes,10,opt,name=totp_setup_secret,json=totpSetupSecret,proto3" json:"totp_setup_secret,omitempty"`
+	// 首次绑定 2FA 时返回的二维码 PNG（base64）
+	TotpSetupQrCode string `protobuf:"bytes,11,opt,name=totp_setup_qr_code,json=totpSetupQrCode,proto3" json:"totp_setup_qr_code,omitempty"`
+	// 首次绑定 2FA 完成后一次性返回的备用恢复码
+	BackupCodes   []string `protobuf:"bytes,12,rep,name=backup_codes,json=backupCodes,proto3" json:"backup_codes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +715,34 @@ func (x *AuthLoginResponse) GetSessionId() int64 {
 		return x.SessionId
 	}
 	return 0
+}
+
+func (x *AuthLoginResponse) GetMfaMethods() []string {
+	if x != nil {
+		return x.MfaMethods
+	}
+	return nil
+}
+
+func (x *AuthLoginResponse) GetTotpSetupSecret() string {
+	if x != nil {
+		return x.TotpSetupSecret
+	}
+	return ""
+}
+
+func (x *AuthLoginResponse) GetTotpSetupQrCode() string {
+	if x != nil {
+		return x.TotpSetupQrCode
+	}
+	return ""
+}
+
+func (x *AuthLoginResponse) GetBackupCodes() []string {
+	if x != nil {
+		return x.BackupCodes
+	}
+	return nil
 }
 
 // RefreshTokenRequest 刷新令牌请求
@@ -791,7 +914,17 @@ func (x *SwitchTenantRequest) GetTenantId() int64 {
 type ListSessionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 用户 ID(可选,管理员可查看其他用户)
-	UserId        int64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UserId int64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 查询当前租户全部在线用户（仅超管可用）
+	AllUsers bool `protobuf:"varint,2,opt,name=all_users,json=allUsers,proto3" json:"all_users,omitempty"`
+	// 按用户组筛选（含子组，all_users=true 时生效）
+	GroupId int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	// 关键字筛选（用户名/姓名/IP/设备，all_users=true 时生效）
+	Keyword string `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	// 页码（从 1 开始，all_users=true 时生效）
+	Page int32 `protobuf:"varint,5,opt,name=page,proto3" json:"page,omitempty"`
+	// 每页条数（all_users=true 时生效）
+	PageSize      int32 `protobuf:"varint,6,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -829,6 +962,41 @@ func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
 func (x *ListSessionsRequest) GetUserId() int64 {
 	if x != nil {
 		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListSessionsRequest) GetAllUsers() bool {
+	if x != nil {
+		return x.AllUsers
+	}
+	return false
+}
+
+func (x *ListSessionsRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *ListSessionsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *ListSessionsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListSessionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
 	}
 	return 0
 }
@@ -1376,29 +1544,29 @@ func (x *SendResetCodeRequest) GetIdentity() string {
 	return ""
 }
 
-// UnlockAccountRequest 解锁账号请求
-type UnlockAccountRequest struct {
+// GetActivationInfoRequest 获取激活邀请信息请求
+type GetActivationInfoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 必填。解锁token（从邮件获取）
-	UnlockToken   string `protobuf:"bytes,1,opt,name=unlock_token,json=unlockToken,proto3" json:"unlock_token,omitempty"`
+	// 必填。邀请激活令牌
+	Token         string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UnlockAccountRequest) Reset() {
-	*x = UnlockAccountRequest{}
+func (x *GetActivationInfoRequest) Reset() {
+	*x = GetActivationInfoRequest{}
 	mi := &file_core_v1_auth_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UnlockAccountRequest) String() string {
+func (x *GetActivationInfoRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UnlockAccountRequest) ProtoMessage() {}
+func (*GetActivationInfoRequest) ProtoMessage() {}
 
-func (x *UnlockAccountRequest) ProtoReflect() protoreflect.Message {
+func (x *GetActivationInfoRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_core_v1_auth_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1410,14 +1578,169 @@ func (x *UnlockAccountRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UnlockAccountRequest.ProtoReflect.Descriptor instead.
-func (*UnlockAccountRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetActivationInfoRequest.ProtoReflect.Descriptor instead.
+func (*GetActivationInfoRequest) Descriptor() ([]byte, []int) {
 	return file_core_v1_auth_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *UnlockAccountRequest) GetUnlockToken() string {
+func (x *GetActivationInfoRequest) GetToken() string {
 	if x != nil {
-		return x.UnlockToken
+		return x.Token
+	}
+	return ""
+}
+
+// GetActivationInfoResponse 获取激活邀请信息响应
+type GetActivationInfoResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 用户名
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// 姓名
+	RealName string `protobuf:"bytes,2,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
+	// 脱敏邮箱
+	MaskedEmail string `protobuf:"bytes,3,opt,name=masked_email,json=maskedEmail,proto3" json:"masked_email,omitempty"`
+	// 链接是否有效
+	Valid bool `protobuf:"varint,4,opt,name=valid,proto3" json:"valid,omitempty"`
+	// 过期时间戳（Unix秒）
+	ExpiresAt     int64 `protobuf:"varint,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActivationInfoResponse) Reset() {
+	*x = GetActivationInfoResponse{}
+	mi := &file_core_v1_auth_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActivationInfoResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActivationInfoResponse) ProtoMessage() {}
+
+func (x *GetActivationInfoResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_auth_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActivationInfoResponse.ProtoReflect.Descriptor instead.
+func (*GetActivationInfoResponse) Descriptor() ([]byte, []int) {
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetActivationInfoResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *GetActivationInfoResponse) GetRealName() string {
+	if x != nil {
+		return x.RealName
+	}
+	return ""
+}
+
+func (x *GetActivationInfoResponse) GetMaskedEmail() string {
+	if x != nil {
+		return x.MaskedEmail
+	}
+	return ""
+}
+
+func (x *GetActivationInfoResponse) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *GetActivationInfoResponse) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+// ActivateAccountRequest 完成受邀账号激活请求
+type ActivateAccountRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 必填。邀请激活令牌
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 必填。设置初始密码
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	// 可选。设备信息
+	DeviceInfo string `protobuf:"bytes,3,opt,name=device_info,json=deviceInfo,proto3" json:"device_info,omitempty"`
+	// 可选。浏览器指纹
+	DeviceFingerprint string `protobuf:"bytes,4,opt,name=device_fingerprint,json=deviceFingerprint,proto3" json:"device_fingerprint,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ActivateAccountRequest) Reset() {
+	*x = ActivateAccountRequest{}
+	mi := &file_core_v1_auth_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActivateAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActivateAccountRequest) ProtoMessage() {}
+
+func (x *ActivateAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_auth_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActivateAccountRequest.ProtoReflect.Descriptor instead.
+func (*ActivateAccountRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ActivateAccountRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *ActivateAccountRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *ActivateAccountRequest) GetDeviceInfo() string {
+	if x != nil {
+		return x.DeviceInfo
+	}
+	return ""
+}
+
+func (x *ActivateAccountRequest) GetDeviceFingerprint() string {
+	if x != nil {
+		return x.DeviceFingerprint
 	}
 	return ""
 }
@@ -1427,7 +1750,7 @@ type RegisterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 必填。邮箱/手机号
 	Identity string `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
-	// 必填。验证码类型
+	// 可选。验证码类型（不传时按 identity 自动识别）
 	CodeType VerificationCodeType `protobuf:"varint,2,opt,name=code_type,json=codeType,proto3,enum=core.v1.VerificationCodeType" json:"code_type,omitempty"`
 	// 必填。验证码
 	VerificationCode string `protobuf:"bytes,3,opt,name=verification_code,json=verificationCode,proto3" json:"verification_code,omitempty"`
@@ -1438,14 +1761,16 @@ type RegisterRequest struct {
 	// 可选。图形验证码key
 	CaptchaKey string `protobuf:"bytes,6,opt,name=captcha_key,json=captchaKey,proto3" json:"captcha_key,omitempty"`
 	// 可选。图形验证码值
-	CaptchaValue  string `protobuf:"bytes,7,opt,name=captcha_value,json=captchaValue,proto3" json:"captcha_value,omitempty"`
+	CaptchaValue string `protobuf:"bytes,7,opt,name=captcha_value,json=captchaValue,proto3" json:"captcha_value,omitempty"`
+	// 可选。真实姓名
+	RealName      string `protobuf:"bytes,8,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RegisterRequest) Reset() {
 	*x = RegisterRequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[18]
+	mi := &file_core_v1_auth_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1457,7 +1782,7 @@ func (x *RegisterRequest) String() string {
 func (*RegisterRequest) ProtoMessage() {}
 
 func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[18]
+	mi := &file_core_v1_auth_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1470,7 +1795,7 @@ func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
 func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{18}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RegisterRequest) GetIdentity() string {
@@ -1522,6 +1847,13 @@ func (x *RegisterRequest) GetCaptchaValue() string {
 	return ""
 }
 
+func (x *RegisterRequest) GetRealName() string {
+	if x != nil {
+		return x.RealName
+	}
+	return ""
+}
+
 // RegisterResponse 注册响应
 type RegisterResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1543,7 +1875,7 @@ type RegisterResponse struct {
 
 func (x *RegisterResponse) Reset() {
 	*x = RegisterResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[19]
+	mi := &file_core_v1_auth_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1555,7 +1887,7 @@ func (x *RegisterResponse) String() string {
 func (*RegisterResponse) ProtoMessage() {}
 
 func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[19]
+	mi := &file_core_v1_auth_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1568,7 +1900,7 @@ func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterResponse.ProtoReflect.Descriptor instead.
 func (*RegisterResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{19}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RegisterResponse) GetAccountId() int64 {
@@ -1618,17 +1950,19 @@ type SendRegisterCodeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 必填。邮箱/手机号
 	Identity string `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
-	// 必填。图形验证码key
+	// 可选。图形验证码key（租户开启行为验证码时必填）
 	CaptchaKey string `protobuf:"bytes,2,opt,name=captcha_key,json=captchaKey,proto3" json:"captcha_key,omitempty"`
-	// 必填。图形验证码值
-	CaptchaValue  string `protobuf:"bytes,3,opt,name=captcha_value,json=captchaValue,proto3" json:"captcha_value,omitempty"`
+	// 可选。图形验证码值（租户开启行为验证码时必填）
+	CaptchaValue string `protobuf:"bytes,3,opt,name=captcha_value,json=captchaValue,proto3" json:"captcha_value,omitempty"`
+	// 可选。图形验证码类型
+	CaptchaType   string `protobuf:"bytes,4,opt,name=captcha_type,json=captchaType,proto3" json:"captcha_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendRegisterCodeRequest) Reset() {
 	*x = SendRegisterCodeRequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[20]
+	mi := &file_core_v1_auth_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1640,7 +1974,7 @@ func (x *SendRegisterCodeRequest) String() string {
 func (*SendRegisterCodeRequest) ProtoMessage() {}
 
 func (x *SendRegisterCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[20]
+	mi := &file_core_v1_auth_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1653,7 +1987,7 @@ func (x *SendRegisterCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendRegisterCodeRequest.ProtoReflect.Descriptor instead.
 func (*SendRegisterCodeRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{20}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SendRegisterCodeRequest) GetIdentity() string {
@@ -1673,6 +2007,13 @@ func (x *SendRegisterCodeRequest) GetCaptchaKey() string {
 func (x *SendRegisterCodeRequest) GetCaptchaValue() string {
 	if x != nil {
 		return x.CaptchaValue
+	}
+	return ""
+}
+
+func (x *SendRegisterCodeRequest) GetCaptchaType() string {
+	if x != nil {
+		return x.CaptchaType
 	}
 	return ""
 }
@@ -1700,7 +2041,7 @@ type TrustedDevice struct {
 
 func (x *TrustedDevice) Reset() {
 	*x = TrustedDevice{}
-	mi := &file_core_v1_auth_proto_msgTypes[21]
+	mi := &file_core_v1_auth_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1712,7 +2053,7 @@ func (x *TrustedDevice) String() string {
 func (*TrustedDevice) ProtoMessage() {}
 
 func (x *TrustedDevice) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[21]
+	mi := &file_core_v1_auth_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1725,7 +2066,7 @@ func (x *TrustedDevice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrustedDevice.ProtoReflect.Descriptor instead.
 func (*TrustedDevice) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{21}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *TrustedDevice) GetId() int64 {
@@ -1788,7 +2129,7 @@ type ListTrustedDevicesResponse struct {
 
 func (x *ListTrustedDevicesResponse) Reset() {
 	*x = ListTrustedDevicesResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[22]
+	mi := &file_core_v1_auth_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1800,7 +2141,7 @@ func (x *ListTrustedDevicesResponse) String() string {
 func (*ListTrustedDevicesResponse) ProtoMessage() {}
 
 func (x *ListTrustedDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[22]
+	mi := &file_core_v1_auth_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1813,7 +2154,7 @@ func (x *ListTrustedDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrustedDevicesResponse.ProtoReflect.Descriptor instead.
 func (*ListTrustedDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{22}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListTrustedDevicesResponse) GetDevices() []*TrustedDevice {
@@ -1834,7 +2175,7 @@ type RemoveTrustedDeviceRequest struct {
 
 func (x *RemoveTrustedDeviceRequest) Reset() {
 	*x = RemoveTrustedDeviceRequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[23]
+	mi := &file_core_v1_auth_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1846,7 +2187,7 @@ func (x *RemoveTrustedDeviceRequest) String() string {
 func (*RemoveTrustedDeviceRequest) ProtoMessage() {}
 
 func (x *RemoveTrustedDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[23]
+	mi := &file_core_v1_auth_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1859,7 +2200,7 @@ func (x *RemoveTrustedDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveTrustedDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RemoveTrustedDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{23}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RemoveTrustedDeviceRequest) GetDeviceId() int64 {
@@ -1880,7 +2221,7 @@ type Enable2FARequest struct {
 
 func (x *Enable2FARequest) Reset() {
 	*x = Enable2FARequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[24]
+	mi := &file_core_v1_auth_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1892,7 +2233,7 @@ func (x *Enable2FARequest) String() string {
 func (*Enable2FARequest) ProtoMessage() {}
 
 func (x *Enable2FARequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[24]
+	mi := &file_core_v1_auth_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1905,7 +2246,7 @@ func (x *Enable2FARequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Enable2FARequest.ProtoReflect.Descriptor instead.
 func (*Enable2FARequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{24}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Enable2FARequest) GetMethod() string {
@@ -1928,7 +2269,7 @@ type Enable2FAResponse struct {
 
 func (x *Enable2FAResponse) Reset() {
 	*x = Enable2FAResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[25]
+	mi := &file_core_v1_auth_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +2281,7 @@ func (x *Enable2FAResponse) String() string {
 func (*Enable2FAResponse) ProtoMessage() {}
 
 func (x *Enable2FAResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[25]
+	mi := &file_core_v1_auth_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,7 +2294,7 @@ func (x *Enable2FAResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Enable2FAResponse.ProtoReflect.Descriptor instead.
 func (*Enable2FAResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{25}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Enable2FAResponse) GetSecret() string {
@@ -1988,7 +2329,7 @@ type Verify2FARequest struct {
 
 func (x *Verify2FARequest) Reset() {
 	*x = Verify2FARequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[26]
+	mi := &file_core_v1_auth_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2000,7 +2341,7 @@ func (x *Verify2FARequest) String() string {
 func (*Verify2FARequest) ProtoMessage() {}
 
 func (x *Verify2FARequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[26]
+	mi := &file_core_v1_auth_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2013,7 +2354,7 @@ func (x *Verify2FARequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Verify2FARequest.ProtoReflect.Descriptor instead.
 func (*Verify2FARequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{26}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Verify2FARequest) GetVerificationMethod() isVerify2FARequest_VerificationMethod {
@@ -2104,7 +2445,7 @@ type Verify2FAResponse struct {
 
 func (x *Verify2FAResponse) Reset() {
 	*x = Verify2FAResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[27]
+	mi := &file_core_v1_auth_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2116,7 +2457,7 @@ func (x *Verify2FAResponse) String() string {
 func (*Verify2FAResponse) ProtoMessage() {}
 
 func (x *Verify2FAResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[27]
+	mi := &file_core_v1_auth_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2129,7 +2470,7 @@ func (x *Verify2FAResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Verify2FAResponse.ProtoReflect.Descriptor instead.
 func (*Verify2FAResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{27}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Verify2FAResponse) GetSuccess() bool {
@@ -2159,7 +2500,7 @@ type VerifyAndEnable2FARequest struct {
 
 func (x *VerifyAndEnable2FARequest) Reset() {
 	*x = VerifyAndEnable2FARequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[28]
+	mi := &file_core_v1_auth_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2171,7 +2512,7 @@ func (x *VerifyAndEnable2FARequest) String() string {
 func (*VerifyAndEnable2FARequest) ProtoMessage() {}
 
 func (x *VerifyAndEnable2FARequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[28]
+	mi := &file_core_v1_auth_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2184,7 +2525,7 @@ func (x *VerifyAndEnable2FARequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyAndEnable2FARequest.ProtoReflect.Descriptor instead.
 func (*VerifyAndEnable2FARequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{28}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *VerifyAndEnable2FARequest) GetTotpCode() string {
@@ -2212,7 +2553,7 @@ type VerifyAndEnable2FAResponse struct {
 
 func (x *VerifyAndEnable2FAResponse) Reset() {
 	*x = VerifyAndEnable2FAResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[29]
+	mi := &file_core_v1_auth_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2224,7 +2565,7 @@ func (x *VerifyAndEnable2FAResponse) String() string {
 func (*VerifyAndEnable2FAResponse) ProtoMessage() {}
 
 func (x *VerifyAndEnable2FAResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[29]
+	mi := &file_core_v1_auth_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2237,7 +2578,7 @@ func (x *VerifyAndEnable2FAResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyAndEnable2FAResponse.ProtoReflect.Descriptor instead.
 func (*VerifyAndEnable2FAResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{29}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *VerifyAndEnable2FAResponse) GetBackupCodes() []string {
@@ -2258,7 +2599,7 @@ type Disable2FARequest struct {
 
 func (x *Disable2FARequest) Reset() {
 	*x = Disable2FARequest{}
-	mi := &file_core_v1_auth_proto_msgTypes[30]
+	mi := &file_core_v1_auth_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2270,7 +2611,7 @@ func (x *Disable2FARequest) String() string {
 func (*Disable2FARequest) ProtoMessage() {}
 
 func (x *Disable2FARequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[30]
+	mi := &file_core_v1_auth_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2283,7 +2624,7 @@ func (x *Disable2FARequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Disable2FARequest.ProtoReflect.Descriptor instead.
 func (*Disable2FARequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{30}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *Disable2FARequest) GetCode() string {
@@ -2304,7 +2645,7 @@ type BackupCodesResponse struct {
 
 func (x *BackupCodesResponse) Reset() {
 	*x = BackupCodesResponse{}
-	mi := &file_core_v1_auth_proto_msgTypes[31]
+	mi := &file_core_v1_auth_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +2657,7 @@ func (x *BackupCodesResponse) String() string {
 func (*BackupCodesResponse) ProtoMessage() {}
 
 func (x *BackupCodesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_auth_proto_msgTypes[31]
+	mi := &file_core_v1_auth_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +2670,7 @@ func (x *BackupCodesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackupCodesResponse.ProtoReflect.Descriptor instead.
 func (*BackupCodesResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_auth_proto_rawDescGZIP(), []int{31}
+	return file_core_v1_auth_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *BackupCodesResponse) GetBackupCodes() []string {
@@ -2343,7 +2684,7 @@ var File_core_v1_auth_proto protoreflect.FileDescriptor
 
 const file_core_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x12core/v1/auth.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xbe\x03\n" +
+	"\x12core/v1/auth.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xc2\x05\n" +
 	"\fLoginSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1b\n" +
@@ -2362,10 +2703,20 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"created_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"Y\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1a\n" +
+	"\busername\x18\f \x01(\tR\busername\x12\x1b\n" +
+	"\treal_name\x18\r \x01(\tR\brealName\x12\x16\n" +
+	"\x06avatar\x18\x0e \x01(\tR\x06avatar\x12(\n" +
+	"\x10primary_group_id\x18\x0f \x01(\x03R\x0eprimaryGroupId\x12,\n" +
+	"\x12primary_group_name\x18\x10 \x01(\tR\x10primaryGroupName\x12\x19\n" +
+	"\bgeo_city\x18\x11 \x01(\tR\ageoCity\x12\x1f\n" +
+	"\vgeo_country\x18\x12 \x01(\tR\n" +
+	"geoCountry\x12\x1d\n" +
+	"\n" +
+	"is_current\x18\x13 \x01(\bR\tisCurrent\"Y\n" +
 	"\x14ListSessionsResponse\x12+\n" +
 	"\x05items\x18\x01 \x03(\v2\x15.core.v1.LoginSessionR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xd8\x03\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xfb\x03\n" +
 	"\x10AuthLoginRequest\x12\x1f\n" +
 	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12#\n" +
@@ -2380,7 +2731,8 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"\x11verification_code\x18\t \x01(\tR\x10verificationCode\x12'\n" +
 	"\x0fremember_device\x18\n" +
 	" \x01(\bR\x0erememberDevice\x12-\n" +
-	"\x12device_fingerprint\x18\v \x01(\tR\x11deviceFingerprint\"\xa2\x02\n" +
+	"\x12device_fingerprint\x18\v \x01(\tR\x11deviceFingerprint\x12!\n" +
+	"\fnew_password\x18\f \x01(\tR\vnewPassword\"\xbf\x03\n" +
 	"\x11AuthLoginResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x126\n" +
 	"\tnext_step\x18\x02 \x01(\x0e2\x19.core.v1.VerificationStepR\bnextStep\x12\x18\n" +
@@ -2392,7 +2744,13 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"expires_in\x18\x06 \x01(\x03R\texpiresIn\x12#\n" +
 	"\rrefresh_token\x18\a \x01(\tR\frefreshToken\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\b \x01(\x03R\tsessionId\"?\n" +
+	"session_id\x18\b \x01(\x03R\tsessionId\x12\x1f\n" +
+	"\vmfa_methods\x18\t \x03(\tR\n" +
+	"mfaMethods\x12*\n" +
+	"\x11totp_setup_secret\x18\n" +
+	" \x01(\tR\x0ftotpSetupSecret\x12+\n" +
+	"\x12totp_setup_qr_code\x18\v \x01(\tR\x0ftotpSetupQrCode\x12!\n" +
+	"\fbackup_codes\x18\f \x03(\tR\vbackupCodes\"?\n" +
 	"\x13RefreshTokenRequest\x12(\n" +
 	"\rrefresh_token\x18\x01 \x01(\tB\x03\xe0A\x02R\frefreshToken\"\x9c\x01\n" +
 	"\x14RefreshTokenResponse\x12!\n" +
@@ -2403,9 +2761,14 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"expires_in\x18\x03 \x01(\x03R\texpiresIn\x12#\n" +
 	"\rrefresh_token\x18\x04 \x01(\tR\frefreshToken\"7\n" +
 	"\x13SwitchTenantRequest\x12 \n" +
-	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\".\n" +
+	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\"\xb1\x01\n" +
 	"\x13ListSessionsRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\":\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tall_users\x18\x02 \x01(\bR\ballUsers\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\x12\x18\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\x12\x12\n" +
+	"\x04page\x18\x05 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\":\n" +
 	"\x14RevokeSessionRequest\x12\"\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\tsessionId\"\xac\x01\n" +
@@ -2441,18 +2804,32 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\x12&\n" +
 	"\fnew_password\x18\x03 \x01(\tB\x03\xe0A\x02R\vnewPassword\"7\n" +
 	"\x14SendResetCodeRequest\x12\x1f\n" +
-	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\">\n" +
-	"\x14UnlockAccountRequest\x12&\n" +
-	"\funlock_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vunlockToken\"\xa8\x02\n" +
+	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\"5\n" +
+	"\x18GetActivationInfoRequest\x12\x19\n" +
+	"\x05token\x18\x01 \x01(\tB\x03\xe0A\x02R\x05token\"\xac\x01\n" +
+	"\x19GetActivationInfoResponse\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x1b\n" +
+	"\treal_name\x18\x02 \x01(\tR\brealName\x12!\n" +
+	"\fmasked_email\x18\x03 \x01(\tR\vmaskedEmail\x12\x14\n" +
+	"\x05valid\x18\x04 \x01(\bR\x05valid\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\x03R\texpiresAt\"\xa4\x01\n" +
+	"\x16ActivateAccountRequest\x12\x19\n" +
+	"\x05token\x18\x01 \x01(\tB\x03\xe0A\x02R\x05token\x12\x1f\n" +
+	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\x12\x1f\n" +
+	"\vdevice_info\x18\x03 \x01(\tR\n" +
+	"deviceInfo\x12-\n" +
+	"\x12device_fingerprint\x18\x04 \x01(\tR\x11deviceFingerprint\"\xc0\x02\n" +
 	"\x0fRegisterRequest\x12\x1f\n" +
-	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\x12?\n" +
-	"\tcode_type\x18\x02 \x01(\x0e2\x1d.core.v1.VerificationCodeTypeB\x03\xe0A\x02R\bcodeType\x120\n" +
+	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\x12:\n" +
+	"\tcode_type\x18\x02 \x01(\x0e2\x1d.core.v1.VerificationCodeTypeR\bcodeType\x120\n" +
 	"\x11verification_code\x18\x03 \x01(\tB\x03\xe0A\x02R\x10verificationCode\x12\x1f\n" +
 	"\bpassword\x18\x04 \x01(\tB\x03\xe0A\x02R\bpassword\x12\x1a\n" +
 	"\busername\x18\x05 \x01(\tR\busername\x12\x1f\n" +
 	"\vcaptcha_key\x18\x06 \x01(\tR\n" +
 	"captchaKey\x12#\n" +
-	"\rcaptcha_value\x18\a \x01(\tR\fcaptchaValue\"\xd3\x01\n" +
+	"\rcaptcha_value\x18\a \x01(\tR\fcaptchaValue\x12\x1b\n" +
+	"\treal_name\x18\b \x01(\tR\brealName\"\xd3\x01\n" +
 	"\x10RegisterResponse\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03R\taccountId\x12\x1a\n" +
@@ -2462,12 +2839,13 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"token_type\x18\x04 \x01(\tR\ttokenType\x12\x1d\n" +
 	"\n" +
 	"expires_in\x18\x05 \x01(\x03R\texpiresIn\x12#\n" +
-	"\rrefresh_token\x18\x06 \x01(\tR\frefreshToken\"\x8a\x01\n" +
+	"\rrefresh_token\x18\x06 \x01(\tR\frefreshToken\"\xa3\x01\n" +
 	"\x17SendRegisterCodeRequest\x12\x1f\n" +
-	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\x12$\n" +
-	"\vcaptcha_key\x18\x02 \x01(\tB\x03\xe0A\x02R\n" +
-	"captchaKey\x12(\n" +
-	"\rcaptcha_value\x18\x03 \x01(\tB\x03\xe0A\x02R\fcaptchaValue\"\x98\x02\n" +
+	"\bidentity\x18\x01 \x01(\tB\x03\xe0A\x02R\bidentity\x12\x1f\n" +
+	"\vcaptcha_key\x18\x02 \x01(\tR\n" +
+	"captchaKey\x12#\n" +
+	"\rcaptcha_value\x18\x03 \x01(\tR\fcaptchaValue\x12!\n" +
+	"\fcaptcha_type\x18\x04 \x01(\tR\vcaptchaType\"\x98\x02\n" +
 	"\rTrustedDevice\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1f\n" +
 	"\vdevice_name\x18\x02 \x01(\tR\n" +
@@ -2515,19 +2893,21 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"\tRiskLevel\x12\f\n" +
 	"\bRISK_LOW\x10\x00\x12\x0f\n" +
 	"\vRISK_MEDIUM\x10\x01\x12\r\n" +
-	"\tRISK_HIGH\x10\x02*m\n" +
+	"\tRISK_HIGH\x10\x02*\x9b\x01\n" +
 	"\x10VerificationStep\x12\x11\n" +
 	"\rSTEP_PASSWORD\x10\x00\x12\x10\n" +
 	"\fSTEP_CAPTCHA\x10\x01\x12\x13\n" +
 	"\x0fSTEP_EMAIL_CODE\x10\x02\x12\x11\n" +
 	"\rSTEP_SMS_CODE\x10\x03\x12\f\n" +
-	"\bSTEP_2FA\x10\x04*\xc9\x01\n" +
+	"\bSTEP_2FA\x10\x04\x12\x12\n" +
+	"\x0eSTEP_2FA_SETUP\x10\x05\x12\x18\n" +
+	"\x14STEP_CHANGE_PASSWORD\x10\x06*\xc9\x01\n" +
 	"\x14VerificationCodeType\x12&\n" +
 	"\"VERIFICATION_CODE_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aVERIFICATION_CODE_TYPE_SMS\x10\x01\x12 \n" +
 	"\x1cVERIFICATION_CODE_TYPE_EMAIL\x10\x02\x12\x1f\n" +
 	"\x1bVERIFICATION_CODE_TYPE_TOTP\x10\x03\x12&\n" +
-	"\"VERIFICATION_CODE_TYPE_BACKUP_CODE\x10\x042\xd8\x12\n" +
+	"\"VERIFICATION_CODE_TYPE_BACKUP_CODE\x10\x042\xd6\x13\n" +
 	"\vAuthService\x12Y\n" +
 	"\x05Login\x12\x19.core.v1.AuthLoginRequest\x1a\x1a.core.v1.AuthLoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12T\n" +
 	"\x06Logout\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/auth/logout\x12[\n" +
@@ -2540,8 +2920,9 @@ const file_core_v1_auth_proto_rawDesc = "" +
 	"\vSendSmsCode\x12\x1b.core.v1.SendSmsCodeRequest\x1a\x1c.core.v1.SendSmsCodeResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/auth/send-sms-code\x12s\n" +
 	"\rSendEmailCode\x12\x1d.core.v1.SendEmailCodeRequest\x1a\x1e.core.v1.SendEmailCodeResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/auth/send-email-code\x12j\n" +
 	"\rResetPassword\x12\x1d.core.v1.ResetPasswordRequest\x1a\x16.google.protobuf.Empty\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/auth/reset-password\x12k\n" +
-	"\rSendResetCode\x12\x1d.core.v1.SendResetCodeRequest\x1a\x16.google.protobuf.Empty\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/auth/send-reset-code\x12j\n" +
-	"\rUnlockAccount\x12\x1d.core.v1.UnlockAccountRequest\x1a\x16.google.protobuf.Empty\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/auth/unlock-account\x12]\n" +
+	"\rSendResetCode\x12\x1d.core.v1.SendResetCodeRequest\x1a\x16.google.protobuf.Empty\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/auth/send-reset-code\x12z\n" +
+	"\x11GetActivationInfo\x12!.core.v1.GetActivationInfoRequest\x1a\".core.v1.GetActivationInfoResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/auth/activate/info\x12l\n" +
+	"\x0fActivateAccount\x12\x1f.core.v1.ActivateAccountRequest\x1a\x1a.core.v1.AuthLoginResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/activate\x12]\n" +
 	"\bRegister\x12\x18.core.v1.RegisterRequest\x1a\x19.core.v1.RegisterResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/register\x12t\n" +
 	"\x10SendRegisterCode\x12 .core.v1.SendRegisterCodeRequest\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/auth/send-register-code\x12s\n" +
 	"\x12ListTrustedDevices\x12\x16.google.protobuf.Empty\x1a#.core.v1.ListTrustedDevicesResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/auth/trusted-devices\x12~\n" +
@@ -2567,7 +2948,7 @@ func file_core_v1_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_core_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_core_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_core_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_core_v1_auth_proto_goTypes = []any{
 	(RiskLevel)(0),                     // 0: core.v1.RiskLevel
 	(VerificationStep)(0),              // 1: core.v1.VerificationStep
@@ -2589,29 +2970,31 @@ var file_core_v1_auth_proto_goTypes = []any{
 	(*SendEmailCodeResponse)(nil),      // 17: core.v1.SendEmailCodeResponse
 	(*ResetPasswordRequest)(nil),       // 18: core.v1.ResetPasswordRequest
 	(*SendResetCodeRequest)(nil),       // 19: core.v1.SendResetCodeRequest
-	(*UnlockAccountRequest)(nil),       // 20: core.v1.UnlockAccountRequest
-	(*RegisterRequest)(nil),            // 21: core.v1.RegisterRequest
-	(*RegisterResponse)(nil),           // 22: core.v1.RegisterResponse
-	(*SendRegisterCodeRequest)(nil),    // 23: core.v1.SendRegisterCodeRequest
-	(*TrustedDevice)(nil),              // 24: core.v1.TrustedDevice
-	(*ListTrustedDevicesResponse)(nil), // 25: core.v1.ListTrustedDevicesResponse
-	(*RemoveTrustedDeviceRequest)(nil), // 26: core.v1.RemoveTrustedDeviceRequest
-	(*Enable2FARequest)(nil),           // 27: core.v1.Enable2FARequest
-	(*Enable2FAResponse)(nil),          // 28: core.v1.Enable2FAResponse
-	(*Verify2FARequest)(nil),           // 29: core.v1.Verify2FARequest
-	(*Verify2FAResponse)(nil),          // 30: core.v1.Verify2FAResponse
-	(*VerifyAndEnable2FARequest)(nil),  // 31: core.v1.VerifyAndEnable2FARequest
-	(*VerifyAndEnable2FAResponse)(nil), // 32: core.v1.VerifyAndEnable2FAResponse
-	(*Disable2FARequest)(nil),          // 33: core.v1.Disable2FARequest
-	(*BackupCodesResponse)(nil),        // 34: core.v1.BackupCodesResponse
-	(*timestamppb.Timestamp)(nil),      // 35: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 36: google.protobuf.Empty
+	(*GetActivationInfoRequest)(nil),   // 20: core.v1.GetActivationInfoRequest
+	(*GetActivationInfoResponse)(nil),  // 21: core.v1.GetActivationInfoResponse
+	(*ActivateAccountRequest)(nil),     // 22: core.v1.ActivateAccountRequest
+	(*RegisterRequest)(nil),            // 23: core.v1.RegisterRequest
+	(*RegisterResponse)(nil),           // 24: core.v1.RegisterResponse
+	(*SendRegisterCodeRequest)(nil),    // 25: core.v1.SendRegisterCodeRequest
+	(*TrustedDevice)(nil),              // 26: core.v1.TrustedDevice
+	(*ListTrustedDevicesResponse)(nil), // 27: core.v1.ListTrustedDevicesResponse
+	(*RemoveTrustedDeviceRequest)(nil), // 28: core.v1.RemoveTrustedDeviceRequest
+	(*Enable2FARequest)(nil),           // 29: core.v1.Enable2FARequest
+	(*Enable2FAResponse)(nil),          // 30: core.v1.Enable2FAResponse
+	(*Verify2FARequest)(nil),           // 31: core.v1.Verify2FARequest
+	(*Verify2FAResponse)(nil),          // 32: core.v1.Verify2FAResponse
+	(*VerifyAndEnable2FARequest)(nil),  // 33: core.v1.VerifyAndEnable2FARequest
+	(*VerifyAndEnable2FAResponse)(nil), // 34: core.v1.VerifyAndEnable2FAResponse
+	(*Disable2FARequest)(nil),          // 35: core.v1.Disable2FARequest
+	(*BackupCodesResponse)(nil),        // 36: core.v1.BackupCodesResponse
+	(*timestamppb.Timestamp)(nil),      // 37: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),              // 38: google.protobuf.Empty
 }
 var file_core_v1_auth_proto_depIdxs = []int32{
-	35, // 0: core.v1.LoginSession.last_active_at:type_name -> google.protobuf.Timestamp
-	35, // 1: core.v1.LoginSession.expires_at:type_name -> google.protobuf.Timestamp
-	35, // 2: core.v1.LoginSession.created_at:type_name -> google.protobuf.Timestamp
-	35, // 3: core.v1.LoginSession.updated_at:type_name -> google.protobuf.Timestamp
+	37, // 0: core.v1.LoginSession.last_active_at:type_name -> google.protobuf.Timestamp
+	37, // 1: core.v1.LoginSession.expires_at:type_name -> google.protobuf.Timestamp
+	37, // 2: core.v1.LoginSession.created_at:type_name -> google.protobuf.Timestamp
+	37, // 3: core.v1.LoginSession.updated_at:type_name -> google.protobuf.Timestamp
 	3,  // 4: core.v1.ListSessionsResponse.items:type_name -> core.v1.LoginSession
 	2,  // 5: core.v1.AuthLoginRequest.verification_code_type:type_name -> core.v1.VerificationCodeType
 	1,  // 6: core.v1.AuthLoginResponse.next_step:type_name -> core.v1.VerificationStep
@@ -2619,12 +3002,12 @@ var file_core_v1_auth_proto_depIdxs = []int32{
 	2,  // 8: core.v1.SendSmsCodeResponse.code_type:type_name -> core.v1.VerificationCodeType
 	2,  // 9: core.v1.SendEmailCodeResponse.code_type:type_name -> core.v1.VerificationCodeType
 	2,  // 10: core.v1.RegisterRequest.code_type:type_name -> core.v1.VerificationCodeType
-	35, // 11: core.v1.TrustedDevice.last_used_at:type_name -> google.protobuf.Timestamp
-	35, // 12: core.v1.TrustedDevice.expires_at:type_name -> google.protobuf.Timestamp
-	24, // 13: core.v1.ListTrustedDevicesResponse.devices:type_name -> core.v1.TrustedDevice
+	37, // 11: core.v1.TrustedDevice.last_used_at:type_name -> google.protobuf.Timestamp
+	37, // 12: core.v1.TrustedDevice.expires_at:type_name -> google.protobuf.Timestamp
+	26, // 13: core.v1.ListTrustedDevicesResponse.devices:type_name -> core.v1.TrustedDevice
 	5,  // 14: core.v1.AuthService.Login:input_type -> core.v1.AuthLoginRequest
-	36, // 15: core.v1.AuthService.Logout:input_type -> google.protobuf.Empty
-	36, // 16: core.v1.AuthService.LogoutAll:input_type -> google.protobuf.Empty
+	38, // 15: core.v1.AuthService.Logout:input_type -> google.protobuf.Empty
+	38, // 16: core.v1.AuthService.LogoutAll:input_type -> google.protobuf.Empty
 	7,  // 17: core.v1.AuthService.RefreshToken:input_type -> core.v1.RefreshTokenRequest
 	9,  // 18: core.v1.AuthService.SwitchTenant:input_type -> core.v1.SwitchTenantRequest
 	10, // 19: core.v1.AuthService.ListSessions:input_type -> core.v1.ListSessionsRequest
@@ -2634,40 +3017,42 @@ var file_core_v1_auth_proto_depIdxs = []int32{
 	16, // 23: core.v1.AuthService.SendEmailCode:input_type -> core.v1.SendEmailCodeRequest
 	18, // 24: core.v1.AuthService.ResetPassword:input_type -> core.v1.ResetPasswordRequest
 	19, // 25: core.v1.AuthService.SendResetCode:input_type -> core.v1.SendResetCodeRequest
-	20, // 26: core.v1.AuthService.UnlockAccount:input_type -> core.v1.UnlockAccountRequest
-	21, // 27: core.v1.AuthService.Register:input_type -> core.v1.RegisterRequest
-	23, // 28: core.v1.AuthService.SendRegisterCode:input_type -> core.v1.SendRegisterCodeRequest
-	36, // 29: core.v1.AuthService.ListTrustedDevices:input_type -> google.protobuf.Empty
-	26, // 30: core.v1.AuthService.RemoveTrustedDevice:input_type -> core.v1.RemoveTrustedDeviceRequest
-	27, // 31: core.v1.AuthService.Enable2FA:input_type -> core.v1.Enable2FARequest
-	31, // 32: core.v1.AuthService.VerifyAndEnable2FA:input_type -> core.v1.VerifyAndEnable2FARequest
-	29, // 33: core.v1.AuthService.Verify2FA:input_type -> core.v1.Verify2FARequest
-	33, // 34: core.v1.AuthService.Disable2FA:input_type -> core.v1.Disable2FARequest
-	36, // 35: core.v1.AuthService.GenerateBackupCodes:input_type -> google.protobuf.Empty
-	6,  // 36: core.v1.AuthService.Login:output_type -> core.v1.AuthLoginResponse
-	36, // 37: core.v1.AuthService.Logout:output_type -> google.protobuf.Empty
-	36, // 38: core.v1.AuthService.LogoutAll:output_type -> google.protobuf.Empty
-	8,  // 39: core.v1.AuthService.RefreshToken:output_type -> core.v1.RefreshTokenResponse
-	8,  // 40: core.v1.AuthService.SwitchTenant:output_type -> core.v1.RefreshTokenResponse
-	4,  // 41: core.v1.AuthService.ListSessions:output_type -> core.v1.ListSessionsResponse
-	36, // 42: core.v1.AuthService.RevokeSession:output_type -> google.protobuf.Empty
-	13, // 43: core.v1.AuthService.CheckIdentity:output_type -> core.v1.CheckIdentityResponse
-	15, // 44: core.v1.AuthService.SendSmsCode:output_type -> core.v1.SendSmsCodeResponse
-	17, // 45: core.v1.AuthService.SendEmailCode:output_type -> core.v1.SendEmailCodeResponse
-	36, // 46: core.v1.AuthService.ResetPassword:output_type -> google.protobuf.Empty
-	36, // 47: core.v1.AuthService.SendResetCode:output_type -> google.protobuf.Empty
-	36, // 48: core.v1.AuthService.UnlockAccount:output_type -> google.protobuf.Empty
-	22, // 49: core.v1.AuthService.Register:output_type -> core.v1.RegisterResponse
-	36, // 50: core.v1.AuthService.SendRegisterCode:output_type -> google.protobuf.Empty
-	25, // 51: core.v1.AuthService.ListTrustedDevices:output_type -> core.v1.ListTrustedDevicesResponse
-	36, // 52: core.v1.AuthService.RemoveTrustedDevice:output_type -> google.protobuf.Empty
-	28, // 53: core.v1.AuthService.Enable2FA:output_type -> core.v1.Enable2FAResponse
-	32, // 54: core.v1.AuthService.VerifyAndEnable2FA:output_type -> core.v1.VerifyAndEnable2FAResponse
-	30, // 55: core.v1.AuthService.Verify2FA:output_type -> core.v1.Verify2FAResponse
-	36, // 56: core.v1.AuthService.Disable2FA:output_type -> google.protobuf.Empty
-	34, // 57: core.v1.AuthService.GenerateBackupCodes:output_type -> core.v1.BackupCodesResponse
-	36, // [36:58] is the sub-list for method output_type
-	14, // [14:36] is the sub-list for method input_type
+	20, // 26: core.v1.AuthService.GetActivationInfo:input_type -> core.v1.GetActivationInfoRequest
+	22, // 27: core.v1.AuthService.ActivateAccount:input_type -> core.v1.ActivateAccountRequest
+	23, // 28: core.v1.AuthService.Register:input_type -> core.v1.RegisterRequest
+	25, // 29: core.v1.AuthService.SendRegisterCode:input_type -> core.v1.SendRegisterCodeRequest
+	38, // 30: core.v1.AuthService.ListTrustedDevices:input_type -> google.protobuf.Empty
+	28, // 31: core.v1.AuthService.RemoveTrustedDevice:input_type -> core.v1.RemoveTrustedDeviceRequest
+	29, // 32: core.v1.AuthService.Enable2FA:input_type -> core.v1.Enable2FARequest
+	33, // 33: core.v1.AuthService.VerifyAndEnable2FA:input_type -> core.v1.VerifyAndEnable2FARequest
+	31, // 34: core.v1.AuthService.Verify2FA:input_type -> core.v1.Verify2FARequest
+	35, // 35: core.v1.AuthService.Disable2FA:input_type -> core.v1.Disable2FARequest
+	38, // 36: core.v1.AuthService.GenerateBackupCodes:input_type -> google.protobuf.Empty
+	6,  // 37: core.v1.AuthService.Login:output_type -> core.v1.AuthLoginResponse
+	38, // 38: core.v1.AuthService.Logout:output_type -> google.protobuf.Empty
+	38, // 39: core.v1.AuthService.LogoutAll:output_type -> google.protobuf.Empty
+	8,  // 40: core.v1.AuthService.RefreshToken:output_type -> core.v1.RefreshTokenResponse
+	8,  // 41: core.v1.AuthService.SwitchTenant:output_type -> core.v1.RefreshTokenResponse
+	4,  // 42: core.v1.AuthService.ListSessions:output_type -> core.v1.ListSessionsResponse
+	38, // 43: core.v1.AuthService.RevokeSession:output_type -> google.protobuf.Empty
+	13, // 44: core.v1.AuthService.CheckIdentity:output_type -> core.v1.CheckIdentityResponse
+	15, // 45: core.v1.AuthService.SendSmsCode:output_type -> core.v1.SendSmsCodeResponse
+	17, // 46: core.v1.AuthService.SendEmailCode:output_type -> core.v1.SendEmailCodeResponse
+	38, // 47: core.v1.AuthService.ResetPassword:output_type -> google.protobuf.Empty
+	38, // 48: core.v1.AuthService.SendResetCode:output_type -> google.protobuf.Empty
+	21, // 49: core.v1.AuthService.GetActivationInfo:output_type -> core.v1.GetActivationInfoResponse
+	6,  // 50: core.v1.AuthService.ActivateAccount:output_type -> core.v1.AuthLoginResponse
+	24, // 51: core.v1.AuthService.Register:output_type -> core.v1.RegisterResponse
+	38, // 52: core.v1.AuthService.SendRegisterCode:output_type -> google.protobuf.Empty
+	27, // 53: core.v1.AuthService.ListTrustedDevices:output_type -> core.v1.ListTrustedDevicesResponse
+	38, // 54: core.v1.AuthService.RemoveTrustedDevice:output_type -> google.protobuf.Empty
+	30, // 55: core.v1.AuthService.Enable2FA:output_type -> core.v1.Enable2FAResponse
+	34, // 56: core.v1.AuthService.VerifyAndEnable2FA:output_type -> core.v1.VerifyAndEnable2FAResponse
+	32, // 57: core.v1.AuthService.Verify2FA:output_type -> core.v1.Verify2FAResponse
+	38, // 58: core.v1.AuthService.Disable2FA:output_type -> google.protobuf.Empty
+	36, // 59: core.v1.AuthService.GenerateBackupCodes:output_type -> core.v1.BackupCodesResponse
+	37, // [37:60] is the sub-list for method output_type
+	14, // [14:37] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -2678,7 +3063,7 @@ func file_core_v1_auth_proto_init() {
 	if File_core_v1_auth_proto != nil {
 		return
 	}
-	file_core_v1_auth_proto_msgTypes[26].OneofWrappers = []any{
+	file_core_v1_auth_proto_msgTypes[28].OneofWrappers = []any{
 		(*Verify2FARequest_TotpCode)(nil),
 		(*Verify2FARequest_BackupCode)(nil),
 		(*Verify2FARequest_SmsCode)(nil),
@@ -2690,7 +3075,7 @@ func file_core_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_auth_proto_rawDesc), len(file_core_v1_auth_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   32,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

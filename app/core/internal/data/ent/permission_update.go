@@ -29,6 +29,48 @@ func (_u *PermissionUpdate) Where(ps ...predicate.Permission) *PermissionUpdate 
 	return _u
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *PermissionUpdate) SetTenantID(v int64) *PermissionUpdate {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *PermissionUpdate) SetNillableTenantID(v *int64) *PermissionUpdate {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *PermissionUpdate) AddTenantID(v int64) *PermissionUpdate {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetAppID sets the "app_id" field.
+func (_u *PermissionUpdate) SetAppID(v int64) *PermissionUpdate {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *PermissionUpdate) SetNillableAppID(v *int64) *PermissionUpdate {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *PermissionUpdate) AddAppID(v int64) *PermissionUpdate {
+	_u.mutation.AddAppID(v)
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *PermissionUpdate) SetName(v string) *PermissionUpdate {
 	_u.mutation.SetName(v)
@@ -282,6 +324,18 @@ func (_u *PermissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			}
 		}
 	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(permission.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(permission.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(permission.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(permission.FieldAppID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(permission.FieldName, field.TypeString, value)
 	}
@@ -371,6 +425,48 @@ type PermissionUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *PermissionMutation
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (_u *PermissionUpdateOne) SetTenantID(v int64) *PermissionUpdateOne {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *PermissionUpdateOne) SetNillableTenantID(v *int64) *PermissionUpdateOne {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *PermissionUpdateOne) AddTenantID(v int64) *PermissionUpdateOne {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetAppID sets the "app_id" field.
+func (_u *PermissionUpdateOne) SetAppID(v int64) *PermissionUpdateOne {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *PermissionUpdateOne) SetNillableAppID(v *int64) *PermissionUpdateOne {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *PermissionUpdateOne) AddAppID(v int64) *PermissionUpdateOne {
+	_u.mutation.AddAppID(v)
+	return _u
 }
 
 // SetName sets the "name" field.
@@ -655,6 +751,18 @@ func (_u *PermissionUpdateOne) sqlSave(ctx context.Context) (_node *Permission, 
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(permission.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(permission.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(permission.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(permission.FieldAppID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(permission.FieldName, field.TypeString, value)

@@ -76,9 +76,7 @@ app/<service>/migrations/
 
 - [ ] 为每个服务创建 `migrations/` 目录和初始迁移文件
   - `app/core/migrations/000001_init_core_schema.up.sql`
-  - `app/message/migrations/000001_init_message_schema.up.sql`
   - `app/mindcore/migrations/000001_init_mindcore_schema.up.sql`
-  - `app/storage/migrations/000001_init_storage_schema.up.sql`
   - 初始迁移文件由当前 ENT schema 导出，作为基线版本
   - 预期：每个服务的 `000001` 迁移文件可完整重建当前数据库结构
 

@@ -74,11 +74,6 @@ func OauthOpenid(v string) predicate.Oauth {
 	return predicate.Oauth(sql.FieldEQ(FieldOauthOpenid, v))
 }
 
-// Sex applies equality check predicate on the "sex" field. It's identical to SexEQ.
-func Sex(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldEQ(FieldSex, v))
-}
-
 // Nickname applies equality check predicate on the "nickname" field. It's identical to NicknameEQ.
 func Nickname(v string) predicate.Oauth {
 	return predicate.Oauth(sql.FieldEQ(FieldNickname, v))
@@ -332,46 +327,6 @@ func OauthOpenidEqualFold(v string) predicate.Oauth {
 // OauthOpenidContainsFold applies the ContainsFold predicate on the "oauth_openid" field.
 func OauthOpenidContainsFold(v string) predicate.Oauth {
 	return predicate.Oauth(sql.FieldContainsFold(FieldOauthOpenid, v))
-}
-
-// SexEQ applies the EQ predicate on the "sex" field.
-func SexEQ(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldEQ(FieldSex, v))
-}
-
-// SexNEQ applies the NEQ predicate on the "sex" field.
-func SexNEQ(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldNEQ(FieldSex, v))
-}
-
-// SexIn applies the In predicate on the "sex" field.
-func SexIn(vs ...int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldIn(FieldSex, vs...))
-}
-
-// SexNotIn applies the NotIn predicate on the "sex" field.
-func SexNotIn(vs ...int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldNotIn(FieldSex, vs...))
-}
-
-// SexGT applies the GT predicate on the "sex" field.
-func SexGT(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldGT(FieldSex, v))
-}
-
-// SexGTE applies the GTE predicate on the "sex" field.
-func SexGTE(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldGTE(FieldSex, v))
-}
-
-// SexLT applies the LT predicate on the "sex" field.
-func SexLT(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldLT(FieldSex, v))
-}
-
-// SexLTE applies the LTE predicate on the "sex" field.
-func SexLTE(v int) predicate.Oauth {
-	return predicate.Oauth(sql.FieldLTE(FieldSex, v))
 }
 
 // NicknameEQ applies the EQ predicate on the "nickname" field.

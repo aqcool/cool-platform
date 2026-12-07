@@ -25,8 +25,9 @@ const OperationConfigurationServiceGetConfiguration = "/core.v1.ConfigurationSer
 const OperationConfigurationServiceGetConfigurationByGroup = "/core.v1.ConfigurationService/GetConfigurationByGroup"
 const OperationConfigurationServiceGetConfigurationValue = "/core.v1.ConfigurationService/GetConfigurationValue"
 const OperationConfigurationServiceGetPublicLoginConfig = "/core.v1.ConfigurationService/GetPublicLoginConfig"
-const OperationConfigurationServiceGetTenantStorageConfig = "/core.v1.ConfigurationService/GetTenantStorageConfig"
 const OperationConfigurationServiceListConfigurations = "/core.v1.ConfigurationService/ListConfigurations"
+const OperationConfigurationServiceTestEmailConfig = "/core.v1.ConfigurationService/TestEmailConfig"
+const OperationConfigurationServiceTestSMSConfig = "/core.v1.ConfigurationService/TestSMSConfig"
 const OperationConfigurationServiceUpdateConfiguration = "/core.v1.ConfigurationService/UpdateConfiguration"
 
 type ConfigurationServiceHTTPServer interface {
@@ -44,11 +45,12 @@ type ConfigurationServiceHTTPServer interface {
 	GetConfigurationValue(context.Context, *GetConfigurationValueRequest) (*GetConfigurationValueResponse, error)
 	// GetPublicLoginConfig GetPublicLoginConfig gets the public login configuration.
 	GetPublicLoginConfig(context.Context, *emptypb.Empty) (*PublicLoginConfig, error)
-	// GetTenantStorageConfig GetTenantStorageConfig gets the tenant storage configuration.
-	// Returns tenant-specific config if is_custom=true, otherwise global default.
-	GetTenantStorageConfig(context.Context, *GetTenantStorageConfigRequest) (*TenantStorageConfigResponse, error)
 	// ListConfigurations ListConfigurations lists configurations with pagination.
 	ListConfigurations(context.Context, *ListConfigurationsRequest) (*ConfigurationList, error)
+	// TestEmailConfig TestEmailConfig tests email sending using current effective configuration.
+	TestEmailConfig(context.Context, *TestEmailConfigRequest) (*emptypb.Empty, error)
+	// TestSMSConfig TestSMSConfig tests SMS sending using current effective configuration.
+	TestSMSConfig(context.Context, *TestSMSConfigRequest) (*emptypb.Empty, error)
 	// UpdateConfiguration UpdateConfiguration updates an existing configuration.
 	UpdateConfiguration(context.Context, *Configuration) (*Configuration, error)
 }
@@ -64,7 +66,8 @@ func RegisterConfigurationServiceHTTPServer(s *http.Server, srv ConfigurationSer
 	r.Handle("POST", "/v1/configuration/batch-update", _ConfigurationService_BatchUpdateConfigurations0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/configuration/value", _ConfigurationService_GetConfigurationValue0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/public/configuration/login", _ConfigurationService_GetPublicLoginConfig0_HTTP_Handler(srv))
-	r.Handle("GET", "/v1/configuration/tenant-storage", _ConfigurationService_GetTenantStorageConfig0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/configuration/email/test", _ConfigurationService_TestEmailConfig0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/configuration/sms/test", _ConfigurationService_TestSMSConfig0_HTTP_Handler(srv))
 }
 
 func _ConfigurationService_GetConfiguration0_HTTP_Handler(srv ConfigurationServiceHTTPServer) func(ctx http.Context) error {
@@ -238,21 +241,40 @@ func _ConfigurationService_GetPublicLoginConfig0_HTTP_Handler(srv ConfigurationS
 	}
 }
 
-func _ConfigurationService_GetTenantStorageConfig0_HTTP_Handler(srv ConfigurationServiceHTTPServer) func(ctx http.Context) error {
+func _ConfigurationService_TestEmailConfig0_HTTP_Handler(srv ConfigurationServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in GetTenantStorageConfigRequest
-		if err := ctx.BindQuery(&in); err != nil {
+		var in TestEmailConfigRequest
+		if err := ctx.Bind(&in); err != nil {
 			return err
 		}
-		http.SetOperation(ctx, OperationConfigurationServiceGetTenantStorageConfig)
+		http.SetOperation(ctx, OperationConfigurationServiceTestEmailConfig)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.GetTenantStorageConfig(ctx, req.(*GetTenantStorageConfigRequest))
+			return srv.TestEmailConfig(ctx, req.(*TestEmailConfigRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantStorageConfigResponse)
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ConfigurationService_TestSMSConfig0_HTTP_Handler(srv ConfigurationServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in TestSMSConfigRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationConfigurationServiceTestSMSConfig)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.TestSMSConfig(ctx, req.(*TestSMSConfigRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
 		return ctx.Result(200, reply)
 	}
 }
@@ -272,11 +294,12 @@ type ConfigurationServiceHTTPClient interface {
 	GetConfigurationValue(ctx context.Context, req *GetConfigurationValueRequest, opts ...http.CallOption) (rsp *GetConfigurationValueResponse, err error)
 	// GetPublicLoginConfig GetPublicLoginConfig gets the public login configuration.
 	GetPublicLoginConfig(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *PublicLoginConfig, err error)
-	// GetTenantStorageConfig GetTenantStorageConfig gets the tenant storage configuration.
-	// Returns tenant-specific config if is_custom=true, otherwise global default.
-	GetTenantStorageConfig(ctx context.Context, req *GetTenantStorageConfigRequest, opts ...http.CallOption) (rsp *TenantStorageConfigResponse, err error)
 	// ListConfigurations ListConfigurations lists configurations with pagination.
 	ListConfigurations(ctx context.Context, req *ListConfigurationsRequest, opts ...http.CallOption) (rsp *ConfigurationList, err error)
+	// TestEmailConfig TestEmailConfig tests email sending using current effective configuration.
+	TestEmailConfig(ctx context.Context, req *TestEmailConfigRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// TestSMSConfig TestSMSConfig tests SMS sending using current effective configuration.
+	TestSMSConfig(ctx context.Context, req *TestSMSConfigRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// UpdateConfiguration UpdateConfiguration updates an existing configuration.
 	UpdateConfiguration(ctx context.Context, req *Configuration, opts ...http.CallOption) (rsp *Configuration, err error)
 }
@@ -411,24 +434,6 @@ func (c *ConfigurationServiceHTTPClientImpl) GetPublicLoginConfig(ctx context.Co
 	return &out, nil
 }
 
-// GetTenantStorageConfig GetTenantStorageConfig gets the tenant storage configuration.
-// Returns tenant-specific config if is_custom=true, otherwise global default.
-func (c *ConfigurationServiceHTTPClientImpl) GetTenantStorageConfig(ctx context.Context, in *GetTenantStorageConfigRequest, opts ...http.CallOption) (*TenantStorageConfigResponse, error) {
-	var out TenantStorageConfigResponse
-	pattern := "/v1/configuration/tenant-storage"
-	path := http.BuildPath(pattern, in, http.WithQueryParams())
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.Operation(OperationConfigurationServiceGetTenantStorageConfig),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
 // ListConfigurations ListConfigurations lists configurations with pagination.
 func (c *ConfigurationServiceHTTPClientImpl) ListConfigurations(ctx context.Context, in *ListConfigurationsRequest, opts ...http.CallOption) (*ConfigurationList, error) {
 	var out ConfigurationList
@@ -440,6 +445,42 @@ func (c *ConfigurationServiceHTTPClientImpl) ListConfigurations(ctx context.Cont
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// TestEmailConfig TestEmailConfig tests email sending using current effective configuration.
+func (c *ConfigurationServiceHTTPClientImpl) TestEmailConfig(ctx context.Context, in *TestEmailConfigRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/configuration/email/test"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationConfigurationServiceTestEmailConfig),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// TestSMSConfig TestSMSConfig tests SMS sending using current effective configuration.
+func (c *ConfigurationServiceHTTPClientImpl) TestSMSConfig(ctx context.Context, in *TestSMSConfigRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/configuration/sms/test"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationConfigurationServiceTestSMSConfig),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

@@ -69,6 +69,17 @@ func (r *deviceTrustRepo) GetTrustLevel(ctx context.Context, userID int64, devic
 
 // AddTrustedDevice 添加信任设备
 func (r *deviceTrustRepo) AddTrustedDevice(ctx context.Context, userID int64, deviceHash, ip, ua string, trustLevel int) error {
+	return r.AddTrustedDeviceWithTTL(ctx, userID, deviceHash, ip, ua, trustLevel, 30*24*time.Hour)
+}
+
+// AddTrustedDeviceWithTTL 添加信任设备并指定有效期
+func (r *deviceTrustRepo) AddTrustedDeviceWithTTL(ctx context.Context, userID int64, deviceHash, ip, ua string, trustLevel int, ttl time.Duration) error {
+	if ttl <= 0 {
+		ttl = 30 * 24 * time.Hour
+	}
+	now := time.Now()
+	expiresAt := now.Add(ttl)
+
 	// 检查是否已存在
 	existing, err := r.data.db.DeviceTrust.Query().
 		Where(
@@ -79,13 +90,23 @@ func (r *deviceTrustRepo) AddTrustedDevice(ctx context.Context, userID int64, de
 		First(ctx)
 
 	if err == nil {
-		// 更新现有设备
-		_, err = r.data.db.DeviceTrust.UpdateOne(existing).
+		// 更新现有设备（若原先仅有默认占位名则顺带补全可读设备名）
+		upd := r.data.db.DeviceTrust.UpdateOne(existing).
 			SetTrustLevel(trustLevel).
-			SetLastUsedAt(time.Now()).
-			SetExpiresAt(time.Now().Add(30 * 24 * time.Hour)). // 30天
-			Save(ctx)
+			SetLastUsedAt(now).
+			SetExpiresAt(expiresAt)
+		if existing.DeviceName == "" || existing.DeviceName == "未知设备" {
+			if parsed := biz.FormatDeviceFromUserAgent(ua); parsed != "" {
+				upd = upd.SetDeviceName(parsed)
+			}
+		}
+		_, err = upd.Save(ctx)
 		return err
+	}
+
+	deviceName := biz.FormatDeviceFromUserAgent(ua)
+	if deviceName == "" {
+		deviceName = "未知设备"
 	}
 
 	// 创建新设备
@@ -94,10 +115,10 @@ func (r *deviceTrustRepo) AddTrustedDevice(ctx context.Context, userID int64, de
 		SetUserID(userID).
 		SetIPAddress(ip).
 		SetUserAgent(ua).
-		SetDeviceName("未知设备").
+		SetDeviceName(deviceName).
 		SetTrustLevel(trustLevel).
-		SetLastUsedAt(time.Now()).
-		SetExpiresAt(time.Now().Add(30 * 24 * time.Hour)).
+		SetLastUsedAt(now).
+		SetExpiresAt(expiresAt).
 		Save(ctx)
 
 	return err

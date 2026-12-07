@@ -174,7 +174,7 @@ func (x *APIKey) GetUpdatedAt() *timestamppb.Timestamp {
 
 type CreateAPIKeyRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
-	TenantId       int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	TenantId       int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // 兼容保留字段，服务端统一从认证身份上下文注入租户 ID
 	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Scopes         []string               `protobuf:"bytes,3,rep,name=scopes,proto3" json:"scopes,omitempty"`
 	RateLimit      int32                  `protobuf:"varint,4,opt,name=rate_limit,json=rateLimit,proto3" json:"rate_limit,omitempty"` // 默认100
@@ -365,7 +365,7 @@ func (x *GetAPIKeyRequest) GetId() int64 {
 // ListAPIKeysRequest 列出API密钥请求
 type ListAPIKeysRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // 兼容保留字段，服务端统一从认证身份上下文注入租户 ID
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`                         // 页码，默认1
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // 每页数量，默认20
 	Status        int32                  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`                     // 状态过滤：1启用 2禁用 0全部
@@ -857,7 +857,7 @@ const file_core_v1_apikey_proto_rawDesc = "" +
 	"\x14core/v1/apikey.proto\x12\acore.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9e\x04\n" +
 	"\x06APIKey\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x03R\x02id\x12 \n" +
-	"\ttenant_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\btenantId\x12\x17\n" +
+	"\ttenant_id\x18\x02 \x01(\x03B\x03\xe0A\x03R\btenantId\x12\x17\n" +
 	"\x04name\x18\x03 \x01(\tB\x03\xe0A\x02R\x04name\x12\x15\n" +
 	"\x03key\x18\x04 \x01(\tB\x03\xe0A\x03R\x03key\x12\x1b\n" +
 	"\x06secret\x18\x05 \x01(\tB\x03\xe0A\x03R\x06secret\x12\x16\n" +
@@ -876,9 +876,9 @@ const file_core_v1_apikey_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"\x8c\x02\n" +
-	"\x13CreateAPIKeyRequest\x12 \n" +
-	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\x12\x17\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"\x87\x02\n" +
+	"\x13CreateAPIKeyRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12\x16\n" +
 	"\x06scopes\x18\x03 \x03(\tR\x06scopes\x12\x1d\n" +
 	"\n" +
@@ -892,9 +892,9 @@ const file_core_v1_apikey_proto_rawDesc = "" +
 	"\aapi_key\x18\x01 \x01(\v2\x0f.core.v1.APIKeyR\x06apiKey\x12\x16\n" +
 	"\x06secret\x18\x02 \x01(\tR\x06secret\"'\n" +
 	"\x10GetAPIKeyRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x7f\n" +
-	"\x12ListAPIKeysRequest\x12 \n" +
-	"\ttenant_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\btenantId\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"z\n" +
+	"\x12ListAPIKeysRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\x05R\x06status\"R\n" +

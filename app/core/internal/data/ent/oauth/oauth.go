@@ -21,8 +21,6 @@ const (
 	FieldOauthClient = "oauth_client"
 	// FieldOauthOpenid holds the string denoting the oauth_openid field in the database.
 	FieldOauthOpenid = "oauth_openid"
-	// FieldSex holds the string denoting the sex field in the database.
-	FieldSex = "sex"
 	// FieldNickname holds the string denoting the nickname field in the database.
 	FieldNickname = "nickname"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -42,7 +40,6 @@ var Columns = []string{
 	FieldUnionid,
 	FieldOauthClient,
 	FieldOauthOpenid,
-	FieldSex,
 	FieldNickname,
 	FieldStatus,
 	FieldCreatedAt,
@@ -68,8 +65,6 @@ var (
 	DefaultOauthClient string
 	// DefaultOauthOpenid holds the default value on creation for the "oauth_openid" field.
 	DefaultOauthOpenid string
-	// DefaultSex holds the default value on creation for the "sex" field.
-	DefaultSex int
 	// DefaultNickname holds the default value on creation for the "nickname" field.
 	DefaultNickname string
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -108,11 +103,6 @@ func ByOauthClient(opts ...sql.OrderTermOption) OrderOption {
 // ByOauthOpenid orders the results by the oauth_openid field.
 func ByOauthOpenid(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOauthOpenid, opts...).ToFunc()
-}
-
-// BySex orders the results by the sex field.
-func BySex(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSex, opts...).ToFunc()
 }
 
 // ByNickname orders the results by the nickname field.

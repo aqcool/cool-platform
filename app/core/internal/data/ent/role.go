@@ -3,7 +3,6 @@
 package ent
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -11,7 +10,6 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
 // 角色表
@@ -22,28 +20,22 @@ type Role struct {
 	ID int64 `json:"id,omitempty"`
 	// 租户ID
 	TenantID int64 `json:"tenant_id,omitempty"`
+	// 所属应用ID（0=租户全局角色）
+	AppID int64 `json:"app_id,omitempty"`
 	// 角色名称
 	Name string `json:"name,omitempty"`
 	// 角色权限字符串
 	Key string `json:"key,omitempty"`
-	// 数据范围
-	DataScope int `json:"data_scope,omitempty"`
-	// 自定义部门权限
-	CustomDept []int64 `json:"custom_dept,omitempty"`
-	// 上级角色ID
-	Pid int64 `json:"pid,omitempty"`
-	// 关系树等级
-	Level int `json:"level,omitempty"`
-	// 关系树
-	Tree string `json:"tree,omitempty"`
 	// 备注
 	Remark string `json:"remark,omitempty"`
 	// 排序
 	Sort int `json:"sort,omitempty"`
 	// 角色状态
 	Status int `json:"status,omitempty"`
-	// 访问策略（时间/IP/地域限制）
-	AccessPolicy *authz.AccessPolicy `json:"access_policy,omitempty"`
+	// 生效开始时间
+	ValidFrom *time.Time `json:"valid_from,omitempty"`
+	// 生效结束时间
+	ValidUntil *time.Time `json:"valid_until,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
@@ -56,13 +48,11 @@ func (*Role) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case role.FieldCustomDept, role.FieldAccessPolicy:
-			values[i] = new([]byte)
-		case role.FieldID, role.FieldTenantID, role.FieldDataScope, role.FieldPid, role.FieldLevel, role.FieldSort, role.FieldStatus:
+		case role.FieldID, role.FieldTenantID, role.FieldAppID, role.FieldSort, role.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case role.FieldName, role.FieldKey, role.FieldTree, role.FieldRemark:
+		case role.FieldName, role.FieldKey, role.FieldRemark:
 			values[i] = new(sql.NullString)
-		case role.FieldCreatedAt, role.FieldUpdatedAt:
+		case role.FieldValidFrom, role.FieldValidUntil, role.FieldCreatedAt, role.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -91,6 +81,12 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TenantID = value.Int64
 			}
+		case role.FieldAppID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field app_id", values[i])
+			} else if value.Valid {
+				_m.AppID = value.Int64
+			}
 		case role.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
@@ -102,38 +98,6 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field key", values[i])
 			} else if value.Valid {
 				_m.Key = value.String
-			}
-		case role.FieldDataScope:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field data_scope", values[i])
-			} else if value.Valid {
-				_m.DataScope = int(value.Int64)
-			}
-		case role.FieldCustomDept:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field custom_dept", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.CustomDept); err != nil {
-					return fmt.Errorf("unmarshal field custom_dept: %w", err)
-				}
-			}
-		case role.FieldPid:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field pid", values[i])
-			} else if value.Valid {
-				_m.Pid = value.Int64
-			}
-		case role.FieldLevel:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field level", values[i])
-			} else if value.Valid {
-				_m.Level = int(value.Int64)
-			}
-		case role.FieldTree:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field tree", values[i])
-			} else if value.Valid {
-				_m.Tree = value.String
 			}
 		case role.FieldRemark:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -153,13 +117,19 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = int(value.Int64)
 			}
-		case role.FieldAccessPolicy:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field access_policy", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.AccessPolicy); err != nil {
-					return fmt.Errorf("unmarshal field access_policy: %w", err)
-				}
+		case role.FieldValidFrom:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field valid_from", values[i])
+			} else if value.Valid {
+				_m.ValidFrom = new(time.Time)
+				*_m.ValidFrom = value.Time
+			}
+		case role.FieldValidUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field valid_until", values[i])
+			} else if value.Valid {
+				_m.ValidUntil = new(time.Time)
+				*_m.ValidUntil = value.Time
 			}
 		case role.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -212,26 +182,14 @@ func (_m *Role) String() string {
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
+	builder.WriteString("app_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AppID))
+	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
 	builder.WriteString("key=")
 	builder.WriteString(_m.Key)
-	builder.WriteString(", ")
-	builder.WriteString("data_scope=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DataScope))
-	builder.WriteString(", ")
-	builder.WriteString("custom_dept=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CustomDept))
-	builder.WriteString(", ")
-	builder.WriteString("pid=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Pid))
-	builder.WriteString(", ")
-	builder.WriteString("level=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Level))
-	builder.WriteString(", ")
-	builder.WriteString("tree=")
-	builder.WriteString(_m.Tree)
 	builder.WriteString(", ")
 	builder.WriteString("remark=")
 	builder.WriteString(_m.Remark)
@@ -242,8 +200,15 @@ func (_m *Role) String() string {
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
-	builder.WriteString("access_policy=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AccessPolicy))
+	if v := _m.ValidFrom; v != nil {
+		builder.WriteString("valid_from=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ValidUntil; v != nil {
+		builder.WriteString("valid_until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

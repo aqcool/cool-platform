@@ -18,21 +18,24 @@ var publicHTTPRoutes = authz.NewRoutePolicy(
 		"/v1/auth/send-register-code",
 		"/v1/auth/reset-password",
 		"/v1/auth/send-reset-code",
-		"/v1/auth/unlock-account",
+		"/v1/auth/activate/info",
+		"/v1/auth/activate",
 		"/v1/oauth/providers",
 		"/v1/oauth/login",
+		"/v1/webauthn/authenticate/start",
+		"/v1/webauthn/authenticate/finish",
 		"/v1/public/configuration/login",
 		"/v1/captcha/generate",
 		"/v1/captcha/verify",
 		"/.well-known/openid-configuration",
 		"/.well-known/jwks.json",
+		"/oauth/authorize",
 		"/oauth/token",
 		"/oauth/introspect",
 		"/oauth/revoke",
 		"/oauth/logout",
-		"/oauth/device_authorization",
 	},
-	[]string{"/v1/oauth/auth-url/"},
+	[]string{"/v1/oauth/auth-url/", "/v1/assets/"},
 )
 
 var authenticatedHTTPRoutes = authz.NewRoutePolicy(
@@ -49,7 +52,14 @@ var authenticatedHTTPRoutes = authz.NewRoutePolicy(
 		"/v1/auth/2fa/verify",
 		"/v1/auth/2fa/disable",
 		"/v1/auth/2fa/backup-codes",
+		"/v1/webauthn/register/start",
+		"/v1/webauthn/register/finish",
+		"/v1/webauthn/credentials",
+		"/v1/webauthn/credentials/update",
+		"/v1/webauthn/credentials/delete",
 		"/v1/account/profile",
+		"/v1/account/contact/send-code",
+		"/v1/account/contact/verify",
 		"/v1/account/access",
 		"/v1/account/contacts",
 		"/v1/account/change-password",
@@ -60,7 +70,7 @@ var authenticatedHTTPRoutes = authz.NewRoutePolicy(
 		"/v1/oauth/authorize/decision",
 		"/v1/oauth/authorizations",
 		"/v1/oauth/authorizations/revoke",
-		"/oauth/authorize",
+		"/v1/assets/upload",
 		"/oauth/userinfo",
 	},
 	[]string{"/v1/oauth/bindings/"},
@@ -73,15 +83,12 @@ var publicGRPCOperations = []string{
 
 var authenticatedGRPCOperations = []string{
 	"/core.v1.APIKeyService/ValidateAPIKey",
-	"/core.v1.ConfigurationService/GetTenantStorageConfig",
 	"/core.v1.AccountService/GetProfile",
-	"/core.v1.DeptService/GetDept",
 }
 
 // internalServiceGRPCOperations 允许服务间调用（SubjectService）在不携带租户上下文时访问。
 var internalServiceGRPCOperations = map[string]struct{}{
-	"/core.v1.APIKeyService/ValidateAPIKey":                {},
-	"/core.v1.ConfigurationService/GetTenantStorageConfig": {},
+	"/core.v1.APIKeyService/ValidateAPIKey": {},
 }
 
 type corePolicyResolver struct {

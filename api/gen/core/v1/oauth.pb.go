@@ -699,13 +699,15 @@ func (x *RevokeRequest) GetTokenTypeHint() string {
 type OAuthProvider struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 提供商 ID
-	Id int32 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// 提供商名称
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// 显示名称
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// 是否启用
-	Enabled       bool `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Enabled bool `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// 提供商类型（如 github/wechat/oidc 等）
+	ProviderType  string `protobuf:"bytes,5,opt,name=provider_type,json=providerType,proto3" json:"provider_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -740,7 +742,7 @@ func (*OAuthProvider) Descriptor() ([]byte, []int) {
 	return file_core_v1_oauth_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *OAuthProvider) GetId() int32 {
+func (x *OAuthProvider) GetId() int64 {
 	if x != nil {
 		return x.Id
 	}
@@ -766,6 +768,13 @@ func (x *OAuthProvider) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *OAuthProvider) GetProviderType() string {
+	if x != nil {
+		return x.ProviderType
+	}
+	return ""
 }
 
 // ListProvidersResponse 提供商列表响应
@@ -2449,12 +2458,13 @@ const file_core_v1_oauth_proto_rawDesc = "" +
 	"\tauth_time\x18\x11 \x01(\x03R\bauthTime\"R\n" +
 	"\rRevokeRequest\x12\x19\n" +
 	"\x05token\x18\x01 \x01(\tB\x03\xe0A\x02R\x05token\x12&\n" +
-	"\x0ftoken_type_hint\x18\x02 \x01(\tR\rtokenTypeHint\"p\n" +
+	"\x0ftoken_type_hint\x18\x02 \x01(\tR\rtokenTypeHint\"\x95\x01\n" +
 	"\rOAuthProvider\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x18\n" +
-	"\aenabled\x18\x04 \x01(\bR\aenabled\"M\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\x12#\n" +
+	"\rprovider_type\x18\x05 \x01(\tR\fproviderType\"M\n" +
 	"\x15ListProvidersResponse\x124\n" +
 	"\tproviders\x18\x01 \x03(\v2\x16.core.v1.OAuthProviderR\tproviders\"\\\n" +
 	"\x11GetAuthURLRequest\x12\x1f\n" +

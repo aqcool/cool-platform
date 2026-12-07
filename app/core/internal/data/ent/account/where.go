@@ -59,11 +59,6 @@ func TenantID(v int64) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldTenantID, v))
 }
 
-// DeptID applies equality check predicate on the "dept_id" field. It's identical to DeptIDEQ.
-func DeptID(v int64) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldDeptID, v))
-}
-
 // RealName applies equality check predicate on the "real_name" field. It's identical to RealNameEQ.
 func RealName(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldRealName, v))
@@ -79,16 +74,6 @@ func PasswordHash(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldPasswordHash, v))
 }
 
-// Salt applies equality check predicate on the "salt" field. It's identical to SaltEQ.
-func Salt(v string) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldSalt, v))
-}
-
-// PasswordResetToken applies equality check predicate on the "password_reset_token" field. It's identical to PasswordResetTokenEQ.
-func PasswordResetToken(v string) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldPasswordResetToken, v))
-}
-
 // PasswordChangedAt applies equality check predicate on the "password_changed_at" field. It's identical to PasswordChangedAtEQ.
 func PasswordChangedAt(v time.Time) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldPasswordChangedAt, v))
@@ -99,19 +84,24 @@ func Avatar(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldAvatar, v))
 }
 
-// Sex applies equality check predicate on the "sex" field. It's identical to SexEQ.
-func Sex(v int) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldSex, v))
-}
-
 // Email applies equality check predicate on the "email" field. It's identical to EmailEQ.
 func Email(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldEmail, v))
 }
 
+// EmailVerified applies equality check predicate on the "email_verified" field. It's identical to EmailVerifiedEQ.
+func EmailVerified(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldEmailVerified, v))
+}
+
 // Mobile applies equality check predicate on the "mobile" field. It's identical to MobileEQ.
 func Mobile(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldMobile, v))
+}
+
+// PhoneVerified applies equality check predicate on the "phone_verified" field. It's identical to PhoneVerifiedEQ.
+func PhoneVerified(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldPhoneVerified, v))
 }
 
 // LastActiveAt applies equality check predicate on the "last_active_at" field. It's identical to LastActiveAtEQ.
@@ -147,6 +137,11 @@ func MfaEnabled(v bool) predicate.Account {
 // MfaEnforced applies equality check predicate on the "mfa_enforced" field. It's identical to MfaEnforcedEQ.
 func MfaEnforced(v bool) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldMfaEnforced, v))
+}
+
+// MustChangePassword applies equality check predicate on the "must_change_password" field. It's identical to MustChangePasswordEQ.
+func MustChangePassword(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldMustChangePassword, v))
 }
 
 // Remark applies equality check predicate on the "remark" field. It's identical to RemarkEQ.
@@ -217,46 +212,6 @@ func TenantIDLT(v int64) predicate.Account {
 // TenantIDLTE applies the LTE predicate on the "tenant_id" field.
 func TenantIDLTE(v int64) predicate.Account {
 	return predicate.Account(sql.FieldLTE(FieldTenantID, v))
-}
-
-// DeptIDEQ applies the EQ predicate on the "dept_id" field.
-func DeptIDEQ(v int64) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldDeptID, v))
-}
-
-// DeptIDNEQ applies the NEQ predicate on the "dept_id" field.
-func DeptIDNEQ(v int64) predicate.Account {
-	return predicate.Account(sql.FieldNEQ(FieldDeptID, v))
-}
-
-// DeptIDIn applies the In predicate on the "dept_id" field.
-func DeptIDIn(vs ...int64) predicate.Account {
-	return predicate.Account(sql.FieldIn(FieldDeptID, vs...))
-}
-
-// DeptIDNotIn applies the NotIn predicate on the "dept_id" field.
-func DeptIDNotIn(vs ...int64) predicate.Account {
-	return predicate.Account(sql.FieldNotIn(FieldDeptID, vs...))
-}
-
-// DeptIDGT applies the GT predicate on the "dept_id" field.
-func DeptIDGT(v int64) predicate.Account {
-	return predicate.Account(sql.FieldGT(FieldDeptID, v))
-}
-
-// DeptIDGTE applies the GTE predicate on the "dept_id" field.
-func DeptIDGTE(v int64) predicate.Account {
-	return predicate.Account(sql.FieldGTE(FieldDeptID, v))
-}
-
-// DeptIDLT applies the LT predicate on the "dept_id" field.
-func DeptIDLT(v int64) predicate.Account {
-	return predicate.Account(sql.FieldLT(FieldDeptID, v))
-}
-
-// DeptIDLTE applies the LTE predicate on the "dept_id" field.
-func DeptIDLTE(v int64) predicate.Account {
-	return predicate.Account(sql.FieldLTE(FieldDeptID, v))
 }
 
 // RealNameEQ applies the EQ predicate on the "real_name" field.
@@ -454,146 +409,6 @@ func PasswordHashContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldPasswordHash, v))
 }
 
-// SaltEQ applies the EQ predicate on the "salt" field.
-func SaltEQ(v string) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldSalt, v))
-}
-
-// SaltNEQ applies the NEQ predicate on the "salt" field.
-func SaltNEQ(v string) predicate.Account {
-	return predicate.Account(sql.FieldNEQ(FieldSalt, v))
-}
-
-// SaltIn applies the In predicate on the "salt" field.
-func SaltIn(vs ...string) predicate.Account {
-	return predicate.Account(sql.FieldIn(FieldSalt, vs...))
-}
-
-// SaltNotIn applies the NotIn predicate on the "salt" field.
-func SaltNotIn(vs ...string) predicate.Account {
-	return predicate.Account(sql.FieldNotIn(FieldSalt, vs...))
-}
-
-// SaltGT applies the GT predicate on the "salt" field.
-func SaltGT(v string) predicate.Account {
-	return predicate.Account(sql.FieldGT(FieldSalt, v))
-}
-
-// SaltGTE applies the GTE predicate on the "salt" field.
-func SaltGTE(v string) predicate.Account {
-	return predicate.Account(sql.FieldGTE(FieldSalt, v))
-}
-
-// SaltLT applies the LT predicate on the "salt" field.
-func SaltLT(v string) predicate.Account {
-	return predicate.Account(sql.FieldLT(FieldSalt, v))
-}
-
-// SaltLTE applies the LTE predicate on the "salt" field.
-func SaltLTE(v string) predicate.Account {
-	return predicate.Account(sql.FieldLTE(FieldSalt, v))
-}
-
-// SaltContains applies the Contains predicate on the "salt" field.
-func SaltContains(v string) predicate.Account {
-	return predicate.Account(sql.FieldContains(FieldSalt, v))
-}
-
-// SaltHasPrefix applies the HasPrefix predicate on the "salt" field.
-func SaltHasPrefix(v string) predicate.Account {
-	return predicate.Account(sql.FieldHasPrefix(FieldSalt, v))
-}
-
-// SaltHasSuffix applies the HasSuffix predicate on the "salt" field.
-func SaltHasSuffix(v string) predicate.Account {
-	return predicate.Account(sql.FieldHasSuffix(FieldSalt, v))
-}
-
-// SaltEqualFold applies the EqualFold predicate on the "salt" field.
-func SaltEqualFold(v string) predicate.Account {
-	return predicate.Account(sql.FieldEqualFold(FieldSalt, v))
-}
-
-// SaltContainsFold applies the ContainsFold predicate on the "salt" field.
-func SaltContainsFold(v string) predicate.Account {
-	return predicate.Account(sql.FieldContainsFold(FieldSalt, v))
-}
-
-// PasswordResetTokenEQ applies the EQ predicate on the "password_reset_token" field.
-func PasswordResetTokenEQ(v string) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenNEQ applies the NEQ predicate on the "password_reset_token" field.
-func PasswordResetTokenNEQ(v string) predicate.Account {
-	return predicate.Account(sql.FieldNEQ(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenIn applies the In predicate on the "password_reset_token" field.
-func PasswordResetTokenIn(vs ...string) predicate.Account {
-	return predicate.Account(sql.FieldIn(FieldPasswordResetToken, vs...))
-}
-
-// PasswordResetTokenNotIn applies the NotIn predicate on the "password_reset_token" field.
-func PasswordResetTokenNotIn(vs ...string) predicate.Account {
-	return predicate.Account(sql.FieldNotIn(FieldPasswordResetToken, vs...))
-}
-
-// PasswordResetTokenGT applies the GT predicate on the "password_reset_token" field.
-func PasswordResetTokenGT(v string) predicate.Account {
-	return predicate.Account(sql.FieldGT(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenGTE applies the GTE predicate on the "password_reset_token" field.
-func PasswordResetTokenGTE(v string) predicate.Account {
-	return predicate.Account(sql.FieldGTE(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenLT applies the LT predicate on the "password_reset_token" field.
-func PasswordResetTokenLT(v string) predicate.Account {
-	return predicate.Account(sql.FieldLT(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenLTE applies the LTE predicate on the "password_reset_token" field.
-func PasswordResetTokenLTE(v string) predicate.Account {
-	return predicate.Account(sql.FieldLTE(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenContains applies the Contains predicate on the "password_reset_token" field.
-func PasswordResetTokenContains(v string) predicate.Account {
-	return predicate.Account(sql.FieldContains(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenHasPrefix applies the HasPrefix predicate on the "password_reset_token" field.
-func PasswordResetTokenHasPrefix(v string) predicate.Account {
-	return predicate.Account(sql.FieldHasPrefix(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenHasSuffix applies the HasSuffix predicate on the "password_reset_token" field.
-func PasswordResetTokenHasSuffix(v string) predicate.Account {
-	return predicate.Account(sql.FieldHasSuffix(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenIsNil applies the IsNil predicate on the "password_reset_token" field.
-func PasswordResetTokenIsNil() predicate.Account {
-	return predicate.Account(sql.FieldIsNull(FieldPasswordResetToken))
-}
-
-// PasswordResetTokenNotNil applies the NotNil predicate on the "password_reset_token" field.
-func PasswordResetTokenNotNil() predicate.Account {
-	return predicate.Account(sql.FieldNotNull(FieldPasswordResetToken))
-}
-
-// PasswordResetTokenEqualFold applies the EqualFold predicate on the "password_reset_token" field.
-func PasswordResetTokenEqualFold(v string) predicate.Account {
-	return predicate.Account(sql.FieldEqualFold(FieldPasswordResetToken, v))
-}
-
-// PasswordResetTokenContainsFold applies the ContainsFold predicate on the "password_reset_token" field.
-func PasswordResetTokenContainsFold(v string) predicate.Account {
-	return predicate.Account(sql.FieldContainsFold(FieldPasswordResetToken, v))
-}
-
 // PasswordChangedAtEQ applies the EQ predicate on the "password_changed_at" field.
 func PasswordChangedAtEQ(v time.Time) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldPasswordChangedAt, v))
@@ -719,46 +534,6 @@ func AvatarContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldAvatar, v))
 }
 
-// SexEQ applies the EQ predicate on the "sex" field.
-func SexEQ(v int) predicate.Account {
-	return predicate.Account(sql.FieldEQ(FieldSex, v))
-}
-
-// SexNEQ applies the NEQ predicate on the "sex" field.
-func SexNEQ(v int) predicate.Account {
-	return predicate.Account(sql.FieldNEQ(FieldSex, v))
-}
-
-// SexIn applies the In predicate on the "sex" field.
-func SexIn(vs ...int) predicate.Account {
-	return predicate.Account(sql.FieldIn(FieldSex, vs...))
-}
-
-// SexNotIn applies the NotIn predicate on the "sex" field.
-func SexNotIn(vs ...int) predicate.Account {
-	return predicate.Account(sql.FieldNotIn(FieldSex, vs...))
-}
-
-// SexGT applies the GT predicate on the "sex" field.
-func SexGT(v int) predicate.Account {
-	return predicate.Account(sql.FieldGT(FieldSex, v))
-}
-
-// SexGTE applies the GTE predicate on the "sex" field.
-func SexGTE(v int) predicate.Account {
-	return predicate.Account(sql.FieldGTE(FieldSex, v))
-}
-
-// SexLT applies the LT predicate on the "sex" field.
-func SexLT(v int) predicate.Account {
-	return predicate.Account(sql.FieldLT(FieldSex, v))
-}
-
-// SexLTE applies the LTE predicate on the "sex" field.
-func SexLTE(v int) predicate.Account {
-	return predicate.Account(sql.FieldLTE(FieldSex, v))
-}
-
 // EmailEQ applies the EQ predicate on the "email" field.
 func EmailEQ(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldEmail, v))
@@ -824,6 +599,16 @@ func EmailContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldEmail, v))
 }
 
+// EmailVerifiedEQ applies the EQ predicate on the "email_verified" field.
+func EmailVerifiedEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldEmailVerified, v))
+}
+
+// EmailVerifiedNEQ applies the NEQ predicate on the "email_verified" field.
+func EmailVerifiedNEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldEmailVerified, v))
+}
+
 // MobileEQ applies the EQ predicate on the "mobile" field.
 func MobileEQ(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldMobile, v))
@@ -887,6 +672,16 @@ func MobileEqualFold(v string) predicate.Account {
 // MobileContainsFold applies the ContainsFold predicate on the "mobile" field.
 func MobileContainsFold(v string) predicate.Account {
 	return predicate.Account(sql.FieldContainsFold(FieldMobile, v))
+}
+
+// PhoneVerifiedEQ applies the EQ predicate on the "phone_verified" field.
+func PhoneVerifiedEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldPhoneVerified, v))
+}
+
+// PhoneVerifiedNEQ applies the NEQ predicate on the "phone_verified" field.
+func PhoneVerifiedNEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldPhoneVerified, v))
 }
 
 // LastActiveAtEQ applies the EQ predicate on the "last_active_at" field.
@@ -1162,6 +957,16 @@ func MfaEnforcedEQ(v bool) predicate.Account {
 // MfaEnforcedNEQ applies the NEQ predicate on the "mfa_enforced" field.
 func MfaEnforcedNEQ(v bool) predicate.Account {
 	return predicate.Account(sql.FieldNEQ(FieldMfaEnforced, v))
+}
+
+// MustChangePasswordEQ applies the EQ predicate on the "must_change_password" field.
+func MustChangePasswordEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldMustChangePassword, v))
+}
+
+// MustChangePasswordNEQ applies the NEQ predicate on the "must_change_password" field.
+func MustChangePasswordNEQ(v bool) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldMustChangePassword, v))
 }
 
 // RemarkEQ applies the EQ predicate on the "remark" field.

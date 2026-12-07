@@ -22,13 +22,13 @@ const OperationRoleServiceAssignPermissions = "/core.v1.RoleService/AssignPermis
 const OperationRoleServiceAssignRoleToUser = "/core.v1.RoleService/AssignRoleToUser"
 const OperationRoleServiceCreateRole = "/core.v1.RoleService/CreateRole"
 const OperationRoleServiceDeleteRole = "/core.v1.RoleService/DeleteRole"
+const OperationRoleServiceGetIncludedRoles = "/core.v1.RoleService/GetIncludedRoles"
 const OperationRoleServiceGetRole = "/core.v1.RoleService/GetRole"
 const OperationRoleServiceGetRolePermissions = "/core.v1.RoleService/GetRolePermissions"
-const OperationRoleServiceGetRoleTree = "/core.v1.RoleService/GetRoleTree"
 const OperationRoleServiceGetRoleUsers = "/core.v1.RoleService/GetRoleUsers"
 const OperationRoleServiceListRoles = "/core.v1.RoleService/ListRoles"
-const OperationRoleServiceMoveRole = "/core.v1.RoleService/MoveRole"
 const OperationRoleServiceRevokeRoleFromUser = "/core.v1.RoleService/RevokeRoleFromUser"
+const OperationRoleServiceSetIncludedRoles = "/core.v1.RoleService/SetIncludedRoles"
 const OperationRoleServiceUpdateRole = "/core.v1.RoleService/UpdateRole"
 
 type RoleServiceHTTPServer interface {
@@ -40,20 +40,20 @@ type RoleServiceHTTPServer interface {
 	CreateRole(context.Context, *Role) (*Role, error)
 	// DeleteRole DeleteRole deletes a role by ID.
 	DeleteRole(context.Context, *DeleteRoleRequest) (*emptypb.Empty, error)
+	// GetIncludedRoles GetIncludedRoles retrieves direct included role IDs of a composite role.
+	GetIncludedRoles(context.Context, *GetIncludedRolesRequest) (*GetIncludedRolesResponse, error)
 	// GetRole GetRole retrieves a role by ID.
 	GetRole(context.Context, *GetRoleRequest) (*Role, error)
 	// GetRolePermissions GetRolePermissions retrieves action permissions assigned to a role.
 	GetRolePermissions(context.Context, *GetRolePermissionsRequest) (*GetRolePermissionsResponse, error)
-	// GetRoleTree GetRoleTree returns the role tree.
-	GetRoleTree(context.Context, *GetRoleTreeRequest) (*RoleTree, error)
 	// GetRoleUsers GetRoleUsers retrieves users assigned to a role.
 	GetRoleUsers(context.Context, *GetRoleUsersRequest) (*GetRoleUsersResponse, error)
 	// ListRoles ListRoles returns a list of roles.
 	ListRoles(context.Context, *ListRolesRequest) (*ListRolesResponse, error)
-	// MoveRole MoveRole moves a role to a new parent.
-	MoveRole(context.Context, *MoveRoleRequest) (*Role, error)
 	// RevokeRoleFromUser RevokeRoleFromUser revokes a role from a user.
 	RevokeRoleFromUser(context.Context, *RevokeRoleFromUserRequest) (*emptypb.Empty, error)
+	// SetIncludedRoles SetIncludedRoles replaces direct included role IDs of a composite role.
+	SetIncludedRoles(context.Context, *SetIncludedRolesRequest) (*emptypb.Empty, error)
 	// UpdateRole UpdateRole updates an existing role.
 	UpdateRole(context.Context, *Role) (*Role, error)
 }
@@ -65,13 +65,13 @@ func RegisterRoleServiceHTTPServer(s *http.Server, srv RoleServiceHTTPServer) {
 	r.Handle("POST", "/v1/role/create", _RoleService_CreateRole0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/role/update", _RoleService_UpdateRole0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/role/delete", _RoleService_DeleteRole0_HTTP_Handler(srv))
-	r.Handle("POST", "/v1/role/move", _RoleService_MoveRole0_HTTP_Handler(srv))
-	r.Handle("GET", "/v1/role/tree", _RoleService_GetRoleTree0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/role/users", _RoleService_AssignRoleToUser0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/role/users/delete", _RoleService_RevokeRoleFromUser0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/role/users", _RoleService_GetRoleUsers0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/role/permissions", _RoleService_AssignPermissions0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/role/permissions", _RoleService_GetRolePermissions0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/role/included-roles", _RoleService_GetIncludedRoles0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/role/included-roles", _RoleService_SetIncludedRoles0_HTTP_Handler(srv))
 }
 
 func _RoleService_ListRoles0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
@@ -165,44 +165,6 @@ func _RoleService_DeleteRole0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx h
 			return err
 		}
 		reply := out.(*emptypb.Empty)
-		return ctx.Result(200, reply)
-	}
-}
-
-func _RoleService_MoveRole0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
-	return func(ctx http.Context) error {
-		var in MoveRoleRequest
-		if err := ctx.Bind(&in); err != nil {
-			return err
-		}
-		http.SetOperation(ctx, OperationRoleServiceMoveRole)
-		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.MoveRole(ctx, req.(*MoveRoleRequest))
-		})
-		out, err := h(ctx, &in)
-		if err != nil {
-			return err
-		}
-		reply := out.(*Role)
-		return ctx.Result(200, reply)
-	}
-}
-
-func _RoleService_GetRoleTree0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
-	return func(ctx http.Context) error {
-		var in GetRoleTreeRequest
-		if err := ctx.BindQuery(&in); err != nil {
-			return err
-		}
-		http.SetOperation(ctx, OperationRoleServiceGetRoleTree)
-		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.GetRoleTree(ctx, req.(*GetRoleTreeRequest))
-		})
-		out, err := h(ctx, &in)
-		if err != nil {
-			return err
-		}
-		reply := out.(*RoleTree)
 		return ctx.Result(200, reply)
 	}
 }
@@ -302,6 +264,44 @@ func _RoleService_GetRolePermissions0_HTTP_Handler(srv RoleServiceHTTPServer) fu
 	}
 }
 
+func _RoleService_GetIncludedRoles0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GetIncludedRolesRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationRoleServiceGetIncludedRoles)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetIncludedRoles(ctx, req.(*GetIncludedRolesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*GetIncludedRolesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _RoleService_SetIncludedRoles0_HTTP_Handler(srv RoleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in SetIncludedRolesRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationRoleServiceSetIncludedRoles)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SetIncludedRoles(ctx, req.(*SetIncludedRolesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 type RoleServiceHTTPClient interface {
 	// AssignPermissions AssignPermissions assigns action permissions to a role.
 	AssignPermissions(ctx context.Context, req *AssignPermissionsRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
@@ -311,20 +311,20 @@ type RoleServiceHTTPClient interface {
 	CreateRole(ctx context.Context, req *Role, opts ...http.CallOption) (rsp *Role, err error)
 	// DeleteRole DeleteRole deletes a role by ID.
 	DeleteRole(ctx context.Context, req *DeleteRoleRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// GetIncludedRoles GetIncludedRoles retrieves direct included role IDs of a composite role.
+	GetIncludedRoles(ctx context.Context, req *GetIncludedRolesRequest, opts ...http.CallOption) (rsp *GetIncludedRolesResponse, err error)
 	// GetRole GetRole retrieves a role by ID.
 	GetRole(ctx context.Context, req *GetRoleRequest, opts ...http.CallOption) (rsp *Role, err error)
 	// GetRolePermissions GetRolePermissions retrieves action permissions assigned to a role.
 	GetRolePermissions(ctx context.Context, req *GetRolePermissionsRequest, opts ...http.CallOption) (rsp *GetRolePermissionsResponse, err error)
-	// GetRoleTree GetRoleTree returns the role tree.
-	GetRoleTree(ctx context.Context, req *GetRoleTreeRequest, opts ...http.CallOption) (rsp *RoleTree, err error)
 	// GetRoleUsers GetRoleUsers retrieves users assigned to a role.
 	GetRoleUsers(ctx context.Context, req *GetRoleUsersRequest, opts ...http.CallOption) (rsp *GetRoleUsersResponse, err error)
 	// ListRoles ListRoles returns a list of roles.
 	ListRoles(ctx context.Context, req *ListRolesRequest, opts ...http.CallOption) (rsp *ListRolesResponse, err error)
-	// MoveRole MoveRole moves a role to a new parent.
-	MoveRole(ctx context.Context, req *MoveRoleRequest, opts ...http.CallOption) (rsp *Role, err error)
 	// RevokeRoleFromUser RevokeRoleFromUser revokes a role from a user.
 	RevokeRoleFromUser(ctx context.Context, req *RevokeRoleFromUserRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// SetIncludedRoles SetIncludedRoles replaces direct included role IDs of a composite role.
+	SetIncludedRoles(ctx context.Context, req *SetIncludedRolesRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// UpdateRole UpdateRole updates an existing role.
 	UpdateRole(ctx context.Context, req *Role, opts ...http.CallOption) (rsp *Role, err error)
 }
@@ -409,6 +409,23 @@ func (c *RoleServiceHTTPClientImpl) DeleteRole(ctx context.Context, in *DeleteRo
 	return &out, nil
 }
 
+// GetIncludedRoles GetIncludedRoles retrieves direct included role IDs of a composite role.
+func (c *RoleServiceHTTPClientImpl) GetIncludedRoles(ctx context.Context, in *GetIncludedRolesRequest, opts ...http.CallOption) (*GetIncludedRolesResponse, error) {
+	var out GetIncludedRolesResponse
+	pattern := "/v1/role/included-roles"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationRoleServiceGetIncludedRoles),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // GetRole GetRole retrieves a role by ID.
 func (c *RoleServiceHTTPClientImpl) GetRole(ctx context.Context, in *GetRoleRequest, opts ...http.CallOption) (*Role, error) {
 	var out Role
@@ -434,23 +451,6 @@ func (c *RoleServiceHTTPClientImpl) GetRolePermissions(ctx context.Context, in *
 	opts = append([]http.CallOption{
 		http.Accept("application/protojson"),
 		http.Operation(OperationRoleServiceGetRolePermissions),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// GetRoleTree GetRoleTree returns the role tree.
-func (c *RoleServiceHTTPClientImpl) GetRoleTree(ctx context.Context, in *GetRoleTreeRequest, opts ...http.CallOption) (*RoleTree, error) {
-	var out RoleTree
-	pattern := "/v1/role/tree"
-	path := http.BuildPath(pattern, in, http.WithQueryParams())
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.Operation(OperationRoleServiceGetRoleTree),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
@@ -494,24 +494,6 @@ func (c *RoleServiceHTTPClientImpl) ListRoles(ctx context.Context, in *ListRoles
 	return &out, nil
 }
 
-// MoveRole MoveRole moves a role to a new parent.
-func (c *RoleServiceHTTPClientImpl) MoveRole(ctx context.Context, in *MoveRoleRequest, opts ...http.CallOption) (*Role, error) {
-	var out Role
-	pattern := "/v1/role/move"
-	path := http.BuildPath(pattern, in)
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.ContentType("application/protojson"),
-		http.Operation(OperationRoleServiceMoveRole),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
 // RevokeRoleFromUser RevokeRoleFromUser revokes a role from a user.
 func (c *RoleServiceHTTPClientImpl) RevokeRoleFromUser(ctx context.Context, in *RevokeRoleFromUserRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
 	var out emptypb.Empty
@@ -523,6 +505,24 @@ func (c *RoleServiceHTTPClientImpl) RevokeRoleFromUser(ctx context.Context, in *
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetIncludedRoles SetIncludedRoles replaces direct included role IDs of a composite role.
+func (c *RoleServiceHTTPClientImpl) SetIncludedRoles(ctx context.Context, in *SetIncludedRolesRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/role/included-roles"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationRoleServiceSetIncludedRoles),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

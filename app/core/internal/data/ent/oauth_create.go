@@ -76,20 +76,6 @@ func (_c *OauthCreate) SetNillableOauthOpenid(v *string) *OauthCreate {
 	return _c
 }
 
-// SetSex sets the "sex" field.
-func (_c *OauthCreate) SetSex(v int) *OauthCreate {
-	_c.mutation.SetSex(v)
-	return _c
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_c *OauthCreate) SetNillableSex(v *int) *OauthCreate {
-	if v != nil {
-		_c.SetSex(*v)
-	}
-	return _c
-}
-
 // SetNickname sets the "nickname" field.
 func (_c *OauthCreate) SetNickname(v string) *OauthCreate {
 	_c.mutation.SetNickname(v)
@@ -203,10 +189,6 @@ func (_c *OauthCreate) defaults() {
 		v := oauth.DefaultOauthOpenid
 		_c.mutation.SetOauthOpenid(v)
 	}
-	if _, ok := _c.mutation.Sex(); !ok {
-		v := oauth.DefaultSex
-		_c.mutation.SetSex(v)
-	}
 	if _, ok := _c.mutation.Nickname(); !ok {
 		v := oauth.DefaultNickname
 		_c.mutation.SetNickname(v)
@@ -238,9 +220,6 @@ func (_c *OauthCreate) check() error {
 	}
 	if _, ok := _c.mutation.OauthOpenid(); !ok {
 		return &ValidationError{Name: "oauth_openid", err: errors.New(`ent: missing required field "Oauth.oauth_openid"`)}
-	}
-	if _, ok := _c.mutation.Sex(); !ok {
-		return &ValidationError{Name: "sex", err: errors.New(`ent: missing required field "Oauth.sex"`)}
 	}
 	if _, ok := _c.mutation.Nickname(); !ok {
 		return &ValidationError{Name: "nickname", err: errors.New(`ent: missing required field "Oauth.nickname"`)}
@@ -301,10 +280,6 @@ func (_c *OauthCreate) createSpec() (*Oauth, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OauthOpenid(); ok {
 		_spec.SetField(oauth.FieldOauthOpenid, field.TypeString, value)
 		_node.OauthOpenid = value
-	}
-	if value, ok := _c.mutation.Sex(); ok {
-		_spec.SetField(oauth.FieldSex, field.TypeInt, value)
-		_node.Sex = value
 	}
 	if value, ok := _c.mutation.Nickname(); ok {
 		_spec.SetField(oauth.FieldNickname, field.TypeString, value)

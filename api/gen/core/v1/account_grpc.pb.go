@@ -21,6 +21,9 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	AccountService_GetProfile_FullMethodName              = "/core.v1.AccountService/GetProfile"
+	AccountService_UpdateProfile_FullMethodName           = "/core.v1.AccountService/UpdateProfile"
+	AccountService_SendContactCode_FullMethodName         = "/core.v1.AccountService/SendContactCode"
+	AccountService_VerifyContact_FullMethodName           = "/core.v1.AccountService/VerifyContact"
 	AccountService_GetAccess_FullMethodName               = "/core.v1.AccountService/GetAccess"
 	AccountService_ChangePassword_FullMethodName          = "/core.v1.AccountService/ChangePassword"
 	AccountService_GetPasswordPolicyStatus_FullMethodName = "/core.v1.AccountService/GetPasswordPolicyStatus"
@@ -33,6 +36,8 @@ const (
 	AccountService_AssignRoles_FullMethodName             = "/core.v1.AccountService/AssignRoles"
 	AccountService_GetAccountRoles_FullMethodName         = "/core.v1.AccountService/GetAccountRoles"
 	AccountService_UnlockAccount_FullMethodName           = "/core.v1.AccountService/UnlockAccount"
+	AccountService_ResetAccountPassword_FullMethodName    = "/core.v1.AccountService/ResetAccountPassword"
+	AccountService_ResendAccountInvite_FullMethodName     = "/core.v1.AccountService/ResendAccountInvite"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -40,6 +45,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AccountServiceClient interface {
 	GetProfile(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*Account, error)
+	UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*Account, error)
+	SendContactCode(ctx context.Context, in *SendContactCodeRequest, opts ...grpc.CallOption) (*SendContactCodeResponse, error)
+	VerifyContact(ctx context.Context, in *VerifyContactRequest, opts ...grpc.CallOption) (*Account, error)
 	GetAccess(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AccountAccess, error)
 	ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetPasswordPolicyStatus(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*PasswordPolicyStatus, error)
@@ -53,6 +61,8 @@ type AccountServiceClient interface {
 	AssignRoles(ctx context.Context, in *AssignRolesRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetAccountRoles(ctx context.Context, in *GetAccountRolesRequest, opts ...grpc.CallOption) (*ListRolesResponse, error)
 	UnlockAccount(ctx context.Context, in *UnlockAccountByAdminRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ResetAccountPassword(ctx context.Context, in *ResetAccountPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ResendAccountInvite(ctx context.Context, in *ResendAccountInviteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type accountServiceClient struct {
@@ -67,6 +77,36 @@ func (c *accountServiceClient) GetProfile(ctx context.Context, in *emptypb.Empty
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Account)
 	err := c.cc.Invoke(ctx, AccountService_GetProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*Account, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Account)
+	err := c.cc.Invoke(ctx, AccountService_UpdateProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) SendContactCode(ctx context.Context, in *SendContactCodeRequest, opts ...grpc.CallOption) (*SendContactCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendContactCodeResponse)
+	err := c.cc.Invoke(ctx, AccountService_SendContactCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) VerifyContact(ctx context.Context, in *VerifyContactRequest, opts ...grpc.CallOption) (*Account, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Account)
+	err := c.cc.Invoke(ctx, AccountService_VerifyContact_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -193,11 +233,34 @@ func (c *accountServiceClient) UnlockAccount(ctx context.Context, in *UnlockAcco
 	return out, nil
 }
 
+func (c *accountServiceClient) ResetAccountPassword(ctx context.Context, in *ResetAccountPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AccountService_ResetAccountPassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ResendAccountInvite(ctx context.Context, in *ResendAccountInviteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AccountService_ResendAccountInvite_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
 type AccountServiceServer interface {
 	GetProfile(context.Context, *emptypb.Empty) (*Account, error)
+	UpdateProfile(context.Context, *UpdateProfileRequest) (*Account, error)
+	SendContactCode(context.Context, *SendContactCodeRequest) (*SendContactCodeResponse, error)
+	VerifyContact(context.Context, *VerifyContactRequest) (*Account, error)
 	GetAccess(context.Context, *emptypb.Empty) (*AccountAccess, error)
 	ChangePassword(context.Context, *ChangePasswordRequest) (*emptypb.Empty, error)
 	GetPasswordPolicyStatus(context.Context, *emptypb.Empty) (*PasswordPolicyStatus, error)
@@ -211,6 +274,8 @@ type AccountServiceServer interface {
 	AssignRoles(context.Context, *AssignRolesRequest) (*emptypb.Empty, error)
 	GetAccountRoles(context.Context, *GetAccountRolesRequest) (*ListRolesResponse, error)
 	UnlockAccount(context.Context, *UnlockAccountByAdminRequest) (*emptypb.Empty, error)
+	ResetAccountPassword(context.Context, *ResetAccountPasswordRequest) (*emptypb.Empty, error)
+	ResendAccountInvite(context.Context, *ResendAccountInviteRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -223,6 +288,15 @@ type UnimplementedAccountServiceServer struct{}
 
 func (UnimplementedAccountServiceServer) GetProfile(context.Context, *emptypb.Empty) (*Account, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
+}
+func (UnimplementedAccountServiceServer) UpdateProfile(context.Context, *UpdateProfileRequest) (*Account, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateProfile not implemented")
+}
+func (UnimplementedAccountServiceServer) SendContactCode(context.Context, *SendContactCodeRequest) (*SendContactCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendContactCode not implemented")
+}
+func (UnimplementedAccountServiceServer) VerifyContact(context.Context, *VerifyContactRequest) (*Account, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyContact not implemented")
 }
 func (UnimplementedAccountServiceServer) GetAccess(context.Context, *emptypb.Empty) (*AccountAccess, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAccess not implemented")
@@ -260,6 +334,12 @@ func (UnimplementedAccountServiceServer) GetAccountRoles(context.Context, *GetAc
 func (UnimplementedAccountServiceServer) UnlockAccount(context.Context, *UnlockAccountByAdminRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method UnlockAccount not implemented")
 }
+func (UnimplementedAccountServiceServer) ResetAccountPassword(context.Context, *ResetAccountPasswordRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetAccountPassword not implemented")
+}
+func (UnimplementedAccountServiceServer) ResendAccountInvite(context.Context, *ResendAccountInviteRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResendAccountInvite not implemented")
+}
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
 
@@ -295,6 +375,60 @@ func _AccountService_GetProfile_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).GetProfile(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_UpdateProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).UpdateProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_UpdateProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).UpdateProfile(ctx, req.(*UpdateProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_SendContactCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendContactCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).SendContactCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_SendContactCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).SendContactCode(ctx, req.(*SendContactCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_VerifyContact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyContactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).VerifyContact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_VerifyContact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).VerifyContact(ctx, req.(*VerifyContactRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -515,6 +649,42 @@ func _AccountService_UnlockAccount_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_ResetAccountPassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetAccountPasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ResetAccountPassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ResetAccountPassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ResetAccountPassword(ctx, req.(*ResetAccountPasswordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ResendAccountInvite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResendAccountInviteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ResendAccountInvite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ResendAccountInvite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ResendAccountInvite(ctx, req.(*ResendAccountInviteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -525,6 +695,18 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetProfile",
 			Handler:    _AccountService_GetProfile_Handler,
+		},
+		{
+			MethodName: "UpdateProfile",
+			Handler:    _AccountService_UpdateProfile_Handler,
+		},
+		{
+			MethodName: "SendContactCode",
+			Handler:    _AccountService_SendContactCode_Handler,
+		},
+		{
+			MethodName: "VerifyContact",
+			Handler:    _AccountService_VerifyContact_Handler,
 		},
 		{
 			MethodName: "GetAccess",
@@ -573,6 +755,14 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UnlockAccount",
 			Handler:    _AccountService_UnlockAccount_Handler,
+		},
+		{
+			MethodName: "ResetAccountPassword",
+			Handler:    _AccountService_ResetAccountPassword_Handler,
+		},
+		{
+			MethodName: "ResendAccountInvite",
+			Handler:    _AccountService_ResendAccountInvite_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

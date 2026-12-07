@@ -107,7 +107,6 @@ func (r *oauthRepo) CreateAccountWithBinding(ctx context.Context, account *ent.A
 		SetMobile(account.Mobile).
 		SetAvatar(account.Avatar).
 		SetPasswordHash(account.PasswordHash).
-		SetSalt(account.Salt).
 		SetStatus(account.Status).
 		Save(ctx)
 	if err != nil {

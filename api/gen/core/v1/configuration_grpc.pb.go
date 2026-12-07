@@ -29,7 +29,8 @@ const (
 	ConfigurationService_BatchUpdateConfigurations_FullMethodName = "/core.v1.ConfigurationService/BatchUpdateConfigurations"
 	ConfigurationService_GetConfigurationValue_FullMethodName     = "/core.v1.ConfigurationService/GetConfigurationValue"
 	ConfigurationService_GetPublicLoginConfig_FullMethodName      = "/core.v1.ConfigurationService/GetPublicLoginConfig"
-	ConfigurationService_GetTenantStorageConfig_FullMethodName    = "/core.v1.ConfigurationService/GetTenantStorageConfig"
+	ConfigurationService_TestEmailConfig_FullMethodName           = "/core.v1.ConfigurationService/TestEmailConfig"
+	ConfigurationService_TestSMSConfig_FullMethodName             = "/core.v1.ConfigurationService/TestSMSConfig"
 )
 
 // ConfigurationServiceClient is the client API for ConfigurationService service.
@@ -54,9 +55,10 @@ type ConfigurationServiceClient interface {
 	GetConfigurationValue(ctx context.Context, in *GetConfigurationValueRequest, opts ...grpc.CallOption) (*GetConfigurationValueResponse, error)
 	// GetPublicLoginConfig gets the public login configuration.
 	GetPublicLoginConfig(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*PublicLoginConfig, error)
-	// GetTenantStorageConfig gets the tenant storage configuration.
-	// Returns tenant-specific config if is_custom=true, otherwise global default.
-	GetTenantStorageConfig(ctx context.Context, in *GetTenantStorageConfigRequest, opts ...grpc.CallOption) (*TenantStorageConfigResponse, error)
+	// TestEmailConfig tests email sending using current effective configuration.
+	TestEmailConfig(ctx context.Context, in *TestEmailConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// TestSMSConfig tests SMS sending using current effective configuration.
+	TestSMSConfig(ctx context.Context, in *TestSMSConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type configurationServiceClient struct {
@@ -157,10 +159,20 @@ func (c *configurationServiceClient) GetPublicLoginConfig(ctx context.Context, i
 	return out, nil
 }
 
-func (c *configurationServiceClient) GetTenantStorageConfig(ctx context.Context, in *GetTenantStorageConfigRequest, opts ...grpc.CallOption) (*TenantStorageConfigResponse, error) {
+func (c *configurationServiceClient) TestEmailConfig(ctx context.Context, in *TestEmailConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantStorageConfigResponse)
-	err := c.cc.Invoke(ctx, ConfigurationService_GetTenantStorageConfig_FullMethodName, in, out, cOpts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ConfigurationService_TestEmailConfig_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *configurationServiceClient) TestSMSConfig(ctx context.Context, in *TestSMSConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ConfigurationService_TestSMSConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -189,9 +201,10 @@ type ConfigurationServiceServer interface {
 	GetConfigurationValue(context.Context, *GetConfigurationValueRequest) (*GetConfigurationValueResponse, error)
 	// GetPublicLoginConfig gets the public login configuration.
 	GetPublicLoginConfig(context.Context, *emptypb.Empty) (*PublicLoginConfig, error)
-	// GetTenantStorageConfig gets the tenant storage configuration.
-	// Returns tenant-specific config if is_custom=true, otherwise global default.
-	GetTenantStorageConfig(context.Context, *GetTenantStorageConfigRequest) (*TenantStorageConfigResponse, error)
+	// TestEmailConfig tests email sending using current effective configuration.
+	TestEmailConfig(context.Context, *TestEmailConfigRequest) (*emptypb.Empty, error)
+	// TestSMSConfig tests SMS sending using current effective configuration.
+	TestSMSConfig(context.Context, *TestSMSConfigRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedConfigurationServiceServer()
 }
 
@@ -229,8 +242,11 @@ func (UnimplementedConfigurationServiceServer) GetConfigurationValue(context.Con
 func (UnimplementedConfigurationServiceServer) GetPublicLoginConfig(context.Context, *emptypb.Empty) (*PublicLoginConfig, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPublicLoginConfig not implemented")
 }
-func (UnimplementedConfigurationServiceServer) GetTenantStorageConfig(context.Context, *GetTenantStorageConfigRequest) (*TenantStorageConfigResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetTenantStorageConfig not implemented")
+func (UnimplementedConfigurationServiceServer) TestEmailConfig(context.Context, *TestEmailConfigRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method TestEmailConfig not implemented")
+}
+func (UnimplementedConfigurationServiceServer) TestSMSConfig(context.Context, *TestSMSConfigRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method TestSMSConfig not implemented")
 }
 func (UnimplementedConfigurationServiceServer) mustEmbedUnimplementedConfigurationServiceServer() {}
 func (UnimplementedConfigurationServiceServer) testEmbeddedByValue()                              {}
@@ -415,20 +431,38 @@ func _ConfigurationService_GetPublicLoginConfig_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ConfigurationService_GetTenantStorageConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetTenantStorageConfigRequest)
+func _ConfigurationService_TestEmailConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TestEmailConfigRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ConfigurationServiceServer).GetTenantStorageConfig(ctx, in)
+		return srv.(ConfigurationServiceServer).TestEmailConfig(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ConfigurationService_GetTenantStorageConfig_FullMethodName,
+		FullMethod: ConfigurationService_TestEmailConfig_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ConfigurationServiceServer).GetTenantStorageConfig(ctx, req.(*GetTenantStorageConfigRequest))
+		return srv.(ConfigurationServiceServer).TestEmailConfig(ctx, req.(*TestEmailConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ConfigurationService_TestSMSConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TestSMSConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConfigurationServiceServer).TestSMSConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ConfigurationService_TestSMSConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConfigurationServiceServer).TestSMSConfig(ctx, req.(*TestSMSConfigRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -477,8 +511,12 @@ var ConfigurationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ConfigurationService_GetPublicLoginConfig_Handler,
 		},
 		{
-			MethodName: "GetTenantStorageConfig",
-			Handler:    _ConfigurationService_GetTenantStorageConfig_Handler,
+			MethodName: "TestEmailConfig",
+			Handler:    _ConfigurationService_TestEmailConfig_Handler,
+		},
+		{
+			MethodName: "TestSMSConfig",
+			Handler:    _ConfigurationService_TestSMSConfig_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -9,22 +9,16 @@
 将应用拆分为多个独立部署的服务，每个服务负责特定业务能力：
 
 - **Gateway Service**：统一 API 网关（HTTP `:8080`），负责路由转发、限流、CORS、外部认证与内部短 JWT 签发
-- **Core Service**：核心身份与权限服务（HTTP `:8300` / gRPC `:9300`），负责认证、账号、角色、权限、组织、租户与系统配置
-- **Storage Service**：文件存储服务（HTTP `:8103` / gRPC `:9103`），负责文件上传下载、目录管理与 S3 对象存储适配
-- **Message Service**：消息服务（HTTP `:8500` / Socket.IO `:8600`），负责 IM 即时通讯、邮件、短信、通知与模板管理
+- **Core Service**：核心身份与权限服务（HTTP `:8300` / gRPC `:9300`），负责认证、账号、角色、权限、组织、租户、系统配置与 IAM 图片资产/消息投递
 - **MindCore Service**：AI 智能服务（HTTP `:8400` / gRPC `:9400`），负责 Agent、Workflow、Knowledge、Plugin 与评测
 
 ### gRPC
 
-Google 开源的高性能 RPC 框架，使用 Protocol Buffers 序列化，用于 Core、Storage、MindCore 等服务间内部通信。
+Google 开源的高性能 RPC 框架，使用 Protocol Buffers 序列化，用于 Core、MindCore 等服务间内部通信。
 
 ### RESTful API
 
 基于 HTTP 协议的 API 设计风格。Cool-Platform 遵循 Google AIP 规范，统一使用 `/v1/{entity}/{action}` 路径约定。
-
-### Socket.IO
-
-内嵌于 Message 服务的实时双向通讯通道（端口 `8600`，支持 polling 自动升级到 WebSocket），通过 Gateway 同源 `/socket.io/*` 代理对外提供 IM 实时推送。
 
 ## 认证与安全术语
 
@@ -36,9 +30,9 @@ Google 开源的高性能 RPC 框架，使用 Protocol Buffers 序列化，用�
 
 Gateway 校验外部用户 JWT / API Key 后，或微服务间内部调用时，使用 `INTERNAL_JWT_SECRET`（`COOL_INTERNAL_JWT_SECRET`）签发的短生命周期 HS256 JWT，通过 `X-Internal-Token` 请求头传递给下游服务，替代明文 `X-User-*` 透传头以防止身份伪造。
 
-### Casbin
+### OpenFGA
 
-基于策略的访问控制引擎，Cool-Platform 采用 RBAC with domains（租户域隔离）模型执行细粒度接口与操作权限校验。
+基于 Schema 1.1 的关系型细粒度访问控制引擎（ReBAC/RBAC），Cool-Platform 通过租户命名空间、部门层级继承、复合角色包含图与时间窗条件执行权限与访问门禁校验。
 
 ### SSRF 出站防护 (`pkg/security`)
 
@@ -66,9 +60,9 @@ Gateway 校验外部用户 JWT / API Key 后，或微服务间内部调用时，
 
 组织架构单元，支持树形结构。
 
-### 岗位 (Post)
+### 用户组 (User Group)
 
-职位定义，关联账号和职责。
+租户内多对多账号分组，用于批量继承角色授权、应用访问策略以及 OIDC `groups` Claim 下发。
 
 ### RBAC (Role-Based Access Control)
 
@@ -110,7 +104,7 @@ Google 的 API 设计规范，提供标准化的资源命名、分页与错误�
 
 ### RustFS
 
-S3 兼容的高性能对象存储服务，作为 Storage 服务的默认文件存储后端。
+S3 兼容的高性能对象存储服务，通过共享库 `pkg/storage` 供 Core 和 MindCore 读写对象。
 
 ### Hatchet
 

@@ -27,7 +27,7 @@ func (Configuration) Annotations() []schema.Annotation {
 func (Configuration) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("配置ID"),
-		field.Int64("tenant_id").Default(0).Comment("租户ID，0=全局配置"),
+		field.Int64("tenant_id").Default(0).Comment("租户ID"),
 		field.String("group").Default("").Comment("配置分组"),
 		field.String("name").Comment("参数名称"),
 		field.String("type").Default("string").Comment("键值类型:string,int,uint,bool,TIMESTAMP,date"),

@@ -13,18 +13,16 @@ var (
 	AccountColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "dept_id", Type: field.TypeInt64, Default: 0},
 		{Name: "real_name", Type: field.TypeString, Default: ""},
-		{Name: "username", Type: field.TypeString, Unique: true},
+		{Name: "username", Type: field.TypeString},
 		{Name: "password_hash", Type: field.TypeString},
-		{Name: "salt", Type: field.TypeString, Default: ""},
-		{Name: "password_reset_token", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "password_changed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "password_history", Type: field.TypeJSON, Nullable: true},
 		{Name: "avatar", Type: field.TypeString, Default: ""},
-		{Name: "sex", Type: field.TypeInt, Default: 0},
 		{Name: "email", Type: field.TypeString, Default: ""},
+		{Name: "email_verified", Type: field.TypeBool, Default: false},
 		{Name: "mobile", Type: field.TypeString, Default: ""},
+		{Name: "phone_verified", Type: field.TypeBool, Default: false},
 		{Name: "last_active_at", Type: field.TypeTime, Nullable: true},
 		{Name: "failed_login_count", Type: field.TypeInt, Default: 0},
 		{Name: "locked_until", Type: field.TypeTime, Nullable: true},
@@ -32,6 +30,7 @@ var (
 		{Name: "last_login_ip", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "mfa_enabled", Type: field.TypeBool, Default: false},
 		{Name: "mfa_enforced", Type: field.TypeBool, Default: false},
+		{Name: "must_change_password", Type: field.TypeBool, Default: false},
 		{Name: "remark", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeInt, Default: 1},
 		{Name: "created_at", Type: field.TypeTime},
@@ -51,48 +50,90 @@ var (
 				Columns: []*schema.Column{AccountColumns[1]},
 			},
 			{
-				Name:    "account_username",
-				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[4]},
+				Name:    "account_tenant_id_username",
+				Unique:  true,
+				Columns: []*schema.Column{AccountColumns[1], AccountColumns[3]},
 			},
 			{
 				Name:    "account_email",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[12]},
+				Columns: []*schema.Column{AccountColumns[8]},
 			},
 			{
 				Name:    "account_mobile",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[13]},
+				Columns: []*schema.Column{AccountColumns[10]},
 			},
 			{
 				Name:    "account_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[22]},
+				Columns: []*schema.Column{AccountColumns[21]},
 			},
 			{
 				Name:    "account_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[1], AccountColumns[22]},
+				Columns: []*schema.Column{AccountColumns[1], AccountColumns[21]},
 			},
 		},
 	}
-	// AccountPostColumns holds the columns for the "account_post" table.
-	AccountPostColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "account_id", Type: field.TypeInt64},
-		{Name: "post_id", Type: field.TypeInt64},
+	// AdminEventsColumns holds the columns for the "admin_events" table.
+	AdminEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "event_type", Type: field.TypeString, Size: 64},
+		{Name: "operation_type", Type: field.TypeString, Size: 16},
+		{Name: "resource_type", Type: field.TypeString, Size: 32},
+		{Name: "actor_id", Type: field.TypeInt64, Default: 0},
+		{Name: "actor_type", Type: field.TypeString, Size: 24, Default: "user"},
+		{Name: "actor_name", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "target_type", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "target_id", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "target_name", Type: field.TypeString, Size: 256, Default: ""},
+		{Name: "targets", Type: field.TypeJSON, Nullable: true},
+		{Name: "target_refs", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "outcome", Type: field.TypeString, Size: 16, Default: "success"},
+		{Name: "summary", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "representation", Type: field.TypeJSON, Nullable: true},
+		{Name: "ip_address", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "user_agent", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "trace_id", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "created_at", Type: field.TypeTime},
 	}
-	// AccountPostTable holds the schema information for the "account_post" table.
-	AccountPostTable = &schema.Table{
-		Name:       "account_post",
-		Columns:    AccountPostColumns,
-		PrimaryKey: []*schema.Column{AccountPostColumns[0]},
+	// AdminEventsTable holds the schema information for the "admin_events" table.
+	AdminEventsTable = &schema.Table{
+		Name:       "admin_events",
+		Columns:    AdminEventsColumns,
+		PrimaryKey: []*schema.Column{AdminEventsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "accountpost_account_id_post_id",
-				Unique:  true,
-				Columns: []*schema.Column{AccountPostColumns[1], AccountPostColumns[2]},
+				Name:    "adminevent_tenant_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[1], AdminEventsColumns[19]},
+			},
+			{
+				Name:    "adminevent_tenant_id_resource_type_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[1], AdminEventsColumns[4], AdminEventsColumns[19]},
+			},
+			{
+				Name:    "adminevent_tenant_id_target_type_target_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[1], AdminEventsColumns[8], AdminEventsColumns[9], AdminEventsColumns[19]},
+			},
+			{
+				Name:    "adminevent_tenant_id_actor_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[1], AdminEventsColumns[5], AdminEventsColumns[19]},
+			},
+			{
+				Name:    "adminevent_tenant_id_event_type_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[1], AdminEventsColumns[2], AdminEventsColumns[19]},
+			},
+			{
+				Name:    "adminevent_trace_id",
+				Unique:  false,
+				Columns: []*schema.Column{AdminEventsColumns[18]},
 			},
 		},
 	}
@@ -134,49 +175,6 @@ var (
 				Name:    "apikey_tenant_id_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{ApikeyColumns[1], ApikeyColumns[10]},
-			},
-		},
-	}
-	// AuditLogsColumns holds the columns for the "audit_logs" table.
-	AuditLogsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "user_id", Type: field.TypeInt64, Default: 0},
-		{Name: "username", Type: field.TypeString, Size: 128, Default: ""},
-		{Name: "log_type", Type: field.TypeString, Size: 32},
-		{Name: "level", Type: field.TypeString, Size: 16, Default: "INFO"},
-		{Name: "service", Type: field.TypeString, Size: 64, Default: "core"},
-		{Name: "method", Type: field.TypeString, Size: 16, Default: ""},
-		{Name: "url", Type: field.TypeString, Size: 512, Default: ""},
-		{Name: "ip", Type: field.TypeString, Size: 64, Default: ""},
-		{Name: "status_code", Type: field.TypeInt, Default: 0},
-		{Name: "take_up_time", Type: field.TypeInt64, Default: 0},
-		{Name: "user_agent", Type: field.TypeString, Size: 512, Default: ""},
-		{Name: "trace_id", Type: field.TypeString, Size: 64, Default: ""},
-		{Name: "message", Type: field.TypeString, Size: 2147483647, Default: ""},
-		{Name: "metadata", Type: field.TypeJSON, Nullable: true},
-		{Name: "created_at", Type: field.TypeTime},
-	}
-	// AuditLogsTable holds the schema information for the "audit_logs" table.
-	AuditLogsTable = &schema.Table{
-		Name:       "audit_logs",
-		Columns:    AuditLogsColumns,
-		PrimaryKey: []*schema.Column{AuditLogsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "auditlog_log_type_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{AuditLogsColumns[4], AuditLogsColumns[16]},
-			},
-			{
-				Name:    "auditlog_tenant_id_log_type_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{AuditLogsColumns[1], AuditLogsColumns[4], AuditLogsColumns[16]},
-			},
-			{
-				Name:    "auditlog_trace_id",
-				Unique:  false,
-				Columns: []*schema.Column{AuditLogsColumns[13]},
 			},
 		},
 	}
@@ -275,47 +273,6 @@ var (
 			},
 		},
 	}
-	// DeptColumns holds the columns for the "dept" table.
-	DeptColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "pid", Type: field.TypeInt64, Default: 0},
-		{Name: "name", Type: field.TypeString},
-		{Name: "code", Type: field.TypeString, Default: ""},
-		{Name: "type", Type: field.TypeString, Default: ""},
-		{Name: "leader", Type: field.TypeString, Default: ""},
-		{Name: "phone", Type: field.TypeString, Default: ""},
-		{Name: "email", Type: field.TypeString, Default: ""},
-		{Name: "level", Type: field.TypeInt, Default: 0},
-		{Name: "tree", Type: field.TypeString, Default: ""},
-		{Name: "sort", Type: field.TypeInt, Default: 0},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-	}
-	// DeptTable holds the schema information for the "dept" table.
-	DeptTable = &schema.Table{
-		Name:       "dept",
-		Columns:    DeptColumns,
-		PrimaryKey: []*schema.Column{DeptColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "dept_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{DeptColumns[1]},
-			},
-			{
-				Name:    "dept_pid",
-				Unique:  false,
-				Columns: []*schema.Column{DeptColumns[2]},
-			},
-			{
-				Name:    "dept_status",
-				Unique:  false,
-				Columns: []*schema.Column{DeptColumns[12]},
-			},
-		},
-	}
 	// DeviceTrustColumns holds the columns for the "device_trust" table.
 	DeviceTrustColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -348,42 +305,6 @@ var (
 				Name:    "devicetrust_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{DeviceTrustColumns[7]},
-			},
-		},
-	}
-	// LockoutPoliciesColumns holds the columns for the "lockout_policies" table.
-	LockoutPoliciesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "max_password_attempts", Type: field.TypeInt32, Default: 5},
-		{Name: "max_otp_attempts", Type: field.TypeInt32, Default: 3},
-		{Name: "lockout_duration", Type: field.TypeInt32, Default: 15},
-		{Name: "show_lockout_failures", Type: field.TypeBool, Default: true},
-		{Name: "tarpit_min_attempts", Type: field.TypeInt32, Default: 3},
-		{Name: "tarpit_step_duration_ms", Type: field.TypeInt32, Default: 500},
-		{Name: "tarpit_max_duration_ms", Type: field.TypeInt32, Default: 5000},
-		{Name: "ignore_unknown_usernames", Type: field.TypeBool, Default: false},
-		{Name: "code_cooldown_seconds", Type: field.TypeInt32, Default: 60},
-		{Name: "max_codes_per_hour", Type: field.TypeInt32, Default: 5},
-		{Name: "status", Type: field.TypeInt32, Default: 1},
-	}
-	// LockoutPoliciesTable holds the schema information for the "lockout_policies" table.
-	LockoutPoliciesTable = &schema.Table{
-		Name:       "lockout_policies",
-		Columns:    LockoutPoliciesColumns,
-		PrimaryKey: []*schema.Column{LockoutPoliciesColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "lockoutpolicy_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{LockoutPoliciesColumns[3]},
-			},
-			{
-				Name:    "lockoutpolicy_tenant_id_status",
-				Unique:  true,
-				Columns: []*schema.Column{LockoutPoliciesColumns[3], LockoutPoliciesColumns[14]},
 			},
 		},
 	}
@@ -454,6 +375,7 @@ var (
 		{Name: "grant_types", Type: field.TypeJSON, Nullable: true},
 		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
 		{Name: "is_confidential", Type: field.TypeBool, Default: true},
+		{Name: "is_third_party", Type: field.TypeBool, Default: false},
 		{Name: "token_lifetime", Type: field.TypeInt, Default: 43200},
 		{Name: "refresh_token_lifetime", Type: field.TypeInt, Default: 604800},
 		{Name: "require_pkce", Type: field.TypeBool, Default: false},
@@ -461,6 +383,9 @@ var (
 		{Name: "id_token_lifetime", Type: field.TypeInt, Default: 3600},
 		{Name: "require_mfa", Type: field.TypeBool, Default: false},
 		{Name: "allowed_audiences", Type: field.TypeJSON, Nullable: true},
+		{Name: "post_logout_redirect_uris", Type: field.TypeJSON, Nullable: true},
+		{Name: "custom_data", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "access_policy", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, Default: ""},
 		{Name: "logo_url", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
 		{Name: "homepage_url", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
@@ -487,7 +412,7 @@ var (
 			{
 				Name:    "oauthclient_status",
 				Unique:  false,
-				Columns: []*schema.Column{OauthClientColumns[19]},
+				Columns: []*schema.Column{OauthClientColumns[23]},
 			},
 		},
 	}
@@ -550,9 +475,9 @@ var (
 				Columns: []*schema.Column{OauthProviderColumns[1]},
 			},
 			{
-				Name:    "oauthprovider_name",
+				Name:    "oauthprovider_tenant_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{OauthProviderColumns[2]},
+				Columns: []*schema.Column{OauthProviderColumns[1], OauthProviderColumns[2]},
 			},
 			{
 				Name:    "oauthprovider_provider_type",
@@ -639,7 +564,6 @@ var (
 		{Name: "unionid", Type: field.TypeString, Default: ""},
 		{Name: "oauth_client", Type: field.TypeString, Default: ""},
 		{Name: "oauth_openid", Type: field.TypeString, Default: ""},
-		{Name: "sex", Type: field.TypeInt, Default: 0},
 		{Name: "nickname", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeInt, Default: 1},
 		{Name: "created_at", Type: field.TypeTime},
@@ -676,8 +600,10 @@ var (
 	// PermissionColumns holds the columns for the "permission" table.
 	PermissionColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "app_id", Type: field.TypeInt64, Default: 0},
 		{Name: "name", Type: field.TypeString},
-		{Name: "code", Type: field.TypeString, Unique: true},
+		{Name: "code", Type: field.TypeString},
 		{Name: "type", Type: field.TypeInt, Default: 1},
 		{Name: "resource", Type: field.TypeString},
 		{Name: "action", Type: field.TypeString},
@@ -698,42 +624,48 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "permission_permission_group_permissions",
-				Columns:    []*schema.Column{PermissionColumns[13]},
+				Columns:    []*schema.Column{PermissionColumns[15]},
 				RefColumns: []*schema.Column{PermissionGroupColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "permission_code",
+				Name:    "permission_tenant_id_app_id",
+				Unique:  false,
+				Columns: []*schema.Column{PermissionColumns[1], PermissionColumns[2]},
+			},
+			{
+				Name:    "permission_tenant_id_app_id_code",
 				Unique:  true,
-				Columns: []*schema.Column{PermissionColumns[2]},
+				Columns: []*schema.Column{PermissionColumns[1], PermissionColumns[2], PermissionColumns[4]},
 			},
 			{
 				Name:    "permission_group_id",
 				Unique:  false,
-				Columns: []*schema.Column{PermissionColumns[13]},
+				Columns: []*schema.Column{PermissionColumns[15]},
 			},
 			{
 				Name:    "permission_status",
 				Unique:  false,
-				Columns: []*schema.Column{PermissionColumns[10]},
+				Columns: []*schema.Column{PermissionColumns[12]},
 			},
 			{
 				Name:    "permission_path_method",
 				Unique:  false,
-				Columns: []*schema.Column{PermissionColumns[6], PermissionColumns[7]},
+				Columns: []*schema.Column{PermissionColumns[8], PermissionColumns[9]},
 			},
 		},
 	}
 	// PermissionGroupColumns holds the columns for the "permission_group" table.
 	PermissionGroupColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "app_id", Type: field.TypeInt64, Default: 0},
 		{Name: "name", Type: field.TypeString},
-		{Name: "code", Type: field.TypeString, Unique: true},
+		{Name: "code", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Default: ""},
 		{Name: "sort", Type: field.TypeInt, Default: 0},
-		{Name: "status", Type: field.TypeInt, Default: 1},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -744,39 +676,14 @@ var (
 		PrimaryKey: []*schema.Column{PermissionGroupColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "permissiongroup_code",
+				Name:    "permissiongroup_tenant_id_app_id",
+				Unique:  false,
+				Columns: []*schema.Column{PermissionGroupColumns[1], PermissionGroupColumns[2]},
+			},
+			{
+				Name:    "permissiongroup_tenant_id_app_id_code",
 				Unique:  true,
-				Columns: []*schema.Column{PermissionGroupColumns[2]},
-			},
-			{
-				Name:    "permissiongroup_status",
-				Unique:  false,
-				Columns: []*schema.Column{PermissionGroupColumns[5]},
-			},
-		},
-	}
-	// PostColumns holds the columns for the "post" table.
-	PostColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
-		{Name: "code", Type: field.TypeString},
-		{Name: "name", Type: field.TypeString},
-		{Name: "remark", Type: field.TypeString, Default: ""},
-		{Name: "sort", Type: field.TypeInt, Default: 0},
-		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-	}
-	// PostTable holds the schema information for the "post" table.
-	PostTable = &schema.Table{
-		Name:       "post",
-		Columns:    PostColumns,
-		PrimaryKey: []*schema.Column{PostColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "post_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{PostColumns[1]},
+				Columns: []*schema.Column{PermissionGroupColumns[1], PermissionGroupColumns[2], PermissionGroupColumns[4]},
 			},
 		},
 	}
@@ -784,17 +691,14 @@ var (
 	RoleColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "app_id", Type: field.TypeInt64, Default: 0},
 		{Name: "name", Type: field.TypeString},
 		{Name: "key", Type: field.TypeString},
-		{Name: "data_scope", Type: field.TypeInt, Default: 1},
-		{Name: "custom_dept", Type: field.TypeJSON, Nullable: true},
-		{Name: "pid", Type: field.TypeInt64, Default: 0},
-		{Name: "level", Type: field.TypeInt, Default: 0},
-		{Name: "tree", Type: field.TypeString, Default: ""},
 		{Name: "remark", Type: field.TypeString, Default: ""},
 		{Name: "sort", Type: field.TypeInt, Default: 0},
 		{Name: "status", Type: field.TypeInt, Default: 1},
-		{Name: "access_policy", Type: field.TypeJSON, Nullable: true},
+		{Name: "valid_from", Type: field.TypeTime, Nullable: true},
+		{Name: "valid_until", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -810,14 +714,55 @@ var (
 				Columns: []*schema.Column{RoleColumns[1]},
 			},
 			{
-				Name:    "role_tenant_id_key",
+				Name:    "role_tenant_id_app_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoleColumns[1], RoleColumns[2]},
+			},
+			{
+				Name:    "role_tenant_id_app_id_key",
 				Unique:  true,
-				Columns: []*schema.Column{RoleColumns[1], RoleColumns[3]},
+				Columns: []*schema.Column{RoleColumns[1], RoleColumns[2], RoleColumns[4]},
 			},
 			{
 				Name:    "role_status",
 				Unique:  false,
-				Columns: []*schema.Column{RoleColumns[11]},
+				Columns: []*schema.Column{RoleColumns[7]},
+			},
+		},
+	}
+	// RoleInclusionColumns holds the columns for the "role_inclusion" table.
+	RoleInclusionColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "role_id", Type: field.TypeInt64},
+		{Name: "included_role_id", Type: field.TypeInt64},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// RoleInclusionTable holds the schema information for the "role_inclusion" table.
+	RoleInclusionTable = &schema.Table{
+		Name:       "role_inclusion",
+		Columns:    RoleInclusionColumns,
+		PrimaryKey: []*schema.Column{RoleInclusionColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "roleinclusion_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoleInclusionColumns[1]},
+			},
+			{
+				Name:    "roleinclusion_tenant_id_role_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoleInclusionColumns[1], RoleInclusionColumns[2]},
+			},
+			{
+				Name:    "roleinclusion_tenant_id_included_role_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoleInclusionColumns[1], RoleInclusionColumns[3]},
+			},
+			{
+				Name:    "roleinclusion_role_id_included_role_id",
+				Unique:  true,
+				Columns: []*schema.Column{RoleInclusionColumns[2], RoleInclusionColumns[3]},
 			},
 		},
 	}
@@ -900,17 +845,7 @@ var (
 		{Name: "type", Type: field.TypeInt, Default: 1},
 		{Name: "status", Type: field.TypeInt, Default: 1},
 		{Name: "max_users", Type: field.TypeInt, Default: 100},
-		{Name: "max_storage", Type: field.TypeInt, Default: 10},
 		{Name: "expire_at", Type: field.TypeTime, Nullable: true},
-		{Name: "db_driver", Type: field.TypeString, Nullable: true, Size: 20, Default: ""},
-		{Name: "db_host", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
-		{Name: "db_port", Type: field.TypeInt, Nullable: true, Default: 0},
-		{Name: "db_name", Type: field.TypeString, Nullable: true, Size: 100, Default: ""},
-		{Name: "db_user", Type: field.TypeString, Nullable: true, Size: 100, Default: ""},
-		{Name: "db_password", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
-		{Name: "db_ssl_mode", Type: field.TypeString, Nullable: true, Size: 20, Default: ""},
-		{Name: "db_pool_max_open", Type: field.TypeInt, Nullable: true, Default: 50},
-		{Name: "db_pool_max_idle", Type: field.TypeInt, Nullable: true, Default: 10},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -957,54 +892,101 @@ var (
 			},
 		},
 	}
-	// WebauthnChallengesColumns holds the columns for the "webauthn_challenges" table.
-	WebauthnChallengesColumns = []*schema.Column{
+	// UserGroupColumns holds the columns for the "user_group" table.
+	UserGroupColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
-		{Name: "user_id", Type: field.TypeInt64},
-		{Name: "session_id", Type: field.TypeInt64, Nullable: true},
-		{Name: "challenge_type", Type: field.TypeString, Size: 32},
-		{Name: "challenge", Type: field.TypeString, Size: 256},
-		{Name: "session_data", Type: field.TypeString, Size: 2147483647},
-		{Name: "user_verification", Type: field.TypeString, Size: 32, Default: "preferred"},
-		{Name: "authenticator_selection", Type: field.TypeString, Nullable: true, Size: 32},
-		{Name: "resident_key", Type: field.TypeBool, Default: false},
-		{Name: "origin", Type: field.TypeString, Nullable: true, Size: 256},
-		{Name: "status", Type: field.TypeString, Size: 16, Default: "pending"},
-		{Name: "expires_at", Type: field.TypeTime},
-		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
+		{Name: "type", Type: field.TypeString, Size: 32, Default: "group"},
+		{Name: "leader_id", Type: field.TypeInt64, Default: 0},
+		{Name: "code", Type: field.TypeString},
+		{Name: "name", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Default: ""},
+		{Name: "sort", Type: field.TypeInt, Default: 0},
+		{Name: "status", Type: field.TypeInt, Default: 1},
 	}
-	// WebauthnChallengesTable holds the schema information for the "webauthn_challenges" table.
-	WebauthnChallengesTable = &schema.Table{
-		Name:       "webauthn_challenges",
-		Columns:    WebauthnChallengesColumns,
-		PrimaryKey: []*schema.Column{WebauthnChallengesColumns[0]},
+	// UserGroupTable holds the schema information for the "user_group" table.
+	UserGroupTable = &schema.Table{
+		Name:       "user_group",
+		Columns:    UserGroupColumns,
+		PrimaryKey: []*schema.Column{UserGroupColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "webauthnchallenge_challenge",
+				Name:    "usergroup_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserGroupColumns[1]},
+			},
+			{
+				Name:    "usergroup_tenant_id_code",
 				Unique:  true,
-				Columns: []*schema.Column{WebauthnChallengesColumns[4]},
+				Columns: []*schema.Column{UserGroupColumns[1], UserGroupColumns[7]},
 			},
 			{
-				Name:    "webauthnchallenge_user_id_challenge_type",
+				Name:    "usergroup_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{WebauthnChallengesColumns[1], WebauthnChallengesColumns[3]},
+				Columns: []*schema.Column{UserGroupColumns[4]},
 			},
 			{
-				Name:    "webauthnchallenge_expires_at",
+				Name:    "usergroup_type",
 				Unique:  false,
-				Columns: []*schema.Column{WebauthnChallengesColumns[11]},
+				Columns: []*schema.Column{UserGroupColumns[5]},
+			},
+			{
+				Name:    "usergroup_leader_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserGroupColumns[6]},
+			},
+			{
+				Name:    "usergroup_status",
+				Unique:  false,
+				Columns: []*schema.Column{UserGroupColumns[11]},
+			},
+		},
+	}
+	// UserGroupMemberColumns holds the columns for the "user_group_member" table.
+	UserGroupMemberColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
+		{Name: "group_id", Type: field.TypeInt64},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "is_primary", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// UserGroupMemberTable holds the schema information for the "user_group_member" table.
+	UserGroupMemberTable = &schema.Table{
+		Name:       "user_group_member",
+		Columns:    UserGroupMemberColumns,
+		PrimaryKey: []*schema.Column{UserGroupMemberColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "usergroupmember_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserGroupMemberColumns[1]},
+			},
+			{
+				Name:    "usergroupmember_group_id_account_id",
+				Unique:  true,
+				Columns: []*schema.Column{UserGroupMemberColumns[2], UserGroupMemberColumns[3]},
+			},
+			{
+				Name:    "usergroupmember_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserGroupMemberColumns[3]},
 			},
 		},
 	}
 	// WebauthnCredentialsColumns holds the columns for the "webauthn_credentials" table.
 	WebauthnCredentialsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64, Default: 0},
 		{Name: "user_id", Type: field.TypeInt64},
 		{Name: "credential_id", Type: field.TypeString, Unique: true, Size: 255},
 		{Name: "public_key", Type: field.TypeString, Size: 2147483647},
 		{Name: "sign_count", Type: field.TypeInt64, Default: 0},
 		{Name: "aaguid", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "attestation_type", Type: field.TypeString, Size: 32, Default: "none"},
 		{Name: "credential_type", Type: field.TypeString, Size: 32, Default: "public-key"},
 		{Name: "transports", Type: field.TypeJSON, Nullable: true},
 		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 128},
@@ -1023,26 +1005,28 @@ var (
 			{
 				Name:    "webauthncredential_user_id_credential_id",
 				Unique:  true,
+				Columns: []*schema.Column{WebauthnCredentialsColumns[2], WebauthnCredentialsColumns[3]},
+			},
+			{
+				Name:    "webauthncredential_tenant_id_user_id",
+				Unique:  false,
 				Columns: []*schema.Column{WebauthnCredentialsColumns[1], WebauthnCredentialsColumns[2]},
 			},
 			{
 				Name:    "webauthncredential_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{WebauthnCredentialsColumns[1]},
+				Columns: []*schema.Column{WebauthnCredentialsColumns[2]},
 			},
 		},
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AccountTable,
-		AccountPostTable,
+		AdminEventsTable,
 		ApikeyTable,
-		AuditLogsTable,
 		CertificatesTable,
 		ConfigurationTable,
-		DeptTable,
 		DeviceTrustTable,
-		LockoutPoliciesTable,
 		LoginSessionTable,
 		OauthClientTable,
 		OauthConsentTable,
@@ -1051,12 +1035,13 @@ var (
 		OauthTable,
 		PermissionTable,
 		PermissionGroupTable,
-		PostTable,
 		RoleTable,
+		RoleInclusionTable,
 		SessionEventsTable,
 		TenantTable,
 		TwoFactorConfigTable,
-		WebauthnChallengesTable,
+		UserGroupTable,
+		UserGroupMemberTable,
 		WebauthnCredentialsTable,
 	}
 )
@@ -1065,14 +1050,11 @@ func init() {
 	AccountTable.Annotation = &entsql.Annotation{
 		Table: "account",
 	}
-	AccountPostTable.Annotation = &entsql.Annotation{
-		Table: "account_post",
+	AdminEventsTable.Annotation = &entsql.Annotation{
+		Table: "admin_events",
 	}
 	ApikeyTable.Annotation = &entsql.Annotation{
 		Table: "apikey",
-	}
-	AuditLogsTable.Annotation = &entsql.Annotation{
-		Table: "audit_logs",
 	}
 	CertificatesTable.Annotation = &entsql.Annotation{
 		Table: "certificates",
@@ -1080,14 +1062,8 @@ func init() {
 	ConfigurationTable.Annotation = &entsql.Annotation{
 		Table: "configuration",
 	}
-	DeptTable.Annotation = &entsql.Annotation{
-		Table: "dept",
-	}
 	DeviceTrustTable.Annotation = &entsql.Annotation{
 		Table: "device_trust",
-	}
-	LockoutPoliciesTable.Annotation = &entsql.Annotation{
-		Table: "lockout_policies",
 	}
 	LoginSessionTable.Annotation = &entsql.Annotation{
 		Table: "login_session",
@@ -1114,11 +1090,11 @@ func init() {
 	PermissionGroupTable.Annotation = &entsql.Annotation{
 		Table: "permission_group",
 	}
-	PostTable.Annotation = &entsql.Annotation{
-		Table: "post",
-	}
 	RoleTable.Annotation = &entsql.Annotation{
 		Table: "role",
+	}
+	RoleInclusionTable.Annotation = &entsql.Annotation{
+		Table: "role_inclusion",
 	}
 	SessionEventsTable.Annotation = &entsql.Annotation{
 		Table: "session_events",
@@ -1129,8 +1105,11 @@ func init() {
 	TwoFactorConfigTable.Annotation = &entsql.Annotation{
 		Table: "two_factor_config",
 	}
-	WebauthnChallengesTable.Annotation = &entsql.Annotation{
-		Table: "webauthn_challenges",
+	UserGroupTable.Annotation = &entsql.Annotation{
+		Table: "user_group",
+	}
+	UserGroupMemberTable.Annotation = &entsql.Annotation{
+		Table: "user_group_member",
 	}
 	WebauthnCredentialsTable.Annotation = &entsql.Annotation{
 		Table: "webauthn_credentials",

@@ -10,17 +10,7 @@
   - 待办事项：[core/todo.md](./core/todo.md)
   - API 文档：[core/api/](./core/api/)
 
-## 2. 运营与交付服务
-
-- **Storage**
-  - 架构设计：[storage/architecture.md](./storage/architecture.md)
-  - 待办事项：[storage/todo.md](./storage/todo.md)
-  - API 文档：[storage/api/](./storage/api/)
-
-- **Message**
-  - 架构设计：[message/architecture.md](./message/architecture.md)
-  - 待办事项：[message/todo.md](./message/todo.md)
-  - API 文档：[message/api/](./message/api/)
+## 2. 网关服务
 
 - **Gateway**
   - 架构设计：[gateway/architecture.md](./gateway/architecture.md)

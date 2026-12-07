@@ -29,6 +29,48 @@ func (_u *PermissionGroupUpdate) Where(ps ...predicate.PermissionGroup) *Permiss
 	return _u
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *PermissionGroupUpdate) SetTenantID(v int64) *PermissionGroupUpdate {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *PermissionGroupUpdate) SetNillableTenantID(v *int64) *PermissionGroupUpdate {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *PermissionGroupUpdate) AddTenantID(v int64) *PermissionGroupUpdate {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetAppID sets the "app_id" field.
+func (_u *PermissionGroupUpdate) SetAppID(v int64) *PermissionGroupUpdate {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *PermissionGroupUpdate) SetNillableAppID(v *int64) *PermissionGroupUpdate {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *PermissionGroupUpdate) AddAppID(v int64) *PermissionGroupUpdate {
+	_u.mutation.AddAppID(v)
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *PermissionGroupUpdate) SetName(v string) *PermissionGroupUpdate {
 	_u.mutation.SetName(v)
@@ -89,27 +131,6 @@ func (_u *PermissionGroupUpdate) SetNillableSort(v *int) *PermissionGroupUpdate 
 // AddSort adds value to the "sort" field.
 func (_u *PermissionGroupUpdate) AddSort(v int) *PermissionGroupUpdate {
 	_u.mutation.AddSort(v)
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *PermissionGroupUpdate) SetStatus(v int) *PermissionGroupUpdate {
-	_u.mutation.ResetStatus()
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *PermissionGroupUpdate) SetNillableStatus(v *int) *PermissionGroupUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// AddStatus adds value to the "status" field.
-func (_u *PermissionGroupUpdate) AddStatus(v int) *PermissionGroupUpdate {
-	_u.mutation.AddStatus(v)
 	return _u
 }
 
@@ -205,6 +226,18 @@ func (_u *PermissionGroupUpdate) sqlSave(ctx context.Context) (_node int, err er
 			}
 		}
 	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(permissiongroup.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(permissiongroup.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(permissiongroup.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(permissiongroup.FieldAppID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(permissiongroup.FieldName, field.TypeString, value)
 	}
@@ -219,12 +252,6 @@ func (_u *PermissionGroupUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if value, ok := _u.mutation.AddedSort(); ok {
 		_spec.AddField(permissiongroup.FieldSort, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(permissiongroup.FieldStatus, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedStatus(); ok {
-		_spec.AddField(permissiongroup.FieldStatus, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(permissiongroup.FieldUpdatedAt, field.TypeTime, value)
@@ -294,6 +321,48 @@ type PermissionGroupUpdateOne struct {
 	mutation *PermissionGroupMutation
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *PermissionGroupUpdateOne) SetTenantID(v int64) *PermissionGroupUpdateOne {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *PermissionGroupUpdateOne) SetNillableTenantID(v *int64) *PermissionGroupUpdateOne {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *PermissionGroupUpdateOne) AddTenantID(v int64) *PermissionGroupUpdateOne {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
+// SetAppID sets the "app_id" field.
+func (_u *PermissionGroupUpdateOne) SetAppID(v int64) *PermissionGroupUpdateOne {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *PermissionGroupUpdateOne) SetNillableAppID(v *int64) *PermissionGroupUpdateOne {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *PermissionGroupUpdateOne) AddAppID(v int64) *PermissionGroupUpdateOne {
+	_u.mutation.AddAppID(v)
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *PermissionGroupUpdateOne) SetName(v string) *PermissionGroupUpdateOne {
 	_u.mutation.SetName(v)
@@ -354,27 +423,6 @@ func (_u *PermissionGroupUpdateOne) SetNillableSort(v *int) *PermissionGroupUpda
 // AddSort adds value to the "sort" field.
 func (_u *PermissionGroupUpdateOne) AddSort(v int) *PermissionGroupUpdateOne {
 	_u.mutation.AddSort(v)
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *PermissionGroupUpdateOne) SetStatus(v int) *PermissionGroupUpdateOne {
-	_u.mutation.ResetStatus()
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *PermissionGroupUpdateOne) SetNillableStatus(v *int) *PermissionGroupUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// AddStatus adds value to the "status" field.
-func (_u *PermissionGroupUpdateOne) AddStatus(v int) *PermissionGroupUpdateOne {
-	_u.mutation.AddStatus(v)
 	return _u
 }
 
@@ -500,6 +548,18 @@ func (_u *PermissionGroupUpdateOne) sqlSave(ctx context.Context) (_node *Permiss
 			}
 		}
 	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(permissiongroup.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(permissiongroup.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(permissiongroup.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(permissiongroup.FieldAppID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(permissiongroup.FieldName, field.TypeString, value)
 	}
@@ -514,12 +574,6 @@ func (_u *PermissionGroupUpdateOne) sqlSave(ctx context.Context) (_node *Permiss
 	}
 	if value, ok := _u.mutation.AddedSort(); ok {
 		_spec.AddField(permissiongroup.FieldSort, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(permissiongroup.FieldStatus, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedStatus(); ok {
-		_spec.AddField(permissiongroup.FieldStatus, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(permissiongroup.FieldUpdatedAt, field.TypeTime, value)

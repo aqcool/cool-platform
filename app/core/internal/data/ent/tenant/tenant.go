@@ -25,28 +25,8 @@ const (
 	FieldStatus = "status"
 	// FieldMaxUsers holds the string denoting the max_users field in the database.
 	FieldMaxUsers = "max_users"
-	// FieldMaxStorage holds the string denoting the max_storage field in the database.
-	FieldMaxStorage = "max_storage"
 	// FieldExpireAt holds the string denoting the expire_at field in the database.
 	FieldExpireAt = "expire_at"
-	// FieldDbDriver holds the string denoting the db_driver field in the database.
-	FieldDbDriver = "db_driver"
-	// FieldDbHost holds the string denoting the db_host field in the database.
-	FieldDbHost = "db_host"
-	// FieldDbPort holds the string denoting the db_port field in the database.
-	FieldDbPort = "db_port"
-	// FieldDbName holds the string denoting the db_name field in the database.
-	FieldDbName = "db_name"
-	// FieldDbUser holds the string denoting the db_user field in the database.
-	FieldDbUser = "db_user"
-	// FieldDbPassword holds the string denoting the db_password field in the database.
-	FieldDbPassword = "db_password"
-	// FieldDbSslMode holds the string denoting the db_ssl_mode field in the database.
-	FieldDbSslMode = "db_ssl_mode"
-	// FieldDbPoolMaxOpen holds the string denoting the db_pool_max_open field in the database.
-	FieldDbPoolMaxOpen = "db_pool_max_open"
-	// FieldDbPoolMaxIdle holds the string denoting the db_pool_max_idle field in the database.
-	FieldDbPoolMaxIdle = "db_pool_max_idle"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -64,17 +44,7 @@ var Columns = []string{
 	FieldType,
 	FieldStatus,
 	FieldMaxUsers,
-	FieldMaxStorage,
 	FieldExpireAt,
-	FieldDbDriver,
-	FieldDbHost,
-	FieldDbPort,
-	FieldDbName,
-	FieldDbUser,
-	FieldDbPassword,
-	FieldDbSslMode,
-	FieldDbPoolMaxOpen,
-	FieldDbPoolMaxIdle,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -102,38 +72,6 @@ var (
 	DefaultStatus int
 	// DefaultMaxUsers holds the default value on creation for the "max_users" field.
 	DefaultMaxUsers int
-	// DefaultMaxStorage holds the default value on creation for the "max_storage" field.
-	DefaultMaxStorage int
-	// DefaultDbDriver holds the default value on creation for the "db_driver" field.
-	DefaultDbDriver string
-	// DbDriverValidator is a validator for the "db_driver" field. It is called by the builders before save.
-	DbDriverValidator func(string) error
-	// DefaultDbHost holds the default value on creation for the "db_host" field.
-	DefaultDbHost string
-	// DbHostValidator is a validator for the "db_host" field. It is called by the builders before save.
-	DbHostValidator func(string) error
-	// DefaultDbPort holds the default value on creation for the "db_port" field.
-	DefaultDbPort int
-	// DefaultDbName holds the default value on creation for the "db_name" field.
-	DefaultDbName string
-	// DbNameValidator is a validator for the "db_name" field. It is called by the builders before save.
-	DbNameValidator func(string) error
-	// DefaultDbUser holds the default value on creation for the "db_user" field.
-	DefaultDbUser string
-	// DbUserValidator is a validator for the "db_user" field. It is called by the builders before save.
-	DbUserValidator func(string) error
-	// DefaultDbPassword holds the default value on creation for the "db_password" field.
-	DefaultDbPassword string
-	// DbPasswordValidator is a validator for the "db_password" field. It is called by the builders before save.
-	DbPasswordValidator func(string) error
-	// DefaultDbSslMode holds the default value on creation for the "db_ssl_mode" field.
-	DefaultDbSslMode string
-	// DbSslModeValidator is a validator for the "db_ssl_mode" field. It is called by the builders before save.
-	DbSslModeValidator func(string) error
-	// DefaultDbPoolMaxOpen holds the default value on creation for the "db_pool_max_open" field.
-	DefaultDbPoolMaxOpen int
-	// DefaultDbPoolMaxIdle holds the default value on creation for the "db_pool_max_idle" field.
-	DefaultDbPoolMaxIdle int
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -180,59 +118,9 @@ func ByMaxUsers(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMaxUsers, opts...).ToFunc()
 }
 
-// ByMaxStorage orders the results by the max_storage field.
-func ByMaxStorage(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMaxStorage, opts...).ToFunc()
-}
-
 // ByExpireAt orders the results by the expire_at field.
 func ByExpireAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExpireAt, opts...).ToFunc()
-}
-
-// ByDbDriver orders the results by the db_driver field.
-func ByDbDriver(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbDriver, opts...).ToFunc()
-}
-
-// ByDbHost orders the results by the db_host field.
-func ByDbHost(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbHost, opts...).ToFunc()
-}
-
-// ByDbPort orders the results by the db_port field.
-func ByDbPort(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbPort, opts...).ToFunc()
-}
-
-// ByDbName orders the results by the db_name field.
-func ByDbName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbName, opts...).ToFunc()
-}
-
-// ByDbUser orders the results by the db_user field.
-func ByDbUser(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbUser, opts...).ToFunc()
-}
-
-// ByDbPassword orders the results by the db_password field.
-func ByDbPassword(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbPassword, opts...).ToFunc()
-}
-
-// ByDbSslMode orders the results by the db_ssl_mode field.
-func ByDbSslMode(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbSslMode, opts...).ToFunc()
-}
-
-// ByDbPoolMaxOpen orders the results by the db_pool_max_open field.
-func ByDbPoolMaxOpen(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbPoolMaxOpen, opts...).ToFunc()
-}
-
-// ByDbPoolMaxIdle orders the results by the db_pool_max_idle field.
-func ByDbPoolMaxIdle(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDbPoolMaxIdle, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

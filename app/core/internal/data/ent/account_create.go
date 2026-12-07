@@ -34,20 +34,6 @@ func (_c *AccountCreate) SetNillableTenantID(v *int64) *AccountCreate {
 	return _c
 }
 
-// SetDeptID sets the "dept_id" field.
-func (_c *AccountCreate) SetDeptID(v int64) *AccountCreate {
-	_c.mutation.SetDeptID(v)
-	return _c
-}
-
-// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
-func (_c *AccountCreate) SetNillableDeptID(v *int64) *AccountCreate {
-	if v != nil {
-		_c.SetDeptID(*v)
-	}
-	return _c
-}
-
 // SetRealName sets the "real_name" field.
 func (_c *AccountCreate) SetRealName(v string) *AccountCreate {
 	_c.mutation.SetRealName(v)
@@ -71,34 +57,6 @@ func (_c *AccountCreate) SetUsername(v string) *AccountCreate {
 // SetPasswordHash sets the "password_hash" field.
 func (_c *AccountCreate) SetPasswordHash(v string) *AccountCreate {
 	_c.mutation.SetPasswordHash(v)
-	return _c
-}
-
-// SetSalt sets the "salt" field.
-func (_c *AccountCreate) SetSalt(v string) *AccountCreate {
-	_c.mutation.SetSalt(v)
-	return _c
-}
-
-// SetNillableSalt sets the "salt" field if the given value is not nil.
-func (_c *AccountCreate) SetNillableSalt(v *string) *AccountCreate {
-	if v != nil {
-		_c.SetSalt(*v)
-	}
-	return _c
-}
-
-// SetPasswordResetToken sets the "password_reset_token" field.
-func (_c *AccountCreate) SetPasswordResetToken(v string) *AccountCreate {
-	_c.mutation.SetPasswordResetToken(v)
-	return _c
-}
-
-// SetNillablePasswordResetToken sets the "password_reset_token" field if the given value is not nil.
-func (_c *AccountCreate) SetNillablePasswordResetToken(v *string) *AccountCreate {
-	if v != nil {
-		_c.SetPasswordResetToken(*v)
-	}
 	return _c
 }
 
@@ -136,20 +94,6 @@ func (_c *AccountCreate) SetNillableAvatar(v *string) *AccountCreate {
 	return _c
 }
 
-// SetSex sets the "sex" field.
-func (_c *AccountCreate) SetSex(v int) *AccountCreate {
-	_c.mutation.SetSex(v)
-	return _c
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_c *AccountCreate) SetNillableSex(v *int) *AccountCreate {
-	if v != nil {
-		_c.SetSex(*v)
-	}
-	return _c
-}
-
 // SetEmail sets the "email" field.
 func (_c *AccountCreate) SetEmail(v string) *AccountCreate {
 	_c.mutation.SetEmail(v)
@@ -164,6 +108,20 @@ func (_c *AccountCreate) SetNillableEmail(v *string) *AccountCreate {
 	return _c
 }
 
+// SetEmailVerified sets the "email_verified" field.
+func (_c *AccountCreate) SetEmailVerified(v bool) *AccountCreate {
+	_c.mutation.SetEmailVerified(v)
+	return _c
+}
+
+// SetNillableEmailVerified sets the "email_verified" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableEmailVerified(v *bool) *AccountCreate {
+	if v != nil {
+		_c.SetEmailVerified(*v)
+	}
+	return _c
+}
+
 // SetMobile sets the "mobile" field.
 func (_c *AccountCreate) SetMobile(v string) *AccountCreate {
 	_c.mutation.SetMobile(v)
@@ -174,6 +132,20 @@ func (_c *AccountCreate) SetMobile(v string) *AccountCreate {
 func (_c *AccountCreate) SetNillableMobile(v *string) *AccountCreate {
 	if v != nil {
 		_c.SetMobile(*v)
+	}
+	return _c
+}
+
+// SetPhoneVerified sets the "phone_verified" field.
+func (_c *AccountCreate) SetPhoneVerified(v bool) *AccountCreate {
+	_c.mutation.SetPhoneVerified(v)
+	return _c
+}
+
+// SetNillablePhoneVerified sets the "phone_verified" field if the given value is not nil.
+func (_c *AccountCreate) SetNillablePhoneVerified(v *bool) *AccountCreate {
+	if v != nil {
+		_c.SetPhoneVerified(*v)
 	}
 	return _c
 }
@@ -272,6 +244,20 @@ func (_c *AccountCreate) SetMfaEnforced(v bool) *AccountCreate {
 func (_c *AccountCreate) SetNillableMfaEnforced(v *bool) *AccountCreate {
 	if v != nil {
 		_c.SetMfaEnforced(*v)
+	}
+	return _c
+}
+
+// SetMustChangePassword sets the "must_change_password" field.
+func (_c *AccountCreate) SetMustChangePassword(v bool) *AccountCreate {
+	_c.mutation.SetMustChangePassword(v)
+	return _c
+}
+
+// SetNillableMustChangePassword sets the "must_change_password" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableMustChangePassword(v *bool) *AccountCreate {
+	if v != nil {
+		_c.SetMustChangePassword(*v)
 	}
 	return _c
 }
@@ -405,37 +391,29 @@ func (_c *AccountCreate) defaults() {
 		v := account.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
-	if _, ok := _c.mutation.DeptID(); !ok {
-		v := account.DefaultDeptID
-		_c.mutation.SetDeptID(v)
-	}
 	if _, ok := _c.mutation.RealName(); !ok {
 		v := account.DefaultRealName
 		_c.mutation.SetRealName(v)
-	}
-	if _, ok := _c.mutation.Salt(); !ok {
-		v := account.DefaultSalt
-		_c.mutation.SetSalt(v)
-	}
-	if _, ok := _c.mutation.PasswordResetToken(); !ok {
-		v := account.DefaultPasswordResetToken
-		_c.mutation.SetPasswordResetToken(v)
 	}
 	if _, ok := _c.mutation.Avatar(); !ok {
 		v := account.DefaultAvatar
 		_c.mutation.SetAvatar(v)
 	}
-	if _, ok := _c.mutation.Sex(); !ok {
-		v := account.DefaultSex
-		_c.mutation.SetSex(v)
-	}
 	if _, ok := _c.mutation.Email(); !ok {
 		v := account.DefaultEmail
 		_c.mutation.SetEmail(v)
 	}
+	if _, ok := _c.mutation.EmailVerified(); !ok {
+		v := account.DefaultEmailVerified
+		_c.mutation.SetEmailVerified(v)
+	}
 	if _, ok := _c.mutation.Mobile(); !ok {
 		v := account.DefaultMobile
 		_c.mutation.SetMobile(v)
+	}
+	if _, ok := _c.mutation.PhoneVerified(); !ok {
+		v := account.DefaultPhoneVerified
+		_c.mutation.SetPhoneVerified(v)
 	}
 	if _, ok := _c.mutation.FailedLoginCount(); !ok {
 		v := account.DefaultFailedLoginCount
@@ -452,6 +430,10 @@ func (_c *AccountCreate) defaults() {
 	if _, ok := _c.mutation.MfaEnforced(); !ok {
 		v := account.DefaultMfaEnforced
 		_c.mutation.SetMfaEnforced(v)
+	}
+	if _, ok := _c.mutation.MustChangePassword(); !ok {
+		v := account.DefaultMustChangePassword
+		_c.mutation.SetMustChangePassword(v)
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		v := account.DefaultRemark
@@ -484,9 +466,6 @@ func (_c *AccountCreate) check() error {
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "Account.tenant_id"`)}
 	}
-	if _, ok := _c.mutation.DeptID(); !ok {
-		return &ValidationError{Name: "dept_id", err: errors.New(`ent: missing required field "Account.dept_id"`)}
-	}
 	if _, ok := _c.mutation.RealName(); !ok {
 		return &ValidationError{Name: "real_name", err: errors.New(`ent: missing required field "Account.real_name"`)}
 	}
@@ -496,20 +475,20 @@ func (_c *AccountCreate) check() error {
 	if _, ok := _c.mutation.PasswordHash(); !ok {
 		return &ValidationError{Name: "password_hash", err: errors.New(`ent: missing required field "Account.password_hash"`)}
 	}
-	if _, ok := _c.mutation.Salt(); !ok {
-		return &ValidationError{Name: "salt", err: errors.New(`ent: missing required field "Account.salt"`)}
-	}
 	if _, ok := _c.mutation.Avatar(); !ok {
 		return &ValidationError{Name: "avatar", err: errors.New(`ent: missing required field "Account.avatar"`)}
-	}
-	if _, ok := _c.mutation.Sex(); !ok {
-		return &ValidationError{Name: "sex", err: errors.New(`ent: missing required field "Account.sex"`)}
 	}
 	if _, ok := _c.mutation.Email(); !ok {
 		return &ValidationError{Name: "email", err: errors.New(`ent: missing required field "Account.email"`)}
 	}
+	if _, ok := _c.mutation.EmailVerified(); !ok {
+		return &ValidationError{Name: "email_verified", err: errors.New(`ent: missing required field "Account.email_verified"`)}
+	}
 	if _, ok := _c.mutation.Mobile(); !ok {
 		return &ValidationError{Name: "mobile", err: errors.New(`ent: missing required field "Account.mobile"`)}
+	}
+	if _, ok := _c.mutation.PhoneVerified(); !ok {
+		return &ValidationError{Name: "phone_verified", err: errors.New(`ent: missing required field "Account.phone_verified"`)}
 	}
 	if _, ok := _c.mutation.FailedLoginCount(); !ok {
 		return &ValidationError{Name: "failed_login_count", err: errors.New(`ent: missing required field "Account.failed_login_count"`)}
@@ -527,6 +506,9 @@ func (_c *AccountCreate) check() error {
 	}
 	if _, ok := _c.mutation.MfaEnforced(); !ok {
 		return &ValidationError{Name: "mfa_enforced", err: errors.New(`ent: missing required field "Account.mfa_enforced"`)}
+	}
+	if _, ok := _c.mutation.MustChangePassword(); !ok {
+		return &ValidationError{Name: "must_change_password", err: errors.New(`ent: missing required field "Account.must_change_password"`)}
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		return &ValidationError{Name: "remark", err: errors.New(`ent: missing required field "Account.remark"`)}
@@ -582,10 +564,6 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.SetField(account.FieldTenantID, field.TypeInt64, value)
 		_node.TenantID = value
 	}
-	if value, ok := _c.mutation.DeptID(); ok {
-		_spec.SetField(account.FieldDeptID, field.TypeInt64, value)
-		_node.DeptID = value
-	}
 	if value, ok := _c.mutation.RealName(); ok {
 		_spec.SetField(account.FieldRealName, field.TypeString, value)
 		_node.RealName = value
@@ -597,14 +575,6 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PasswordHash(); ok {
 		_spec.SetField(account.FieldPasswordHash, field.TypeString, value)
 		_node.PasswordHash = value
-	}
-	if value, ok := _c.mutation.Salt(); ok {
-		_spec.SetField(account.FieldSalt, field.TypeString, value)
-		_node.Salt = value
-	}
-	if value, ok := _c.mutation.PasswordResetToken(); ok {
-		_spec.SetField(account.FieldPasswordResetToken, field.TypeString, value)
-		_node.PasswordResetToken = &value
 	}
 	if value, ok := _c.mutation.PasswordChangedAt(); ok {
 		_spec.SetField(account.FieldPasswordChangedAt, field.TypeTime, value)
@@ -618,17 +588,21 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.SetField(account.FieldAvatar, field.TypeString, value)
 		_node.Avatar = value
 	}
-	if value, ok := _c.mutation.Sex(); ok {
-		_spec.SetField(account.FieldSex, field.TypeInt, value)
-		_node.Sex = value
-	}
 	if value, ok := _c.mutation.Email(); ok {
 		_spec.SetField(account.FieldEmail, field.TypeString, value)
 		_node.Email = value
 	}
+	if value, ok := _c.mutation.EmailVerified(); ok {
+		_spec.SetField(account.FieldEmailVerified, field.TypeBool, value)
+		_node.EmailVerified = value
+	}
 	if value, ok := _c.mutation.Mobile(); ok {
 		_spec.SetField(account.FieldMobile, field.TypeString, value)
 		_node.Mobile = value
+	}
+	if value, ok := _c.mutation.PhoneVerified(); ok {
+		_spec.SetField(account.FieldPhoneVerified, field.TypeBool, value)
+		_node.PhoneVerified = value
 	}
 	if value, ok := _c.mutation.LastActiveAt(); ok {
 		_spec.SetField(account.FieldLastActiveAt, field.TypeTime, value)
@@ -657,6 +631,10 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MfaEnforced(); ok {
 		_spec.SetField(account.FieldMfaEnforced, field.TypeBool, value)
 		_node.MfaEnforced = value
+	}
+	if value, ok := _c.mutation.MustChangePassword(); ok {
+		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
+		_node.MustChangePassword = value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)

@@ -2,8 +2,16 @@ package biz
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/mail"
+	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -11,7 +19,10 @@ import (
 	"unicode/utf8"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
+	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/event"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/kratos/v3/errors"
@@ -25,16 +36,19 @@ import (
 // AccountRepo is a Account repo.
 type AccountRepo interface {
 	FindByID(context.Context, int64) (*ent.Account, error)
+	FindByIDs(context.Context, []int64) ([]*ent.Account, error)
 	FindByName(context.Context, string) (*ent.Account, error)
 	FindByEmail(context.Context, string) (*ent.Account, error)
 	FindByMobile(context.Context, string) (*ent.Account, error)
 	ListAccounts(context.Context, ...ListOption) ([]*ent.Account, int, error)
 	CreateAccount(context.Context, *ent.Account) (*ent.Account, error)
 	UpdateAccount(context.Context, *ent.Account) (*ent.Account, error)
-	GetAccountPostIDs(context.Context, int64) ([]int64, error)
-	SyncAccountPosts(context.Context, int64, []int64) error
 	UpdatePassword(ctx context.Context, userID int64, passwordHash string, passwordHistory []string, passwordChangedAt time.Time) error
+	AdminResetPassword(ctx context.Context, userID int64, passwordHash string, passwordHistory []string, passwordChangedAt time.Time, mustChangePassword bool) error
+	ActivatePendingAccount(ctx context.Context, userID int64, tenantID int64, passwordHash string, passwordChangedAt time.Time) error
 	UpdateLockedUntil(ctx context.Context, userID int64, lockedUntil *time.Time) error
+	MarkEmailVerified(ctx context.Context, accountID int64, verified bool) error
+	MarkPhoneVerified(ctx context.Context, accountID int64, verified bool) error
 	DeleteAccount(context.Context, int64) error
 }
 
@@ -42,34 +56,71 @@ type AccountRepo interface {
 type AccountUsecase struct {
 	account       AccountRepo
 	role          RoleRepo
-	post          PostRepo
-	dept          DeptRepo
+	group         GroupRepo
 	permission    PermissionRepo
 	authz         AuthorizationService
 	configuration ConfigurationRepo
 	twoFactor     TwoFactorRepo
+	webauthn      WebAuthNRepo
+	messageSender MessageSender
+	flowStore     LoginFlowStore
+	revocations   TokenRevocationRepo
+	sessionRepo   LoginSessionRepo
+	authConf      *conf.Auth
 }
 
 // NewAccountUsecase new a Account usecase.
-func NewAccountUsecase(repo AccountRepo, roleRepo RoleRepo, postRepo PostRepo, deptRepo DeptRepo, permissionRepo PermissionRepo, authzService AuthorizationService, configurationRepo ConfigurationRepo, twoFactorRepo TwoFactorRepo) *AccountUsecase {
+func NewAccountUsecase(repo AccountRepo, roleRepo RoleRepo, groupRepo GroupRepo, permissionRepo PermissionRepo, authzService AuthorizationService, configurationRepo ConfigurationRepo, twoFactorRepo TwoFactorRepo, webauthnRepo WebAuthNRepo, messageSender MessageSender, flowStore LoginFlowStore, revocations TokenRevocationRepo, sessionRepo LoginSessionRepo, authConf *conf.Auth) *AccountUsecase {
 	return &AccountUsecase{
 		account:       repo,
 		role:          roleRepo,
-		post:          postRepo,
-		dept:          deptRepo,
+		group:         groupRepo,
 		permission:    permissionRepo,
 		authz:         authzService,
 		configuration: configurationRepo,
 		twoFactor:     twoFactorRepo,
+		webauthn:      webauthnRepo,
+		messageSender: messageSender,
+		flowStore:     flowStore,
+		revocations:   revocations,
+		sessionRepo:   sessionRepo,
+		authConf:      authConf,
 	}
 }
 
 const (
+	AccountStatusActive   = 1
+	AccountStatusDisabled = 2
+	AccountStatusPending  = 3
+
+	inviteTokenTTL = 24 * time.Hour
+
 	defaultPasswordMinLength    = 8
 	defaultPasswordHistoryCount = 5
 	defaultPasswordMaxAgeDays   = 90
 	defaultPasswordReminderDays = 14
 )
+
+type InviteTokenPayload struct {
+	AccountID int64  `json:"account_id"`
+	TenantID  int64  `json:"tenant_id"`
+	Email     string `json:"email"`
+	Username  string `json:"username"`
+	RealName  string `json:"real_name"`
+	ExpiresAt int64  `json:"expires_at"`
+}
+
+type SelfRegisterInput struct {
+	Identity      string
+	IdentityType  string
+	Password      string
+	Username      string
+	RealName      string
+	RoleIDs       []int64
+	GroupIDs      []int64
+	EmailVerified bool
+	PhoneVerified bool
+}
 
 type passwordPolicy struct {
 	MinLength      int
@@ -151,21 +202,22 @@ func (uc *AccountUsecase) VerifyPassword(password, hash string) bool {
 // convertAccount converts ent.Account to v1.Account proto type
 func convertAccount(po *ent.Account) *v1.Account {
 	acc := &v1.Account{
-		Id:        po.ID,
-		TenantId:  po.TenantID,
-		DeptId:    po.DeptID,
-		RealName:  po.RealName,
-		Username:  po.Username,
-		Avatar:    po.Avatar,
-		Sex:       int32(po.Sex),
-		Email:     po.Email,
-		Mobile:    po.Mobile,
-		Remark:    po.Remark,
-		Status:    int32(po.Status),
-		Name:      po.Name,
-		IsSuper:   po.IsSuper,
-		CreatedAt: timestamppb.New(po.CreatedAt),
-		UpdatedAt: timestamppb.New(po.UpdatedAt),
+		Id:                 po.ID,
+		TenantId:           po.TenantID,
+		RealName:           po.RealName,
+		Username:           po.Username,
+		Avatar:             po.Avatar,
+		Email:              po.Email,
+		EmailVerified:      po.EmailVerified,
+		Mobile:             po.Mobile,
+		PhoneVerified:      po.PhoneVerified,
+		Remark:             po.Remark,
+		Status:             int32(po.Status),
+		Name:               po.Name,
+		IsSuper:            po.IsSuper,
+		MustChangePassword: po.MustChangePassword,
+		CreatedAt:          timestamppb.New(po.CreatedAt),
+		UpdatedAt:          timestamppb.New(po.UpdatedAt),
 	}
 	if po.LastActiveAt != nil {
 		acc.LastActiveAt = timestamppb.New(*po.LastActiveAt)
@@ -198,10 +250,17 @@ func (uc *AccountUsecase) attachAccountBindings(ctx context.Context, acc *v1.Acc
 	} else {
 		slog.Warn(fmt.Sprintf("Failed to attach account roles: %v", err))
 	}
-	if postIDs, err := uc.account.GetAccountPostIDs(ctx, acc.Id); err == nil {
-		acc.PostIds = postIDs
-	} else {
-		slog.Warn(fmt.Sprintf("Failed to attach account posts: %v", err))
+	if uc.group != nil {
+		if groupIDs, err := uc.group.GetAccountGroupIDs(ctx, acc.Id); err == nil {
+			acc.GroupIds = groupIDs
+		} else {
+			slog.Warn(fmt.Sprintf("Failed to attach account groups: %v", err))
+		}
+		if primaryGroupID, err := uc.group.GetAccountPrimaryGroupID(ctx, acc.Id); err == nil {
+			acc.PrimaryGroupId = primaryGroupID
+		} else {
+			slog.Warn(fmt.Sprintf("Failed to attach account primary group: %v", err))
+		}
 	}
 	return acc
 }
@@ -221,27 +280,26 @@ func (uc *AccountUsecase) validateRoleIDs(ctx context.Context, roleIDs []int64) 
 	return roleIDs, nil
 }
 
-func (uc *AccountUsecase) validatePostIDs(ctx context.Context, postIDs []int64) ([]int64, error) {
-	postIDs = uniqueInt64s(postIDs)
-	if len(postIDs) == 0 {
-		return postIDs, nil
+func (uc *AccountUsecase) validateGroupIDs(ctx context.Context, groupIDs []int64) ([]int64, error) {
+	groupIDs = uniqueInt64s(groupIDs)
+	if len(groupIDs) == 0 || uc.group == nil {
+		return groupIDs, nil
 	}
-	posts, err := uc.post.FindByIDs(ctx, postIDs)
+	groups, err := uc.group.FindByIDs(ctx, groupIDs)
 	if err != nil {
 		return nil, err
 	}
-	if len(posts) != len(postIDs) {
-		return nil, errors.NotFound("POST", "部分岗位不存在")
+	if len(groups) != len(groupIDs) {
+		return nil, errors.NotFound("GROUP", "部分用户组不存在")
 	}
-	return postIDs, nil
+	return groupIDs, nil
 }
 
-func (uc *AccountUsecase) validateDeptID(ctx context.Context, deptID int64) error {
-	if deptID == 0 {
+func (uc *AccountUsecase) validatePrimaryGroupID(ctx context.Context, primaryGroupID int64) error {
+	if primaryGroupID <= 0 || uc.group == nil {
 		return nil
 	}
-	// 部门仓储按可信租户查询，账号不能通过提交其他租户的 ID 建立跨租户关联。
-	_, err := uc.dept.FindByID(ctx, deptID)
+	_, err := uc.group.FindByID(ctx, primaryGroupID)
 	return err
 }
 
@@ -265,9 +323,23 @@ func (uc *AccountUsecase) syncAccountRoles(ctx context.Context, accountID int64,
 		newSet[id] = true
 	}
 
+	roleList, err := uc.role.FindByIDs(ctx, roleIDs)
+	if err != nil {
+		return err
+	}
+	roleMap := make(map[int64]*ent.Role, len(roleList))
+	for _, r := range roleList {
+		roleMap[r.ID] = r
+	}
+
 	for _, id := range roleIDs {
 		if !existSet[id] {
-			if err := uc.authz.AssignRole(ctx, accountID, id); err != nil {
+			var validFrom, validUntil *time.Time
+			if r, ok := roleMap[id]; ok {
+				validFrom = r.ValidFrom
+				validUntil = r.ValidUntil
+			}
+			if err := uc.authz.AssignRoleWithValidity(ctx, accountID, id, validFrom, validUntil); err != nil {
 				return err
 			}
 		}
@@ -284,12 +356,42 @@ func (uc *AccountUsecase) syncAccountRoles(ctx context.Context, accountID int64,
 	return nil
 }
 
-func (uc *AccountUsecase) syncAccountPosts(ctx context.Context, accountID int64, postIDs []int64) error {
-	postIDs, err := uc.validatePostIDs(ctx, postIDs)
+func (uc *AccountUsecase) syncAccountGroups(ctx context.Context, tenantID, accountID int64, groupIDs []int64, primaryGroupID int64) error {
+	if uc.group == nil {
+		return nil
+	}
+	if primaryGroupID > 0 {
+		groupIDs = append(groupIDs, primaryGroupID)
+	}
+	groupIDs, err := uc.validateGroupIDs(ctx, groupIDs)
 	if err != nil {
 		return err
 	}
-	return uc.account.SyncAccountPosts(ctx, accountID, postIDs)
+	added, removed, err := uc.group.SyncAccountGroups(ctx, tenantID, accountID, groupIDs, primaryGroupID)
+	if err != nil {
+		return err
+	}
+	if uc.authz != nil {
+		if len(added) > 0 {
+			groups, findErr := uc.group.FindByIDs(ctx, added)
+			if findErr != nil {
+				return findErr
+			}
+			for _, g := range groups {
+				if g.Status == GroupStatusEnabled {
+					if err := uc.authz.AddGroupMembers(ctx, tenantID, g.ID, []int64{accountID}); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		for _, gid := range removed {
+			if err := uc.authz.RemoveGroupMembers(ctx, tenantID, gid, []int64{accountID}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (uc *AccountUsecase) rollbackCreatedAccount(ctx context.Context, accountID int64) {
@@ -302,7 +404,8 @@ func (uc *AccountUsecase) rollbackCreatedAccount(ctx context.Context, accountID 
 }
 
 // CreateAccount creates a new Account user with complete business logic.
-// It performs permission checks, password hashing, and account creation.
+// It supports either direct initial password (optionally forcing change on first login)
+// or sending a 24-hour email invitation link for pending activation.
 func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *v1.CreateAccountRequest) (*v1.Account, error) {
 	// 超级管理员是系统保留身份，账号管理权限不能用于创建绕过授权的账号。
 	if req.IsSuper {
@@ -312,7 +415,7 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *v1.CreateAccou
 	if tenantID <= 0 {
 		return nil, middleware.ErrTenantNotFound
 	}
-	if err := uc.validateDeptID(ctx, req.DeptId); err != nil {
+	if err := uc.validatePrimaryGroupID(ctx, req.PrimaryGroupId); err != nil {
 		return nil, err
 	}
 	policy, err := uc.passwordPolicy(ctx, tenantID)
@@ -320,42 +423,82 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *v1.CreateAccou
 		return nil, err
 	}
 
-	// 1. 密码校验与哈希
-	if req.Password == "" {
-		return nil, errors.BadRequest("PASSWORD_REQUIRED", "密码不能为空")
-	}
-	if err := validatePasswordComplexity(req.Password, policy); err != nil {
-		return nil, err
-	}
-	hashedPassword, err := uc.HashPassword(req.Password)
-	if err != nil {
-		return nil, errors.InternalServer("ACCOUNT", "密码加密失败")
+	var (
+		hashedPassword    string
+		passwordChangedAt *time.Time
+		email             = strings.TrimSpace(req.Email)
+		status            = int(req.Status)
+		mustChangePwd     = req.MustChangePassword
+	)
+
+	if req.SendInvite {
+		if uc.messageSender == nil || uc.flowStore == nil {
+			return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "邮件服务未配置，无法发送邀请激活链接")
+		}
+		_, normalizedEmail, _, emailErr := normalizeContactTarget("email", email)
+		if emailErr != nil {
+			return nil, errors.BadRequest("INVITE_EMAIL_REQUIRED", "发送邀请激活必须填写有效的邮箱地址")
+		}
+		email = normalizedEmail
+		if existing, findErr := uc.account.FindByEmail(ctx, email); findErr == nil && existing != nil {
+			return nil, errors.Conflict("EMAIL_ALREADY_USED", "该邮箱已被其他账号使用")
+		}
+		// 受邀账号在用户激活设置密码前使用不可预测的随机占位密码，防止任何密码碰撞登录。
+		placeholderBytes := make([]byte, 32)
+		if _, randErr := rand.Read(placeholderBytes); randErr != nil {
+			return nil, errors.InternalServer("ACCOUNT", "初始化占位凭据失败")
+		}
+		hashedPassword, err = uc.HashPassword(base64.RawURLEncoding.EncodeToString(placeholderBytes))
+		if err != nil {
+			return nil, errors.InternalServer("ACCOUNT", "密码加密失败")
+		}
+		status = AccountStatusPending
+		mustChangePwd = false
+	} else {
+		if req.Password == "" {
+			return nil, errors.BadRequest("PASSWORD_REQUIRED", "密码不能为空")
+		}
+		if err := validatePasswordComplexity(req.Password, policy); err != nil {
+			return nil, err
+		}
+		hashedPassword, err = uc.HashPassword(req.Password)
+		if err != nil {
+			return nil, errors.InternalServer("ACCOUNT", "密码加密失败")
+		}
+		now := time.Now()
+		passwordChangedAt = &now
+		if status == 0 {
+			status = AccountStatusActive
+		}
+		if status != AccountStatusActive && status != AccountStatusDisabled {
+			return nil, errors.BadRequest("INVALID_STATUS", "无效的账号状态")
+		}
 	}
 
 	roleIDs, err := uc.validateRoleIDs(ctx, req.RoleIds)
 	if err != nil {
 		return nil, err
 	}
-	postIDs, err := uc.validatePostIDs(ctx, req.PostIds)
+	groupIDs, err := uc.validateGroupIDs(ctx, req.GroupIds)
 	if err != nil {
 		return nil, err
 	}
 
-	passwordChangedAt := time.Now()
 	accountCreate := &ent.Account{
-		TenantID:          tenantID,
-		DeptID:            req.DeptId,
-		RealName:          req.RealName,
-		Username:          req.Username,
-		PasswordHash:      hashedPassword,
-		PasswordChangedAt: &passwordChangedAt,
-		Avatar:            req.Avatar,
-		Sex:               int(req.Sex),
-		Email:             req.Email,
-		Mobile:            req.Mobile,
-		Remark:            req.Remark,
-		Status:            int(req.Status),
-		Name:              req.Name,
+		TenantID:           tenantID,
+		RealName:           req.RealName,
+		Username:           req.Username,
+		PasswordHash:       hashedPassword,
+		PasswordChangedAt:  passwordChangedAt,
+		MustChangePassword: mustChangePwd,
+		Avatar:             req.Avatar,
+		Email:              email,
+		EmailVerified:      false,
+		Mobile:             strings.TrimSpace(req.Mobile),
+		PhoneVerified:      false,
+		Remark:             req.Remark,
+		Status:             status,
+		Name:               req.Name,
 	}
 
 	// 4. 创建账户
@@ -367,18 +510,61 @@ func (uc *AccountUsecase) CreateAccount(ctx context.Context, req *v1.CreateAccou
 		return nil, err
 	}
 
+	if err := uc.authz.SyncTenantMember(ctx, created.TenantID, created.ID, created.IsSuper); err != nil {
+		uc.rollbackCreatedAccount(ctx, created.ID)
+		return nil, err
+	}
+
 	if req.RoleIds != nil {
 		if err := uc.syncAccountRoles(ctx, created.ID, roleIDs); err != nil {
 			uc.rollbackCreatedAccount(ctx, created.ID)
 			return nil, err
 		}
 	}
-	if req.PostIds != nil {
-		if err := uc.account.SyncAccountPosts(ctx, created.ID, postIDs); err != nil {
+	if req.GroupIds != nil || req.PrimaryGroupId > 0 {
+		if err := uc.syncAccountGroups(ctx, created.TenantID, created.ID, groupIDs, req.PrimaryGroupId); err != nil {
 			uc.rollbackCreatedAccount(ctx, created.ID)
 			return nil, err
 		}
 	}
+
+	if req.SendInvite {
+		if err := uc.issueAndSendInvite(ctx, created); err != nil {
+			uc.rollbackCreatedAccount(ctx, created.ID)
+			return nil, err
+		}
+	}
+
+	targets := make([]AuditTarget, 0, len(roleIDs)+len(groupIDs))
+	for _, gid := range groupIDs {
+		targets = append(targets, auditTarget("group", gid, ""))
+	}
+	for _, rid := range roleIDs {
+		targets = append(targets, auditTarget("role", rid, ""))
+	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      created.TenantID,
+		EventType:     "user.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceUser,
+		TargetType:    "user",
+		TargetID:      auditID(created.ID),
+		TargetName:    created.Username,
+		Targets:       targets,
+		Summary:       fmt.Sprintf("创建账号 %s", created.Username),
+		Representation: map[string]any{
+			"username":             created.Username,
+			"real_name":            created.RealName,
+			"primary_group_id":     req.PrimaryGroupId,
+			"role_ids":             roleIDs,
+			"group_ids":            groupIDs,
+			"status":               created.Status,
+			"must_change_password": created.MustChangePassword,
+			"send_invite":          req.SendInvite,
+			"email":                maskAuditContact(created.Email),
+			"mobile":               maskAuditContact(created.Mobile),
+		},
+	})
 
 	// 6. 转换为 proto 类型返回
 	return uc.attachAccountBindings(ctx, convertAccount(created)), nil
@@ -404,6 +590,334 @@ func (uc *AccountUsecase) GetProfile(ctx context.Context, req *emptypb.Empty) (*
 	return profile, nil
 }
 
+const (
+	contactCodeTTL        = 10 * time.Minute
+	contactCodeCooldown   = 60 * time.Second
+	contactCodeMaxHourly  = 5
+	contactCodeMaxAttempt = 5
+)
+
+var contactMobileRegex = regexp.MustCompile(`^\+?[1-9]\d{6,14}$`)
+
+type contactVerifyState struct {
+	UserID   int64  `json:"user_id"`
+	TenantID int64  `json:"tenant_id"`
+	Channel  string `json:"channel"`
+	Target   string `json:"target"`
+	Code     string `json:"code"`
+	SentAt   int64  `json:"sent_at"`
+	Attempts int    `json:"attempts"`
+}
+
+func normalizeContactTarget(channel, rawTarget string) (string, string, string, error) {
+	ch := strings.ToLower(strings.TrimSpace(channel))
+	target := strings.TrimSpace(rawTarget)
+	switch ch {
+	case "email":
+		target = strings.ToLower(target)
+		if target == "" || strings.ContainsAny(target, " <>\t\r\n") {
+			return "", "", "", errors.BadRequest("INVALID_EMAIL", "请输入有效的邮箱地址")
+		}
+		addr, err := mail.ParseAddress(target)
+		if err != nil || addr.Address != target {
+			return "", "", "", errors.BadRequest("INVALID_EMAIL", "请输入有效的邮箱地址")
+		}
+		return ch, target, utils.Email(target), nil
+	case "sms":
+		if !contactMobileRegex.MatchString(target) {
+			return "", "", "", errors.BadRequest("INVALID_MOBILE", "请输入有效的手机号")
+		}
+		return ch, target, utils.Mobile(target), nil
+	default:
+		return "", "", "", errors.BadRequest("INVALID_CONTACT_CHANNEL", "不支持的验证渠道")
+	}
+}
+
+func contactVerifyStoreKey(tenantID, userID int64, channel, target string) string {
+	return fmt.Sprintf("%d:%d:%s:%s", tenantID, userID, channel, target)
+}
+
+func (uc *AccountUsecase) checkContactConflict(ctx context.Context, selfID int64, channel, target string) error {
+	switch channel {
+	case "email":
+		other, err := uc.account.FindByEmail(ctx, target)
+		if err == nil && other != nil && other.ID != selfID {
+			return errors.Conflict("EMAIL_ALREADY_USED", "该邮箱已被其他账号使用")
+		}
+	case "sms":
+		other, err := uc.account.FindByMobile(ctx, target)
+		if err == nil && other != nil && other.ID != selfID {
+			return errors.Conflict("MOBILE_ALREADY_USED", "该手机号已被其他账号使用")
+		}
+	}
+	return nil
+}
+
+// UpdateProfile updates the current user's own basic profile fields (real_name, avatar, remark).
+func (uc *AccountUsecase) UpdateProfile(ctx context.Context, req *v1.UpdateProfileRequest) (*v1.Account, error) {
+	actor, ok := authn.FromContext(ctx)
+	if !ok || actor.UserID <= 0 {
+		return nil, authn.ErrUnauthorized
+	}
+	existing, err := uc.account.FindByID(ctx, actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	realName := existing.RealName
+	if req.RealName != nil {
+		trimmed := strings.TrimSpace(*req.RealName)
+		if trimmed == "" {
+			return nil, errors.BadRequest("INVALID_REAL_NAME", "姓名不能为空")
+		}
+		if utf8.RuneCountInString(trimmed) > 50 {
+			return nil, errors.BadRequest("INVALID_REAL_NAME", "姓名长度不能超过 50 个字符")
+		}
+		realName = trimmed
+	}
+
+	avatar := existing.Avatar
+	if req.Avatar != nil {
+		trimmed := strings.TrimSpace(*req.Avatar)
+		if len(trimmed) > 512 {
+			return nil, errors.BadRequest("INVALID_AVATAR", "头像地址过长")
+		}
+		avatar = trimmed
+	}
+
+	remark := existing.Remark
+	if req.Remark != nil {
+		trimmed := strings.TrimSpace(*req.Remark)
+		if utf8.RuneCountInString(trimmed) > 200 {
+			return nil, errors.BadRequest("INVALID_REMARK", "个人简介不能超过 200 个字符")
+		}
+		remark = trimmed
+	}
+
+	if _, err := uc.account.UpdateAccount(ctx, &ent.Account{
+		ID:                 existing.ID,
+		TenantID:           existing.TenantID,
+		RealName:           realName,
+		Username:           existing.Username,
+		Avatar:             avatar,
+		Email:              existing.Email,
+		EmailVerified:      existing.EmailVerified,
+		Mobile:             existing.Mobile,
+		PhoneVerified:      existing.PhoneVerified,
+		MustChangePassword: existing.MustChangePassword,
+		Remark:             remark,
+		Status:             existing.Status,
+		Name:               existing.Name,
+		IsSuper:            existing.IsSuper,
+	}); err != nil {
+		return nil, err
+	}
+
+	return uc.GetProfile(ctx, &emptypb.Empty{})
+}
+
+// SendContactCode sends a 6-digit verification code to the target email or mobile number.
+func (uc *AccountUsecase) SendContactCode(ctx context.Context, req *v1.SendContactCodeRequest) (*v1.SendContactCodeResponse, error) {
+	actor, ok := authn.FromContext(ctx)
+	if !ok || actor.UserID <= 0 {
+		return nil, authn.ErrUnauthorized
+	}
+	if uc.messageSender == nil {
+		return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "消息服务未配置，无法发送验证码")
+	}
+	if uc.flowStore == nil {
+		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_UNAVAILABLE", "验证码存储服务不可用")
+	}
+
+	channel, target, masked, err := normalizeContactTarget(req.GetChannel(), req.GetTarget())
+	if err != nil {
+		return nil, err
+	}
+
+	existing, err := uc.account.FindByID(ctx, actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+	tenantID := existing.TenantID
+	if tenantID <= 0 {
+		tenantID = actor.TenantID
+	}
+	if tenantID <= 0 {
+		return nil, errors.Forbidden("TENANT_REQUIRED", "缺少有效的租户上下文")
+	}
+
+	if err := uc.checkContactConflict(ctx, existing.ID, channel, target); err != nil {
+		return nil, err
+	}
+	if (channel == "email" && strings.EqualFold(existing.Email, target) && existing.EmailVerified) ||
+		(channel == "sms" && existing.Mobile == target && existing.PhoneVerified) {
+		return nil, errors.BadRequest("CONTACT_ALREADY_VERIFIED", "当前联系方式已验证，无需重复验证")
+	}
+
+	storeKey := contactVerifyStoreKey(tenantID, existing.ID, channel, target)
+	if raw, found, getErr := uc.flowStore.GetContactVerifyCode(ctx, storeKey); getErr == nil && found {
+		var prev contactVerifyState
+		if json.Unmarshal(raw, &prev) == nil && prev.SentAt > 0 {
+			since := time.Since(time.Unix(prev.SentAt, 0))
+			if since < contactCodeCooldown {
+				remaining := int((contactCodeCooldown - since).Seconds()) + 1
+				return nil, errors.BadRequest("CODE_COOLDOWN", fmt.Sprintf("请等待 %d 秒后重试", remaining))
+			}
+		}
+	}
+
+	quotaType := "contact_" + channel
+	if hourlyCount, _ := uc.flowStore.GetCodeHourlyCount(ctx, existing.ID, quotaType); hourlyCount >= contactCodeMaxHourly {
+		return nil, errors.BadRequest("RATE_LIMITED", "发送次数过多，请稍后再试")
+	}
+
+	code, err := generateNumericCode(6)
+	if err != nil {
+		return nil, errors.InternalServer("GENERATE_CODE_FAILED", "生成验证码失败")
+	}
+
+	if channel == "email" {
+		subject := "验证您的邮箱地址"
+		htmlContent := fmt.Sprintf(`<div style="padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"><p>您正在绑定或验证邮箱地址，验证码为：</p><p style="font-size:24px;font-weight:700;letter-spacing:4px;">%s</p><p style="color:#666;font-size:12px;">验证码 10 分钟内有效，如非本人操作请忽略。</p></div>`, code)
+		if sendErr := uc.messageSender.SendEmailHTML(ctx, tenantID, target, subject, htmlContent); sendErr != nil {
+			return nil, sendErr
+		}
+	} else {
+		content := fmt.Sprintf("您正在绑定或验证手机号，验证码为 %s，10分钟内有效，请勿泄露。", code)
+		if sendErr := uc.messageSender.SendSMS(ctx, tenantID, target, content); sendErr != nil {
+			return nil, sendErr
+		}
+	}
+
+	payload, err := json.Marshal(contactVerifyState{
+		UserID:   existing.ID,
+		TenantID: tenantID,
+		Channel:  channel,
+		Target:   target,
+		Code:     code,
+		SentAt:   time.Now().Unix(),
+		Attempts: 0,
+	})
+	if err != nil {
+		return nil, errors.InternalServer("CODE_STATE_ENCODE_FAILED", "验证码状态编码失败")
+	}
+	if err := uc.flowStore.SaveContactVerifyCode(ctx, storeKey, payload, contactCodeTTL); err != nil {
+		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_ERROR", "验证码保存失败")
+	}
+	_ = uc.flowStore.IncrCodeHourlyCount(ctx, existing.ID, quotaType, time.Hour)
+
+	return &v1.SendContactCodeResponse{
+		ExpiresIn:    int64(contactCodeTTL.Seconds()),
+		MaskedTarget: masked,
+	}, nil
+}
+
+// VerifyContact verifies a 6-digit code and binds/verifies the user's email or mobile.
+func (uc *AccountUsecase) VerifyContact(ctx context.Context, req *v1.VerifyContactRequest) (*v1.Account, error) {
+	actor, ok := authn.FromContext(ctx)
+	if !ok || actor.UserID <= 0 {
+		return nil, authn.ErrUnauthorized
+	}
+	if uc.flowStore == nil {
+		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_UNAVAILABLE", "验证码存储服务不可用")
+	}
+
+	channel, target, _, err := normalizeContactTarget(req.GetChannel(), req.GetTarget())
+	if err != nil {
+		return nil, err
+	}
+	code := strings.TrimSpace(req.GetCode())
+	if len(code) != 6 {
+		return nil, errors.BadRequest("INVALID_CODE", "请输入 6 位数字验证码")
+	}
+
+	existing, err := uc.account.FindByID(ctx, actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+	tenantID := existing.TenantID
+	if tenantID <= 0 {
+		tenantID = actor.TenantID
+	}
+
+	storeKey := contactVerifyStoreKey(tenantID, existing.ID, channel, target)
+	raw, found, err := uc.flowStore.GetContactVerifyCode(ctx, storeKey)
+	if err != nil {
+		return nil, errors.InternalServer("LOGIN_FLOW_CACHE_ERROR", "验证码校验失败")
+	}
+	if !found {
+		return nil, errors.BadRequest("OTP_EXPIRED", "验证码不存在或已过期，请重新获取")
+	}
+
+	var state contactVerifyState
+	if err := json.Unmarshal(raw, &state); err != nil {
+		_ = uc.flowStore.DeleteContactVerifyCode(ctx, storeKey)
+		return nil, errors.BadRequest("OTP_EXPIRED", "验证码已失效，请重新获取")
+	}
+	if state.Attempts >= contactCodeMaxAttempt {
+		_ = uc.flowStore.DeleteContactVerifyCode(ctx, storeKey)
+		return nil, errors.BadRequest("OTP_LOCKED", "验证码错误次数过多，请重新获取")
+	}
+
+	if subtle.ConstantTimeCompare([]byte(state.Code), []byte(code)) != 1 {
+		state.Attempts++
+		remaining := contactCodeMaxAttempt - state.Attempts
+		if remaining <= 0 {
+			_ = uc.flowStore.DeleteContactVerifyCode(ctx, storeKey)
+			return nil, errors.BadRequest("OTP_LOCKED", "验证码错误次数过多，请重新获取")
+		}
+		if updatedPayload, marshalErr := json.Marshal(state); marshalErr == nil {
+			ttl := time.Until(time.Unix(state.SentAt, 0).Add(contactCodeTTL))
+			if ttl < time.Minute {
+				ttl = time.Minute
+			}
+			_ = uc.flowStore.SaveContactVerifyCode(ctx, storeKey, updatedPayload, ttl)
+		}
+		return nil, errors.BadRequest("INVALID_CODE", fmt.Sprintf("验证码错误，还剩 %d 次机会", remaining))
+	}
+
+	if err := uc.checkContactConflict(ctx, existing.ID, channel, target); err != nil {
+		return nil, err
+	}
+
+	updateEntity := &ent.Account{
+		ID:                 existing.ID,
+		TenantID:           existing.TenantID,
+		RealName:           existing.RealName,
+		Username:           existing.Username,
+		Avatar:             existing.Avatar,
+		Email:              existing.Email,
+		EmailVerified:      existing.EmailVerified,
+		Mobile:             existing.Mobile,
+		PhoneVerified:      existing.PhoneVerified,
+		MustChangePassword: existing.MustChangePassword,
+		Remark:             existing.Remark,
+		Status:             existing.Status,
+		Name:               existing.Name,
+		IsSuper:            existing.IsSuper,
+	}
+	if channel == "email" {
+		updateEntity.Email = target
+		updateEntity.EmailVerified = true
+	} else {
+		updateEntity.Mobile = target
+		updateEntity.PhoneVerified = true
+	}
+
+	if _, err := uc.account.UpdateAccount(ctx, updateEntity); err != nil {
+		return nil, err
+	}
+	_ = uc.flowStore.DeleteContactVerifyCode(ctx, storeKey)
+
+	RecordUserSecurityEvent(ctx, event.EventContactsUpdated, existing.ID, existing.TenantID, existing.Username, map[string]any{
+		"fields":   []string{channel},
+		"verified": true,
+		"target":   maskAuditContact(target),
+	})
+
+	return uc.GetProfile(ctx, &emptypb.Empty{})
+}
+
 // UnlockAccount clears an account's lockout state within the current tenant scope.
 func (uc *AccountUsecase) UnlockAccount(ctx context.Context, req *v1.UnlockAccountByAdminRequest) (*emptypb.Empty, error) {
 	if _, ok := authn.FromContext(ctx); !ok {
@@ -419,6 +933,16 @@ func (uc *AccountUsecase) UnlockAccount(ctx context.Context, req *v1.UnlockAccou
 	if err := uc.account.UpdateLockedUntil(ctx, account.ID, nil); err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      account.TenantID,
+		EventType:     "user.unlocked",
+		OperationType: AdminOperationAction,
+		ResourceType:  AdminResourceUser,
+		TargetType:    "user",
+		TargetID:      auditID(account.ID),
+		TargetName:    account.Username,
+		Summary:       fmt.Sprintf("解锁账号 %s", account.Username),
+	})
 	return &emptypb.Empty{}, nil
 }
 
@@ -454,7 +978,7 @@ func (uc *AccountUsecase) UpdateAccount(ctx context.Context, req *v1.Account) (*
 		}
 	}
 
-	if err := uc.validateDeptID(ctx, req.DeptId); err != nil {
+	if err := uc.validatePrimaryGroupID(ctx, req.PrimaryGroupId); err != nil {
 		return nil, err
 	}
 	var roleIDs []int64
@@ -464,29 +988,43 @@ func (uc *AccountUsecase) UpdateAccount(ctx context.Context, req *v1.Account) (*
 			return nil, err
 		}
 	}
-	var postIDs []int64
-	if req.PostIds != nil {
-		postIDs, err = uc.validatePostIDs(ctx, req.PostIds)
+	var groupIDs []int64
+	if req.GroupIds != nil {
+		groupIDs, err = uc.validateGroupIDs(ctx, req.GroupIds)
 		if err != nil {
 			return nil, err
 		}
+	} else if uc.group != nil && req.PrimaryGroupId > 0 {
+		existingGroupIDs, gErr := uc.group.GetAccountGroupIDs(ctx, existing.ID)
+		if gErr != nil {
+			return nil, gErr
+		}
+		groupIDs = existingGroupIDs
 	}
+
+	if existing.Status == AccountStatusPending && req.Status == AccountStatusActive {
+		return nil, errors.BadRequest("PENDING_ACCOUNT_CANNOT_ACTIVATE_DIRECTLY", "未激活账号需通过激活邮件完成首次密码设置后激活")
+	}
+
+	emailVerified := existing.EmailVerified && req.Email != "" && req.Email == existing.Email
+	phoneVerified := existing.PhoneVerified && req.Mobile != "" && req.Mobile == existing.Mobile
 
 	accountUpdate := &ent.Account{
 		ID:       req.Id,
 		TenantID: existing.TenantID,
-		DeptID:   req.DeptId,
 		RealName: req.RealName,
 		Username: req.Username,
 		// PasswordHash 不在此处设置，密码修改需通过专门接口
-		Avatar:  req.Avatar,
-		Sex:     int(req.Sex),
-		Email:   req.Email,
-		Mobile:  req.Mobile,
-		Remark:  req.Remark,
-		Status:  int(req.Status),
-		Name:    req.Name,
-		IsSuper: existing.IsSuper,
+		Avatar:             req.Avatar,
+		Email:              req.Email,
+		EmailVerified:      emailVerified,
+		Mobile:             req.Mobile,
+		PhoneVerified:      phoneVerified,
+		MustChangePassword: existing.MustChangePassword,
+		Remark:             req.Remark,
+		Status:             int(req.Status),
+		Name:               req.Name,
+		IsSuper:            existing.IsSuper,
 	}
 
 	updated, err := uc.account.UpdateAccount(ctx, accountUpdate)
@@ -501,11 +1039,59 @@ func (uc *AccountUsecase) UpdateAccount(ctx context.Context, req *v1.Account) (*
 			return nil, err
 		}
 	}
-	if req.PostIds != nil {
-		if err := uc.account.SyncAccountPosts(ctx, updated.ID, postIDs); err != nil {
+	if req.GroupIds != nil || req.PrimaryGroupId > 0 {
+		if err := uc.syncAccountGroups(ctx, updated.TenantID, updated.ID, groupIDs, req.PrimaryGroupId); err != nil {
 			return nil, err
 		}
 	}
+	if existing.Email != updated.Email || existing.Mobile != updated.Mobile {
+		var changedFields []string
+		if existing.Email != updated.Email {
+			changedFields = append(changedFields, "email")
+		}
+		if existing.Mobile != updated.Mobile {
+			changedFields = append(changedFields, "mobile")
+		}
+		RecordUserSecurityEvent(ctx, event.EventContactsUpdated, updated.ID, updated.TenantID, updated.Username, map[string]any{
+			"fields": changedFields,
+			"email":  maskAuditContact(updated.Email),
+			"mobile": maskAuditContact(updated.Mobile),
+		})
+	}
+	eventType := "user.updated"
+	if existing.Status != updated.Status {
+		eventType = "user.status.changed"
+	}
+	targets := make([]AuditTarget, 0, len(roleIDs)+len(groupIDs))
+	for _, gid := range groupIDs {
+		targets = append(targets, auditTarget("group", gid, ""))
+	}
+	for _, rid := range roleIDs {
+		targets = append(targets, auditTarget("role", rid, ""))
+	}
+	rep := map[string]any{
+		"username":         updated.Username,
+		"status_before":    existing.Status,
+		"status_after":     updated.Status,
+		"primary_group_id": req.PrimaryGroupId,
+		"email":            maskAuditContact(updated.Email),
+		"mobile":           maskAuditContact(updated.Mobile),
+	}
+	if req.RoleIds != nil {
+		rep["role_ids"] = roleIDs
+	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:       updated.TenantID,
+		EventType:      eventType,
+		OperationType:  AdminOperationUpdate,
+		ResourceType:   AdminResourceUser,
+		TargetType:     "user",
+		TargetID:       auditID(updated.ID),
+		TargetName:     updated.Username,
+		Targets:        targets,
+		Summary:        fmt.Sprintf("更新账号 %s", updated.Username),
+		Representation: rep,
+	})
 	return uc.attachAccountBindings(ctx, convertAccount(updated)), nil
 }
 
@@ -523,15 +1109,38 @@ func (uc *AccountUsecase) DeleteAccount(ctx context.Context, req *v1.DeleteAccou
 	if existing.IsSuper {
 		return nil, errors.Forbidden("ACCOUNT_SUPERUSER_PROTECTED", "内置超级管理员不能删除")
 	}
-	// Casbin cleanup first (idempotent, can retry)
+	// OpenFGA cleanup first (idempotent, can retry)
 	if err := uc.authz.DeleteUserPolicies(ctx, req.Id); err != nil {
-		return nil, fmt.Errorf("clean casbin policies for user %d: %w", req.Id, err)
+		return nil, fmt.Errorf("clean openfga tuples for user %d: %w", req.Id, err)
 	}
-	// DB delete second (if fails, Casbin is already clean — log but return error)
+	// DB delete second (if fails, OpenFGA is already clean — log but return error)
+	if uc.group != nil {
+		if err := uc.group.RemoveAccountFromAllGroups(ctx, existing.TenantID, req.Id); err != nil {
+			slog.Warn(fmt.Sprintf("Failed to clean account groups for user %d: %v", req.Id, err))
+		}
+	}
+	if uc.webauthn != nil {
+		if err := uc.webauthn.DeleteCredentialsByUser(ctx, req.Id); err != nil {
+			slog.Warn(fmt.Sprintf("Failed to clean webauthn credentials for user %d: %v", req.Id, err))
+		}
+	}
 	if err := uc.account.DeleteAccount(ctx, req.Id); err != nil {
-		slog.Error(fmt.Sprintf("casbin cleaned but DB delete failed for user %d: %v", req.Id, err))
+		slog.Error(fmt.Sprintf("openfga cleaned but DB delete failed for user %d: %v", req.Id, err))
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      existing.TenantID,
+		EventType:     "user.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceUser,
+		TargetType:    "user",
+		TargetID:      auditID(existing.ID),
+		TargetName:    existing.Username,
+		Summary:       fmt.Sprintf("删除账号 %s", existing.Username),
+		Representation: map[string]any{
+			"username": existing.Username,
+		},
+	})
 	return &emptypb.Empty{}, nil
 }
 
@@ -544,7 +1153,6 @@ func (uc *AccountUsecase) ListAccounts(ctx context.Context, req *v1.ListAccounts
 		filtering.DeclareIdent("email", filtering.TypeString),
 		filtering.DeclareIdent("mobile", filtering.TypeString),
 		filtering.DeclareIdent("status", filtering.TypeInt),
-		filtering.DeclareIdent("dept_id", filtering.TypeInt),
 		filtering.DeclareIdent("role_id", filtering.TypeInt),
 		filtering.DeclareIdent("created_at", filtering.TypeTimestamp),
 	)
@@ -560,19 +1168,62 @@ func (uc *AccountUsecase) ListAccounts(ctx context.Context, req *v1.ListAccounts
 		return nil, err
 	}
 
-	accounts, total, err := uc.account.ListAccounts(ctx,
+	opts := []ListOption{
 		ListFilter(filter),
 		ListOrderBy(orderBy),
 		ListPage(req.Page),
 		ListPageSize(req.PageSize),
-	)
+	}
+	if req.GroupId > 0 && uc.group != nil {
+		tenantID := middleware.GetTenantIDFromContext(ctx)
+		allGroups, gErr := uc.group.ListAllGroups(ctx, tenantID)
+		if gErr != nil {
+			return nil, gErr
+		}
+		targetGroupIDs := CollectDescendantGroupIDs(allGroups, req.GroupId)
+		memberIDs, mErr := uc.group.ListMemberIDsByGroupIDs(ctx, tenantID, targetGroupIDs)
+		if mErr != nil {
+			return nil, mErr
+		}
+		if len(memberIDs) == 0 {
+			return &v1.ListAccountsResponse{
+				Items: []*v1.Account{},
+				Total: 0,
+			}, nil
+		}
+		opts = append(opts, ListAccountIDs(memberIDs))
+	}
+
+	accounts, total, err := uc.account.ListAccounts(ctx, opts...)
 	if err != nil {
 		return nil, err
 	}
 
+	var groupMap map[int64][]int64
+	var primaryGroupMap map[int64]int64
+	if uc.group != nil && len(accounts) > 0 {
+		ids := make([]int64, 0, len(accounts))
+		for _, a := range accounts {
+			ids = append(ids, a.ID)
+		}
+		if gm, gmErr := uc.group.GetAccountGroupIDsMap(ctx, ids); gmErr == nil {
+			groupMap = gm
+		}
+		if pgm, pgmErr := uc.group.GetAccountPrimaryGroupMap(ctx, ids); pgmErr == nil {
+			primaryGroupMap = pgm
+		}
+	}
+
 	items := make([]*v1.Account, 0, len(accounts))
 	for _, account := range accounts {
-		items = append(items, convertAccount(account))
+		item := convertAccount(account)
+		if groupMap != nil {
+			item.GroupIds = groupMap[account.ID]
+		}
+		if primaryGroupMap != nil {
+			item.PrimaryGroupId = primaryGroupMap[account.ID]
+		}
+		items = append(items, item)
 	}
 
 	return &v1.ListAccountsResponse{
@@ -638,11 +1289,33 @@ func (uc *AccountUsecase) ListContacts(ctx context.Context, req *v1.ListContacts
 
 // AssignRoles assigns roles to an account using diff-sync mode.
 func (uc *AccountUsecase) AssignRoles(ctx context.Context, req *v1.AssignRolesRequest) (*emptypb.Empty, error) {
-	if _, err := uc.account.FindByID(ctx, req.AccountId); err != nil {
+	acct, err := uc.account.FindByID(ctx, req.AccountId)
+	if err != nil {
 		return nil, err
 	}
 
-	return &emptypb.Empty{}, uc.syncAccountRoles(ctx, req.AccountId, req.RoleIds)
+	if err := uc.syncAccountRoles(ctx, req.AccountId, req.RoleIds); err != nil {
+		return nil, err
+	}
+	targets := make([]AuditTarget, 0, len(req.RoleIds))
+	for _, rid := range req.RoleIds {
+		targets = append(targets, auditTarget("role", rid, ""))
+	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      acct.TenantID,
+		EventType:     "user.role.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceUserRoleMapping,
+		TargetType:    "user",
+		TargetID:      auditID(acct.ID),
+		TargetName:    acct.Username,
+		Targets:       targets,
+		Summary:       fmt.Sprintf("更新账号 %s 的角色分配", acct.Username),
+		Representation: map[string]any{
+			"role_ids": req.RoleIds,
+		},
+	})
+	return &emptypb.Empty{}, nil
 }
 
 // GetAccountRoles retrieves roles assigned to an account.
@@ -687,7 +1360,7 @@ func (uc *AccountUsecase) GetAccess(ctx context.Context, req *emptypb.Empty) (*v
 		return uc.getSuperAccess(ctx)
 	}
 
-	roleIDs, err := uc.authz.GetUserRoles(ctx, actor.UserID)
+	roleIDs, err := uc.authz.GetUserEffectiveRoles(ctx, actor.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -784,13 +1457,30 @@ func (uc *AccountUsecase) ChangePassword(ctx context.Context, userID int64, oldP
 	if !uc.VerifyPassword(oldPassword, acct.PasswordHash) {
 		return errors.BadRequest("INVALID_OLD_PASSWORD", "旧密码错误")
 	}
+	if err := uc.applyNewPassword(ctx, acct, newPassword); err != nil {
+		return err
+	}
+	RecordUserSecurityEvent(ctx, event.EventPasswordChanged, acct.ID, acct.TenantID, acct.Username, nil)
+	return nil
+}
+
+// ResetPasswordByID 通过账号 ID 重置密码，统一执行租户密码复杂度与历史密码策略校验。
+func (uc *AccountUsecase) ResetPasswordByID(ctx context.Context, userID int64, newPassword string) error {
+	acct, err := uc.account.FindByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return uc.applyNewPassword(ctx, acct, newPassword)
+}
+
+func (uc *AccountUsecase) applyNewPassword(ctx context.Context, acct *ent.Account, newPassword string) error {
 	policy, err := uc.passwordPolicy(ctx, acct.TenantID)
 	if err != nil {
 		return err
 	}
 
-	// 3. Reject the current password and check the configured password history.
-	if uc.VerifyPassword(newPassword, acct.PasswordHash) {
+	// 校验不能与当前密码或历史密码重复
+	if acct.PasswordHash != "" && uc.VerifyPassword(newPassword, acct.PasswordHash) {
 		return errors.BadRequest("PASSWORD_REUSE", "新密码不能与当前密码相同")
 	}
 	historyToCheck := acct.PasswordHistory
@@ -803,25 +1493,365 @@ func (uc *AccountUsecase) ChangePassword(ctx context.Context, userID int64, oldP
 		}
 	}
 
-	// 4. Validate password complexity
+	// 校验密码复杂度
 	if err := validatePasswordComplexity(newPassword, policy); err != nil {
 		return err
 	}
 
-	// 5. Hash new password
 	newHash, err := uc.HashPassword(newPassword)
 	if err != nil {
 		return errors.InternalServer("HASH_FAILED", "密码加密失败")
 	}
 
-	// 6. Update password history using the effective tenant policy.
-	history := append([]string{acct.PasswordHash}, acct.PasswordHistory...)
+	var history []string
+	if acct.PasswordHash != "" {
+		history = append([]string{acct.PasswordHash}, acct.PasswordHistory...)
+	} else {
+		history = append([]string(nil), acct.PasswordHistory...)
+	}
 	if len(history) > policy.HistoryCount {
 		history = history[:policy.HistoryCount]
 	}
 
-	// 7. Update password
-	return uc.account.UpdatePassword(ctx, userID, newHash, history, time.Now())
+	return uc.account.UpdatePassword(ctx, acct.ID, newHash, history, time.Now())
+}
+
+func (uc *AccountUsecase) issueAndSendInvite(ctx context.Context, acct *ent.Account) error {
+	if uc.messageSender == nil || uc.flowStore == nil {
+		return errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "邮件服务未配置，无法发送邀请激活链接")
+	}
+	if acct == nil || strings.TrimSpace(acct.Email) == "" {
+		return errors.BadRequest("INVITE_EMAIL_REQUIRED", "账号未设置有效邮箱，无法发送激活链接")
+	}
+
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		return errors.InternalServer("INVITE_TOKEN_FAILED", "生成邀请令牌失败")
+	}
+	token := base64.RawURLEncoding.EncodeToString(tokenBytes)
+	expiresAt := time.Now().Add(inviteTokenTTL)
+
+	payload, err := json.Marshal(InviteTokenPayload{
+		AccountID: acct.ID,
+		TenantID:  acct.TenantID,
+		Email:     acct.Email,
+		Username:  acct.Username,
+		RealName:  acct.RealName,
+		ExpiresAt: expiresAt.Unix(),
+	})
+	if err != nil {
+		return errors.InternalServer("INVITE_PAYLOAD_FAILED", "邀请状态编码失败")
+	}
+	if err := uc.flowStore.SaveInviteToken(ctx, token, payload, inviteTokenTTL); err != nil {
+		return errors.InternalServer("INVITE_STORE_FAILED", "保存邀请状态失败")
+	}
+
+	baseURL := "http://localhost:8002"
+	if uc.authConf != nil {
+		if trimmed := strings.TrimRight(strings.TrimSpace(uc.authConf.ConsoleURL), "/"); trimmed != "" {
+			baseURL = trimmed
+		}
+	}
+	q := url.Values{}
+	q.Set("token", token)
+	activateURL := fmt.Sprintf("%s/auth/activate?%s", baseURL, q.Encode())
+
+	content := fmt.Sprintf("您好，管理员已为您创建账号（%s）。\n请点击以下链接设置登录密码并完成账号激活（24小时内有效）：\n%s", acct.Username, activateURL)
+	if sendErr := uc.messageSender.SendEmail(ctx, acct.TenantID, acct.Email, "邀请激活您的账号", content); sendErr != nil {
+		_ = uc.flowStore.DeleteInviteToken(ctx, token)
+		return errors.New(412, "INVITE_EMAIL_SEND_FAILED", "激活邮件发送失败，请检查邮件服务配置")
+	}
+	return nil
+}
+
+// ResetAccountPassword 管理员在当前租户作用域内重置成员密码，可选强制成员下次登录修改密码，并吊销其现有会话。
+func (uc *AccountUsecase) ResetAccountPassword(ctx context.Context, req *v1.ResetAccountPasswordRequest) (*emptypb.Empty, error) {
+	actor, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	if req.GetAccountId() <= 0 {
+		return nil, errors.BadRequest("INVALID_ACCOUNT_ID", "无效的账号 ID")
+	}
+	if req.GetNewPassword() == "" {
+		return nil, errors.BadRequest("PASSWORD_REQUIRED", "新密码不能为空")
+	}
+
+	acct, err := uc.account.FindByID(ctx, req.GetAccountId())
+	if err != nil {
+		return nil, err
+	}
+	if acct.IsSuper && !actor.IsSuper {
+		return nil, errors.Forbidden("ACCOUNT_SUPERUSER_PROTECTED", "无权重置超级管理员密码")
+	}
+	if acct.Status == AccountStatusPending {
+		return nil, errors.BadRequest("ACCOUNT_PENDING_ACTIVATION", "未激活账号请使用重发邀请邮件")
+	}
+
+	policy, err := uc.passwordPolicy(ctx, acct.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	if err := validatePasswordComplexity(req.GetNewPassword(), policy); err != nil {
+		return nil, err
+	}
+
+	newHash, err := uc.HashPassword(req.GetNewPassword())
+	if err != nil {
+		return nil, errors.InternalServer("HASH_FAILED", "密码加密失败")
+	}
+	history := append([]string(nil), acct.PasswordHistory...)
+	if acct.PasswordHash != "" {
+		history = append([]string{acct.PasswordHash}, history...)
+	}
+	if len(history) > policy.HistoryCount {
+		history = history[:policy.HistoryCount]
+	}
+
+	if err := uc.account.AdminResetPassword(ctx, acct.ID, newHash, history, time.Now(), req.GetMustChangePassword()); err != nil {
+		return nil, err
+	}
+	if uc.revocations != nil {
+		_ = uc.revocations.RevokeUser(ctx, acct.ID)
+	}
+	if uc.sessionRepo != nil {
+		_ = uc.sessionRepo.RevokeAllByUser(ctx, acct.ID)
+	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      acct.TenantID,
+		EventType:     "user.password_reset",
+		OperationType: AdminOperationAction,
+		ResourceType:  AdminResourceUser,
+		TargetType:    "user",
+		TargetID:      auditID(acct.ID),
+		TargetName:    acct.Username,
+		Summary:       fmt.Sprintf("管理员重置账号 %s 密码", acct.Username),
+		Representation: map[string]any{
+			"must_change_password": req.GetMustChangePassword(),
+		},
+	})
+	return &emptypb.Empty{}, nil
+}
+
+// ResendAccountInvite 为仍处于未激活状态的账号重新签发 24 小时有效的邀请激活链接并发送邮件。
+func (uc *AccountUsecase) ResendAccountInvite(ctx context.Context, req *v1.ResendAccountInviteRequest) (*emptypb.Empty, error) {
+	if _, ok := authn.FromContext(ctx); !ok {
+		return nil, authn.ErrUnauthorized
+	}
+	if req.GetAccountId() <= 0 {
+		return nil, errors.BadRequest("INVALID_ACCOUNT_ID", "无效的账号 ID")
+	}
+	acct, err := uc.account.FindByID(ctx, req.GetAccountId())
+	if err != nil {
+		return nil, err
+	}
+	if acct.Status != AccountStatusPending {
+		return nil, errors.BadRequest("ACCOUNT_ALREADY_ACTIVE", "该账号已激活或非待激活状态，无需重发邀请")
+	}
+	if err := uc.issueAndSendInvite(ctx, acct); err != nil {
+		return nil, err
+	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      acct.TenantID,
+		EventType:     "user.invite_resent",
+		OperationType: AdminOperationAction,
+		ResourceType:  AdminResourceUser,
+		TargetType:    "user",
+		TargetID:      auditID(acct.ID),
+		TargetName:    acct.Username,
+		Summary:       fmt.Sprintf("重发激活邮件至 %s", acct.Username),
+		Representation: map[string]any{
+			"email": maskAuditContact(acct.Email),
+		},
+	})
+	return &emptypb.Empty{}, nil
+}
+
+// CompleteForcedPasswordChange 在登录强制改密阶段更新用户密码并清除 must_change_password 标记。
+func (uc *AccountUsecase) CompleteForcedPasswordChange(ctx context.Context, userID int64, newPassword string) error {
+	if err := uc.ResetPasswordByID(ctx, userID, newPassword); err != nil {
+		return err
+	}
+	if acct, err := uc.account.FindByID(ctx, userID); err == nil && acct != nil {
+		RecordUserSecurityEvent(ctx, event.EventPasswordChanged, acct.ID, acct.TenantID, acct.Username, map[string]any{
+			"source": "forced_first_login",
+		})
+	}
+	return nil
+}
+
+// ActivatePendingAccount 完成待激活账号的首次密码设置并将账号置为启用。
+func (uc *AccountUsecase) ActivatePendingAccount(ctx context.Context, userID, tenantID int64, newPassword string) (*ent.Account, error) {
+	scopedCtx := middleware.WithTenantID(ctx, tenantID)
+	acct, err := uc.account.FindByID(scopedCtx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if acct.Status != AccountStatusPending {
+		return nil, errors.BadRequest("ACCOUNT_ALREADY_ACTIVE", "该账号已激活，请直接登录")
+	}
+	policy, err := uc.passwordPolicy(scopedCtx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if err := validatePasswordComplexity(newPassword, policy); err != nil {
+		return nil, err
+	}
+	newHash, err := uc.HashPassword(newPassword)
+	if err != nil {
+		return nil, errors.InternalServer("HASH_FAILED", "密码加密失败")
+	}
+	now := time.Now()
+	if err := uc.account.ActivatePendingAccount(scopedCtx, acct.ID, tenantID, newHash, now); err != nil {
+		return nil, err
+	}
+	updated, err := uc.account.FindByID(scopedCtx, userID)
+	if err != nil {
+		return nil, err
+	}
+	RecordUserSecurityEvent(scopedCtx, "user.activated", updated.ID, updated.TenantID, updated.Username, map[string]any{
+		"email": maskAuditContact(updated.Email),
+	})
+	return updated, nil
+}
+
+var selfRegisterUsernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_.-]{3,32}$`)
+
+// CreateSelfRegisteredAccount 创建自助注册账号，按租户策略校验密码复杂度并分配默认角色与用户组。
+func (uc *AccountUsecase) CreateSelfRegisteredAccount(ctx context.Context, tenantID int64, input SelfRegisterInput) (*ent.Account, error) {
+	scopedCtx := middleware.WithTenantID(ctx, tenantID)
+	policy, err := uc.passwordPolicy(scopedCtx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if err := validatePasswordComplexity(input.Password, policy); err != nil {
+		return nil, err
+	}
+	hashedPassword, err := uc.HashPassword(input.Password)
+	if err != nil {
+		return nil, errors.InternalServer("ACCOUNT", "密码加密失败")
+	}
+
+	var email, mobile string
+	switch input.IdentityType {
+	case "email":
+		_, normalizedEmail, _, emailErr := normalizeContactTarget("email", input.Identity)
+		if emailErr != nil {
+			return nil, emailErr
+		}
+		email = normalizedEmail
+		if existing, findErr := uc.account.FindByEmail(scopedCtx, email); findErr == nil && existing != nil {
+			return nil, errors.Conflict("ACCOUNT_ALREADY_EXISTS", "该邮箱已注册，请直接登录")
+		}
+	case "mobile":
+		_, normalizedMobile, _, mobileErr := normalizeContactTarget("sms", input.Identity)
+		if mobileErr != nil {
+			return nil, mobileErr
+		}
+		mobile = normalizedMobile
+		if existing, findErr := uc.account.FindByMobile(scopedCtx, mobile); findErr == nil && existing != nil {
+			return nil, errors.Conflict("ACCOUNT_ALREADY_EXISTS", "该手机号已注册，请直接登录")
+		}
+	default:
+		return nil, errors.BadRequest("INVALID_IDENTITY", "请使用邮箱或手机号进行注册")
+	}
+
+	username := strings.TrimSpace(input.Username)
+	if username != "" {
+		if !selfRegisterUsernameRegex.MatchString(username) {
+			return nil, errors.BadRequest("INVALID_USERNAME", "用户名需为 3~32 位字母、数字或 . _ - 字符")
+		}
+		if existing, findErr := uc.account.FindByName(scopedCtx, username); findErr == nil && existing != nil {
+			return nil, ErrAccountUsernameExists
+		}
+	} else {
+		username, err = uc.generateUniqueUsername(scopedCtx, input.IdentityType, email, mobile)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	roleIDs, err := uc.validateRoleIDs(scopedCtx, input.RoleIDs)
+	if err != nil {
+		return nil, err
+	}
+	groupIDs, err := uc.validateGroupIDs(scopedCtx, input.GroupIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+	realName := strings.TrimSpace(input.RealName)
+	if realName == "" {
+		realName = username
+	}
+	created, err := uc.account.CreateAccount(scopedCtx, &ent.Account{
+		TenantID:           tenantID,
+		RealName:           realName,
+		Username:           username,
+		PasswordHash:       hashedPassword,
+		PasswordChangedAt:  &now,
+		MustChangePassword: false,
+		Email:              email,
+		EmailVerified:      input.EmailVerified,
+		Mobile:             mobile,
+		PhoneVerified:      input.PhoneVerified,
+		Status:             AccountStatusActive,
+		Name:               realName,
+	})
+	if err != nil {
+		if isAccountUsernameConstraintError(err) {
+			return nil, ErrAccountUsernameExists
+		}
+		return nil, err
+	}
+
+	if err := uc.authz.SyncTenantMember(scopedCtx, created.TenantID, created.ID, false); err != nil {
+		uc.rollbackCreatedAccount(scopedCtx, created.ID)
+		return nil, err
+	}
+	if len(roleIDs) > 0 {
+		if err := uc.syncAccountRoles(scopedCtx, created.ID, roleIDs); err != nil {
+			uc.rollbackCreatedAccount(scopedCtx, created.ID)
+			return nil, err
+		}
+	}
+	if len(groupIDs) > 0 {
+		if err := uc.syncAccountGroups(scopedCtx, created.TenantID, created.ID, groupIDs, groupIDs[0]); err != nil {
+			uc.rollbackCreatedAccount(scopedCtx, created.ID)
+			return nil, err
+		}
+	}
+	return created, nil
+}
+
+func (uc *AccountUsecase) generateUniqueUsername(ctx context.Context, idType, email, mobile string) (string, error) {
+	prefix := "u"
+	if idType == "email" {
+		if local, _, ok := strings.Cut(email, "@"); ok {
+			cleaned := regexp.MustCompile(`[^a-zA-Z0-9_.-]`).ReplaceAllString(local, "")
+			if len(cleaned) >= 3 {
+				if len(cleaned) > 18 {
+					cleaned = cleaned[:18]
+				}
+				prefix = cleaned
+			}
+		}
+	} else if idType == "mobile" && len(mobile) >= 4 {
+		prefix = "m" + mobile[len(mobile)-4:]
+	}
+	for range 6 {
+		buf := make([]byte, 3)
+		if _, err := rand.Read(buf); err != nil {
+			return "", err
+		}
+		candidate := fmt.Sprintf("%s_%s", prefix, hex.EncodeToString(buf))
+		if existing, err := uc.account.FindByName(ctx, candidate); err != nil || existing == nil {
+			return candidate, nil
+		}
+	}
+	return "", errors.InternalServer("USERNAME_GENERATION_FAILED", "生成默认用户名失败，请手动输入用户名")
 }
 
 // GetPasswordPolicyStatus returns the effective policy and current account password age.

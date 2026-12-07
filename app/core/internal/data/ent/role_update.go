@@ -10,11 +10,9 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/predicate"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
 // RoleUpdate is the builder for updating Role entities.
@@ -51,6 +49,27 @@ func (_u *RoleUpdate) AddTenantID(v int64) *RoleUpdate {
 	return _u
 }
 
+// SetAppID sets the "app_id" field.
+func (_u *RoleUpdate) SetAppID(v int64) *RoleUpdate {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableAppID(v *int64) *RoleUpdate {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *RoleUpdate) AddAppID(v int64) *RoleUpdate {
+	_u.mutation.AddAppID(v)
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *RoleUpdate) SetName(v string) *RoleUpdate {
 	_u.mutation.SetName(v)
@@ -75,101 +94,6 @@ func (_u *RoleUpdate) SetKey(v string) *RoleUpdate {
 func (_u *RoleUpdate) SetNillableKey(v *string) *RoleUpdate {
 	if v != nil {
 		_u.SetKey(*v)
-	}
-	return _u
-}
-
-// SetDataScope sets the "data_scope" field.
-func (_u *RoleUpdate) SetDataScope(v int) *RoleUpdate {
-	_u.mutation.ResetDataScope()
-	_u.mutation.SetDataScope(v)
-	return _u
-}
-
-// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillableDataScope(v *int) *RoleUpdate {
-	if v != nil {
-		_u.SetDataScope(*v)
-	}
-	return _u
-}
-
-// AddDataScope adds value to the "data_scope" field.
-func (_u *RoleUpdate) AddDataScope(v int) *RoleUpdate {
-	_u.mutation.AddDataScope(v)
-	return _u
-}
-
-// SetCustomDept sets the "custom_dept" field.
-func (_u *RoleUpdate) SetCustomDept(v []int64) *RoleUpdate {
-	_u.mutation.SetCustomDept(v)
-	return _u
-}
-
-// AppendCustomDept appends value to the "custom_dept" field.
-func (_u *RoleUpdate) AppendCustomDept(v []int64) *RoleUpdate {
-	_u.mutation.AppendCustomDept(v)
-	return _u
-}
-
-// ClearCustomDept clears the value of the "custom_dept" field.
-func (_u *RoleUpdate) ClearCustomDept() *RoleUpdate {
-	_u.mutation.ClearCustomDept()
-	return _u
-}
-
-// SetPid sets the "pid" field.
-func (_u *RoleUpdate) SetPid(v int64) *RoleUpdate {
-	_u.mutation.ResetPid()
-	_u.mutation.SetPid(v)
-	return _u
-}
-
-// SetNillablePid sets the "pid" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillablePid(v *int64) *RoleUpdate {
-	if v != nil {
-		_u.SetPid(*v)
-	}
-	return _u
-}
-
-// AddPid adds value to the "pid" field.
-func (_u *RoleUpdate) AddPid(v int64) *RoleUpdate {
-	_u.mutation.AddPid(v)
-	return _u
-}
-
-// SetLevel sets the "level" field.
-func (_u *RoleUpdate) SetLevel(v int) *RoleUpdate {
-	_u.mutation.ResetLevel()
-	_u.mutation.SetLevel(v)
-	return _u
-}
-
-// SetNillableLevel sets the "level" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillableLevel(v *int) *RoleUpdate {
-	if v != nil {
-		_u.SetLevel(*v)
-	}
-	return _u
-}
-
-// AddLevel adds value to the "level" field.
-func (_u *RoleUpdate) AddLevel(v int) *RoleUpdate {
-	_u.mutation.AddLevel(v)
-	return _u
-}
-
-// SetTree sets the "tree" field.
-func (_u *RoleUpdate) SetTree(v string) *RoleUpdate {
-	_u.mutation.SetTree(v)
-	return _u
-}
-
-// SetNillableTree sets the "tree" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillableTree(v *string) *RoleUpdate {
-	if v != nil {
-		_u.SetTree(*v)
 	}
 	return _u
 }
@@ -230,15 +154,43 @@ func (_u *RoleUpdate) AddStatus(v int) *RoleUpdate {
 	return _u
 }
 
-// SetAccessPolicy sets the "access_policy" field.
-func (_u *RoleUpdate) SetAccessPolicy(v *authz.AccessPolicy) *RoleUpdate {
-	_u.mutation.SetAccessPolicy(v)
+// SetValidFrom sets the "valid_from" field.
+func (_u *RoleUpdate) SetValidFrom(v time.Time) *RoleUpdate {
+	_u.mutation.SetValidFrom(v)
 	return _u
 }
 
-// ClearAccessPolicy clears the value of the "access_policy" field.
-func (_u *RoleUpdate) ClearAccessPolicy() *RoleUpdate {
-	_u.mutation.ClearAccessPolicy()
+// SetNillableValidFrom sets the "valid_from" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableValidFrom(v *time.Time) *RoleUpdate {
+	if v != nil {
+		_u.SetValidFrom(*v)
+	}
+	return _u
+}
+
+// ClearValidFrom clears the value of the "valid_from" field.
+func (_u *RoleUpdate) ClearValidFrom() *RoleUpdate {
+	_u.mutation.ClearValidFrom()
+	return _u
+}
+
+// SetValidUntil sets the "valid_until" field.
+func (_u *RoleUpdate) SetValidUntil(v time.Time) *RoleUpdate {
+	_u.mutation.SetValidUntil(v)
+	return _u
+}
+
+// SetNillableValidUntil sets the "valid_until" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableValidUntil(v *time.Time) *RoleUpdate {
+	if v != nil {
+		_u.SetValidUntil(*v)
+	}
+	return _u
+}
+
+// ClearValidUntil clears the value of the "valid_until" field.
+func (_u *RoleUpdate) ClearValidUntil() *RoleUpdate {
+	_u.mutation.ClearValidUntil()
 	return _u
 }
 
@@ -304,43 +256,17 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(role.FieldTenantID, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(role.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(role.FieldAppID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.DataScope(); ok {
-		_spec.SetField(role.FieldDataScope, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDataScope(); ok {
-		_spec.AddField(role.FieldDataScope, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.CustomDept(); ok {
-		_spec.SetField(role.FieldCustomDept, field.TypeJSON, value)
-	}
-	if value, ok := _u.mutation.AppendedCustomDept(); ok {
-		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, role.FieldCustomDept, value)
-		})
-	}
-	if _u.mutation.CustomDeptCleared() {
-		_spec.ClearField(role.FieldCustomDept, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.Pid(); ok {
-		_spec.SetField(role.FieldPid, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedPid(); ok {
-		_spec.AddField(role.FieldPid, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Level(); ok {
-		_spec.SetField(role.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedLevel(); ok {
-		_spec.AddField(role.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Tree(); ok {
-		_spec.SetField(role.FieldTree, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(role.FieldRemark, field.TypeString, value)
@@ -357,11 +283,17 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(role.FieldStatus, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AccessPolicy(); ok {
-		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
+	if value, ok := _u.mutation.ValidFrom(); ok {
+		_spec.SetField(role.FieldValidFrom, field.TypeTime, value)
 	}
-	if _u.mutation.AccessPolicyCleared() {
-		_spec.ClearField(role.FieldAccessPolicy, field.TypeJSON)
+	if _u.mutation.ValidFromCleared() {
+		_spec.ClearField(role.FieldValidFrom, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ValidUntil(); ok {
+		_spec.SetField(role.FieldValidUntil, field.TypeTime, value)
+	}
+	if _u.mutation.ValidUntilCleared() {
+		_spec.ClearField(role.FieldValidUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
@@ -407,6 +339,27 @@ func (_u *RoleUpdateOne) AddTenantID(v int64) *RoleUpdateOne {
 	return _u
 }
 
+// SetAppID sets the "app_id" field.
+func (_u *RoleUpdateOne) SetAppID(v int64) *RoleUpdateOne {
+	_u.mutation.ResetAppID()
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableAppID(v *int64) *RoleUpdateOne {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// AddAppID adds value to the "app_id" field.
+func (_u *RoleUpdateOne) AddAppID(v int64) *RoleUpdateOne {
+	_u.mutation.AddAppID(v)
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *RoleUpdateOne) SetName(v string) *RoleUpdateOne {
 	_u.mutation.SetName(v)
@@ -431,101 +384,6 @@ func (_u *RoleUpdateOne) SetKey(v string) *RoleUpdateOne {
 func (_u *RoleUpdateOne) SetNillableKey(v *string) *RoleUpdateOne {
 	if v != nil {
 		_u.SetKey(*v)
-	}
-	return _u
-}
-
-// SetDataScope sets the "data_scope" field.
-func (_u *RoleUpdateOne) SetDataScope(v int) *RoleUpdateOne {
-	_u.mutation.ResetDataScope()
-	_u.mutation.SetDataScope(v)
-	return _u
-}
-
-// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillableDataScope(v *int) *RoleUpdateOne {
-	if v != nil {
-		_u.SetDataScope(*v)
-	}
-	return _u
-}
-
-// AddDataScope adds value to the "data_scope" field.
-func (_u *RoleUpdateOne) AddDataScope(v int) *RoleUpdateOne {
-	_u.mutation.AddDataScope(v)
-	return _u
-}
-
-// SetCustomDept sets the "custom_dept" field.
-func (_u *RoleUpdateOne) SetCustomDept(v []int64) *RoleUpdateOne {
-	_u.mutation.SetCustomDept(v)
-	return _u
-}
-
-// AppendCustomDept appends value to the "custom_dept" field.
-func (_u *RoleUpdateOne) AppendCustomDept(v []int64) *RoleUpdateOne {
-	_u.mutation.AppendCustomDept(v)
-	return _u
-}
-
-// ClearCustomDept clears the value of the "custom_dept" field.
-func (_u *RoleUpdateOne) ClearCustomDept() *RoleUpdateOne {
-	_u.mutation.ClearCustomDept()
-	return _u
-}
-
-// SetPid sets the "pid" field.
-func (_u *RoleUpdateOne) SetPid(v int64) *RoleUpdateOne {
-	_u.mutation.ResetPid()
-	_u.mutation.SetPid(v)
-	return _u
-}
-
-// SetNillablePid sets the "pid" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillablePid(v *int64) *RoleUpdateOne {
-	if v != nil {
-		_u.SetPid(*v)
-	}
-	return _u
-}
-
-// AddPid adds value to the "pid" field.
-func (_u *RoleUpdateOne) AddPid(v int64) *RoleUpdateOne {
-	_u.mutation.AddPid(v)
-	return _u
-}
-
-// SetLevel sets the "level" field.
-func (_u *RoleUpdateOne) SetLevel(v int) *RoleUpdateOne {
-	_u.mutation.ResetLevel()
-	_u.mutation.SetLevel(v)
-	return _u
-}
-
-// SetNillableLevel sets the "level" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillableLevel(v *int) *RoleUpdateOne {
-	if v != nil {
-		_u.SetLevel(*v)
-	}
-	return _u
-}
-
-// AddLevel adds value to the "level" field.
-func (_u *RoleUpdateOne) AddLevel(v int) *RoleUpdateOne {
-	_u.mutation.AddLevel(v)
-	return _u
-}
-
-// SetTree sets the "tree" field.
-func (_u *RoleUpdateOne) SetTree(v string) *RoleUpdateOne {
-	_u.mutation.SetTree(v)
-	return _u
-}
-
-// SetNillableTree sets the "tree" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillableTree(v *string) *RoleUpdateOne {
-	if v != nil {
-		_u.SetTree(*v)
 	}
 	return _u
 }
@@ -586,15 +444,43 @@ func (_u *RoleUpdateOne) AddStatus(v int) *RoleUpdateOne {
 	return _u
 }
 
-// SetAccessPolicy sets the "access_policy" field.
-func (_u *RoleUpdateOne) SetAccessPolicy(v *authz.AccessPolicy) *RoleUpdateOne {
-	_u.mutation.SetAccessPolicy(v)
+// SetValidFrom sets the "valid_from" field.
+func (_u *RoleUpdateOne) SetValidFrom(v time.Time) *RoleUpdateOne {
+	_u.mutation.SetValidFrom(v)
 	return _u
 }
 
-// ClearAccessPolicy clears the value of the "access_policy" field.
-func (_u *RoleUpdateOne) ClearAccessPolicy() *RoleUpdateOne {
-	_u.mutation.ClearAccessPolicy()
+// SetNillableValidFrom sets the "valid_from" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableValidFrom(v *time.Time) *RoleUpdateOne {
+	if v != nil {
+		_u.SetValidFrom(*v)
+	}
+	return _u
+}
+
+// ClearValidFrom clears the value of the "valid_from" field.
+func (_u *RoleUpdateOne) ClearValidFrom() *RoleUpdateOne {
+	_u.mutation.ClearValidFrom()
+	return _u
+}
+
+// SetValidUntil sets the "valid_until" field.
+func (_u *RoleUpdateOne) SetValidUntil(v time.Time) *RoleUpdateOne {
+	_u.mutation.SetValidUntil(v)
+	return _u
+}
+
+// SetNillableValidUntil sets the "valid_until" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableValidUntil(v *time.Time) *RoleUpdateOne {
+	if v != nil {
+		_u.SetValidUntil(*v)
+	}
+	return _u
+}
+
+// ClearValidUntil clears the value of the "valid_until" field.
+func (_u *RoleUpdateOne) ClearValidUntil() *RoleUpdateOne {
+	_u.mutation.ClearValidUntil()
 	return _u
 }
 
@@ -690,43 +576,17 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(role.FieldTenantID, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(role.FieldAppID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedAppID(); ok {
+		_spec.AddField(role.FieldAppID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.DataScope(); ok {
-		_spec.SetField(role.FieldDataScope, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDataScope(); ok {
-		_spec.AddField(role.FieldDataScope, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.CustomDept(); ok {
-		_spec.SetField(role.FieldCustomDept, field.TypeJSON, value)
-	}
-	if value, ok := _u.mutation.AppendedCustomDept(); ok {
-		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, role.FieldCustomDept, value)
-		})
-	}
-	if _u.mutation.CustomDeptCleared() {
-		_spec.ClearField(role.FieldCustomDept, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.Pid(); ok {
-		_spec.SetField(role.FieldPid, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedPid(); ok {
-		_spec.AddField(role.FieldPid, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Level(); ok {
-		_spec.SetField(role.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedLevel(); ok {
-		_spec.AddField(role.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Tree(); ok {
-		_spec.SetField(role.FieldTree, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(role.FieldRemark, field.TypeString, value)
@@ -743,11 +603,17 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if value, ok := _u.mutation.AddedStatus(); ok {
 		_spec.AddField(role.FieldStatus, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AccessPolicy(); ok {
-		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
+	if value, ok := _u.mutation.ValidFrom(); ok {
+		_spec.SetField(role.FieldValidFrom, field.TypeTime, value)
 	}
-	if _u.mutation.AccessPolicyCleared() {
-		_spec.ClearField(role.FieldAccessPolicy, field.TypeJSON)
+	if _u.mutation.ValidFromCleared() {
+		_spec.ClearField(role.FieldValidFrom, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ValidUntil(); ok {
+		_spec.SetField(role.FieldValidUntil, field.TypeTime, value)
+	}
+	if _u.mutation.ValidUntilCleared() {
+		_spec.ClearField(role.FieldValidUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)

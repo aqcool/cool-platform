@@ -21,30 +21,26 @@ type Account struct {
 	ID int64 `json:"id,omitempty"`
 	// 租户ID
 	TenantID int64 `json:"tenant_id,omitempty"`
-	// 部门ID
-	DeptID int64 `json:"dept_id,omitempty"`
 	// 真实姓名
 	RealName string `json:"real_name,omitempty"`
 	// 帐号
 	Username string `json:"username,omitempty"`
 	// 密码
 	PasswordHash string `json:"-"`
-	// 密码盐
-	Salt string `json:"salt,omitempty"`
-	// 密码重置令牌
-	PasswordResetToken *string `json:"-"`
 	// 密码最后修改时间
 	PasswordChangedAt *time.Time `json:"password_changed_at,omitempty"`
 	// 密码历史哈希列表
 	PasswordHistory []string `json:"-"`
 	// 头像
 	Avatar string `json:"avatar,omitempty"`
-	// 性别
-	Sex int `json:"sex,omitempty"`
 	// 邮箱
 	Email string `json:"email,omitempty"`
+	// 邮箱是否已验证
+	EmailVerified bool `json:"email_verified,omitempty"`
 	// 手机号码
 	Mobile string `json:"mobile,omitempty"`
+	// 手机号是否已验证
+	PhoneVerified bool `json:"phone_verified,omitempty"`
 	// 最后活跃时间
 	LastActiveAt *time.Time `json:"last_active_at,omitempty"`
 	// 连续登录失败次数
@@ -59,9 +55,11 @@ type Account struct {
 	MfaEnabled bool `json:"mfa_enabled,omitempty"`
 	// 是否强制 MFA
 	MfaEnforced bool `json:"mfa_enforced,omitempty"`
+	// 首次登录或重置后强制修改密码
+	MustChangePassword bool `json:"must_change_password,omitempty"`
 	// 备注
 	Remark string `json:"remark,omitempty"`
-	// 状态
+	// 状态: 1=正常, 2=禁用, 3=未激活
 	Status int `json:"status,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
@@ -81,11 +79,11 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case account.FieldPasswordHistory:
 			values[i] = new([]byte)
-		case account.FieldMfaEnabled, account.FieldMfaEnforced, account.FieldIsSuper:
+		case account.FieldEmailVerified, account.FieldPhoneVerified, account.FieldMfaEnabled, account.FieldMfaEnforced, account.FieldMustChangePassword, account.FieldIsSuper:
 			values[i] = new(sql.NullBool)
-		case account.FieldID, account.FieldTenantID, account.FieldDeptID, account.FieldSex, account.FieldFailedLoginCount, account.FieldStatus:
+		case account.FieldID, account.FieldTenantID, account.FieldFailedLoginCount, account.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldSalt, account.FieldPasswordResetToken, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldRemark, account.FieldName:
+		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldRemark, account.FieldName:
 			values[i] = new(sql.NullString)
 		case account.FieldPasswordChangedAt, account.FieldLastActiveAt, account.FieldLockedUntil, account.FieldLastLoginAt, account.FieldCreatedAt, account.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -116,12 +114,6 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TenantID = value.Int64
 			}
-		case account.FieldDeptID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field dept_id", values[i])
-			} else if value.Valid {
-				_m.DeptID = value.Int64
-			}
 		case account.FieldRealName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field real_name", values[i])
@@ -139,19 +131,6 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field password_hash", values[i])
 			} else if value.Valid {
 				_m.PasswordHash = value.String
-			}
-		case account.FieldSalt:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field salt", values[i])
-			} else if value.Valid {
-				_m.Salt = value.String
-			}
-		case account.FieldPasswordResetToken:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field password_reset_token", values[i])
-			} else if value.Valid {
-				_m.PasswordResetToken = new(string)
-				*_m.PasswordResetToken = value.String
 			}
 		case account.FieldPasswordChangedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -174,23 +153,29 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Avatar = value.String
 			}
-		case account.FieldSex:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field sex", values[i])
-			} else if value.Valid {
-				_m.Sex = int(value.Int64)
-			}
 		case account.FieldEmail:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field email", values[i])
 			} else if value.Valid {
 				_m.Email = value.String
 			}
+		case account.FieldEmailVerified:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field email_verified", values[i])
+			} else if value.Valid {
+				_m.EmailVerified = value.Bool
+			}
 		case account.FieldMobile:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field mobile", values[i])
 			} else if value.Valid {
 				_m.Mobile = value.String
+			}
+		case account.FieldPhoneVerified:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field phone_verified", values[i])
+			} else if value.Valid {
+				_m.PhoneVerified = value.Bool
 			}
 		case account.FieldLastActiveAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -236,6 +221,12 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field mfa_enforced", values[i])
 			} else if value.Valid {
 				_m.MfaEnforced = value.Bool
+			}
+		case account.FieldMustChangePassword:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field must_change_password", values[i])
+			} else if value.Valid {
+				_m.MustChangePassword = value.Bool
 			}
 		case account.FieldRemark:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -312,9 +303,6 @@ func (_m *Account) String() string {
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
-	builder.WriteString("dept_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DeptID))
-	builder.WriteString(", ")
 	builder.WriteString("real_name=")
 	builder.WriteString(_m.RealName)
 	builder.WriteString(", ")
@@ -322,11 +310,6 @@ func (_m *Account) String() string {
 	builder.WriteString(_m.Username)
 	builder.WriteString(", ")
 	builder.WriteString("password_hash=<sensitive>")
-	builder.WriteString(", ")
-	builder.WriteString("salt=")
-	builder.WriteString(_m.Salt)
-	builder.WriteString(", ")
-	builder.WriteString("password_reset_token=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.PasswordChangedAt; v != nil {
 		builder.WriteString("password_changed_at=")
@@ -338,14 +321,17 @@ func (_m *Account) String() string {
 	builder.WriteString("avatar=")
 	builder.WriteString(_m.Avatar)
 	builder.WriteString(", ")
-	builder.WriteString("sex=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Sex))
-	builder.WriteString(", ")
 	builder.WriteString("email=")
 	builder.WriteString(_m.Email)
 	builder.WriteString(", ")
+	builder.WriteString("email_verified=")
+	builder.WriteString(fmt.Sprintf("%v", _m.EmailVerified))
+	builder.WriteString(", ")
 	builder.WriteString("mobile=")
 	builder.WriteString(_m.Mobile)
+	builder.WriteString(", ")
+	builder.WriteString("phone_verified=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PhoneVerified))
 	builder.WriteString(", ")
 	if v := _m.LastActiveAt; v != nil {
 		builder.WriteString("last_active_at=")
@@ -373,6 +359,9 @@ func (_m *Account) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("mfa_enforced=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MfaEnforced))
+	builder.WriteString(", ")
+	builder.WriteString("must_change_password=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MustChangePassword))
 	builder.WriteString(", ")
 	builder.WriteString("remark=")
 	builder.WriteString(_m.Remark)

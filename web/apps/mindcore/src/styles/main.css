@@ -1,0 +1,48 @@
+@import "@cool/ui/styles/tailwind.css";
+@source "../../../../packages/ui/src";
+@source "../../../../packages/shared/src";
+
+/* MindCore 画布融合壳层补充变量：适配 obsidian / cobalt / warm 亮暗主题 */
+:root,
+:root[data-palette="obsidian"] {
+  --mc-elev-pill: 0 0 0 1px rgba(0, 0, 0, 0.045), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --mc-composer-shadow: 0 0 0 1px rgba(0, 0, 0, 0.045), 0 3px 8px rgba(0, 0, 0, 0.04), 0 18px 42px -12px rgba(0, 0, 0, 0.09);
+  --mc-ambient-glow: rgba(24, 24, 27, 0.05);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 7.5%, var(--canvas));
+}
+
+.dark,
+.dark[data-palette="obsidian"] {
+  --mc-elev-pill: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --mc-composer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 30px rgba(0, 0, 0, 0.5);
+  --mc-ambient-glow: rgba(255, 255, 255, 0.045);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 9%, var(--canvas));
+}
+
+:root[data-palette="cobalt"] {
+  --mc-elev-pill: 0 0 0 1px rgba(15, 23, 42, 0.045), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --mc-composer-shadow: 0 0 0 1px rgba(15, 23, 42, 0.045), 0 3px 8px rgba(15, 23, 42, 0.04), 0 18px 42px -12px rgba(15, 23, 42, 0.09);
+  --mc-ambient-glow: rgba(0, 82, 217, 0.085);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 7.5%, var(--canvas));
+}
+
+.dark[data-palette="cobalt"] {
+  --mc-elev-pill: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --mc-composer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 30px rgba(0, 0, 0, 0.5);
+  --mc-ambient-glow: rgba(76, 141, 255, 0.1);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 9%, var(--canvas));
+}
+
+:root[data-palette="warm"] {
+  --mc-elev-pill: 0 0 0 1px rgba(28, 25, 23, 0.045), 0 2px 6px rgba(28, 25, 23, 0.06);
+  --mc-composer-shadow: 0 0 0 1px rgba(28, 25, 23, 0.045), 0 3px 8px rgba(28, 25, 23, 0.04), 0 18px 42px -12px rgba(28, 25, 23, 0.09);
+  --mc-ambient-glow: rgba(180, 83, 9, 0.085);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 7.5%, var(--canvas));
+}
+
+.dark[data-palette="warm"] {
+  --mc-elev-pill: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.36);
+  --mc-composer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 30px rgba(0, 0, 0, 0.46);
+  --mc-ambient-glow: rgba(245, 158, 11, 0.09);
+  --mc-user-bubble: color-mix(in srgb, var(--foreground) 9%, var(--canvas));
+}

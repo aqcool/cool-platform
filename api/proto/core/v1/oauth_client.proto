@@ -47,16 +47,36 @@ message OAuthClient {
   google.protobuf.Timestamp created_at = 16;
   // 更新时间
   google.protobuf.Timestamp updated_at = 17;
+  // 是否第三方应用
+  bool is_third_party = 18;
+  // 是否强制 PKCE
+  bool require_pkce = 19;
+  // 允许的 CORS 来源
+  repeated string cors_origins = 20;
+  // ID Token 有效期（秒）
+  int32 id_token_lifetime = 21;
+  // 是否要求 MFA
+  bool require_mfa = 22;
+  // 允许的受众列表
+  repeated string allowed_audiences = 23;
+  // 登出后回调地址白名单
+  repeated string post_logout_redirect_uris = 24;
+  // 应用自定义扩展数据（JSON 对象）
+  string custom_data = 25;
+  // 应用级访问授权策略（JSON 对象）
+  string access_policy = 27;
+  reserved 26, 28;
+  reserved "login_config", "security_config";
 }
 
 // CreateOAuthClientRequest 创建 OAuth 客户端请求
 message CreateOAuthClientRequest {
   // 租户 ID
-  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 tenant_id = 1;
   // 应用名称
   string name = 2 [(google.api.field_behavior) = REQUIRED];
   // 回调地址白名单
-  repeated string redirect_uris = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated string redirect_uris = 3;
   // 授权类型列表
   repeated string grant_types = 4;
   // 允许的权限范围
@@ -73,6 +93,8 @@ message CreateOAuthClientRequest {
   string logo_url = 10;
   // 应用主页
   string homepage_url = 11;
+  // 是否第三方应用
+  bool is_third_party = 12;
 }
 
 // CreateOAuthClientResponse 创建 OAuth 客户端响应
@@ -92,11 +114,13 @@ message GetOAuthClientRequest {
 // ListOAuthClientsRequest 列出 OAuth 客户端请求
 message ListOAuthClientsRequest {
   // 租户 ID
-  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 tenant_id = 1;
   // 页码
   int32 page = 2;
   // 每页数量
   int32 page_size = 3;
+  // 是否第三方应用（不传返回全部）
+  optional bool is_third_party = 4;
 }
 
 // ListOAuthClientsResponse 列出 OAuth 客户端响应
@@ -131,6 +155,31 @@ message UpdateOAuthClientRequest {
   string homepage_url = 10;
   // 状态
   int32 status = 11;
+  // 是否强制 PKCE
+  optional bool require_pkce = 12;
+  // 允许的 CORS 来源
+  repeated string cors_origins = 13;
+  // ID Token 有效期（秒）
+  optional int32 id_token_lifetime = 14;
+  // 是否要求 MFA
+  optional bool require_mfa = 15;
+  // 允许的受众列表
+  repeated string allowed_audiences = 16;
+  // 登出后回调地址白名单
+  repeated string post_logout_redirect_uris = 17;
+  // 应用自定义扩展数据（JSON 对象）
+  optional string custom_data = 18;
+  // 应用级访问授权策略（JSON 对象）
+  optional string access_policy = 20;
+  reserved 19, 21;
+  reserved "login_config", "security_config";
+  // 显式清空或替换列表/字符串字段标记
+  bool update_redirect_uris = 22;
+  bool update_cors_origins = 23;
+  bool update_post_logout_redirect_uris = 24;
+  bool update_allowed_audiences = 25;
+  bool update_homepage_url = 26;
+  bool update_description = 27;
 }
 
 // UpdateOAuthClientResponse 更新 OAuth 客户端响应

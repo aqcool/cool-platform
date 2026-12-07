@@ -20,6 +20,8 @@ var authenticatedHTTPRoutes = authz.NewRoutePolicy(
 		"/v1/artifact/versions",
 		"/v1/artifact/delete",
 		"/v1/artifact/download",
+		// 知识库对象代理读取（业务层按 TenantID 前缀隔离）
+		"/v1/knowledge/object",
 		// 个人会话
 		"/v1/session/create",
 		"/v1/session/detail",

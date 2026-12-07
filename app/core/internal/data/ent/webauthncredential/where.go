@@ -54,6 +54,11 @@ func IDLTE(id int64) predicate.WebauthnCredential {
 	return predicate.WebauthnCredential(sql.FieldLTE(FieldID, id))
 }
 
+// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
+func TenantID(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldEQ(FieldTenantID, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v int64) predicate.WebauthnCredential {
 	return predicate.WebauthnCredential(sql.FieldEQ(FieldUserID, v))
@@ -77,6 +82,11 @@ func SignCount(v int64) predicate.WebauthnCredential {
 // Aaguid applies equality check predicate on the "aaguid" field. It's identical to AaguidEQ.
 func Aaguid(v string) predicate.WebauthnCredential {
 	return predicate.WebauthnCredential(sql.FieldEQ(FieldAaguid, v))
+}
+
+// AttestationType applies equality check predicate on the "attestation_type" field. It's identical to AttestationTypeEQ.
+func AttestationType(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldEQ(FieldAttestationType, v))
 }
 
 // CredentialType applies equality check predicate on the "credential_type" field. It's identical to CredentialTypeEQ.
@@ -112,6 +122,46 @@ func CreatedAt(v time.Time) predicate.WebauthnCredential {
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.WebauthnCredential {
 	return predicate.WebauthnCredential(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
+func TenantIDEQ(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldEQ(FieldTenantID, v))
+}
+
+// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
+func TenantIDNEQ(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldNEQ(FieldTenantID, v))
+}
+
+// TenantIDIn applies the In predicate on the "tenant_id" field.
+func TenantIDIn(vs ...int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldIn(FieldTenantID, vs...))
+}
+
+// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
+func TenantIDNotIn(vs ...int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldNotIn(FieldTenantID, vs...))
+}
+
+// TenantIDGT applies the GT predicate on the "tenant_id" field.
+func TenantIDGT(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldGT(FieldTenantID, v))
+}
+
+// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
+func TenantIDGTE(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldGTE(FieldTenantID, v))
+}
+
+// TenantIDLT applies the LT predicate on the "tenant_id" field.
+func TenantIDLT(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldLT(FieldTenantID, v))
+}
+
+// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
+func TenantIDLTE(v int64) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldLTE(FieldTenantID, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -387,6 +437,71 @@ func AaguidEqualFold(v string) predicate.WebauthnCredential {
 // AaguidContainsFold applies the ContainsFold predicate on the "aaguid" field.
 func AaguidContainsFold(v string) predicate.WebauthnCredential {
 	return predicate.WebauthnCredential(sql.FieldContainsFold(FieldAaguid, v))
+}
+
+// AttestationTypeEQ applies the EQ predicate on the "attestation_type" field.
+func AttestationTypeEQ(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldEQ(FieldAttestationType, v))
+}
+
+// AttestationTypeNEQ applies the NEQ predicate on the "attestation_type" field.
+func AttestationTypeNEQ(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldNEQ(FieldAttestationType, v))
+}
+
+// AttestationTypeIn applies the In predicate on the "attestation_type" field.
+func AttestationTypeIn(vs ...string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldIn(FieldAttestationType, vs...))
+}
+
+// AttestationTypeNotIn applies the NotIn predicate on the "attestation_type" field.
+func AttestationTypeNotIn(vs ...string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldNotIn(FieldAttestationType, vs...))
+}
+
+// AttestationTypeGT applies the GT predicate on the "attestation_type" field.
+func AttestationTypeGT(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldGT(FieldAttestationType, v))
+}
+
+// AttestationTypeGTE applies the GTE predicate on the "attestation_type" field.
+func AttestationTypeGTE(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldGTE(FieldAttestationType, v))
+}
+
+// AttestationTypeLT applies the LT predicate on the "attestation_type" field.
+func AttestationTypeLT(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldLT(FieldAttestationType, v))
+}
+
+// AttestationTypeLTE applies the LTE predicate on the "attestation_type" field.
+func AttestationTypeLTE(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldLTE(FieldAttestationType, v))
+}
+
+// AttestationTypeContains applies the Contains predicate on the "attestation_type" field.
+func AttestationTypeContains(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldContains(FieldAttestationType, v))
+}
+
+// AttestationTypeHasPrefix applies the HasPrefix predicate on the "attestation_type" field.
+func AttestationTypeHasPrefix(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldHasPrefix(FieldAttestationType, v))
+}
+
+// AttestationTypeHasSuffix applies the HasSuffix predicate on the "attestation_type" field.
+func AttestationTypeHasSuffix(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldHasSuffix(FieldAttestationType, v))
+}
+
+// AttestationTypeEqualFold applies the EqualFold predicate on the "attestation_type" field.
+func AttestationTypeEqualFold(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldEqualFold(FieldAttestationType, v))
+}
+
+// AttestationTypeContainsFold applies the ContainsFold predicate on the "attestation_type" field.
+func AttestationTypeContainsFold(v string) predicate.WebauthnCredential {
+	return predicate.WebauthnCredential(sql.FieldContainsFold(FieldAttestationType, v))
 }
 
 // CredentialTypeEQ applies the EQ predicate on the "credential_type" field.

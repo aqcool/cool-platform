@@ -7,10 +7,10 @@ var ProviderSet = wire.NewSet(
 	NewAuthorizationPolicy,
 	NewAccountService,
 	NewRoleService,
-	NewDeptService,
-	NewPostService,
+	NewGroupService,
 	NewConfigurationService,
 	NewAuthService,
+	NewWebAuthNService,
 	NewOAuthClientService,
 	NewOAuthService,
 	NewOIDCService,
@@ -19,4 +19,5 @@ var ProviderSet = wire.NewSet(
 	NewCaptchaService,
 	NewPermissionService,
 	NewAuditService,
+	NewAssetService,
 )

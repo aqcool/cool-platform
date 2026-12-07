@@ -33,7 +33,7 @@ type Claims struct {
 	ExpiresAt   time.Time
 }
 
-// Subject returns the namespaced principal used outside Casbin's user/role graph.
+// Subject returns the namespaced principal used outside OpenFGA's user/role graph.
 func (c Claims) Subject() string {
 	if c.SubjectType == "" || c.SubjectID == "" {
 		return ""

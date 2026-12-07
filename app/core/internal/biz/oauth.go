@@ -7,16 +7,17 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	stderrors "errors"
 	"fmt"
 	"log/slog"
-	"math/big"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
+	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/event"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
@@ -94,14 +95,22 @@ func newOAuthErrorWithState(code, description, state string) *OAuthError {
 }
 
 // OAuthClientRepo OAuth 客户端仓库接口
-const WebConsoleClientID = "web-console"
+const (
+	WebConsoleClientID  = "web-console"
+	WebMindCoreClientID = "web-mindcore"
+)
 
-func isWebConsole(client *ent.OAuthClient) bool {
-	return client.ClientID == WebConsoleClientID && client.TenantID == 0
+// IsFirstPartyClientID 判断是否为平台内置第一方公共客户端。
+func IsFirstPartyClientID(clientID string) bool {
+	return clientID == WebConsoleClientID || clientID == WebMindCoreClientID
+}
+
+func isFirstPartyClient(client *ent.OAuthClient) bool {
+	return IsFirstPartyClientID(client.ClientID) && client.TenantID == 0
 }
 
 func clientAcceptsTenant(client *ent.OAuthClient, tenantID int64) bool {
-	if isWebConsole(client) {
+	if isFirstPartyClient(client) {
 		return tenantID > 0
 	}
 	return tenantID == client.TenantID
@@ -119,16 +128,58 @@ type OAuthClientRepo interface {
 
 // OAuthClientUsecase OAuth 客户端业务逻辑
 type OAuthClientUsecase struct {
-	repo OAuthClientRepo
-	log  *slog.Logger
+	repo  OAuthClientRepo
+	authz AuthorizationService
+	log   *slog.Logger
 }
 
 // NewOAuthClientUsecase 创建 OAuth 客户端业务逻辑
-func NewOAuthClientUsecase(repo OAuthClientRepo, logger *slog.Logger) *OAuthClientUsecase {
+func NewOAuthClientUsecase(repo OAuthClientRepo, authz AuthorizationService, logger *slog.Logger) *OAuthClientUsecase {
 	return &OAuthClientUsecase{
-		repo: repo,
-		log:  logger,
+		repo:  repo,
+		authz: authz,
+		log:   logger,
 	}
+}
+
+func parseAppAccessPolicyJSON(raw string) (mode string, roleIDs, groupIDs, userIDs []int64) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "allow_all", nil, nil, nil
+	}
+	var payload struct {
+		Mode     string `json:"mode"`
+		RoleIDs  []any  `json:"role_ids"`
+		GroupIDs []any  `json:"group_ids"`
+		UserIDs  []any  `json:"user_ids"`
+	}
+	if err := json.Unmarshal([]byte(trimmed), &payload); err != nil {
+		return "allow_all", nil, nil, nil
+	}
+	mode = "allow_all"
+	if payload.Mode == "restricted" {
+		mode = "restricted"
+	}
+	parseIDs := func(items []any) []int64 {
+		if len(items) == 0 {
+			return nil
+		}
+		out := make([]int64, 0, len(items))
+		for _, item := range items {
+			switch v := item.(type) {
+			case string:
+				if id, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && id > 0 {
+					out = append(out, id)
+				}
+			case float64:
+				if int64(v) > 0 {
+					out = append(out, int64(v))
+				}
+			}
+		}
+		return out
+	}
+	return mode, parseIDs(payload.RoleIDs), parseIDs(payload.GroupIDs), parseIDs(payload.UserIDs)
 }
 
 // HashClientSecret 使用 bcrypt 对客户端密钥进行哈希
@@ -149,6 +200,18 @@ func (uc *OAuthClientUsecase) VerifyClientSecret(secret, hash string) bool {
 // createClient 创建 OAuth 客户端（内部方法）
 func (uc *OAuthClientUsecase) createClient(ctx context.Context, client *ent.OAuthClient) (*ent.OAuthClient, string, error) {
 	// 设置默认值
+	if client.RedirectUris == nil {
+		client.RedirectUris = []string{}
+	}
+	if client.CorsOrigins == nil {
+		client.CorsOrigins = []string{}
+	}
+	if client.AllowedAudiences == nil {
+		client.AllowedAudiences = []string{}
+	}
+	if client.PostLogoutRedirectUris == nil {
+		client.PostLogoutRedirectUris = []string{}
+	}
 	if len(client.GrantTypes) == 0 {
 		client.GrantTypes = []string{"authorization_code", "refresh_token"}
 	}
@@ -160,6 +223,9 @@ func (uc *OAuthClientUsecase) createClient(ctx context.Context, client *ent.OAut
 	}
 	if client.RefreshTokenLifetime == 0 {
 		client.RefreshTokenLifetime = 604800 // 7 天
+	}
+	if client.IDTokenLifetime == 0 {
+		client.IDTokenLifetime = 3600 // 1 小时
 	}
 	if client.Status == 0 {
 		client.Status = 1 // 启用
@@ -206,19 +272,39 @@ func (uc *OAuthClientUsecase) createClient(ctx context.Context, client *ent.OAut
 	return created, plainSecret, nil
 }
 
+// cleanStringSlice 清理并去重字符串切片，保证返回非 nil 切片。
+func cleanStringSlice(items []string) []string {
+	cleaned := make([]string, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+	for _, raw := range items {
+		val := strings.TrimSpace(raw)
+		if val == "" {
+			continue
+		}
+		if _, ok := seen[val]; ok {
+			continue
+		}
+		seen[val] = struct{}{}
+		cleaned = append(cleaned, val)
+	}
+	return cleaned
+}
+
+// validateOptionalJSONObject 校验可选 JSON 对象配置字段（空字符串允许清空）。
+func validateOptionalJSONObject(raw, fieldName string) (string, map[string]any, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", nil, nil
+	}
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(trimmed), &obj); err != nil || obj == nil {
+		return "", nil, errors.BadRequest("INVALID_ARGUMENT", fmt.Sprintf("%s 必须为合法 JSON 对象", fieldName))
+	}
+	return trimmed, obj, nil
+}
+
 // updateClient 更新 OAuth 客户端（内部方法）
 func (uc *OAuthClientUsecase) updateClient(ctx context.Context, client *ent.OAuthClient) (*ent.OAuthClient, error) {
-	// 验证客户端是否存在
-	existing, err := uc.repo.FindByID(ctx, client.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	// 验证租户权限
-	if isWebConsole(existing) || existing.TenantID != client.TenantID {
-		return nil, pkgAuthz.ErrForbidden
-	}
-
 	// 更新客户端
 	updated, err := uc.repo.Update(ctx, client)
 	if err != nil {
@@ -288,6 +374,7 @@ func (uc *OAuthClientUsecase) CreateOAuthClient(ctx context.Context, req *v1.Cre
 		GrantTypes:           req.GrantTypes,
 		Scopes:               req.Scopes,
 		IsConfidential:       req.IsConfidential,
+		IsThirdParty:         req.IsThirdParty,
 		TokenLifetime:        int(req.TokenLifetime),
 		RefreshTokenLifetime: int(req.RefreshTokenLifetime),
 		Description:          req.Description,
@@ -299,6 +386,31 @@ func (uc *OAuthClientUsecase) CreateOAuthClient(ctx context.Context, req *v1.Cre
 	if err != nil {
 		return nil, err
 	}
+	if uc.authz != nil && created.TenantID > 0 {
+		mode, roleIDs, groupIDs, userIDs := parseAppAccessPolicyJSON(created.AccessPolicy)
+		if err := uc.authz.SyncAppAccessPolicy(ctx, created.TenantID, created.ID, mode, roleIDs, groupIDs, userIDs); err != nil {
+			uc.log.Warn("sync app access policy to openfga failed on create", "client_id", created.ID, "err", err)
+		}
+	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      created.TenantID,
+		EventType:     "oauth_client.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceOAuthClient,
+		TargetType:    "oauth_client",
+		TargetID:      auditID(created.ID),
+		TargetName:    created.Name,
+		Summary:       fmt.Sprintf("创建应用 %s (%s)", created.Name, created.ClientID),
+		Representation: map[string]any{
+			"client_id":       created.ClientID,
+			"name":            created.Name,
+			"is_confidential": created.IsConfidential,
+			"is_third_party":  created.IsThirdParty,
+			"grant_types":     created.GrantTypes,
+			"scopes":          created.Scopes,
+		},
+	})
 
 	return &v1.CreateOAuthClientResponse{
 		Client:       convertOAuthClient(created),
@@ -336,7 +448,11 @@ func (uc *OAuthClientUsecase) GetOAuthClient(ctx context.Context, req *v1.GetOAu
 func (uc *OAuthClientUsecase) ListOAuthClients(ctx context.Context, req *v1.ListOAuthClientsRequest) (*v1.ListOAuthClientsResponse, error) {
 	claims, _ := authn.FromContext(ctx)
 
-	clients, total, err := uc.repo.List(ctx, claims.TenantID, ListPage(req.Page), ListPageSize(req.PageSize))
+	opts := []ListOption{ListPage(req.Page), ListPageSize(req.PageSize)}
+	if req.IsThirdParty != nil {
+		opts = append(opts, ListBoolFilter("is_third_party", req.GetIsThirdParty()))
+	}
+	clients, total, err := uc.repo.List(ctx, claims.TenantID, opts...)
 	if err != nil {
 		uc.log.Error(fmt.Sprintf("failed to list oauth clients: %v", err))
 		return nil, err
@@ -350,28 +466,118 @@ func (uc *OAuthClientUsecase) ListOAuthClients(ctx context.Context, req *v1.List
 
 // UpdateOAuthClient 更新 OAuth 客户端
 func (uc *OAuthClientUsecase) UpdateOAuthClient(ctx context.Context, req *v1.UpdateOAuthClientRequest) (*v1.UpdateOAuthClientResponse, error) {
-	claims, _ := authn.FromContext(ctx)
-
-	// 构建客户端对象
-	client := &ent.OAuthClient{
-		ID:                   req.Id,
-		TenantID:             claims.TenantID,
-		Name:                 req.Name,
-		RedirectUris:         req.RedirectUris,
-		GrantTypes:           req.GrantTypes,
-		Scopes:               req.Scopes,
-		TokenLifetime:        int(req.TokenLifetime),
-		RefreshTokenLifetime: int(req.RefreshTokenLifetime),
-		Description:          req.Description,
-		LogoURL:              req.LogoUrl,
-		HomepageURL:          req.HomepageUrl,
-		Status:               int(req.Status),
+	claims, ok := authn.FromContext(ctx)
+	if !ok {
+		return nil, authn.ErrUnauthorized
 	}
 
-	updated, err := uc.updateClient(ctx, client)
+	existing, err := uc.repo.FindByID(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
+	// 第一方内置应用与跨租户应用均不允许通过管理接口修改。
+	if isFirstPartyClient(existing) || existing.TenantID != claims.TenantID {
+		return nil, pkgAuthz.ErrForbidden
+	}
+
+	merged := *existing
+	if name := strings.TrimSpace(req.Name); name != "" {
+		merged.Name = name
+	}
+	if req.UpdateDescription || req.Description != "" {
+		merged.Description = strings.TrimSpace(req.Description)
+	}
+	if logo := strings.TrimSpace(req.LogoUrl); logo != "" {
+		merged.LogoURL = logo
+	}
+	if req.UpdateHomepageUrl || req.HomepageUrl != "" {
+		merged.HomepageURL = strings.TrimSpace(req.HomepageUrl)
+	}
+	if req.UpdateRedirectUris || len(req.RedirectUris) > 0 {
+		merged.RedirectUris = cleanStringSlice(req.RedirectUris)
+	}
+	if req.UpdateCorsOrigins || len(req.CorsOrigins) > 0 {
+		merged.CorsOrigins = cleanStringSlice(req.CorsOrigins)
+	}
+	if req.UpdatePostLogoutRedirectUris || len(req.PostLogoutRedirectUris) > 0 {
+		merged.PostLogoutRedirectUris = cleanStringSlice(req.PostLogoutRedirectUris)
+	}
+	if req.UpdateAllowedAudiences || len(req.AllowedAudiences) > 0 {
+		merged.AllowedAudiences = cleanStringSlice(req.AllowedAudiences)
+	}
+	if len(req.GrantTypes) > 0 {
+		merged.GrantTypes = cleanStringSlice(req.GrantTypes)
+	}
+	if len(req.Scopes) > 0 {
+		merged.Scopes = cleanStringSlice(req.Scopes)
+	}
+	if req.TokenLifetime > 0 {
+		merged.TokenLifetime = int(req.TokenLifetime)
+	}
+	if req.RefreshTokenLifetime > 0 {
+		merged.RefreshTokenLifetime = int(req.RefreshTokenLifetime)
+	}
+	if req.IdTokenLifetime != nil && *req.IdTokenLifetime > 0 {
+		merged.IDTokenLifetime = int(*req.IdTokenLifetime)
+	}
+	if req.Status > 0 {
+		merged.Status = int(req.Status)
+	}
+	if req.RequirePkce != nil {
+		merged.RequirePkce = *req.RequirePkce
+	}
+	if req.RequireMfa != nil {
+		merged.RequireMfa = *req.RequireMfa
+	}
+	if req.CustomData != nil {
+		trimmed, _, err := validateOptionalJSONObject(*req.CustomData, "custom_data")
+		if err != nil {
+			return nil, err
+		}
+		merged.CustomData = trimmed
+	}
+	if req.AccessPolicy != nil {
+		trimmed, obj, err := validateOptionalJSONObject(*req.AccessPolicy, "access_policy")
+		if err != nil {
+			return nil, err
+		}
+		if modeRaw, exists := obj["mode"]; exists {
+			mode, ok := modeRaw.(string)
+			if !ok || (mode != "allow_all" && mode != "restricted") {
+				return nil, errors.BadRequest("INVALID_ARGUMENT", "access_policy.mode 仅支持 allow_all 或 restricted")
+			}
+		}
+		merged.AccessPolicy = trimmed
+	}
+
+	updated, err := uc.updateClient(ctx, &merged)
+	if err != nil {
+		return nil, err
+	}
+	if uc.authz != nil && updated.TenantID > 0 {
+		mode, roleIDs, groupIDs, userIDs := parseAppAccessPolicyJSON(updated.AccessPolicy)
+		if err := uc.authz.SyncAppAccessPolicy(ctx, updated.TenantID, updated.ID, mode, roleIDs, groupIDs, userIDs); err != nil {
+			return nil, err
+		}
+	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      updated.TenantID,
+		EventType:     "oauth_client.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceOAuthClient,
+		TargetType:    "oauth_client",
+		TargetID:      auditID(updated.ID),
+		TargetName:    updated.Name,
+		Summary:       fmt.Sprintf("更新应用 %s (%s)", updated.Name, updated.ClientID),
+		Representation: map[string]any{
+			"client_id":    updated.ClientID,
+			"name":         updated.Name,
+			"status":       updated.Status,
+			"require_pkce": updated.RequirePkce,
+			"require_mfa":  updated.RequireMfa,
+		},
+	})
 
 	return &v1.UpdateOAuthClientResponse{
 		Client: convertOAuthClient(updated),
@@ -384,7 +590,7 @@ func (uc *OAuthClientUsecase) DeleteOAuthClient(ctx context.Context, req *v1.Del
 	if err != nil {
 		return nil, err
 	}
-	if isWebConsole(client) {
+	if isFirstPartyClient(client) {
 		return nil, pkgAuthz.ErrForbidden
 	}
 
@@ -393,6 +599,21 @@ func (uc *OAuthClientUsecase) DeleteOAuthClient(ctx context.Context, req *v1.Del
 		uc.log.Error(fmt.Sprintf("failed to delete oauth client: %v", err))
 		return nil, err
 	}
+
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      client.TenantID,
+		EventType:     "oauth_client.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceOAuthClient,
+		TargetType:    "oauth_client",
+		TargetID:      auditID(client.ID),
+		TargetName:    client.Name,
+		Summary:       fmt.Sprintf("删除应用 %s (%s)", client.Name, client.ClientID),
+		Representation: map[string]any{
+			"client_id": client.ClientID,
+			"name":      client.Name,
+		},
+	})
 
 	return &emptypb.Empty{}, nil
 }
@@ -403,7 +624,7 @@ func (uc *OAuthClientUsecase) RegenerateClientSecret(ctx context.Context, req *v
 	if err != nil {
 		return nil, err
 	}
-	if isWebConsole(client) {
+	if isFirstPartyClient(client) {
 		return nil, pkgAuthz.ErrForbidden
 	}
 
@@ -426,6 +647,20 @@ func (uc *OAuthClientUsecase) RegenerateClientSecret(ctx context.Context, req *v
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      client.TenantID,
+		EventType:     "oauth_client.secret.regenerated",
+		OperationType: AdminOperationAction,
+		ResourceType:  AdminResourceOAuthClient,
+		TargetType:    "oauth_client",
+		TargetID:      auditID(client.ID),
+		TargetName:    client.Name,
+		Summary:       fmt.Sprintf("重置应用 %s 的客户端密钥", client.Name),
+		Representation: map[string]any{
+			"client_id": client.ClientID,
+		},
+	})
+
 	return &v1.RegenerateClientSecretResponse{
 		ClientSecret: plainSecret,
 	}, nil
@@ -438,23 +673,32 @@ func (uc *OAuthClientUsecase) RegenerateClientSecret(ctx context.Context, req *v
 // 明文密钥仅在创建和重新生成时通过单独字段返回
 func convertOAuthClient(m *ent.OAuthClient) *v1.OAuthClient {
 	return &v1.OAuthClient{
-		Id:                   m.ID,
-		TenantId:             m.TenantID,
-		ClientId:             m.ClientID,
-		ClientSecret:         "", // 不返回密钥，安全考虑
-		Name:                 m.Name,
-		RedirectUris:         m.RedirectUris,
-		GrantTypes:           m.GrantTypes,
-		Scopes:               m.Scopes,
-		IsConfidential:       m.IsConfidential,
-		TokenLifetime:        int32(m.TokenLifetime),
-		RefreshTokenLifetime: int32(m.RefreshTokenLifetime),
-		Description:          m.Description,
-		LogoUrl:              m.LogoURL,
-		HomepageUrl:          m.HomepageURL,
-		Status:               int32(m.Status),
-		CreatedAt:            timestamppb.New(m.CreatedAt),
-		UpdatedAt:            timestamppb.New(m.UpdatedAt),
+		Id:                     m.ID,
+		TenantId:               m.TenantID,
+		ClientId:               m.ClientID,
+		ClientSecret:           "", // 不返回密钥，安全考虑
+		Name:                   m.Name,
+		RedirectUris:           m.RedirectUris,
+		GrantTypes:             m.GrantTypes,
+		Scopes:                 m.Scopes,
+		IsConfidential:         m.IsConfidential,
+		IsThirdParty:           m.IsThirdParty,
+		TokenLifetime:          int32(m.TokenLifetime),
+		RefreshTokenLifetime:   int32(m.RefreshTokenLifetime),
+		RequirePkce:            m.RequirePkce,
+		CorsOrigins:            m.CorsOrigins,
+		IdTokenLifetime:        int32(m.IDTokenLifetime),
+		RequireMfa:             m.RequireMfa,
+		AllowedAudiences:       m.AllowedAudiences,
+		PostLogoutRedirectUris: m.PostLogoutRedirectUris,
+		CustomData:             m.CustomData,
+		AccessPolicy:           m.AccessPolicy,
+		Description:            m.Description,
+		LogoUrl:                m.LogoURL,
+		HomepageUrl:            m.HomepageURL,
+		Status:                 int32(m.Status),
+		CreatedAt:              timestamppb.New(m.CreatedAt),
+		UpdatedAt:              timestamppb.New(m.UpdatedAt),
 	}
 }
 
@@ -633,6 +877,7 @@ const (
 
 type AuthorizationCode struct {
 	SourceAccessJTI     string
+	SourceSessionID     int64
 	IsSuper             bool
 	Nonce               string
 	Code                string
@@ -658,6 +903,7 @@ type ConsentRequestPayload struct {
 	State               string   `json:"state"`
 	CodeChallenge       string   `json:"code_challenge"`
 	CodeChallengeMethod string   `json:"code_challenge_method"`
+	SourceSessionID     int64    `json:"source_session_id,omitempty"`
 }
 
 type AuthorizationCodeRepo interface {
@@ -675,8 +921,11 @@ type OAuthAuthUsecase struct {
 	tokenRepo      OAuthTokenRepo
 	consentRepo    OAuthConsentRepo
 	accountRepo    AccountRepo
+	sessionRepo    LoginSessionRepo
+	authz          AuthorizationService
 	tokens         *Tokens
 	revocations    TokenRevocationRepo
+	authConf       *conf.Auth
 	eventPublisher event.Publisher
 	log            *slog.Logger
 }
@@ -689,8 +938,11 @@ func NewOAuthAuthUsecase(
 	tokenRepo OAuthTokenRepo,
 	consentRepo OAuthConsentRepo,
 	accountRepo AccountRepo,
+	sessionRepo LoginSessionRepo,
+	authz AuthorizationService,
 	tokens *Tokens,
 	revocations TokenRevocationRepo,
+	authConf *conf.Auth,
 	eventPublisher event.Publisher,
 	logger *slog.Logger,
 ) *OAuthAuthUsecase {
@@ -701,8 +953,11 @@ func NewOAuthAuthUsecase(
 		tokenRepo:      tokenRepo,
 		consentRepo:    consentRepo,
 		accountRepo:    accountRepo,
+		sessionRepo:    sessionRepo,
+		authz:          authz,
 		tokens:         tokens,
 		revocations:    revocations,
+		authConf:       authConf,
 		eventPublisher: eventPublisher,
 		log:            logger,
 	}
@@ -720,6 +975,25 @@ type AuthorizeRequest struct {
 	CodeChallengeMethod string
 	UserID              int64
 	TenantID            int64
+	SourceSessionID     int64
+}
+
+// BrowserAuthorizeResult 浏览器 OIDC 授权端点决策结果（跳转地址或已签发授权码）。
+type BrowserAuthorizeResult struct {
+	RedirectURL string
+	Code        string
+	State       string
+}
+
+// SessionSatisfiesMFA 判断登录会话认证方法是否已完成多因素认证。
+func SessionSatisfiesMFA(authMethods []string) bool {
+	for _, method := range authMethods {
+		switch strings.ToLower(strings.TrimSpace(method)) {
+		case "mfa", "otp", "totp", "hwk", "webauthn", "passkey":
+			return true
+		}
+	}
+	return false
 }
 
 // AuthorizeResponse 授权响应
@@ -881,7 +1155,7 @@ func requireOAuthBasicCredentials(ctx context.Context) (string, string, error) {
 
 func (uc *OAuthAuthUsecase) generateAuthorizationCode(ctx context.Context, req *ConsentRequestPayload, client *ent.OAuthClient) (string, error) {
 	actor, _ := authn.FromContext(ctx)
-	if isWebConsole(client) && (actor.SubjectType != authn.SubjectUser || actor.TokenID == "" || (actor.ClientID != "" && actor.ClientID != WebConsoleClientID)) {
+	if isFirstPartyClient(client) && (actor.SubjectType != authn.SubjectUser || (actor.TokenID == "" && req.SourceSessionID <= 0) || (actor.ClientID != "" && !IsFirstPartyClientID(actor.ClientID))) {
 		return "", NewOAuthError(OAuthErrAccessDenied, "授权请求与当前身份不匹配")
 	}
 	code, err := utils.GenerateRandomString(32)
@@ -892,8 +1166,8 @@ func (uc *OAuthAuthUsecase) generateAuthorizationCode(ctx context.Context, req *
 	err = uc.codeRepo.Save(ctx, &AuthorizationCode{
 		Code: code, ClientID: client.ClientID, UserID: req.UserID, TenantID: req.TenantID, RedirectURI: req.RedirectURI,
 		Scopes: req.Scopes, CodeChallenge: req.CodeChallenge, CodeChallengeMethod: req.CodeChallengeMethod,
-		Nonce: req.Nonce, IsSuper: isWebConsole(client) && actor.IsSuper, SourceAccessJTI: actor.TokenID,
-		CreatedAt: now, ExpiresAt: now.Add(authorizationCodeLifetime),
+		Nonce: req.Nonce, IsSuper: isFirstPartyClient(client) && actor.IsSuper, SourceAccessJTI: actor.TokenID,
+		SourceSessionID: req.SourceSessionID, CreatedAt: now, ExpiresAt: now.Add(authorizationCodeLifetime),
 	})
 	if err != nil {
 		return "", NewOAuthError(OAuthErrServerError, "保存授权码失败")
@@ -945,6 +1219,12 @@ func (uc *OAuthAuthUsecase) exchangeAuthorizationCode(ctx context.Context, code,
 	if userRevoked {
 		return nil, NewOAuthError(OAuthErrInvalidGrant, "授权码已因用户登出失效")
 	}
+	if authCode.SourceSessionID > 0 && uc.sessionRepo != nil {
+		sess, sessErr := uc.sessionRepo.GetByID(middleware.SkipTenantScope(ctx), authCode.SourceSessionID)
+		if sessErr != nil || !IsSessionActive(sess) {
+			return nil, NewOAuthError(OAuthErrInvalidGrant, "登录会话已失效")
+		}
+	}
 	var idToken string
 	if containsScope(authCode.Scopes, "openid") {
 		idToken, _, err = uc.oidc.GenerateIDToken(ctx, authCode.TenantID, client, authCode.UserID, authCode.Scopes, authCode.Nonce)
@@ -961,9 +1241,9 @@ func (uc *OAuthAuthUsecase) exchangeAuthorizationCode(ctx context.Context, code,
 	return pair, nil
 }
 
-// 控制台延续用户登录的令牌族，使设备会话撤销、退出和切租户共享同一吊销边界。
+// 第一方客户端通过 Bearer 换票时延续原登录令牌族；通过浏览器 IdP Cookie 单点登录时签发独立子应用令牌对，避免吊销控制台既有会话。
 func (uc *OAuthAuthUsecase) issueAuthorizationGrant(ctx context.Context, client *ent.OAuthClient, actor authn.Claims, scopes []string, issuedAt time.Time) (*oauthProtocolTokenPair, error) {
-	if !isWebConsole(client) {
+	if !isFirstPartyClient(client) || actor.TokenID == "" {
 		return uc.issueOAuthUser(ctx, client, actor, scopes, issuedAt)
 	}
 	refreshJTI, _, err := uc.revocations.RefreshForAccess(ctx, actor.TokenID)
@@ -984,13 +1264,13 @@ func (uc *OAuthAuthUsecase) issueAuthorizationGrant(ctx context.Context, client 
 	if err != nil {
 		return nil, err
 	}
-	return uc.rotateOAuthPair(ctx, pair, familyID, fmt.Sprintf("%d:%s", actor.UserID, client.ClientID), refreshJTI, actor.UserID, issuedAt)
+	return uc.rotateOAuthPair(ctx, pair, familyID, refreshJTI, actor.UserID, issuedAt)
 }
 
 func (uc *OAuthAuthUsecase) issueOAuthUser(ctx context.Context, client *ent.OAuthClient, actor authn.Claims, scopes []string, grantIssuedAt time.Time) (*oauthProtocolTokenPair, error) {
 	userID, tenantID := actor.UserID, actor.TenantID
 	isSuper := false
-	if isWebConsole(client) {
+	if isFirstPartyClient(client) {
 		account, err := uc.accountRepo.FindByID(ctx, userID)
 		if err != nil {
 			return nil, err
@@ -1083,18 +1363,20 @@ func (uc *OAuthAuthUsecase) refreshTokenWithRotation(ctx context.Context, raw, c
 	if err != nil || claims.ClientID != clientID || claims.Subject != "user" || claims.UserID <= 0 || !clientAcceptsTenant(client, claims.TenantID) {
 		return nil, NewOAuthError(OAuthErrInvalidGrant, "刷新令牌无效")
 	}
-	familyID, _, err := uc.revocations.FamilyForRefresh(ctx, claims.ID)
+	familyID, found, err := uc.revocations.FamilyForRefresh(ctx, claims.ID)
 	if err != nil {
 		return nil, NewOAuthError(OAuthErrServerError, "无法读取刷新令牌族")
 	}
-	legacyFamilyID := fmt.Sprintf("%d:%s", claims.UserID, clientID)
+	if !found {
+		return nil, NewOAuthError(OAuthErrInvalidGrant, "刷新令牌会话已失效")
+	}
 	checkRefreshState := func() error {
 		rotatedTo, err := uc.revocations.RotatedTo(ctx, claims.ID)
 		if err != nil {
 			return NewOAuthError(OAuthErrServerError, "无法检查刷新令牌状态")
 		}
 		if rotatedTo != "" {
-			redisErr := uc.revocations.RevokeFamilyAndTokens(ctx, familyID, legacyFamilyID, claims.ExpiresAt.Time, nil)
+			redisErr := uc.revocations.RevokeFamilyAndTokens(ctx, familyID, claims.ExpiresAt.Time, nil)
 			dbErr := uc.tokenRepo.RevokeByFamily(ctx, familyID, "refresh_replay")
 			if redisErr != nil || dbErr != nil {
 				return NewOAuthError(OAuthErrServerError, "撤销重放令牌族失败")
@@ -1121,15 +1403,6 @@ func (uc *OAuthAuthUsecase) refreshTokenWithRotation(ctx context.Context, raw, c
 		}
 		if revoked {
 			return NewOAuthError(OAuthErrInvalidGrant, "令牌族已被吊销")
-		}
-		if legacyFamilyID != familyID {
-			legacyRevoked, err := uc.revocations.IsFamilyRevoked(ctx, legacyFamilyID)
-			if err != nil {
-				return NewOAuthError(OAuthErrServerError, "无法检查旧版刷新令牌族")
-			}
-			if legacyRevoked {
-				return NewOAuthError(OAuthErrInvalidGrant, "令牌族已被吊销")
-			}
 		}
 		return nil
 	}
@@ -1171,11 +1444,11 @@ func (uc *OAuthAuthUsecase) refreshTokenWithRotation(ctx context.Context, raw, c
 		}
 		return nil, stateErr
 	}
-	return uc.rotateOAuthPair(ctx, pair, familyID, legacyFamilyID, claims.ID, claims.UserID, claims.IssuedAt.Time)
+	return uc.rotateOAuthPair(ctx, pair, familyID, claims.ID, claims.UserID, claims.IssuedAt.Time)
 }
 
 func (uc *OAuthAuthUsecase) discardOAuthPair(ctx context.Context, pair *oauthProtocolTokenPair) error {
-	if err := uc.revocations.RevokeFamilyAndTokens(ctx, pair.RefreshJTI, "", pair.RefreshExpiresAt, map[string]time.Time{
+	if err := uc.revocations.RevokeFamilyAndTokens(ctx, pair.RefreshJTI, pair.RefreshExpiresAt, map[string]time.Time{
 		pair.AccessJTI:  pair.AccessExpiresAt,
 		pair.RefreshJTI: pair.RefreshExpiresAt,
 	}); err != nil {
@@ -1184,9 +1457,9 @@ func (uc *OAuthAuthUsecase) discardOAuthPair(ctx context.Context, pair *oauthPro
 	return uc.tokenRepo.Revoke(ctx, pair.AccessJTI, "refresh_state_changed")
 }
 
-func (uc *OAuthAuthUsecase) rotateOAuthPair(ctx context.Context, pair *oauthProtocolTokenPair, familyID, legacyFamilyID, refreshJTI string, userID int64, issuedAt time.Time) (*oauthProtocolTokenPair, error) {
+func (uc *OAuthAuthUsecase) rotateOAuthPair(ctx context.Context, pair *oauthProtocolTokenPair, familyID, refreshJTI string, userID int64, issuedAt time.Time) (*oauthProtocolTokenPair, error) {
 	rotated, err := uc.revocations.MarkRotated(
-		ctx, familyID, legacyFamilyID, refreshJTI, pair.RefreshJTI, userID,
+		ctx, familyID, refreshJTI, pair.RefreshJTI, userID,
 		issuedAt, pair.AccessExpiresAt, pair.RefreshExpiresAt,
 	)
 	if err != nil {
@@ -1288,25 +1561,20 @@ func (uc *OAuthAuthUsecase) oauthTokenFamilyRevoked(ctx context.Context, claims 
 			return false, err
 		}
 		if mapped == "" {
-			return uc.revocations.IsFamilyRevoked(ctx, fmt.Sprintf("%d:%s", claims.UserID, claims.ClientID))
+			return true, nil
 		}
 		refreshJTI = mapped
 	} else if claims.Type != TokenTypeRefresh {
 		return false, nil
 	}
-	familyID, _, err := uc.revocations.FamilyForRefresh(ctx, refreshJTI)
+	familyID, found, err := uc.revocations.FamilyForRefresh(ctx, refreshJTI)
 	if err != nil {
 		return false, err
 	}
-	revoked, err := uc.revocations.IsFamilyRevoked(ctx, familyID)
-	if err != nil || revoked {
-		return revoked, err
+	if !found {
+		return true, nil
 	}
-	legacyFamilyID := fmt.Sprintf("%d:%s", claims.UserID, claims.ClientID)
-	if legacyFamilyID == familyID {
-		return false, nil
-	}
-	return uc.revocations.IsFamilyRevoked(ctx, legacyFamilyID)
+	return uc.revocations.IsFamilyRevoked(ctx, familyID)
 }
 
 func (uc *OAuthAuthUsecase) revokeToken(ctx context.Context, raw, ownerClientID string) error {
@@ -1548,6 +1816,7 @@ func (uc *OAuthAuthUsecase) AuthorizeFromProto(ctx context.Context, req *v1.Auth
 	if !ok {
 		return nil, errors.Unauthorized("OAUTH_UNAUTHORIZED", "用户未登录")
 	}
+	sessionID := uc.resolveSessionIDFromContext(ctx)
 	authorizeReq := &AuthorizeRequest{
 		ClientID:            req.ClientId,
 		RedirectURI:         req.RedirectUri,
@@ -1559,6 +1828,7 @@ func (uc *OAuthAuthUsecase) AuthorizeFromProto(ctx context.Context, req *v1.Auth
 		Nonce:               req.Nonce,
 		UserID:              claims.UserID,
 		TenantID:            claims.TenantID,
+		SourceSessionID:     sessionID,
 	}
 
 	response, err := uc.Authorize(ctx, authorizeReq)
@@ -1570,6 +1840,174 @@ func (uc *OAuthAuthUsecase) AuthorizeFromProto(ctx context.Context, req *v1.Auth
 		Code:        response.Code,
 		State:       response.State,
 		RedirectUrl: buildAuthorizeRedirectURL(req.RedirectUri, response.Code, response.State, "", ""),
+	}, nil
+}
+
+func (uc *OAuthAuthUsecase) resolveConsoleBaseURL() string {
+	if uc.authConf != nil {
+		if base := strings.TrimRight(strings.TrimSpace(uc.authConf.ConsoleURL), "/"); base != "" {
+			return base
+		}
+	}
+	if uc.oidc != nil {
+		if issuer := strings.TrimRight(strings.TrimSpace(uc.oidc.issuer), "/"); issuer != "" {
+			return issuer
+		}
+	}
+	return "http://localhost:8002"
+}
+
+func (uc *OAuthAuthUsecase) resolveSessionIDFromContext(ctx context.Context) int64 {
+	claims, ok := authn.FromContext(ctx)
+	if !ok || claims.TokenID == "" || uc.revocations == nil {
+		return 0
+	}
+	refreshJTI, _, err := uc.revocations.RefreshForAccess(ctx, claims.TokenID)
+	if err != nil || refreshJTI == "" {
+		return 0
+	}
+	familyID, found, err := uc.revocations.FamilyForRefresh(ctx, refreshJTI)
+	if err != nil || !found || familyID == "" {
+		return 0
+	}
+	sessionID, mapped, err := uc.revocations.SessionForFamily(ctx, familyID)
+	if err != nil || !mapped {
+		return 0
+	}
+	return sessionID
+}
+
+// AuthorizeBrowser 标准浏览器 OIDC 302 授权决策入口：未登录跳控制台 /login，需授权跳控制台确认页，已满足条件直接 302 回传 code。
+func (uc *OAuthAuthUsecase) AuthorizeBrowser(ctx context.Context, req *v1.AuthorizeRequest, sessionCookieToken, rawQuery string) (*BrowserAuthorizeResult, error) {
+	if strings.TrimSpace(req.ClientId) == "" {
+		return nil, NewOAuthError(OAuthErrInvalidClient, "client_id 不能为空")
+	}
+	// 先校验客户端与 redirect_uri 合法性，未通过登记前严禁执行重定向（防开放重定向）。
+	client, err := uc.clientRepo.FindByClientID(middleware.SkipTenantScope(ctx), req.ClientId)
+	if err != nil {
+		return nil, newOAuthErrorWithState(OAuthErrInvalidClient, "客户端不存在", req.State)
+	}
+	if client.Status != 1 {
+		return nil, newOAuthErrorWithState(OAuthErrUnauthorizedClient, "客户端已禁用", req.State)
+	}
+	if !validClientRedirect(client, req.RedirectUri) {
+		return nil, newOAuthErrorWithState(OAuthErrInvalidRequest, "redirect_uri 无效", req.State)
+	}
+
+	var (
+		claims          authn.Claims
+		sourceSessionID int64
+		authenticated   bool
+	)
+	if strings.TrimSpace(sessionCookieToken) != "" && uc.sessionRepo != nil && uc.accountRepo != nil {
+		session, sessErr := uc.sessionRepo.Get(middleware.SkipTenantScope(ctx), sessionCookieToken)
+		if sessErr == nil && IsSessionActive(session) {
+			account, accErr := uc.accountRepo.FindByID(middleware.SkipTenantScope(ctx), session.UserID)
+			if accErr == nil && account != nil && account.Status == 1 {
+				tenantID := account.TenantID
+				if account.IsSuper && session.TenantID > 0 {
+					tenantID = session.TenantID
+				}
+				claims = authn.Claims{
+					SubjectType: authn.SubjectUser,
+					SubjectID:   strconv.FormatInt(account.ID, 10),
+					UserID:      account.ID,
+					TenantID:    tenantID,
+					IsSuper:     account.IsSuper,
+				}
+				sourceSessionID = session.ID
+				authenticated = true
+			}
+		}
+	}
+	if !authenticated {
+		if bearerClaims, ok := authn.FromContext(ctx); ok && bearerClaims.SubjectType == authn.SubjectUser && bearerClaims.UserID > 0 {
+			claims = bearerClaims
+			sourceSessionID = uc.resolveSessionIDFromContext(ctx)
+			authenticated = true
+		}
+	}
+
+	querySuffix := ""
+	if rawQuery != "" {
+		querySuffix = "?" + rawQuery
+	}
+	consoleBase := uc.resolveConsoleBaseURL()
+	if !authenticated {
+		authorizeTarget := "/oauth/authorize" + querySuffix
+		return &BrowserAuthorizeResult{
+			RedirectURL: consoleBase + "/login?redirect=" + url.QueryEscape(authorizeTarget),
+			State:       req.State,
+		}, nil
+	}
+
+	authCtx := authn.NewContext(ctx, claims)
+	validatedClient, allowedScopes, valErr := uc.validateAuthorizeRequest(authCtx, &AuthorizeRequest{
+		ClientID:            req.ClientId,
+		RedirectURI:         req.RedirectUri,
+		ResponseType:        req.ResponseType,
+		Scope:               req.Scope,
+		State:               req.State,
+		CodeChallenge:       req.CodeChallenge,
+		CodeChallengeMethod: req.CodeChallengeMethod,
+		Nonce:               req.Nonce,
+		UserID:              claims.UserID,
+		TenantID:            claims.TenantID,
+		SourceSessionID:     sourceSessionID,
+	})
+	if valErr != nil {
+		var oauthErr *OAuthError
+		if stderrors.As(valErr, &oauthErr) {
+			return &BrowserAuthorizeResult{
+				RedirectURL: buildAuthorizeRedirectURL(req.RedirectUri, "", req.State, oauthErr.ErrorCode, oauthErr.ErrorDescription),
+				State:       req.State,
+			}, nil
+		}
+		return nil, valErr
+	}
+
+	consentRequired := !isFirstPartyClient(validatedClient)
+	if consentRequired && uc.consentRepo != nil {
+		if consent, cErr := uc.consentRepo.FindByUserAndClient(authCtx, claims.UserID, validatedClient.ClientID); cErr == nil && consent != nil {
+			if consent.Remember && allScopesCovered(allowedScopes, consent.Scopes) {
+				consentRequired = false
+			}
+		}
+	}
+	if consentRequired {
+		return &BrowserAuthorizeResult{
+			RedirectURL: consoleBase + "/oauth/authorize" + querySuffix,
+			State:       req.State,
+		}, nil
+	}
+
+	code, codeErr := uc.generateAuthorizationCode(authCtx, &ConsentRequestPayload{
+		ClientID:            validatedClient.ClientID,
+		UserID:              claims.UserID,
+		TenantID:            claims.TenantID,
+		RedirectURI:         req.RedirectUri,
+		Scopes:              allowedScopes,
+		State:               req.State,
+		CodeChallenge:       req.CodeChallenge,
+		CodeChallengeMethod: req.CodeChallengeMethod,
+		Nonce:               req.Nonce,
+		SourceSessionID:     sourceSessionID,
+	}, validatedClient)
+	if codeErr != nil {
+		var oauthErr *OAuthError
+		if stderrors.As(codeErr, &oauthErr) {
+			return &BrowserAuthorizeResult{
+				RedirectURL: buildAuthorizeRedirectURL(req.RedirectUri, "", req.State, oauthErr.ErrorCode, oauthErr.ErrorDescription),
+				State:       req.State,
+			}, nil
+		}
+		return nil, codeErr
+	}
+
+	return &BrowserAuthorizeResult{
+		RedirectURL: buildAuthorizeRedirectURL(req.RedirectUri, code, req.State, "", ""),
+		Code:        code,
+		State:       req.State,
 	}, nil
 }
 
@@ -1614,6 +2052,35 @@ func (uc *OAuthAuthUsecase) validateAuthorizeRequest(ctx context.Context, req *A
 	if !validClientRedirect(client, req.RedirectURI) {
 		return nil, nil, newOAuthErrorWithState(OAuthErrInvalidRequest, "redirect_uri 无效", req.State)
 	}
+	// 通过 OpenFGA 校验用户对租户应用级的访问门禁；第一方平台应用或平台超管放行。
+	if !isFirstPartyClient(client) && uc.authz != nil && client.TenantID > 0 && req.UserID > 0 {
+		if claims, ok := authn.FromContext(ctx); !ok || !claims.IsSuper {
+			allowed, accessErr := uc.authz.CheckAppAccess(ctx, client.TenantID, req.UserID, client.ID)
+			if accessErr != nil {
+				return nil, nil, accessErr
+			}
+			if !allowed {
+				return nil, nil, newOAuthErrorWithState(OAuthErrAccessDenied, "您没有访问该应用的权限", req.State)
+			}
+		}
+	}
+
+	// 对要求强认证的应用强制校验会话是否已完成 MFA；第一方内置平台应用遵循租户全局 MFA 策略。
+	if client.RequireMfa && !isFirstPartyClient(client) && uc.sessionRepo != nil {
+		sessionID := req.SourceSessionID
+		if sessionID <= 0 {
+			sessionID = uc.resolveSessionIDFromContext(ctx)
+		}
+		var mfaOK bool
+		if sessionID > 0 {
+			if sess, sessErr := uc.sessionRepo.GetByID(middleware.SkipTenantScope(ctx), sessionID); sessErr == nil && IsSessionActive(sess) {
+				mfaOK = SessionSatisfiesMFA(sess.AuthMethods)
+			}
+		}
+		if !mfaOK {
+			return nil, nil, newOAuthErrorWithState(OAuthErrAccessDenied, "该应用要求完成多因素认证 (MFA) 后才能访问", req.State)
+		}
+	}
 
 	scopes := parseScopes(req.Scope)
 	if len(scopes) == 0 {
@@ -1639,7 +2106,7 @@ func (uc *OAuthAuthUsecase) validateAuthorizeRequest(ctx context.Context, req *A
 }
 
 func validClientRedirect(client *ent.OAuthClient, uri string) bool {
-	if isWebConsole(client) {
+	if isFirstPartyClient(client) {
 		return containsString(client.RedirectUris, uri)
 	}
 	return utils.ValidateRedirectURI(uri, client.RedirectUris)
@@ -1668,6 +2135,7 @@ func (uc *OAuthAuthUsecase) PreviewAuthorizationFromProto(ctx context.Context, r
 		return nil, errors.Unauthorized("OAUTH_UNAUTHORIZED", "用户未登录")
 	}
 
+	sessionID := uc.resolveSessionIDFromContext(ctx)
 	client, allowedScopes, err := uc.validateAuthorizeRequest(ctx, &AuthorizeRequest{
 		ClientID:            req.ClientId,
 		RedirectURI:         req.RedirectUri,
@@ -1679,15 +2147,19 @@ func (uc *OAuthAuthUsecase) PreviewAuthorizationFromProto(ctx context.Context, r
 		Nonce:               req.Nonce,
 		UserID:              claims.UserID,
 		TenantID:            claims.TenantID,
+		SourceSessionID:     sessionID,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	consentRequired := true
-	if consent, err := uc.consentRepo.FindByUserAndClient(ctx, claims.UserID, client.ClientID); err == nil && consent != nil {
-		if consent.Remember && allScopesCovered(allowedScopes, consent.Scopes) {
-			consentRequired = false
+	// 第一方内置公共客户端无需弹用户授权确认页。
+	consentRequired := !isFirstPartyClient(client)
+	if consentRequired {
+		if consent, err := uc.consentRepo.FindByUserAndClient(ctx, claims.UserID, client.ClientID); err == nil && consent != nil {
+			if consent.Remember && allScopesCovered(allowedScopes, consent.Scopes) {
+				consentRequired = false
+			}
 		}
 	}
 
@@ -1705,6 +2177,7 @@ func (uc *OAuthAuthUsecase) PreviewAuthorizationFromProto(ctx context.Context, r
 		CodeChallenge:       req.CodeChallenge,
 		CodeChallengeMethod: req.CodeChallengeMethod,
 		Nonce:               req.Nonce,
+		SourceSessionID:     sessionID,
 	}, authorizationCodeLifetime); err != nil {
 		return nil, NewOAuthError(OAuthErrServerError, "保存授权请求失败")
 	}
@@ -1833,9 +2306,36 @@ func (uc *OAuthAuthUsecase) revokeUserClientAuthorization(ctx context.Context, u
 	if err := uc.consentRepo.DeleteByUserAndClient(ctx, userID, clientID); err != nil {
 		return errors.InternalServer("OAUTH_SERVER_ERROR", "撤销应用授权记录失败")
 	}
-	// 同时吊销 Redis 令牌族与数据库中该用户在此客户端下的活跃令牌。
-	legacyFamilyID := fmt.Sprintf("%d:%s", userID, clientID)
-	_ = uc.revocations.RevokeFamilyAndTokens(ctx, legacyFamilyID, legacyFamilyID, time.Now().Add(defaultRefreshTokenLifetime), nil)
+	// 按活跃令牌对应的独立 family 逐族吊销 Redis 状态，再标记数据库记录失效。
+	if activeTokens, err := uc.tokenRepo.ListActiveByUserAndClient(ctx, userID, clientID); err != nil {
+		uc.log.Warn("list_oauth_tokens_on_consent_revoke_failed",
+			slog.Int64("user_id", userID),
+			slog.String("client_id", clientID),
+			slog.Any("error", err),
+		)
+	} else {
+		for _, tok := range activeTokens {
+			jtis := make(map[string]time.Time, 2)
+			if tok.AccessTokenJTI != "" {
+				jtis[tok.AccessTokenJTI] = tok.AccessExpiresAt
+			}
+			if tok.RefreshTokenJTI != nil && *tok.RefreshTokenJTI != "" {
+				exp := tok.AccessExpiresAt
+				if tok.RefreshExpiresAt != nil && tok.RefreshExpiresAt.After(exp) {
+					exp = *tok.RefreshExpiresAt
+				}
+				jtis[*tok.RefreshTokenJTI] = exp
+				familyID, _, ferr := uc.revocations.FamilyForRefresh(ctx, *tok.RefreshTokenJTI)
+				if ferr == nil && familyID != "" {
+					_ = uc.revocations.RevokeFamilyAndTokens(ctx, familyID, exp, jtis)
+					continue
+				}
+			}
+			for jti, exp := range jtis {
+				_ = uc.revocations.Revoke(ctx, jti, exp)
+			}
+		}
+	}
 	if err := uc.tokenRepo.RevokeByUserAndClient(ctx, userID, clientID, reason); err != nil {
 		uc.log.Warn("revoke_oauth_tokens_on_consent_revoke_failed",
 			slog.Int64("user_id", userID),
@@ -2233,9 +2733,15 @@ func (uc *OAuthBindingUsecase) ListOAuthBindings(ctx context.Context, accountID 
 
 // ResolveOrCreateAccount 解析或创建 OAuth 账号
 // 返回：账号对象、是否新创建、错误
-func (uc *OAuthBindingUsecase) ResolveOrCreateAccount(ctx context.Context, providerName string, openID, unionID, nickname, email, mobile, avatar string) (*ent.Account, bool, error) {
+func (uc *OAuthBindingUsecase) ResolveOrCreateAccount(ctx context.Context, tenantID int64, providerName string, openID, unionID, nickname, email, mobile, avatar string) (*ent.Account, bool, error) {
 	if openID == "" {
 		return nil, false, fmt.Errorf("缺少 openid")
+	}
+	if tenantID <= 0 {
+		tenantID = middleware.GetTenantIDFromContext(ctx)
+	}
+	if tenantID <= 0 {
+		tenantID = 1
 	}
 
 	// 1. 检查是否已绑定
@@ -2290,7 +2796,7 @@ func (uc *OAuthBindingUsecase) ResolveOrCreateAccount(ctx context.Context, provi
 	}
 
 	// 4. 没有找到已有账号，在事务中创建新账号和绑定
-	newAccount := uc.prepareOAuthAccount(providerName, openID, nickname, email, mobile, avatar)
+	newAccount := uc.prepareOAuthAccount(tenantID, providerName, openID, nickname, email, mobile, avatar)
 	newBinding := &ent.Oauth{
 		Unionid:     unionID,
 		OauthClient: providerName,
@@ -2308,7 +2814,7 @@ func (uc *OAuthBindingUsecase) ResolveOrCreateAccount(ctx context.Context, provi
 }
 
 // prepareOAuthAccount 准备 OAuth 账号数据（不执行创建）
-func (uc *OAuthBindingUsecase) prepareOAuthAccount(providerName, openID, nickname, email, mobile, avatar string) *ent.Account {
+func (uc *OAuthBindingUsecase) prepareOAuthAccount(tenantID int64, providerName, openID, nickname, email, mobile, avatar string) *ent.Account {
 	// 生成随机密码
 	passwordSeed, err := utils.GenerateRandomString(24)
 	if err != nil {
@@ -2323,7 +2829,7 @@ func (uc *OAuthBindingUsecase) prepareOAuthAccount(providerName, openID, nicknam
 	username := sanitizeUsername(providerName + "_" + openID)
 
 	return &ent.Account{
-		TenantID:     1,
+		TenantID:     tenantID,
 		Username:     username,
 		Name:         nickname,
 		RealName:     nickname,
@@ -2332,37 +2838,7 @@ func (uc *OAuthBindingUsecase) prepareOAuthAccount(providerName, openID, nicknam
 		Avatar:       avatar,
 		Status:       1,
 		PasswordHash: string(passwordHash),
-		Salt:         "bcrypt",
 	}
-}
-
-// createOAuthAccount 创建 OAuth 账号
-func (uc *OAuthBindingUsecase) createOAuthAccount(ctx context.Context, providerName, openID, nickname, email, mobile, avatar string) (*ent.Account, error) {
-	// 生成随机密码
-	passwordSeed, err := utils.GenerateRandomString(24)
-	if err != nil {
-		return nil, err
-	}
-	passwordHash, err := bcrypt.GenerateFromPassword([]byte(passwordSeed), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, err
-	}
-
-	// 使用 openID 作为用户名，保证唯一性
-	username := sanitizeUsername(providerName + "_" + openID)
-
-	return uc.accountRepo.CreateAccount(ctx, &ent.Account{
-		TenantID:     1,
-		Username:     username,
-		Name:         nickname,
-		RealName:     nickname,
-		Email:        email,
-		Mobile:       mobile,
-		Avatar:       avatar,
-		Status:       1,
-		PasswordHash: string(passwordHash),
-		Salt:         "bcrypt",
-	})
 }
 
 // IssueLocalLogin 发放本地登录凭证
@@ -2379,13 +2855,20 @@ func (uc *OAuthBindingUsecase) IssueLocalLogin(ctx context.Context, account *ent
 		return nil, 0, err
 	}
 
-	// 创建会话
+	ipAddress, userAgent := extractTransportInfo(ctx)
+	now := time.Now()
+	sessionTTL := uc.tokens.RefreshTTL()
 	session, err := uc.sessionRepo.Create(ctx, &ent.LoginSession{
 		UserID:       account.ID,
 		TenantID:     account.TenantID,
 		SessionToken: sessionToken,
-		LastActiveAt: time.Now(),
-		ExpiresAt:    time.Now().Add(uc.tokens.RefreshTTL()),
+		DeviceInfo:   FormatDeviceFromUserAgent(userAgent),
+		IPAddress:    ipAddress,
+		UserAgent:    userAgent,
+		AuthMethods:  []string{"oauth"},
+		AuthTime:     &now,
+		LastActiveAt: now,
+		ExpiresAt:    now.Add(sessionTTL),
 		Status:       SessionStatusActive,
 	})
 	if err != nil {
@@ -2443,6 +2926,7 @@ func (uc *OAuthBindingUsecase) IssueLocalLogin(ctx context.Context, account *ent
 		_ = uc.eventPublisher.Publish(ctx, loginEvt)
 	}
 
+	SetIdPSessionCookie(ctx, sessionToken, sessionTTL)
 	return tokenPair, session.ID, nil
 }
 
@@ -2571,8 +3055,16 @@ func (uc *OAuthBindingUsecase) OAuthLoginFromProto(ctx context.Context, req *v1.
 		return nil, errors.InternalServer("OAUTH_SERVER_ERROR", "OAuth 提供方未返回 openid")
 	}
 
+	tenantID := middleware.GetTenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		if providerCfg, pErr := providerUsecase.GetByName(ctx, req.Provider); pErr == nil && providerCfg != nil {
+			tenantID = providerCfg.TenantID
+		}
+	}
+
 	account, created, err := uc.ResolveOrCreateAccount(
 		ctx,
+		tenantID,
 		req.Provider,
 		userInfo.OpenID,
 		userInfo.UnionID,
@@ -2583,6 +3075,9 @@ func (uc *OAuthBindingUsecase) OAuthLoginFromProto(ctx context.Context, req *v1.
 	)
 	if err != nil {
 		return nil, errors.InternalServer("OAUTH_SERVER_ERROR", "处理第三方登录账号失败")
+	}
+	if account.Status != 1 {
+		return nil, errors.Forbidden("ACCOUNT_DISABLED", "账号已被禁用")
 	}
 
 	localToken, sessionID, err := uc.IssueLocalLogin(ctx, account)
@@ -2623,7 +3118,7 @@ func (uc *OAuthBindingUsecase) ListBindingsFromProto(ctx context.Context, req *e
 		}
 	}
 
-	providers, err := providerUsecase.ListAll(ctx, 0)
+	providers, err := providerUsecase.ListAll(ctx, claims.TenantID)
 	if err != nil {
 		return nil, errors.InternalServer("OAUTH_SERVER_ERROR", "查询 OAuth 提供方失败")
 	}
@@ -2631,10 +3126,11 @@ func (uc *OAuthBindingUsecase) ListBindingsFromProto(ctx context.Context, req *e
 	providerList := make([]*v1.OAuthProvider, 0, len(providers))
 	for _, p := range providers {
 		providerList = append(providerList, &v1.OAuthProvider{
-			Id:          int32(p.ID),
-			Name:        p.Name,
-			DisplayName: p.DisplayName,
-			Enabled:     p.Status == 1,
+			Id:           p.ID,
+			Name:         p.Name,
+			DisplayName:  p.DisplayName,
+			Enabled:      p.Status == 1,
+			ProviderType: p.ProviderType,
 		})
 	}
 
@@ -2646,7 +3142,7 @@ func (uc *OAuthBindingUsecase) ListBindingsFromProto(ctx context.Context, req *e
 
 // ListProvidersFromProto 获取所有 OAuth 提供商列表（Proto 入口）
 func (uc *OAuthBindingUsecase) ListProvidersFromProto(ctx context.Context, req *emptypb.Empty, providerUsecase *OAuthProviderUsecase) (*v1.ListProvidersResponse, error) {
-	providers, err := providerUsecase.ListAll(ctx, 0)
+	providers, err := providerUsecase.ListAll(ctx, middleware.GetTenantIDFromContext(ctx))
 	if err != nil {
 		return nil, errors.InternalServer("OAUTH_SERVER_ERROR", "查询 OAuth 提供方失败")
 	}
@@ -2654,10 +3150,11 @@ func (uc *OAuthBindingUsecase) ListProvidersFromProto(ctx context.Context, req *
 	providerList := make([]*v1.OAuthProvider, 0, len(providers))
 	for _, p := range providers {
 		providerList = append(providerList, &v1.OAuthProvider{
-			Id:          int32(p.ID),
-			Name:        p.Name,
-			DisplayName: p.DisplayName,
-			Enabled:     p.Status == 1,
+			Id:           p.ID,
+			Name:         p.Name,
+			DisplayName:  p.DisplayName,
+			Enabled:      p.Status == 1,
+			ProviderType: p.ProviderType,
 		})
 	}
 
@@ -2721,6 +3218,10 @@ func (uc *OAuthBindingUsecase) BindOAuthFromProto(ctx context.Context, req *v1.B
 		return nil, errors.BadRequest("OAUTH_INVALID_REQUEST", "绑定第三方账号失败")
 	}
 
+	RecordUserSecurityEvent(ctx, event.EventOAuthBound, claims.UserID, claims.TenantID, req.Provider, map[string]any{
+		"provider": req.Provider,
+	})
+
 	return &v1.BindOAuthResponse{
 		Bound:   true,
 		Message: "绑定成功",
@@ -2741,6 +3242,10 @@ func (uc *OAuthBindingUsecase) UnbindOAuthFromProto(ctx context.Context, req *v1
 	if err := uc.UnbindOAuth(ctx, claims.UserID, req.Provider); err != nil {
 		return nil, errors.InternalServer("OAUTH_SERVER_ERROR", "解绑第三方账号失败")
 	}
+
+	RecordUserSecurityEvent(ctx, event.EventOAuthUnbound, claims.UserID, claims.TenantID, req.Provider, map[string]any{
+		"provider": req.Provider,
+	})
 
 	return &emptypb.Empty{}, nil
 }
@@ -2788,11 +3293,15 @@ func generateOAuthState() (string, error) {
 
 // ==================== OIDC 协议 ====================
 
-// CertificateRepo 证书仓库接口（用于 OIDC 密钥管理）
+// OIDCUsecase OIDC 协议与 Discovery 业务逻辑
 type OIDCUsecase struct {
 	certRepo    CertificateRepo
 	accountRepo AccountRepo
 	clientRepo  OAuthClientRepo
+	groupRepo   GroupRepo
+	sessionRepo LoginSessionRepo
+	revocations TokenRevocationRepo
+	tokenRepo   OAuthTokenRepo
 	issuer      string
 }
 
@@ -2800,12 +3309,20 @@ func NewOIDCUsecase(
 	certRepo CertificateRepo,
 	accountRepo AccountRepo,
 	clientRepo OAuthClientRepo,
+	groupRepo GroupRepo,
+	sessionRepo LoginSessionRepo,
+	revocations TokenRevocationRepo,
+	tokenRepo OAuthTokenRepo,
 	issuer string,
 ) *OIDCUsecase {
 	return &OIDCUsecase{
 		certRepo:    certRepo,
 		accountRepo: accountRepo,
 		clientRepo:  clientRepo,
+		groupRepo:   groupRepo,
+		sessionRepo: sessionRepo,
+		revocations: revocations,
+		tokenRepo:   tokenRepo,
 		issuer:      issuer,
 	}
 }
@@ -2819,6 +3336,7 @@ type UserInfo struct {
 	PhoneNumber         string
 	PhoneNumberVerified bool
 	Picture             string
+	Groups              []string
 }
 
 func (uc *OIDCUsecase) GetUserInfo(ctx context.Context, claims authn.Claims) (*UserInfo, error) {
@@ -2839,16 +3357,22 @@ func (uc *OIDCUsecase) GetUserInfo(ctx context.Context, claims authn.Claims) (*U
 
 	if account.Email != "" {
 		userInfo.Email = account.Email
-		userInfo.EmailVerified = true
+		userInfo.EmailVerified = account.EmailVerified
 	}
 
 	if account.Mobile != "" {
 		userInfo.PhoneNumber = account.Mobile
-		userInfo.PhoneNumberVerified = true
+		userInfo.PhoneNumberVerified = account.PhoneVerified
 	}
 
 	if account.Avatar != "" {
 		userInfo.Picture = account.Avatar
+	}
+
+	if uc.groupRepo != nil {
+		if groups, gErr := uc.groupRepo.GetAccountGroupCodes(ctx, account.ID); gErr == nil {
+			userInfo.Groups = groups
+		}
 	}
 
 	return userInfo, nil
@@ -2900,9 +3424,16 @@ func (uc *OIDCUsecase) GenerateIDToken(
 	}
 	if containsScope(scopes, "email") {
 		claims.Email = account.Email
+		claims.EmailVerified = account.Email != "" && account.EmailVerified
 	}
 	if containsScope(scopes, "phone") {
 		claims.PhoneNumber = account.Mobile
+		claims.PhoneNumberVerified = account.Mobile != "" && account.PhoneVerified
+	}
+	if containsScope(scopes, "groups") && uc.groupRepo != nil {
+		if groups, gErr := uc.groupRepo.GetAccountGroupCodes(ctx, account.ID); gErr == nil {
+			claims.Groups = groups
+		}
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
@@ -2924,12 +3455,17 @@ type DiscoveryDocument struct {
 	AuthorizationEndpoint             string
 	TokenEndpoint                     string
 	UserInfoEndpoint                  string
+	EndSessionEndpoint                string
+	RevocationEndpoint                string
+	IntrospectionEndpoint             string
 	JWKSURI                           string
 	ResponseTypesSupported            []string
+	GrantTypesSupported               []string
 	SubjectTypesSupported             []string
 	IDTokenSigningAlgValuesSupported  []string
 	ScopesSupported                   []string
 	TokenEndpointAuthMethodsSupported []string
+	CodeChallengeMethodsSupported     []string
 	ClaimsSupported                   []string
 }
 
@@ -2938,18 +3474,30 @@ func (uc *OIDCUsecase) GetDiscoveryDocument() (*DiscoveryDocument, error) {
 	if uc.issuer == "" {
 		return nil, fmt.Errorf("issuer 未配置")
 	}
+	issuer := strings.TrimRight(uc.issuer, "/")
 	return &DiscoveryDocument{
-		Issuer:                            uc.issuer,
-		AuthorizationEndpoint:             uc.issuer + "/oauth/authorize",
-		TokenEndpoint:                     uc.issuer + "/oauth/token",
-		UserInfoEndpoint:                  uc.issuer + "/oauth/userinfo",
-		JWKSURI:                           uc.issuer + "/.well-known/jwks.json",
+		Issuer:                            issuer,
+		AuthorizationEndpoint:             issuer + "/oauth/authorize",
+		TokenEndpoint:                     issuer + "/oauth/token",
+		UserInfoEndpoint:                  issuer + "/oauth/userinfo",
+		EndSessionEndpoint:                issuer + "/oauth/logout",
+		RevocationEndpoint:                issuer + "/oauth/revoke",
+		IntrospectionEndpoint:             issuer + "/oauth/introspect",
+		JWKSURI:                           issuer + "/.well-known/jwks.json",
 		ResponseTypesSupported:            []string{"code"},
+		GrantTypesSupported:               []string{"authorization_code", "refresh_token", "client_credentials"},
 		SubjectTypesSupported:             []string{"public"},
 		IDTokenSigningAlgValuesSupported:  []string{"RS256"},
-		ScopesSupported:                   []string{"openid", "profile", "email", "phone"},
+		ScopesSupported:                   []string{"openid", "profile", "email", "phone", "groups"},
 		TokenEndpointAuthMethodsSupported: []string{"client_secret_basic", "client_secret_post", "none"},
-		ClaimsSupported:                   []string{"sub", "iss", "aud", "exp", "iat", "name", "email", "preferred_username"},
+		CodeChallengeMethodsSupported:     []string{"S256"},
+		ClaimsSupported: []string{
+			"sub", "iss", "aud", "exp", "iat",
+			"name", "preferred_username", "picture",
+			"email", "email_verified",
+			"phone_number", "phone_number_verified",
+			"groups",
+		},
 	}, nil
 }
 
@@ -2980,6 +3528,7 @@ type UserInfoResponse struct {
 	HasPhone            bool
 	Picture             string
 	HasPicture          bool
+	Groups              []string
 }
 
 // GetUserInfoResponse 获取 UserInfo 响应（构建 OIDC 标准格式）
@@ -3011,6 +3560,7 @@ func (uc *OIDCUsecase) GetUserInfoResponse(ctx context.Context, claims authn.Cla
 		resp.HasPicture = true
 		resp.Picture = userInfo.Picture
 	}
+	resp.Groups = userInfo.Groups
 
 	return resp, nil
 }
@@ -3020,6 +3570,8 @@ type EndSessionRequest struct {
 	IDTokenHint           string
 	PostLogoutRedirectURI string
 	State                 string
+	ClientID              string
+	SessionCookieToken    string
 }
 
 // EndSessionResponse RP-Initiated Logout 响应
@@ -3029,10 +3581,23 @@ type EndSessionResponse struct {
 	LoggedOut   bool // RedirectURL 为空时返回登出状态
 }
 
-// EndSession 处理 RP-Initiated Logout
+// EndSession 处理 RP-Initiated Logout：吊销 IdP 浏览器会话及目标客户端活跃令牌，清除 Cookie，并校验登出回调白名单。
 func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (*EndSessionResponse, error) {
 	resp := &EndSessionResponse{}
 	var client *ent.OAuthClient
+
+	if strings.TrimSpace(req.SessionCookieToken) != "" && uc.sessionRepo != nil {
+		if sess, err := uc.sessionRepo.Get(middleware.SkipTenantScope(ctx), req.SessionCookieToken); err == nil && sess != nil {
+			_ = uc.sessionRepo.RevokeByID(middleware.SkipTenantScope(ctx), sess.ID)
+			if uc.revocations != nil {
+				if familyID, found, ferr := uc.revocations.FamilyForSession(ctx, sess.ID); ferr == nil && found && familyID != "" {
+					_ = uc.revocations.RevokeFamily(ctx, familyID, sess.ExpiresAt)
+				}
+			}
+			resp.UserID = sess.UserID
+		}
+	}
+
 	if req.IDTokenHint != "" {
 		claims, tokenClient, err := uc.verifyEndSessionIDToken(ctx, req.IDTokenHint)
 		if err != nil {
@@ -3044,10 +3609,39 @@ func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (
 		}
 		resp.UserID = userID
 		client = tokenClient
+		if uc.tokenRepo != nil {
+			if activeTokens, terr := uc.tokenRepo.ListActiveByUserAndClient(middleware.SkipTenantScope(ctx), userID, client.ClientID); terr == nil && uc.revocations != nil {
+				for _, tok := range activeTokens {
+					jtis := make(map[string]time.Time, 2)
+					if tok.AccessTokenJTI != "" {
+						jtis[tok.AccessTokenJTI] = tok.AccessExpiresAt
+					}
+					if tok.RefreshTokenJTI != nil && *tok.RefreshTokenJTI != "" {
+						exp := tok.AccessExpiresAt
+						if tok.RefreshExpiresAt != nil && tok.RefreshExpiresAt.After(exp) {
+							exp = *tok.RefreshExpiresAt
+						}
+						jtis[*tok.RefreshTokenJTI] = exp
+						if familyID, found, ferr := uc.revocations.FamilyForRefresh(ctx, *tok.RefreshTokenJTI); ferr == nil && found && familyID != "" {
+							_ = uc.revocations.RevokeFamilyAndTokens(ctx, familyID, exp, jtis)
+							continue
+						}
+					}
+					for jti, exp := range jtis {
+						_ = uc.revocations.Revoke(ctx, jti, exp)
+					}
+				}
+			}
+			_ = uc.tokenRepo.RevokeByUserAndClient(middleware.SkipTenantScope(ctx), userID, client.ClientID, "oidc_end_session")
+		}
+	} else if clientID := strings.TrimSpace(req.ClientID); clientID != "" && uc.clientRepo != nil {
+		if foundClient, err := uc.clientRepo.FindByClientID(middleware.SkipTenantScope(ctx), clientID); err == nil && foundClient != nil && foundClient.Status == 1 {
+			client = foundClient
+		}
 	}
 
 	if req.PostLogoutRedirectURI != "" {
-		if client == nil || !utils.ValidateRedirectURI(req.PostLogoutRedirectURI, client.RedirectUris) {
+		if client == nil || !utils.ValidateRedirectURI(req.PostLogoutRedirectURI, client.PostLogoutRedirectUris) {
 			return nil, errors.BadRequest("OIDC_INVALID_REDIRECT_URI", "post_logout_redirect_uri 未登记")
 		}
 		redirectURL, err := url.Parse(req.PostLogoutRedirectURI)
@@ -3064,6 +3658,7 @@ func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (
 		resp.LoggedOut = true
 	}
 
+	ClearIdPSessionCookie(ctx)
 	return resp, nil
 }
 
@@ -3115,44 +3710,6 @@ func (uc *OIDCUsecase) verifyEndSessionIDToken(ctx context.Context, raw string) 
 	return claims, client, nil
 }
 
-// DeviceAuthorizationRequest RFC 8628 设备授权请求
-type DeviceAuthorizationRequest struct {
-	ClientID string
-	Scope    string
-}
-
-// DeviceAuthorizationResponse RFC 8628 设备授权响应数据
-type DeviceAuthorizationResponse struct {
-	DeviceCode              string
-	UserCode                string
-	VerificationURI         string
-	VerificationURIComplete string
-	ExpiresIn               int
-	Interval                int
-}
-
-// DeviceAuthorization 处理 RFC 8628 设备授权流程
-func (uc *OIDCUsecase) DeviceAuthorization(ctx context.Context, req *DeviceAuthorizationRequest) (*DeviceAuthorizationResponse, error) {
-	if req.ClientID == "" {
-		return nil, fmt.Errorf("client_id 不能为空")
-	}
-
-	deviceCode := generateDeviceCode()
-	userCode := generateUserCode()
-	verificationURI := uc.issuer + "/device"
-
-	return &DeviceAuthorizationResponse{
-		DeviceCode:              deviceCode,
-		UserCode:                userCode,
-		VerificationURI:         verificationURI,
-		VerificationURIComplete: verificationURI + "?user_code=" + userCode,
-		ExpiresIn:               300,
-		Interval:                5,
-	}, nil
-}
-
-// ==================== OIDC Proto 入口方法 ====================
-
 // DiscoveryFromProto Discovery 端点（Proto 入口）
 func (uc *OIDCUsecase) DiscoveryFromProto(ctx context.Context) (*v1.DiscoveryResponse, error) {
 	doc, err := uc.GetDiscoveryDocument()
@@ -3171,6 +3728,11 @@ func (uc *OIDCUsecase) DiscoveryFromProto(ctx context.Context) (*v1.DiscoveryRes
 		ScopesSupported:                   doc.ScopesSupported,
 		TokenEndpointAuthMethodsSupported: doc.TokenEndpointAuthMethodsSupported,
 		ClaimsSupported:                   doc.ClaimsSupported,
+		EndSessionEndpoint:                doc.EndSessionEndpoint,
+		RevocationEndpoint:                doc.RevocationEndpoint,
+		IntrospectionEndpoint:             doc.IntrospectionEndpoint,
+		GrantTypesSupported:               doc.GrantTypesSupported,
+		CodeChallengeMethodsSupported:     doc.CodeChallengeMethodsSupported,
 	}, nil
 }
 
@@ -3219,6 +3781,7 @@ func (uc *OIDCUsecase) UserInfoFromProto(ctx context.Context) (*v1.UserInfoRespo
 		PhoneNumber:         resp.PhoneNumber,
 		PhoneNumberVerified: resp.PhoneNumberVerified,
 		Picture:             resp.Picture,
+		Groups:              resp.Groups,
 	}, nil
 }
 
@@ -3228,6 +3791,7 @@ func (uc *OIDCUsecase) EndSessionFromProto(ctx context.Context, req *v1.EndSessi
 		IDTokenHint:           req.IdTokenHint,
 		PostLogoutRedirectURI: req.PostLogoutRedirectUri,
 		State:                 req.State,
+		ClientID:              req.ClientId,
 	})
 	if err != nil {
 		return nil, err
@@ -3240,37 +3804,18 @@ func (uc *OIDCUsecase) EndSessionFromProto(ctx context.Context, req *v1.EndSessi
 	}, nil
 }
 
-// DeviceAuthorizationFromProto DeviceAuthorization 端点（Proto 入口）
-func (uc *OIDCUsecase) DeviceAuthorizationFromProto(ctx context.Context, req *v1.DeviceAuthorizationRequest) (*v1.DeviceAuthorizationResponse, error) {
-	resp, err := uc.DeviceAuthorization(ctx, &DeviceAuthorizationRequest{
-		ClientID: req.ClientId,
-		Scope:    req.Scope,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return &v1.DeviceAuthorizationResponse{
-		DeviceCode:              resp.DeviceCode,
-		UserCode:                resp.UserCode,
-		VerificationUri:         resp.VerificationURI,
-		VerificationUriComplete: resp.VerificationURIComplete,
-		ExpiresIn:               int32(resp.ExpiresIn),
-		Interval:                int32(resp.Interval),
-	}, nil
-}
-
 type IDTokenClaims struct {
-	TenantID            string `json:"tid,omitempty"`
-	Name                string `json:"name,omitempty"`
-	PreferredUsername   string `json:"preferred_username,omitempty"`
-	Picture             string `json:"picture,omitempty"`
-	Email               string `json:"email,omitempty"`
-	EmailVerified       bool   `json:"email_verified,omitempty"`
-	PhoneNumber         string `json:"phone_number,omitempty"`
-	PhoneNumberVerified bool   `json:"phone_number_verified,omitempty"`
-	AuthTime            int64  `json:"auth_time,omitempty"`
-	Nonce               string `json:"nonce,omitempty"`
+	TenantID            string   `json:"tid,omitempty"`
+	Name                string   `json:"name,omitempty"`
+	PreferredUsername   string   `json:"preferred_username,omitempty"`
+	Picture             string   `json:"picture,omitempty"`
+	Email               string   `json:"email,omitempty"`
+	EmailVerified       bool     `json:"email_verified,omitempty"`
+	PhoneNumber         string   `json:"phone_number,omitempty"`
+	PhoneNumberVerified bool     `json:"phone_number_verified,omitempty"`
+	Groups              []string `json:"groups,omitempty"`
+	AuthTime            int64    `json:"auth_time,omitempty"`
+	Nonce               string   `json:"nonce,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -3281,20 +3826,4 @@ func containsScope(scopes []string, target string) bool {
 		}
 	}
 	return false
-}
-
-func generateDeviceCode() string {
-	bytes := make([]byte, 32)
-	rand.Read(bytes)
-	return fmt.Sprintf("%x", bytes)
-}
-
-func generateUserCode() string {
-	const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-	result := make([]byte, 8)
-	for i := range result {
-		idx, _ := rand.Int(rand.Reader, big.NewInt(int64(len(chars))))
-		result[i] = chars[idx.Int64()]
-	}
-	return string(result[:4]) + "-" + string(result[4:])
 }

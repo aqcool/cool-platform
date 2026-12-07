@@ -25,13 +25,13 @@ const (
 	RoleService_CreateRole_FullMethodName         = "/core.v1.RoleService/CreateRole"
 	RoleService_UpdateRole_FullMethodName         = "/core.v1.RoleService/UpdateRole"
 	RoleService_DeleteRole_FullMethodName         = "/core.v1.RoleService/DeleteRole"
-	RoleService_MoveRole_FullMethodName           = "/core.v1.RoleService/MoveRole"
-	RoleService_GetRoleTree_FullMethodName        = "/core.v1.RoleService/GetRoleTree"
 	RoleService_AssignRoleToUser_FullMethodName   = "/core.v1.RoleService/AssignRoleToUser"
 	RoleService_RevokeRoleFromUser_FullMethodName = "/core.v1.RoleService/RevokeRoleFromUser"
 	RoleService_GetRoleUsers_FullMethodName       = "/core.v1.RoleService/GetRoleUsers"
 	RoleService_AssignPermissions_FullMethodName  = "/core.v1.RoleService/AssignPermissions"
 	RoleService_GetRolePermissions_FullMethodName = "/core.v1.RoleService/GetRolePermissions"
+	RoleService_GetIncludedRoles_FullMethodName   = "/core.v1.RoleService/GetIncludedRoles"
+	RoleService_SetIncludedRoles_FullMethodName   = "/core.v1.RoleService/SetIncludedRoles"
 )
 
 // RoleServiceClient is the client API for RoleService service.
@@ -48,10 +48,6 @@ type RoleServiceClient interface {
 	UpdateRole(ctx context.Context, in *Role, opts ...grpc.CallOption) (*Role, error)
 	// DeleteRole deletes a role by ID.
 	DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// MoveRole moves a role to a new parent.
-	MoveRole(ctx context.Context, in *MoveRoleRequest, opts ...grpc.CallOption) (*Role, error)
-	// GetRoleTree returns the role tree.
-	GetRoleTree(ctx context.Context, in *GetRoleTreeRequest, opts ...grpc.CallOption) (*RoleTree, error)
 	// AssignRoleToUser assigns a role to users.
 	AssignRoleToUser(ctx context.Context, in *AssignRoleToUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// RevokeRoleFromUser revokes a role from a user.
@@ -62,6 +58,10 @@ type RoleServiceClient interface {
 	AssignPermissions(ctx context.Context, in *AssignPermissionsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetRolePermissions retrieves action permissions assigned to a role.
 	GetRolePermissions(ctx context.Context, in *GetRolePermissionsRequest, opts ...grpc.CallOption) (*GetRolePermissionsResponse, error)
+	// GetIncludedRoles retrieves direct included role IDs of a composite role.
+	GetIncludedRoles(ctx context.Context, in *GetIncludedRolesRequest, opts ...grpc.CallOption) (*GetIncludedRolesResponse, error)
+	// SetIncludedRoles replaces direct included role IDs of a composite role.
+	SetIncludedRoles(ctx context.Context, in *SetIncludedRolesRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type roleServiceClient struct {
@@ -122,26 +122,6 @@ func (c *roleServiceClient) DeleteRole(ctx context.Context, in *DeleteRoleReques
 	return out, nil
 }
 
-func (c *roleServiceClient) MoveRole(ctx context.Context, in *MoveRoleRequest, opts ...grpc.CallOption) (*Role, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Role)
-	err := c.cc.Invoke(ctx, RoleService_MoveRole_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *roleServiceClient) GetRoleTree(ctx context.Context, in *GetRoleTreeRequest, opts ...grpc.CallOption) (*RoleTree, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleTree)
-	err := c.cc.Invoke(ctx, RoleService_GetRoleTree_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *roleServiceClient) AssignRoleToUser(ctx context.Context, in *AssignRoleToUserRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -192,6 +172,26 @@ func (c *roleServiceClient) GetRolePermissions(ctx context.Context, in *GetRoleP
 	return out, nil
 }
 
+func (c *roleServiceClient) GetIncludedRoles(ctx context.Context, in *GetIncludedRolesRequest, opts ...grpc.CallOption) (*GetIncludedRolesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetIncludedRolesResponse)
+	err := c.cc.Invoke(ctx, RoleService_GetIncludedRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *roleServiceClient) SetIncludedRoles(ctx context.Context, in *SetIncludedRolesRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, RoleService_SetIncludedRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RoleServiceServer is the server API for RoleService service.
 // All implementations must embed UnimplementedRoleServiceServer
 // for forward compatibility.
@@ -206,10 +206,6 @@ type RoleServiceServer interface {
 	UpdateRole(context.Context, *Role) (*Role, error)
 	// DeleteRole deletes a role by ID.
 	DeleteRole(context.Context, *DeleteRoleRequest) (*emptypb.Empty, error)
-	// MoveRole moves a role to a new parent.
-	MoveRole(context.Context, *MoveRoleRequest) (*Role, error)
-	// GetRoleTree returns the role tree.
-	GetRoleTree(context.Context, *GetRoleTreeRequest) (*RoleTree, error)
 	// AssignRoleToUser assigns a role to users.
 	AssignRoleToUser(context.Context, *AssignRoleToUserRequest) (*emptypb.Empty, error)
 	// RevokeRoleFromUser revokes a role from a user.
@@ -220,6 +216,10 @@ type RoleServiceServer interface {
 	AssignPermissions(context.Context, *AssignPermissionsRequest) (*emptypb.Empty, error)
 	// GetRolePermissions retrieves action permissions assigned to a role.
 	GetRolePermissions(context.Context, *GetRolePermissionsRequest) (*GetRolePermissionsResponse, error)
+	// GetIncludedRoles retrieves direct included role IDs of a composite role.
+	GetIncludedRoles(context.Context, *GetIncludedRolesRequest) (*GetIncludedRolesResponse, error)
+	// SetIncludedRoles replaces direct included role IDs of a composite role.
+	SetIncludedRoles(context.Context, *SetIncludedRolesRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedRoleServiceServer()
 }
 
@@ -245,12 +245,6 @@ func (UnimplementedRoleServiceServer) UpdateRole(context.Context, *Role) (*Role,
 func (UnimplementedRoleServiceServer) DeleteRole(context.Context, *DeleteRoleRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteRole not implemented")
 }
-func (UnimplementedRoleServiceServer) MoveRole(context.Context, *MoveRoleRequest) (*Role, error) {
-	return nil, status.Error(codes.Unimplemented, "method MoveRole not implemented")
-}
-func (UnimplementedRoleServiceServer) GetRoleTree(context.Context, *GetRoleTreeRequest) (*RoleTree, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetRoleTree not implemented")
-}
 func (UnimplementedRoleServiceServer) AssignRoleToUser(context.Context, *AssignRoleToUserRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AssignRoleToUser not implemented")
 }
@@ -265,6 +259,12 @@ func (UnimplementedRoleServiceServer) AssignPermissions(context.Context, *Assign
 }
 func (UnimplementedRoleServiceServer) GetRolePermissions(context.Context, *GetRolePermissionsRequest) (*GetRolePermissionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRolePermissions not implemented")
+}
+func (UnimplementedRoleServiceServer) GetIncludedRoles(context.Context, *GetIncludedRolesRequest) (*GetIncludedRolesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetIncludedRoles not implemented")
+}
+func (UnimplementedRoleServiceServer) SetIncludedRoles(context.Context, *SetIncludedRolesRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetIncludedRoles not implemented")
 }
 func (UnimplementedRoleServiceServer) mustEmbedUnimplementedRoleServiceServer() {}
 func (UnimplementedRoleServiceServer) testEmbeddedByValue()                     {}
@@ -377,42 +377,6 @@ func _RoleService_DeleteRole_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RoleService_MoveRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MoveRoleRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RoleServiceServer).MoveRole(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RoleService_MoveRole_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RoleServiceServer).MoveRole(ctx, req.(*MoveRoleRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _RoleService_GetRoleTree_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetRoleTreeRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RoleServiceServer).GetRoleTree(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RoleService_GetRoleTree_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RoleServiceServer).GetRoleTree(ctx, req.(*GetRoleTreeRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _RoleService_AssignRoleToUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AssignRoleToUserRequest)
 	if err := dec(in); err != nil {
@@ -503,6 +467,42 @@ func _RoleService_GetRolePermissions_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RoleService_GetIncludedRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetIncludedRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RoleServiceServer).GetIncludedRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RoleService_GetIncludedRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RoleServiceServer).GetIncludedRoles(ctx, req.(*GetIncludedRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RoleService_SetIncludedRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetIncludedRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RoleServiceServer).SetIncludedRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RoleService_SetIncludedRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RoleServiceServer).SetIncludedRoles(ctx, req.(*SetIncludedRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RoleService_ServiceDesc is the grpc.ServiceDesc for RoleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -531,14 +531,6 @@ var RoleService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _RoleService_DeleteRole_Handler,
 		},
 		{
-			MethodName: "MoveRole",
-			Handler:    _RoleService_MoveRole_Handler,
-		},
-		{
-			MethodName: "GetRoleTree",
-			Handler:    _RoleService_GetRoleTree_Handler,
-		},
-		{
 			MethodName: "AssignRoleToUser",
 			Handler:    _RoleService_AssignRoleToUser_Handler,
 		},
@@ -557,6 +549,14 @@ var RoleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRolePermissions",
 			Handler:    _RoleService_GetRolePermissions_Handler,
+		},
+		{
+			MethodName: "GetIncludedRoles",
+			Handler:    _RoleService_GetIncludedRoles_Handler,
+		},
+		{
+			MethodName: "SetIncludedRoles",
+			Handler:    _RoleService_SetIncludedRoles_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

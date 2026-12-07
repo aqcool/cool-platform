@@ -7,10 +7,9 @@ import (
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/apikey"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/dept"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthclient"
-	"github.com/aqcool/cool-platform/app/core/internal/data/ent/post"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/usergroup"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 )
 
@@ -49,13 +48,9 @@ func (i *TenantInterceptor) Intercept(next ent.Mutator) ent.Mutator {
 				if _, exists := m.Field(role.FieldTenantID); !exists {
 					m.SetField(role.FieldTenantID, tenantID)
 				}
-			case dept.Table:
-				if _, exists := m.Field(dept.FieldTenantID); !exists {
-					m.SetField(dept.FieldTenantID, tenantID)
-				}
-			case post.Table:
-				if _, exists := m.Field(post.FieldTenantID); !exists {
-					m.SetField(post.FieldTenantID, tenantID)
+			case usergroup.Table:
+				if _, exists := m.Field(usergroup.FieldTenantID); !exists {
+					m.SetField(usergroup.FieldTenantID, tenantID)
 				}
 			case apikey.Table:
 				if _, exists := m.Field(apikey.FieldTenantID); !exists {

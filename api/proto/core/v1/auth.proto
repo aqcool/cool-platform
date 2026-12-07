@@ -35,6 +35,22 @@ message LoginSession {
   google.protobuf.Timestamp created_at = 10;
   // 更新时间
   google.protobuf.Timestamp updated_at = 11;
+  // 用户名
+  string username = 12;
+  // 姓名
+  string real_name = 13;
+  // 头像
+  string avatar = 14;
+  // 主属组织/用户组 ID
+  int64 primary_group_id = 15;
+  // 主属组织/用户组名称
+  string primary_group_name = 16;
+  // 登录城市
+  string geo_city = 17;
+  // 登录国家/地区
+  string geo_country = 18;
+  // 是否当前请求使用的会话
+  bool is_current = 19;
 }
 
 // ListSessionsResponse 会话列表响应
@@ -69,6 +85,8 @@ message AuthLoginRequest {
   bool remember_device = 10;
   // 可选。浏览器指纹（用于设备识别和风险评估）
   string device_fingerprint = 11;
+  // 可选。强制修改密码步骤的新密码
+  string new_password = 12;
 }
 
 // AuthLoginResponse 认证登录响应
@@ -89,6 +107,14 @@ message AuthLoginResponse {
   string refresh_token = 7;
   // 会话 ID
   int64 session_id = 8;
+  // 需要 2FA 时可用的验证方式列表（如 totp / webauthn）
+  repeated string mfa_methods = 9;
+  // 首次绑定 2FA 时返回的 TOTP 密钥（用于手动输入）
+  string totp_setup_secret = 10;
+  // 首次绑定 2FA 时返回的二维码 PNG（base64）
+  string totp_setup_qr_code = 11;
+  // 首次绑定 2FA 完成后一次性返回的备用恢复码
+  repeated string backup_codes = 12;
 }
 
 // RefreshTokenRequest 刷新令牌请求
@@ -119,6 +145,16 @@ message SwitchTenantRequest {
 message ListSessionsRequest {
   // 用户 ID(可选,管理员可查看其他用户)
   int64 user_id = 1;
+  // 查询当前租户全部在线用户（仅超管可用）
+  bool all_users = 2;
+  // 按用户组筛选（含子组，all_users=true 时生效）
+  int64 group_id = 3;
+  // 关键字筛选（用户名/姓名/IP/设备，all_users=true 时生效）
+  string keyword = 4;
+  // 页码（从 1 开始，all_users=true 时生效）
+  int32 page = 5;
+  // 每页条数（all_users=true 时生效）
+  int32 page_size = 6;
 }
 
 // RevokeSessionRequest 撤销会话请求
@@ -143,6 +179,8 @@ enum VerificationStep {
   STEP_EMAIL_CODE = 2;      // 邮箱验证码
   STEP_SMS_CODE = 3;        // 短信验证码
   STEP_2FA = 4;             // 2FA验证
+  STEP_2FA_SETUP = 5;       // 首次绑定2FA（策略要求MFA但用户未绑定）
+  STEP_CHANGE_PASSWORD = 6; // 首次登录或管理员重置后强制改密
 }
 
 // VerificationCodeType 验证码类型枚举（用于前端动态渲染）
@@ -233,18 +271,44 @@ message SendResetCodeRequest {
   string identity = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
-// UnlockAccountRequest 解锁账号请求
-message UnlockAccountRequest {
-  // 必填。解锁token（从邮件获取）
-  string unlock_token = 1 [(google.api.field_behavior) = REQUIRED];
+// GetActivationInfoRequest 获取激活邀请信息请求
+message GetActivationInfoRequest {
+  // 必填。邀请激活令牌
+  string token = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetActivationInfoResponse 获取激活邀请信息响应
+message GetActivationInfoResponse {
+  // 用户名
+  string username = 1;
+  // 姓名
+  string real_name = 2;
+  // 脱敏邮箱
+  string masked_email = 3;
+  // 链接是否有效
+  bool valid = 4;
+  // 过期时间戳（Unix秒）
+  int64 expires_at = 5;
+}
+
+// ActivateAccountRequest 完成受邀账号激活请求
+message ActivateAccountRequest {
+  // 必填。邀请激活令牌
+  string token = 1 [(google.api.field_behavior) = REQUIRED];
+  // 必填。设置初始密码
+  string password = 2 [(google.api.field_behavior) = REQUIRED];
+  // 可选。设备信息
+  string device_info = 3;
+  // 可选。浏览器指纹
+  string device_fingerprint = 4;
 }
 
 // RegisterRequest 注册请求
 message RegisterRequest {
   // 必填。邮箱/手机号
   string identity = 1 [(google.api.field_behavior) = REQUIRED];
-  // 必填。验证码类型
-  VerificationCodeType code_type = 2 [(google.api.field_behavior) = REQUIRED];
+  // 可选。验证码类型（不传时按 identity 自动识别）
+  VerificationCodeType code_type = 2;
   // 必填。验证码
   string verification_code = 3 [(google.api.field_behavior) = REQUIRED];
   // 必填。密码
@@ -255,6 +319,8 @@ message RegisterRequest {
   string captcha_key = 6;
   // 可选。图形验证码值
   string captcha_value = 7;
+  // 可选。真实姓名
+  string real_name = 8;
 }
 
 // RegisterResponse 注册响应
@@ -277,10 +343,12 @@ message RegisterResponse {
 message SendRegisterCodeRequest {
   // 必填。邮箱/手机号
   string identity = 1 [(google.api.field_behavior) = REQUIRED];
-  // 必填。图形验证码key
-  string captcha_key = 2 [(google.api.field_behavior) = REQUIRED];
-  // 必填。图形验证码值
-  string captcha_value = 3 [(google.api.field_behavior) = REQUIRED];
+  // 可选。图形验证码key（租户开启行为验证码时必填）
+  string captcha_key = 2;
+  // 可选。图形验证码值（租户开启行为验证码时必填）
+  string captcha_value = 3;
+  // 可选。图形验证码类型
+  string captcha_type = 4;
 }
 
 // TrustedDevice 信任设备
@@ -477,10 +545,17 @@ service AuthService {
     };
   }
 
-  // UnlockAccount 解锁账号
-  rpc UnlockAccount(UnlockAccountRequest) returns (google.protobuf.Empty) {
+  // GetActivationInfo 查询受邀账号激活链接详情
+  rpc GetActivationInfo(GetActivationInfoRequest) returns (GetActivationInfoResponse) {
     option (google.api.http) = {
-      post: "/v1/auth/unlock-account"
+      get: "/v1/auth/activate/info"
+    };
+  }
+
+  // ActivateAccount 通过受邀链接设置密码并激活账号
+  rpc ActivateAccount(ActivateAccountRequest) returns (AuthLoginResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/activate"
       body: "*"
     };
   }

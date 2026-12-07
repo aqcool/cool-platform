@@ -3,9 +3,11 @@ package biz
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
@@ -21,9 +23,27 @@ const (
 	ConfigurationGroupBasic    = "basic"
 	ConfigurationGroupLogin    = "login"
 	ConfigurationGroupStorage  = "storage"
-	ConfigurationGroupPreview  = "preview"
 	ConfigurationGroupSecurity = "security"
+	ConfigurationGroupEmail    = "email"
+	ConfigurationGroupSMS      = "sms"
+
+	ConfigSecretMask = "********"
 )
+
+// IsSecretConfigurationKey 判断配置键是否为需要静态加密且读取时脱敏的敏感凭据。
+func IsSecretConfigurationKey(key string) bool {
+	switch key {
+	case "email.smtp_password",
+		"storage.access_key",
+		"storage.secret_key",
+		"sms.aliyun_access_key_secret",
+		"sms.tencent_secret_key",
+		"sms.huawei_app_secret":
+		return true
+	default:
+		return false
+	}
+}
 
 // 安全配置项 Key（存入 security 分组）
 const (
@@ -51,27 +71,26 @@ const (
 	ConfigMfaTrustDays           = "login.mfa_trust_days"            // 可信设备有效期（天）
 	ConfigMfaIPWhitelist         = "login.mfa_ip_whitelist"          // IP 白名单（JSON 数组）
 	ConfigMfaGeoAllowedCountries = "login.mfa_geo_allowed_countries" // 允许的国家列表（JSON 数组）
+	ConfigLoginPasskeyEnable     = "login.passkey_enable"            // 通行密钥（Passkey）免密登录开关
 )
 
 var AllConfigurationGroups = []string{
 	ConfigurationGroupBasic,
 	ConfigurationGroupLogin,
 	ConfigurationGroupStorage,
-	ConfigurationGroupPreview,
 	ConfigurationGroupSecurity,
+	ConfigurationGroupEmail,
+	ConfigurationGroupSMS,
 }
 
 // storage 分组配置项 Key
 const (
-	ConfigStorageEndpoint       = "storage.endpoint"
-	ConfigStorageAccessKey      = "storage.access_key"
-	ConfigStorageSecretKey      = "storage.secret_key"
-	ConfigStorageBucket         = "storage.bucket"
-	ConfigStorageRegion         = "storage.region"
-	ConfigStorageUseSSL         = "storage.use_ssl"
-	ConfigStorageUploadExpire   = "storage.upload_expire"
-	ConfigStorageDownloadExpire = "storage.download_expire"
-	ConfigStorageIsCustom       = "storage.is_custom"
+	ConfigStorageEndpoint  = "storage.endpoint"
+	ConfigStorageAccessKey = "storage.access_key"
+	ConfigStorageSecretKey = "storage.secret_key"
+	ConfigStorageBucket    = "storage.bucket"
+	ConfigStorageRegion    = "storage.region"
+	ConfigStorageUseSSL    = "storage.use_ssl"
 )
 
 func IsValidConfigurationGroup(group string) bool {
@@ -90,12 +109,21 @@ func boolToInt(b bool) int {
 	return 0
 }
 
-// tenantIDFromContext 从上下文获取租户ID，未认证时返回0（全局配置）。
+// tenantIDFromContext 从上下文获取租户 ID，未认证或缺少上下文时返回 0。
 func tenantIDFromContext(ctx context.Context) int64 {
 	if claims, ok := authn.FromContext(ctx); ok {
 		return claims.TenantID
 	}
 	return 0
+}
+
+// requireConfigTenantID 要求配置读写必须处于有效租户上下文中。
+func requireConfigTenantID(ctx context.Context) (int64, error) {
+	tenantID := tenantIDFromContext(ctx)
+	if tenantID <= 0 {
+		return 0, errors.Forbidden("TENANT_REQUIRED", "缺少有效的租户上下文")
+	}
+	return tenantID, nil
 }
 
 // ConfigurationFilter is the filter for listing configurations.
@@ -125,17 +153,24 @@ type ConfigurationRepo interface {
 
 // ConfigurationUsecase is a Configuration usecase.
 type ConfigurationUsecase struct {
-	repo     ConfigurationRepo
-	resolver middleware.TenantResolver
-	log      *slog.Logger
+	repo          ConfigurationRepo
+	resolver      middleware.TenantResolver
+	messageSender MessageSender
+	log           *slog.Logger
 }
 
 // NewConfigurationUsecase new a Configuration usecase.
-func NewConfigurationUsecase(repo ConfigurationRepo, resolver middleware.TenantResolver, logger *slog.Logger) *ConfigurationUsecase {
+func NewConfigurationUsecase(
+	repo ConfigurationRepo,
+	resolver middleware.TenantResolver,
+	messageSender MessageSender,
+	logger *slog.Logger,
+) *ConfigurationUsecase {
 	return &ConfigurationUsecase{
-		repo:     repo,
-		resolver: resolver,
-		log:      logger,
+		repo:          repo,
+		resolver:      resolver,
+		messageSender: messageSender,
+		log:           logger,
 	}
 }
 
@@ -164,6 +199,9 @@ func (uc *ConfigurationUsecase) createConfiguration(ctx context.Context, config 
 	if err := uc.validateValue(config.Type, config.ConfigValue); err != nil {
 		return nil, err
 	}
+	if IsSecretConfigurationKey(config.Key) && config.ConfigValue == ConfigSecretMask {
+		config.ConfigValue = ""
+	}
 
 	created, err := uc.repo.Create(ctx, config)
 	if err != nil {
@@ -183,6 +221,9 @@ func (uc *ConfigurationUsecase) updateConfiguration(ctx context.Context, config 
 
 	if err := uc.validateValue(existing.Type, config.ConfigValue); err != nil {
 		return nil, err
+	}
+	if IsSecretConfigurationKey(existing.Key) && config.ConfigValue == ConfigSecretMask {
+		config.ConfigValue = existing.ConfigValue
 	}
 
 	config.ID = existing.ID
@@ -258,6 +299,48 @@ func (uc *ConfigurationUsecase) batchUpdateConfigurations(ctx context.Context, t
 
 		existing, err := uc.repo.FindByKey(ctx, tenantID, config.Key)
 		if err != nil {
+			// 允许批量更新在缺失配置键且携带合法元数据时自动创建，避免新增配置项后旧库保存失败
+			if stderrors.Is(err, ErrConfigurationNotFound) && config.Group != "" && config.Name != "" {
+				if group == "" {
+					group = config.Group
+				}
+				if config.Group != group {
+					return nil, errors.BadRequest("CONFIG", "批量配置必须属于同一配置组")
+				}
+				if !IsValidConfigurationGroup(config.Group) {
+					return nil, ErrInvalidConfigurationGroup
+				}
+				configType := config.Type
+				if configType == "" {
+					configType = "string"
+				}
+				if err := uc.validateValue(configType, config.ConfigValue); err != nil {
+					return nil, err
+				}
+				val := config.ConfigValue
+				if IsSecretConfigurationKey(config.Key) && val == ConfigSecretMask {
+					val = ""
+				}
+				status := config.Status
+				if status == 0 {
+					status = 1
+				}
+				normalized = append(normalized, &ent.Configuration{
+					ID:           0,
+					TenantID:     tenantID,
+					Group:        config.Group,
+					Name:         config.Name,
+					Type:         configType,
+					Key:          config.Key,
+					ConfigValue:  val,
+					DefaultValue: config.DefaultValue,
+					Sort:         config.Sort,
+					Tip:          config.Tip,
+					IsDefault:    config.IsDefault,
+					Status:       status,
+				})
+				continue
+			}
 			return nil, err
 		}
 
@@ -274,6 +357,11 @@ func (uc *ConfigurationUsecase) batchUpdateConfigurations(ctx context.Context, t
 			return nil, err
 		}
 
+		val := config.ConfigValue
+		if IsSecretConfigurationKey(existing.Key) && val == ConfigSecretMask {
+			val = existing.ConfigValue
+		}
+
 		normalized = append(normalized, &ent.Configuration{
 			ID:           existing.ID,
 			TenantID:     tenantID,
@@ -281,7 +369,7 @@ func (uc *ConfigurationUsecase) batchUpdateConfigurations(ctx context.Context, t
 			Name:         existing.Name,
 			Type:         existing.Type,
 			Key:          existing.Key,
-			ConfigValue:  config.ConfigValue,
+			ConfigValue:  val,
 			DefaultValue: existing.DefaultValue,
 			Sort:         existing.Sort,
 			Tip:          existing.Tip,
@@ -378,8 +466,7 @@ func (uc *ConfigurationUsecase) validateValue(configType, value string) error {
 		}
 		return nil
 	case "json":
-		var m map[string]interface{}
-		if err := json.Unmarshal([]byte(value), &m); err != nil {
+		if !json.Valid([]byte(value)) {
 			return errors.BadRequest("CONFIG", "JSON 配置值无效")
 		}
 		return nil
@@ -409,7 +496,10 @@ func (uc *ConfigurationUsecase) validateValue(configType, value string) error {
 
 // GetConfiguration 获取配置
 func (uc *ConfigurationUsecase) GetConfiguration(ctx context.Context, req *v1.GetConfigurationRequest) (*v1.Configuration, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	config, err := uc.repo.FindByKey(ctx, tenantID, req.Key)
 	if err != nil {
 		return nil, err
@@ -419,7 +509,10 @@ func (uc *ConfigurationUsecase) GetConfiguration(ctx context.Context, req *v1.Ge
 
 // GetConfigurationValueFromProto 获取配置值（Proto 入口）
 func (uc *ConfigurationUsecase) GetConfigurationValueFromProto(ctx context.Context, req *v1.GetConfigurationValueRequest) (*v1.GetConfigurationValueResponse, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	config, err := uc.repo.FindByKey(ctx, tenantID, req.Key)
 	if err != nil {
 		if errors.IsNotFound(err) && req.Default != "" {
@@ -450,7 +543,10 @@ func (uc *ConfigurationUsecase) GetConfigurationByGroup(ctx context.Context, ten
 
 // ListConfigurations 列出配置
 func (uc *ConfigurationUsecase) ListConfigurations(ctx context.Context, req *v1.ListConfigurationsRequest) (*v1.ConfigurationList, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	filter := &ConfigurationFilter{
 		TenantID: tenantID,
 	}
@@ -490,7 +586,10 @@ func (uc *ConfigurationUsecase) ListConfigurations(ctx context.Context, req *v1.
 
 // CreateConfiguration 创建配置
 func (uc *ConfigurationUsecase) CreateConfiguration(ctx context.Context, req *v1.Configuration) (*v1.Configuration, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	config := &ent.Configuration{
 		TenantID:     tenantID,
 		Group:        req.Group,
@@ -510,12 +609,31 @@ func (uc *ConfigurationUsecase) CreateConfiguration(ctx context.Context, req *v1
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      created.TenantID,
+		EventType:     "config.created",
+		OperationType: AdminOperationCreate,
+		ResourceType:  AdminResourceConfig,
+		TargetType:    "config",
+		TargetID:      created.Key,
+		TargetName:    created.Name,
+		Summary:       fmt.Sprintf("新增配置项 %s/%s", created.Group, created.Key),
+		Representation: map[string]any{
+			"group":  created.Group,
+			"key":    created.Key,
+			"status": created.Status,
+		},
+	})
+
 	return convertConfiguration(created), nil
 }
 
 // UpdateConfiguration 更新配置
 func (uc *ConfigurationUsecase) UpdateConfiguration(ctx context.Context, req *v1.Configuration) (*v1.Configuration, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	config := &ent.Configuration{
 		TenantID:     tenantID,
 		Group:        req.Group,
@@ -534,15 +652,46 @@ func (uc *ConfigurationUsecase) UpdateConfiguration(ctx context.Context, req *v1
 		return nil, err
 	}
 
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      updated.TenantID,
+		EventType:     "config.updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceConfig,
+		TargetType:    "config",
+		TargetID:      updated.Key,
+		TargetName:    updated.Name,
+		Summary:       fmt.Sprintf("更新配置项 %s/%s", updated.Group, updated.Key),
+		Representation: map[string]any{
+			"group":  updated.Group,
+			"key":    updated.Key,
+			"status": updated.Status,
+		},
+	})
+
 	return convertConfiguration(updated), nil
 }
 
 // DeleteConfiguration 删除配置
 func (uc *ConfigurationUsecase) DeleteConfiguration(ctx context.Context, req *v1.DeleteConfigurationRequest) (*emptypb.Empty, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := uc.deleteConfiguration(ctx, tenantID, req.Key); err != nil {
 		return nil, err
 	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      tenantID,
+		EventType:     "config.deleted",
+		OperationType: AdminOperationDelete,
+		ResourceType:  AdminResourceConfig,
+		TargetType:    "config",
+		TargetID:      req.Key,
+		Summary:       fmt.Sprintf("删除配置项 %s", req.Key),
+		Representation: map[string]any{
+			"key": req.Key,
+		},
+	})
 	return &emptypb.Empty{}, nil
 }
 
@@ -552,16 +701,31 @@ func (uc *ConfigurationUsecase) BatchUpdateConfigurations(ctx context.Context, r
 		return nil, errors.BadRequest("CONFIG", "批量配置不能为空")
 	}
 
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	configs := make([]*ent.Configuration, 0, len(req.Items))
 	for _, item := range req.Items {
 		if item == nil || item.Key == "" {
 			return nil, errors.BadRequest("CONFIG", "配置键不能为空")
 		}
 
+		isDefault := 0
+		if item.IsDefault {
+			isDefault = 1
+		}
 		configs = append(configs, &ent.Configuration{
-			Key:         item.Key,
-			ConfigValue: item.ConfigValue,
+			Group:        item.Group,
+			Name:         item.Name,
+			Type:         item.Type,
+			Key:          item.Key,
+			ConfigValue:  item.ConfigValue,
+			DefaultValue: item.DefaultValue,
+			Sort:         int(item.Sort),
+			Tip:          item.Tip,
+			IsDefault:    isDefault,
+			Status:       int(item.Status),
 		})
 	}
 
@@ -569,6 +733,40 @@ func (uc *ConfigurationUsecase) BatchUpdateConfigurations(ctx context.Context, r
 	if err != nil {
 		return nil, err
 	}
+
+	groupSet := make(map[string]struct{})
+	groups := make([]string, 0, 2)
+	keys := make([]string, 0, len(updated))
+	targets := make([]AuditTarget, 0, len(updated))
+	for _, cfg := range updated {
+		if cfg.Group != "" {
+			if _, ok := groupSet[cfg.Group]; !ok {
+				groupSet[cfg.Group] = struct{}{}
+				groups = append(groups, cfg.Group)
+			}
+		}
+		keys = append(keys, cfg.Key)
+		targets = append(targets, AuditTarget{Type: "config", ID: cfg.Key, Name: cfg.Name})
+	}
+	primaryID := strings.Join(groups, ",")
+	if primaryID == "" && len(keys) > 0 {
+		primaryID = keys[0]
+	}
+	RecordAdminEvent(ctx, AdminEventRecord{
+		TenantID:      tenantID,
+		EventType:     "config.batch_updated",
+		OperationType: AdminOperationUpdate,
+		ResourceType:  AdminResourceConfig,
+		TargetType:    "config",
+		TargetID:      primaryID,
+		TargetName:    strings.Join(groups, ","),
+		Targets:       targets,
+		Summary:       fmt.Sprintf("批量更新系统配置（分组：%s，共 %d 项）", primaryID, len(keys)),
+		Representation: map[string]any{
+			"groups": groups,
+			"keys":   keys,
+		},
+	})
 
 	items := make([]*v1.Configuration, 0, len(updated))
 	for _, config := range updated {
@@ -582,13 +780,17 @@ func (uc *ConfigurationUsecase) BatchUpdateConfigurations(ctx context.Context, r
 
 // convertConfiguration 转换配置对象为 Proto
 func convertConfiguration(m *ent.Configuration) *v1.Configuration {
+	configValue := m.ConfigValue
+	if IsSecretConfigurationKey(m.Key) && configValue != "" {
+		configValue = ConfigSecretMask
+	}
 	return &v1.Configuration{
 		Id:           m.ID,
 		Group:        m.Group,
 		Name:         m.Name,
 		Type:         m.Type,
 		Key:          m.Key,
-		ConfigValue:  m.ConfigValue,
+		ConfigValue:  configValue,
 		DefaultValue: m.DefaultValue,
 		Sort:         int32(m.Sort),
 		Tip:          m.Tip,
@@ -601,7 +803,10 @@ func convertConfiguration(m *ent.Configuration) *v1.Configuration {
 
 // GetConfigurationByGroupFromProto 通过组获取配置（Proto 入口）
 func (uc *ConfigurationUsecase) GetConfigurationByGroupFromProto(ctx context.Context, req *v1.GetConfigurationByGroupRequest) (*v1.ConfigurationList, error) {
-	tenantID := tenantIDFromContext(ctx)
+	tenantID, err := requireConfigTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	configs, err := uc.getConfigurationByGroup(ctx, tenantID, req.Group)
 	if err != nil {
 		return nil, err
@@ -648,14 +853,19 @@ type SlugExtractor interface {
 }
 
 // ResolvePublicTenantID 解析公开访问的租户ID
-// 优先级：认证上下文 > slug解析
+// 优先级：认证上下文 > 请求中间件解析的租户 > slug解析
 func (uc *ConfigurationUsecase) ResolvePublicTenantID(ctx context.Context, extractor SlugExtractor) (int64, error) {
 	// 1. 尝试从认证上下文获取
 	if tenantID := tenantIDFromContext(ctx); tenantID > 0 {
 		return tenantID, nil
 	}
 
-	// 2. 如果提供了 extractor，提取 slug 并解析
+	// 2. 从 HTTP 租户中间件解析出的租户上下文获取（支持默认租户与 X-Tenant-Slug）
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		return tenantID, nil
+	}
+
+	// 3. 如果提供了 extractor，提取 slug 并解析
 	if extractor != nil && uc.resolver != nil {
 		slug := extractor.ExtractSlug(ctx)
 		if slug != "" {
@@ -665,23 +875,53 @@ func (uc *ConfigurationUsecase) ResolvePublicTenantID(ctx context.Context, extra
 		}
 	}
 
-	// 3. 返回 0（全局配置）
-	return 0, nil
+	// 4. 无法解析有效租户上下文时明确拒绝
+	return 0, errors.Forbidden("TENANT_REQUIRED", "无法解析当前访问的租户上下文")
 }
+
+const (
+	defaultBrandColor         = "#18181B"
+	defaultSignInMethodsJSON  = `[{"identifier":"username","password":true,"verification_code":false},{"identifier":"email","password":true,"verification_code":true},{"identifier":"mobile","password":false,"verification_code":true}]`
+	defaultUsernamePolicyJSON = `{"min_length":3,"max_length":32,"allow_uppercase":true,"allow_lowercase":true,"allow_numbers":true,"allow_underscore":true,"case_sensitive":false}`
+	defaultAgreeToTermsPolicy = "manual"
+)
 
 // buildPublicLoginConfig 构建公开登录配置响应
 func buildPublicLoginConfig(configs []*ent.Configuration) map[string]any {
+	defaultSignupIdentifiers := []string{"username"}
+	defaultForgotMethods := []string{"email"}
+
 	result := map[string]any{
-		"register_enable":  1,
-		"captcha_enable":   1,
-		"captcha_type":     0,
-		"avatar":           "",
-		"role_id":          nil,
-		"dept_id":          nil,
-		"post_ids":         []int{},
-		"i18n_switch":      false,
-		"default_language": "zh-CN",
-		"projectName":      "Cool Platform",
+		"register_enable":              1,
+		"captcha_enable":               1,
+		"captcha_type":                 0,
+		"avatar":                       "",
+		"role_id":                      nil,
+		"group_ids":                    []int64{},
+		"i18n_switch":                  false,
+		"default_language":             "zh-CN",
+		"projectName":                  "Cool Platform",
+		"brand_color":                  defaultBrandColor,
+		"logo_url":                     "",
+		"favicon_url":                  "",
+		"dark_mode_enable":             true,
+		"custom_css":                   "",
+		"signup_identifiers":           defaultSignupIdentifiers,
+		"signup_require_password":      true,
+		"signup_verify_required":       false,
+		"signin_methods":               defaultSignInMethodsJSON,
+		"forgot_password_methods":      defaultForgotMethods,
+		"social_login_enable":          true,
+		"passkey_enable":               false,
+		"sso_enable":                   false,
+		"username_policy":              defaultUsernamePolicyJSON,
+		"unknown_session_redirect_url": "",
+		"terms_of_use_url":             "",
+		"privacy_policy_url":           "",
+		"agree_to_terms_policy":        defaultAgreeToTermsPolicy,
+		"support_email":                "",
+		"support_website_url":          "",
+		"auto_detect_language":         true,
 	}
 
 	for _, config := range configs {
@@ -701,14 +941,68 @@ func buildPublicLoginConfig(configs []*ent.Configuration) map[string]any {
 			result["avatar"] = value
 		case "login.role_id":
 			result["role_id"] = parseOptionalPublicInt(value)
-		case "login.dept_id":
-			result["dept_id"] = parseOptionalPublicInt(value)
+		case "login.group_ids":
+			result["group_ids"] = parsePublicInt64Array(value)
 		case "login.i18n_switch":
 			result["i18n_switch"] = parsePublicBool(value)
 		case "login.default_language":
-			result["default_language"] = value
+			if value != "" {
+				result["default_language"] = value
+			}
 		case "login.project_name":
-			result["projectName"] = value
+			if value != "" {
+				result["projectName"] = value
+			}
+		case "login.brand_color":
+			if value != "" {
+				result["brand_color"] = value
+			}
+		case "login.logo_url":
+			result["logo_url"] = value
+		case "login.favicon_url":
+			result["favicon_url"] = value
+		case "login.dark_mode_enable":
+			result["dark_mode_enable"] = parsePublicBoolWithDefault(value, true)
+		case "login.custom_css":
+			result["custom_css"] = value
+		case "login.signup_identifiers":
+			result["signup_identifiers"] = parseStringArray(value, defaultSignupIdentifiers)
+		case "login.signup_require_password":
+			result["signup_require_password"] = parsePublicBoolWithDefault(value, true)
+		case "login.signup_verify_required":
+			result["signup_verify_required"] = parsePublicBool(value)
+		case "login.signin_methods":
+			if value != "" {
+				result["signin_methods"] = value
+			}
+		case "login.forgot_password_methods":
+			result["forgot_password_methods"] = parseStringArray(value, defaultForgotMethods)
+		case "login.social_login_enable":
+			result["social_login_enable"] = parsePublicBoolWithDefault(value, true)
+		case "login.passkey_enable":
+			result["passkey_enable"] = parsePublicBool(value)
+		case "login.sso_enable":
+			result["sso_enable"] = parsePublicBool(value)
+		case "login.username_policy":
+			if value != "" {
+				result["username_policy"] = value
+			}
+		case "login.unknown_session_redirect_url":
+			result["unknown_session_redirect_url"] = value
+		case "login.terms_of_use_url":
+			result["terms_of_use_url"] = value
+		case "login.privacy_policy_url":
+			result["privacy_policy_url"] = value
+		case "login.agree_to_terms_policy":
+			if value != "" {
+				result["agree_to_terms_policy"] = value
+			}
+		case "login.support_email":
+			result["support_email"] = value
+		case "login.support_website_url":
+			result["support_website_url"] = value
+		case "login.auto_detect_language":
+			result["auto_detect_language"] = parsePublicBoolWithDefault(value, true)
 		}
 	}
 
@@ -717,15 +1011,27 @@ func buildPublicLoginConfig(configs []*ent.Configuration) map[string]any {
 
 // buildPublicLoginConfigProto 构建公开登录配置 Proto 响应
 func buildPublicLoginConfigProto(configs []*ent.Configuration) *v1.PublicLoginConfig {
+	defaultSignupIdentifiers := []string{"username"}
+	defaultForgotMethods := []string{"email"}
+
 	result := &v1.PublicLoginConfig{
-		RegisterEnable:  1,
-		CaptchaEnable:   1,
-		CaptchaType:     0,
-		Avatar:          "",
-		PostIds:         []int64{},
-		I18NSwitch:      false,
-		DefaultLanguage: "zh-CN",
-		ProjectName:     "Cool Platform",
+		RegisterEnable:        1,
+		CaptchaEnable:         1,
+		CaptchaType:           0,
+		Avatar:                "",
+		I18NSwitch:            false,
+		DefaultLanguage:       "zh-CN",
+		ProjectName:           "Cool Platform",
+		BrandColor:            defaultBrandColor,
+		DarkModeEnable:        true,
+		SignupIdentifiers:     defaultSignupIdentifiers,
+		SignupRequirePassword: true,
+		SigninMethods:         defaultSignInMethodsJSON,
+		ForgotPasswordMethods: defaultForgotMethods,
+		SocialLoginEnable:     true,
+		UsernamePolicy:        defaultUsernamePolicyJSON,
+		AgreeToTermsPolicy:    defaultAgreeToTermsPolicy,
+		AutoDetectLanguage:    true,
 	}
 
 	for _, config := range configs {
@@ -748,50 +1054,99 @@ func buildPublicLoginConfigProto(configs []*ent.Configuration) *v1.PublicLoginCo
 				id := int64(v.(int))
 				result.RoleId = &id
 			}
-		case "login.dept_id":
-			if v := parseOptionalPublicInt(value); v != nil {
-				id := int64(v.(int))
-				result.DeptId = &id
-			}
+		case "login.group_ids":
+			result.GroupIds = parsePublicInt64Array(value)
 		case "login.i18n_switch":
 			result.I18NSwitch = parsePublicBool(value)
 		case "login.default_language":
-			result.DefaultLanguage = value
+			if value != "" {
+				result.DefaultLanguage = value
+			}
 		case "login.project_name":
-			result.ProjectName = value
+			if value != "" {
+				result.ProjectName = value
+			}
+		case "login.brand_color":
+			if value != "" {
+				result.BrandColor = value
+			}
+		case "login.logo_url":
+			result.LogoUrl = value
+		case "login.favicon_url":
+			result.FaviconUrl = value
+		case "login.dark_mode_enable":
+			result.DarkModeEnable = parsePublicBoolWithDefault(value, true)
+		case "login.custom_css":
+			result.CustomCss = value
+		case "login.signup_identifiers":
+			result.SignupIdentifiers = parseStringArray(value, defaultSignupIdentifiers)
+		case "login.signup_require_password":
+			result.SignupRequirePassword = parsePublicBoolWithDefault(value, true)
+		case "login.signup_verify_required":
+			result.SignupVerifyRequired = parsePublicBool(value)
+		case "login.signin_methods":
+			if value != "" {
+				result.SigninMethods = value
+			}
+		case "login.forgot_password_methods":
+			result.ForgotPasswordMethods = parseStringArray(value, defaultForgotMethods)
+		case "login.social_login_enable":
+			result.SocialLoginEnable = parsePublicBoolWithDefault(value, true)
+		case "login.passkey_enable":
+			result.PasskeyEnable = parsePublicBool(value)
+		case "login.sso_enable":
+			result.SsoEnable = parsePublicBool(value)
+		case "login.username_policy":
+			if value != "" {
+				result.UsernamePolicy = value
+			}
+		case "login.unknown_session_redirect_url":
+			result.UnknownSessionRedirectUrl = value
+		case "login.terms_of_use_url":
+			result.TermsOfUseUrl = value
+		case "login.privacy_policy_url":
+			result.PrivacyPolicyUrl = value
+		case "login.agree_to_terms_policy":
+			if value != "" {
+				result.AgreeToTermsPolicy = value
+			}
+		case "login.support_email":
+			result.SupportEmail = value
+		case "login.support_website_url":
+			result.SupportWebsiteUrl = value
+		case "login.auto_detect_language":
+			result.AutoDetectLanguage = parsePublicBoolWithDefault(value, true)
 		}
 	}
 
 	return result
 }
 
-// parseInt64Array 解析 int64 数组
-func parseInt64Array(value string) []int64 {
+// parsePublicBoolWithDefault 解析布尔配置，空值或非法值回退默认值
+func parsePublicBoolWithDefault(value string, fallback bool) bool {
 	if value == "" {
-		return []int64{}
+		return fallback
 	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return fallback
+	}
+	return parsed
+}
 
-	var raw []any
-	if err := json.Unmarshal([]byte(value), &raw); err != nil {
-		return []int64{}
+// parseStringArray 解析字符串数组 JSON，失败或空值回退默认值
+func parseStringArray(value string, fallback []string) []string {
+	if value == "" {
+		return fallback
 	}
-
-	result := make([]int64, 0, len(raw))
-	for _, item := range raw {
-		switch typed := item.(type) {
-		case float64:
-			result = append(result, int64(typed))
-		case string:
-			if parsed, err := strconv.ParseInt(typed, 10, 64); err == nil {
-				result = append(result, parsed)
-			}
-		case int:
-			result = append(result, int64(typed))
-		case int64:
-			result = append(result, typed)
-		}
+	var items []string
+	if err := json.Unmarshal([]byte(value), &items); err != nil {
+		return fallback
 	}
-	return result
+	if items == nil {
+		return []string{}
+	}
+	return items
 }
 
 // parsePublicInt 解析整型配置值
@@ -818,6 +1173,38 @@ func parseOptionalPublicInt(value string) any {
 	return parsed
 }
 
+// parsePublicInt64Array 解析正整数数组配置（兼容 JSON 数字数组或字符串 ID 数组）
+func parsePublicInt64Array(value string) []int64 {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return []int64{}
+	}
+	var raw []any
+	if err := json.Unmarshal([]byte(trimmed), &raw); err != nil {
+		return []int64{}
+	}
+	seen := make(map[int64]struct{}, len(raw))
+	ids := make([]int64, 0, len(raw))
+	for _, item := range raw {
+		var id int64
+		switch v := item.(type) {
+		case string:
+			if parsed, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil {
+				id = parsed
+			}
+		case float64:
+			id = int64(v)
+		}
+		if id > 0 {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}
+
 // parsePublicBool 解析布尔型配置值
 func parsePublicBool(value string) bool {
 	parsed, err := strconv.ParseBool(value)
@@ -827,116 +1214,79 @@ func parsePublicBool(value string) bool {
 	return parsed
 }
 
-// parsePublicArray 解析数组型配置值
-func parsePublicArray(value string) []int {
-	if value == "" {
-		return []int{}
+// TestEmailConfig 使用当前生效配置发送测试邮件。
+func (uc *ConfigurationUsecase) TestEmailConfig(ctx context.Context, req *v1.TestEmailConfigRequest) (*emptypb.Empty, error) {
+	if uc.messageSender == nil {
+		return nil, errors.InternalServer("MESSAGE_SENDER_UNAVAILABLE", "邮件发送器未初始化")
 	}
-
-	var raw []any
-	if err := json.Unmarshal([]byte(value), &raw); err != nil {
-		return []int{}
+	to := strings.TrimSpace(req.GetTo())
+	if to == "" {
+		return nil, errors.BadRequest("EMAIL_RECIPIENT_EMPTY", "请输入接收测试邮件的邮箱地址")
 	}
-
-	result := make([]int, 0, len(raw))
-	for _, item := range raw {
-		switch typed := item.(type) {
-		case float64:
-			result = append(result, int(typed))
-		case string:
-			if parsed, err := strconv.Atoi(typed); err == nil {
-				result = append(result, parsed)
-			}
-		case int:
-			result = append(result, typed)
-		case int64:
-			result = append(result, int(typed))
-		}
-	}
-	return result
-}
-
-// GetTenantStorageConfig 获取租户存储配置。
-// 优先返回租户级配置（is_custom=true），否则回退到全局默认配置（tenantID=0）。
-func (uc *ConfigurationUsecase) GetTenantStorageConfig(ctx context.Context, tenantID int64) (*v1.TenantStorageConfigResponse, error) {
-	// 1. 查询租户级 storage 配置
-	tenantConfigs, err := uc.getConfigurationByGroup(ctx, tenantID, ConfigurationGroupStorage)
+	tenantID, err := requireConfigTenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	tenantMap := indexConfigByKey(tenantConfigs)
-
-	// 2. 判断租户是否使用自定义配置
-	isCustom := false
-	if c, ok := tenantMap[ConfigStorageIsCustom]; ok {
-		val := c.ConfigValue
-		if val == "" {
-			val = c.DefaultValue
+	subject := strings.TrimSpace(req.GetSubject())
+	if subject == "" {
+		subject = "Cool Platform 邮件配置测试"
+	}
+	content := strings.TrimSpace(req.GetContent())
+	if content == "" {
+		content = `<div style="padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"><h3>Cool Platform 邮件发送测试</h3><p>恭喜！如果您收到此邮件，说明系统邮件服务（SMTP）已配置成功并可正常工作。</p></div>`
+		if err := uc.messageSender.SendEmailHTML(ctx, tenantID, to, subject, content); err != nil {
+			return nil, err
 		}
-		isCustom = parsePublicBool(val)
+		return &emptypb.Empty{}, nil
 	}
-
-	// 3. 如果租户使用自定义配置，解析并返回
-	if isCustom && tenantID > 0 {
-		return uc.buildTenantStorageConfigResponse(tenantMap, true), nil
+	if strings.Contains(content, "<") && strings.Contains(content, ">") {
+		if err := uc.messageSender.SendEmailHTML(ctx, tenantID, to, subject, content); err != nil {
+			return nil, err
+		}
+		return &emptypb.Empty{}, nil
 	}
+	if err := uc.messageSender.SendEmail(ctx, tenantID, to, subject, content); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
 
-	// 4. 回退到全局默认配置
-	globalConfigs, err := uc.getConfigurationByGroup(ctx, 0, ConfigurationGroupStorage)
+// TestSMSConfig 使用当前生效配置发送测试短信。
+func (uc *ConfigurationUsecase) TestSMSConfig(ctx context.Context, req *v1.TestSMSConfigRequest) (*emptypb.Empty, error) {
+	if uc.messageSender == nil {
+		return nil, errors.InternalServer("MESSAGE_SENDER_UNAVAILABLE", "短信发送器未初始化")
+	}
+	phone := strings.TrimSpace(req.GetPhone())
+	if phone == "" {
+		return nil, errors.BadRequest("SMS_RECIPIENT_EMPTY", "请输入接收测试短信的手机号")
+	}
+	tenantID, err := requireConfigTenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	globalMap := indexConfigByKey(globalConfigs)
-	return uc.buildTenantStorageConfigResponse(globalMap, false), nil
-}
-
-// GetTenantStorageConfigFromProto 获取租户存储配置（Proto 入口）
-func (uc *ConfigurationUsecase) GetTenantStorageConfigFromProto(ctx context.Context, req *v1.GetTenantStorageConfigRequest) (*v1.TenantStorageConfigResponse, error) {
-	return uc.GetTenantStorageConfig(ctx, req.TenantId)
-}
-
-// indexConfigByKey 将配置列表按 key 索引
-func indexConfigByKey(configs []*ent.Configuration) map[string]*ent.Configuration {
-	m := make(map[string]*ent.Configuration, len(configs))
-	for _, c := range configs {
-		m[c.Key] = c
-	}
-	return m
-}
-
-// buildTenantStorageConfigResponse 从配置 map 构建 TenantStorageConfigResponse
-func (uc *ConfigurationUsecase) buildTenantStorageConfigResponse(m map[string]*ent.Configuration, isCustom bool) *v1.TenantStorageConfigResponse {
-	getVal := func(key string) string {
-		if c, ok := m[key]; ok {
-			val := c.ConfigValue
-			if val == "" {
-				val = c.DefaultValue
+	templateCode := strings.TrimSpace(req.GetTemplateCode())
+	if templateCode != "" {
+		params := req.GetTemplateParams()
+		if len(params) == 0 {
+			params = map[string]string{
+				"code":           "123456",
+				"expire_minutes": "5",
+				"username":       "测试用户",
 			}
-			return val
 		}
-		return ""
+		if err := uc.messageSender.SendSMSTemplate(ctx, tenantID, phone, templateCode, params); err != nil {
+			return nil, err
+		}
+		return &emptypb.Empty{}, nil
 	}
-
-	return &v1.TenantStorageConfigResponse{
-		Endpoint:       getVal(ConfigStorageEndpoint),
-		AccessKey:      maskStorageCredential(getVal(ConfigStorageAccessKey)),
-		SecretKey:      maskStorageCredential(getVal(ConfigStorageSecretKey)),
-		Bucket:         getVal(ConfigStorageBucket),
-		Region:         getVal(ConfigStorageRegion),
-		UseSsl:         parsePublicBool(getVal(ConfigStorageUseSSL)),
-		UploadExpire:   int32(parsePublicInt(getVal(ConfigStorageUploadExpire), 3600)),
-		DownloadExpire: int32(parsePublicInt(getVal(ConfigStorageDownloadExpire), 3600)),
-		IsCustom:       isCustom,
+	content := strings.TrimSpace(req.GetContent())
+	if content == "" {
+		content = "【Cool Platform】这是一条测试短信，您的短信通道配置已生效。"
 	}
-}
-
-// maskStorageCredential 脱敏存储凭证
-func maskStorageCredential(key string) string {
-	if len(key) <= 8 {
-		return "****"
+	if err := uc.messageSender.SendSMS(ctx, tenantID, phone, content); err != nil {
+		return nil, err
 	}
-	return key[:4] + "****" + key[len(key)-4:]
+	return &emptypb.Empty{}, nil
 }
 
 var (

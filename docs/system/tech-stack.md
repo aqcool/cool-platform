@@ -30,22 +30,21 @@
 | 技术 | 用途 | 说明 |
 |------|------|------|
 | **PostgreSQL** | 主数据库 | 业务服务当前默认共用 `cool-platform` 数据库，未来可按服务拆分 |
-| **Redis** | 缓存和会话 | Token/API Key 运行时状态、Casbin Watcher、缓存 |
-| **Casbin** | 细粒度权限 | RBAC with domains |
+| **Redis** | 缓存和会话 | Token/API Key 运行时状态、缓存 |
+| **OpenFGA** | 细粒度权限 | Schema 1.1 关系模型（租户隔离、部门继承、复合角色与时间窗） |
 | **RustFS/MinIO** | 对象存储 | 文件存储后端 |
 | **etcd** | 服务发现 | Kratos 服务注册 |
 | **Hatchet** | 分布式任务与工作流 | PostgreSQL 持久化、Worker 执行 |
-| **Socket.IO** | 实时通信 | 内嵌于 Message 服务（端口 `8600`，polling → WebSocket） |
 | **Qdrant** | 向量数据库 | MindCore 知识库文本与多模态向量检索 |
 | **Neo4j** | 图数据库 | MindCore 知识图谱与跨文档/跨视频实体关系 |
 
 ## 数据库配置说明
 
-当前 Core、Storage、Message、MindCore 四个业务服务默认共用同一个 PostgreSQL 数据库 `cool-platform`（可通过各服务的 `data.database.source` 独立配置连接串，未来按需拆分为 `core` / `storage` / `message` / `mindcore` 独立数据库）。
+当前 Core、MindCore 两个业务服务默认共用同一个 PostgreSQL 数据库 `cool-platform`（可通过各服务的 `data.database.source` 独立配置连接串，未来按需拆分为 `core` / `mindcore` 独立数据库）。
 
 | 服务 / 组件 | 当前默认数据库 | 说明 |
 |-------------|----------------|------|
-| Core / Storage / Message / MindCore | `cool-platform` | 业务服务默认共用库，未来可按服务拆分 |
+| Core / MindCore | `cool-platform` | 业务服务默认共用库，未来可按服务拆分 |
 | Hatchet | `hatchet` | Docker 初始化脚本自动创建 |
 | Langfuse（可选） | `langfuse` / `langfuse_shadow` | Docker 初始化脚本自动创建 |
 

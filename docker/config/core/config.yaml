@@ -14,7 +14,11 @@ data:
     password: "${REDIS_PASSWORD}"
     read_timeout: 0.2s
     write_timeout: 0.2s
-  authz_engine: casbin
+  openfga:
+    api_url: http://openfga:8082
+    store_name: cool-platform
+  storage:
+    local_dir: "./uploads/core"
 
 tenant:
   default_tenant_slug: master  # 通过 slug 自动查找默认租户
@@ -42,6 +46,3 @@ observability:
     endpoint: "otel-collector:4317"
     tracing_enabled: true
     sampling_ratio: 1.0
-  loki:
-    endpoint: "http://loki:3100"
-    query_timeout: 30

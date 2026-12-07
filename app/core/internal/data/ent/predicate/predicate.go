@@ -9,14 +9,11 @@ import (
 // Account is the predicate function for account builders.
 type Account func(*sql.Selector)
 
-// AccountPost is the predicate function for accountpost builders.
-type AccountPost func(*sql.Selector)
+// AdminEvent is the predicate function for adminevent builders.
+type AdminEvent func(*sql.Selector)
 
 // Apikey is the predicate function for apikey builders.
 type Apikey func(*sql.Selector)
-
-// AuditLog is the predicate function for auditlog builders.
-type AuditLog func(*sql.Selector)
 
 // Certificate is the predicate function for certificate builders.
 type Certificate func(*sql.Selector)
@@ -24,14 +21,8 @@ type Certificate func(*sql.Selector)
 // Configuration is the predicate function for configuration builders.
 type Configuration func(*sql.Selector)
 
-// Dept is the predicate function for dept builders.
-type Dept func(*sql.Selector)
-
 // DeviceTrust is the predicate function for devicetrust builders.
 type DeviceTrust func(*sql.Selector)
-
-// LockoutPolicy is the predicate function for lockoutpolicy builders.
-type LockoutPolicy func(*sql.Selector)
 
 // LoginSession is the predicate function for loginsession builders.
 type LoginSession func(*sql.Selector)
@@ -57,11 +48,11 @@ type Permission func(*sql.Selector)
 // PermissionGroup is the predicate function for permissiongroup builders.
 type PermissionGroup func(*sql.Selector)
 
-// Post is the predicate function for post builders.
-type Post func(*sql.Selector)
-
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)
+
+// RoleInclusion is the predicate function for roleinclusion builders.
+type RoleInclusion func(*sql.Selector)
 
 // SessionEvent is the predicate function for sessionevent builders.
 type SessionEvent func(*sql.Selector)
@@ -72,8 +63,11 @@ type Tenant func(*sql.Selector)
 // TwoFactorConfig is the predicate function for twofactorconfig builders.
 type TwoFactorConfig func(*sql.Selector)
 
-// WebauthnChallenge is the predicate function for webauthnchallenge builders.
-type WebauthnChallenge func(*sql.Selector)
+// UserGroup is the predicate function for usergroup builders.
+type UserGroup func(*sql.Selector)
+
+// UserGroupMember is the predicate function for usergroupmember builders.
+type UserGroupMember func(*sql.Selector)
 
 // WebauthnCredential is the predicate function for webauthncredential builders.
 type WebauthnCredential func(*sql.Selector)

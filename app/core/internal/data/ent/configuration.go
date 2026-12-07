@@ -18,7 +18,7 @@ type Configuration struct {
 	// ID of the ent.
 	// 配置ID
 	ID int64 `json:"id,omitempty"`
-	// 租户ID，0=全局配置
+	// 租户ID
 	TenantID int64 `json:"tenant_id,omitempty"`
 	// 配置分组
 	Group string `json:"group,omitempty"`

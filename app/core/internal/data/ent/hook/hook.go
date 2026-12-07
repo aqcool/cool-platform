@@ -21,16 +21,16 @@ func (f AccountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountMutation", m)
 }
 
-// The AccountPostFunc type is an adapter to allow the use of ordinary
-// function as AccountPost mutator.
-type AccountPostFunc func(context.Context, *ent.AccountPostMutation) (ent.Value, error)
+// The AdminEventFunc type is an adapter to allow the use of ordinary
+// function as AdminEvent mutator.
+type AdminEventFunc func(context.Context, *ent.AdminEventMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AccountPostFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AccountPostMutation); ok {
+func (f AdminEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AdminEventMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountPostMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AdminEventMutation", m)
 }
 
 // The ApikeyFunc type is an adapter to allow the use of ordinary
@@ -43,18 +43,6 @@ func (f ApikeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApikeyMutation", m)
-}
-
-// The AuditLogFunc type is an adapter to allow the use of ordinary
-// function as AuditLog mutator.
-type AuditLogFunc func(context.Context, *ent.AuditLogMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AuditLogMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuditLogMutation", m)
 }
 
 // The CertificateFunc type is an adapter to allow the use of ordinary
@@ -81,18 +69,6 @@ func (f ConfigurationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConfigurationMutation", m)
 }
 
-// The DeptFunc type is an adapter to allow the use of ordinary
-// function as Dept mutator.
-type DeptFunc func(context.Context, *ent.DeptMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DeptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DeptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DeptMutation", m)
-}
-
 // The DeviceTrustFunc type is an adapter to allow the use of ordinary
 // function as DeviceTrust mutator.
 type DeviceTrustFunc func(context.Context, *ent.DeviceTrustMutation) (ent.Value, error)
@@ -103,18 +79,6 @@ func (f DeviceTrustFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DeviceTrustMutation", m)
-}
-
-// The LockoutPolicyFunc type is an adapter to allow the use of ordinary
-// function as LockoutPolicy mutator.
-type LockoutPolicyFunc func(context.Context, *ent.LockoutPolicyMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f LockoutPolicyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.LockoutPolicyMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LockoutPolicyMutation", m)
 }
 
 // The LoginSessionFunc type is an adapter to allow the use of ordinary
@@ -213,18 +177,6 @@ func (f PermissionGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PermissionGroupMutation", m)
 }
 
-// The PostFunc type is an adapter to allow the use of ordinary
-// function as Post mutator.
-type PostFunc func(context.Context, *ent.PostMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f PostFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.PostMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PostMutation", m)
-}
-
 // The RoleFunc type is an adapter to allow the use of ordinary
 // function as Role mutator.
 type RoleFunc func(context.Context, *ent.RoleMutation) (ent.Value, error)
@@ -235,6 +187,18 @@ func (f RoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RoleMutation", m)
+}
+
+// The RoleInclusionFunc type is an adapter to allow the use of ordinary
+// function as RoleInclusion mutator.
+type RoleInclusionFunc func(context.Context, *ent.RoleInclusionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RoleInclusionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RoleInclusionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RoleInclusionMutation", m)
 }
 
 // The SessionEventFunc type is an adapter to allow the use of ordinary
@@ -273,16 +237,28 @@ func (f TwoFactorConfigFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TwoFactorConfigMutation", m)
 }
 
-// The WebauthnChallengeFunc type is an adapter to allow the use of ordinary
-// function as WebauthnChallenge mutator.
-type WebauthnChallengeFunc func(context.Context, *ent.WebauthnChallengeMutation) (ent.Value, error)
+// The UserGroupFunc type is an adapter to allow the use of ordinary
+// function as UserGroup mutator.
+type UserGroupFunc func(context.Context, *ent.UserGroupMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f WebauthnChallengeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.WebauthnChallengeMutation); ok {
+func (f UserGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UserGroupMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebauthnChallengeMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserGroupMutation", m)
+}
+
+// The UserGroupMemberFunc type is an adapter to allow the use of ordinary
+// function as UserGroupMember mutator.
+type UserGroupMemberFunc func(context.Context, *ent.UserGroupMemberMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UserGroupMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UserGroupMemberMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserGroupMemberMutation", m)
 }
 
 // The WebauthnCredentialFunc type is an adapter to allow the use of ordinary

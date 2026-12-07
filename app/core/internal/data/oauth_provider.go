@@ -5,15 +5,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
+	"github.com/aqcool/cool-platform/app/core/internal/conf"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/oauthprovider"
+	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
 )
@@ -26,8 +30,24 @@ func NewExternalOAuthClientFactory() biz.ExternalOAuthClientFactory {
 
 func (f *externalOAuthClientFactory) New(providerType, clientID, clientSecret, redirectURI string, extra map[string]string) (biz.ExternalOAuthClient, error) {
 	switch providerType {
-	case "dingtalk", "wecom", "feishu", "wechat", "qq":
-		return &externalOAuthClient{providerType: providerType, clientID: clientID, clientSecret: clientSecret, redirectURI: redirectURI, agentID: extra["agent_id"], httpClient: http.DefaultClient}, nil
+	case "dingtalk", "wecom", "feishu", "wechat", "qq",
+		"github", "google", "gitee", "gitlab", "microsoft",
+		"oauth2", "oidc":
+		var extraCopy map[string]string
+		if len(extra) > 0 {
+			extraCopy = maps.Clone(extra)
+		} else {
+			extraCopy = make(map[string]string)
+		}
+		return &externalOAuthClient{
+			providerType: providerType,
+			clientID:     clientID,
+			clientSecret: clientSecret,
+			redirectURI:  redirectURI,
+			agentID:      extraCopy["agent_id"],
+			extra:        extraCopy,
+			httpClient:   http.DefaultClient,
+		}, nil
 	default:
 		return nil, fmt.Errorf("不支持的 OAuth 提供方类型：%s", providerType)
 	}
@@ -39,7 +59,52 @@ type externalOAuthClient struct {
 	clientSecret string
 	redirectURI  string
 	agentID      string
+	extra        map[string]string
 	httpClient   *http.Client
+}
+
+func (c *externalOAuthClient) gitlabBaseURL() string {
+	base := strings.TrimSpace(c.extra["base_url"])
+	if base == "" {
+		return "https://gitlab.com"
+	}
+	return strings.TrimRight(base, "/")
+}
+
+func (c *externalOAuthClient) microsoftTenant() string {
+	if tenant := strings.TrimSpace(c.extra["tenant"]); tenant != "" {
+		return tenant
+	}
+	return "common"
+}
+
+func (c *externalOAuthClient) resolvedScope(defaultScope string) string {
+	if scope := strings.TrimSpace(c.extra["scope"]); scope != "" {
+		return scope
+	}
+	return defaultScope
+}
+
+func (c *externalOAuthClient) wechatLoginMode() string {
+	if mode := strings.TrimSpace(c.extra["login_mode"]); mode != "" {
+		return mode
+	}
+	return "pc_qr"
+}
+
+func buildURLWithQuery(rawEndpoint string, extraParams url.Values) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawEndpoint))
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return ""
+	}
+	query := parsed.Query()
+	for key, vals := range extraParams {
+		if len(vals) > 0 {
+			query.Set(key, vals[0])
+		}
+	}
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
 }
 
 func (c *externalOAuthClient) GetAuthURL(state string) string {
@@ -63,18 +128,111 @@ func (c *externalOAuthClient) GetAuthURL(state string) string {
 		endpoint = "https://open.feishu.cn/open-apis/authen/v1/authorize"
 		params.Set("app_id", c.clientID)
 	case "wechat":
-		endpoint = "https://open.weixin.qq.com/connect/qrconnect"
-		params.Set("appid", c.clientID)
-		params.Set("response_type", "code")
-		params.Set("scope", "snsapi_login")
-		return endpoint + "?" + params.Encode() + "#wechat_redirect"
+		switch c.wechatLoginMode() {
+		case "miniprogram":
+			return ""
+		case "mp_oauth":
+			endpoint = "https://open.weixin.qq.com/connect/oauth2/authorize"
+			params.Set("appid", c.clientID)
+			params.Set("response_type", "code")
+			params.Set("scope", c.resolvedScope("snsapi_userinfo"))
+			return endpoint + "?" + params.Encode() + "#wechat_redirect"
+		default:
+			endpoint = "https://open.weixin.qq.com/connect/qrconnect"
+			params.Set("appid", c.clientID)
+			params.Set("response_type", "code")
+			params.Set("scope", "snsapi_login")
+			return endpoint + "?" + params.Encode() + "#wechat_redirect"
+		}
 	case "qq":
 		endpoint = "https://graph.qq.com/oauth2.0/authorize"
 		params.Set("client_id", c.clientID)
 		params.Set("response_type", "code")
 		params.Set("scope", "get_user_info")
+	case "github":
+		endpoint = "https://github.com/login/oauth/authorize"
+		params.Set("client_id", c.clientID)
+		params.Set("scope", c.resolvedScope("read:user user:email"))
+	case "google":
+		endpoint = "https://accounts.google.com/o/oauth2/v2/auth"
+		params.Set("client_id", c.clientID)
+		params.Set("response_type", "code")
+		params.Set("scope", c.resolvedScope("openid profile email"))
+	case "gitee":
+		endpoint = "https://gitee.com/oauth/authorize"
+		params.Set("client_id", c.clientID)
+		params.Set("response_type", "code")
+		params.Set("scope", c.resolvedScope("user_info emails"))
+	case "gitlab":
+		endpoint = c.gitlabBaseURL() + "/oauth/authorize"
+		params.Set("client_id", c.clientID)
+		params.Set("response_type", "code")
+		params.Set("scope", c.resolvedScope("read_user"))
+	case "microsoft":
+		endpoint = fmt.Sprintf("https://login.microsoftonline.com/%s/oauth2/v2.0/authorize", url.PathEscape(c.microsoftTenant()))
+		params.Set("client_id", c.clientID)
+		params.Set("response_type", "code")
+		params.Set("scope", c.resolvedScope("openid profile email"))
+	case "oauth2", "oidc":
+		params.Set("client_id", c.clientID)
+		params.Set("response_type", "code")
+		defaultScope := ""
+		if c.providerType == "oidc" {
+			defaultScope = "openid profile email"
+		}
+		if scope := c.resolvedScope(defaultScope); scope != "" {
+			params.Set("scope", scope)
+		}
+		return buildURLWithQuery(c.extra["auth_url"], params)
 	}
 	return endpoint + "?" + params.Encode()
+}
+
+func (c *externalOAuthClient) exchangeStandardOAuthToken(ctx context.Context, tokenURL, code string) (*biz.ExternalOAuthToken, error) {
+	if strings.TrimSpace(tokenURL) == "" {
+		return nil, fmt.Errorf("missing token endpoint url")
+	}
+	values := url.Values{
+		"grant_type":    {"authorization_code"},
+		"code":          {code},
+		"client_id":     {c.clientID},
+		"client_secret": {c.clientSecret},
+		"redirect_uri":  {c.redirectURI},
+	}
+	var result struct {
+		AccessToken      string `json:"access_token"`
+		RefreshToken     string `json:"refresh_token"`
+		TokenType        string `json:"token_type"`
+		ExpiresIn        int64  `json:"expires_in"`
+		Scope            string `json:"scope"`
+		Error            string `json:"error"`
+		ErrorDescription string `json:"error_description"`
+	}
+	headers := map[string]string{
+		"Content-Type": "application/x-www-form-urlencoded",
+		"Accept":       "application/json",
+		"User-Agent":   "cool-platform",
+	}
+	if err := c.request(ctx, http.MethodPost, tokenURL, strings.NewReader(values.Encode()), headers, &result); err != nil {
+		return nil, err
+	}
+	if result.Error != "" {
+		return nil, fmt.Errorf("oauth token exchange failed: %s %s", result.Error, result.ErrorDescription)
+	}
+	if result.AccessToken == "" {
+		return nil, fmt.Errorf("oauth token exchange returned empty access_token")
+	}
+	tokenType := result.TokenType
+	if tokenType == "" {
+		tokenType = "Bearer"
+	}
+	return &biz.ExternalOAuthToken{
+		AccessToken:  result.AccessToken,
+		RefreshToken: result.RefreshToken,
+		TokenType:    tokenType,
+		ExpiresIn:    result.ExpiresIn,
+		Scope:        result.Scope,
+	}, nil
 }
 
 func (c *externalOAuthClient) ExchangeToken(ctx context.Context, code string) (*biz.ExternalOAuthToken, error) {
@@ -129,6 +287,33 @@ func (c *externalOAuthClient) ExchangeToken(ctx context.Context, code string) (*
 		}
 		return &result.Data, nil
 	case "wechat":
+		if c.wechatLoginMode() == "miniprogram" {
+			endpoint := "https://api.weixin.qq.com/sns/jscode2session?" + url.Values{
+				"appid":      {c.clientID},
+				"secret":     {c.clientSecret},
+				"js_code":    {code},
+				"grant_type": {"authorization_code"},
+			}.Encode()
+			var result struct {
+				OpenID     string `json:"openid"`
+				SessionKey string `json:"session_key"`
+				UnionID    string `json:"unionid"`
+				ErrCode    int    `json:"errcode"`
+				ErrMsg     string `json:"errmsg"`
+			}
+			if err := c.request(ctx, http.MethodGet, endpoint, nil, nil, &result); err != nil {
+				return nil, err
+			}
+			if result.ErrCode != 0 || result.OpenID == "" {
+				return nil, fmt.Errorf("wechat miniprogram code exchange failed: %s", result.ErrMsg)
+			}
+			return &biz.ExternalOAuthToken{
+				AccessToken: result.SessionKey,
+				OpenID:      result.OpenID,
+				UnionID:     result.UnionID,
+				TokenType:   "SessionKey",
+			}, nil
+		}
 		endpoint := "https://api.weixin.qq.com/sns/oauth2/access_token?" + url.Values{"appid": {c.clientID}, "secret": {c.clientSecret}, "code": {code}, "grant_type": {"authorization_code"}}.Encode()
 		var result struct {
 			AccessToken  string `json:"access_token"`
@@ -172,6 +357,19 @@ func (c *externalOAuthClient) ExchangeToken(ctx context.Context, code string) (*
 		}
 		expires, _ := time.ParseDuration(values.Get("expires_in") + "s")
 		return &biz.ExternalOAuthToken{AccessToken: values.Get("access_token"), RefreshToken: values.Get("refresh_token"), ExpiresIn: int64(expires.Seconds()), OpenID: openID, TokenType: "Bearer"}, nil
+	case "github":
+		return c.exchangeStandardOAuthToken(ctx, "https://github.com/login/oauth/access_token", code)
+	case "google":
+		return c.exchangeStandardOAuthToken(ctx, "https://oauth2.googleapis.com/token", code)
+	case "gitee":
+		return c.exchangeStandardOAuthToken(ctx, "https://gitee.com/oauth/token", code)
+	case "gitlab":
+		return c.exchangeStandardOAuthToken(ctx, c.gitlabBaseURL()+"/oauth/token", code)
+	case "microsoft":
+		tokenURL := fmt.Sprintf("https://login.microsoftonline.com/%s/oauth2/v2.0/token", url.PathEscape(c.microsoftTenant()))
+		return c.exchangeStandardOAuthToken(ctx, tokenURL, code)
+	case "oauth2", "oidc":
+		return c.exchangeStandardOAuthToken(ctx, c.extra["token_url"], code)
 	}
 	return nil, fmt.Errorf("不支持的 OAuth 提供方类型")
 }
@@ -187,6 +385,9 @@ func (c *externalOAuthClient) GetUserInfo(ctx context.Context, accessToken strin
 		endpoint = "https://open.feishu.cn/open-apis/authen/v1/user_info"
 		headers = map[string]string{"Authorization": "Bearer " + accessToken}
 	case "wechat":
+		if c.wechatLoginMode() == "miniprogram" {
+			return nil, fmt.Errorf("wechat miniprogram user info is returned via jscode2session")
+		}
 		endpoint = "https://api.weixin.qq.com/sns/userinfo?" + url.Values{"access_token": {accessToken}}.Encode()
 	case "qq":
 		openID, err := c.qqOpenID(ctx, accessToken)
@@ -196,6 +397,30 @@ func (c *externalOAuthClient) GetUserInfo(ctx context.Context, accessToken strin
 		endpoint = "https://graph.qq.com/user/get_user_info?" + url.Values{"access_token": {accessToken}, "oauth_consumer_key": {c.clientID}, "openid": {openID}}.Encode()
 	case "wecom":
 		return nil, fmt.Errorf("wecom user info is returned during token exchange")
+	case "github":
+		endpoint = "https://api.github.com/user"
+		headers = map[string]string{
+			"Authorization": "Bearer " + accessToken,
+			"Accept":        "application/vnd.github+json",
+			"User-Agent":    "cool-platform",
+		}
+	case "google":
+		endpoint = "https://openidconnect.googleapis.com/v1/userinfo"
+		headers = map[string]string{"Authorization": "Bearer " + accessToken}
+	case "gitee":
+		endpoint = "https://gitee.com/api/v5/user?" + url.Values{"access_token": {accessToken}}.Encode()
+	case "gitlab":
+		endpoint = c.gitlabBaseURL() + "/api/v4/user"
+		headers = map[string]string{"Authorization": "Bearer " + accessToken}
+	case "microsoft":
+		endpoint = "https://graph.microsoft.com/oidc/userinfo"
+		headers = map[string]string{"Authorization": "Bearer " + accessToken}
+	case "oauth2", "oidc":
+		endpoint = strings.TrimSpace(c.extra["userinfo_url"])
+		if endpoint == "" {
+			return nil, fmt.Errorf("missing userinfo endpoint url")
+		}
+		headers = map[string]string{"Authorization": "Bearer " + accessToken}
 	}
 	var raw map[string]any
 	if err := c.request(ctx, http.MethodGet, endpoint, nil, headers, &raw); err != nil {
@@ -207,13 +432,25 @@ func (c *externalOAuthClient) GetUserInfo(ctx context.Context, accessToken strin
 	}
 	stringValue := func(keys ...string) string {
 		for _, key := range keys {
-			if value, ok := data[key].(string); ok {
-				return value
+			switch value := data[key].(type) {
+			case string:
+				if value != "" {
+					return value
+				}
+			case float64:
+				return strconv.FormatInt(int64(value), 10)
 			}
 		}
 		return ""
 	}
-	return &biz.ExternalOAuthUser{OpenID: stringValue("openId", "open_id", "openid"), UnionID: stringValue("unionId", "union_id", "unionid"), Nickname: stringValue("nick", "name", "nickname"), Avatar: stringValue("avatarUrl", "avatar_url", "headimgurl", "figureurl_qq_2"), Email: stringValue("email"), Mobile: stringValue("mobile")}, nil
+	return &biz.ExternalOAuthUser{
+		OpenID:   stringValue("sub", "id", "openId", "open_id", "openid"),
+		UnionID:  stringValue("unionId", "union_id", "unionid"),
+		Nickname: stringValue("name", "nick", "nickname", "preferred_username", "login", "username"),
+		Avatar:   stringValue("picture", "avatar_url", "avatarUrl", "headimgurl", "figureurl_qq_2"),
+		Email:    stringValue("email"),
+		Mobile:   stringValue("mobile", "phone_number"),
+	}, nil
 }
 
 func (c *externalOAuthClient) qqOpenID(ctx context.Context, accessToken string) (string, error) {
@@ -273,16 +510,38 @@ func (c *externalOAuthClient) request(ctx context.Context, method, endpoint stri
 
 // OAuthProviderRepo OAuth Provider 仓库
 type OAuthProviderRepo struct {
-	data *Data
+	data   *Data
+	aesKey string
 }
 
 // NewOAuthProviderRepo 创建 OAuth Provider 仓库
-func NewOAuthProviderRepo(data *Data) biz.OAuthProviderRepo {
-	return &OAuthProviderRepo{data: data}
+func NewOAuthProviderRepo(data *Data, auth *conf.Auth) biz.OAuthProviderRepo {
+	var aesKey string
+	if auth != nil {
+		aesKey = auth.AesKey
+	}
+	return &OAuthProviderRepo{
+		data:   data,
+		aesKey: aesKey,
+	}
+}
+
+func (r *OAuthProviderRepo) decryptProvider(po *ent.OAuthProvider) *ent.OAuthProvider {
+	if po == nil {
+		return nil
+	}
+	if po.ClientSecret != "" {
+		po.ClientSecret = decryptAtRest(po.ClientSecret, r.aesKey)
+	}
+	return po
 }
 
 // Create 创建 OAuth Provider
 func (r *OAuthProviderRepo) Create(ctx context.Context, provider *ent.OAuthProvider) (*ent.OAuthProvider, error) {
+	storedSecret, err := encryptAtRest(provider.ClientSecret, r.aesKey)
+	if err != nil {
+		return nil, err
+	}
 	po, err := r.data.db.OAuthProvider.Create().
 		SetID(idgen.NextId()).
 		SetTenantID(provider.TenantID).
@@ -290,7 +549,7 @@ func (r *OAuthProviderRepo) Create(ctx context.Context, provider *ent.OAuthProvi
 		SetDisplayName(provider.DisplayName).
 		SetProviderType(provider.ProviderType).
 		SetClientID(provider.ClientID).
-		SetClientSecret(provider.ClientSecret).
+		SetClientSecret(storedSecret).
 		SetNillableExtraConfig(&provider.ExtraConfig).
 		SetStatus(provider.Status).
 		Save(ctx)
@@ -302,7 +561,7 @@ func (r *OAuthProviderRepo) Create(ctx context.Context, provider *ent.OAuthProvi
 		return nil, err
 	}
 
-	return po, nil
+	return r.decryptProvider(po), nil
 }
 
 // Update 更新 OAuth Provider
@@ -317,7 +576,11 @@ func (r *OAuthProviderRepo) Update(ctx context.Context, provider *ent.OAuthProvi
 		SetUpdatedAt(time.Now())
 
 	if provider.ClientSecret != "" {
-		updateQuery = updateQuery.SetClientSecret(provider.ClientSecret)
+		storedSecret, encErr := encryptAtRest(provider.ClientSecret, r.aesKey)
+		if encErr != nil {
+			return nil, encErr
+		}
+		updateQuery = updateQuery.SetClientSecret(storedSecret)
 	}
 
 	po, err := updateQuery.Save(ctx)
@@ -332,7 +595,7 @@ func (r *OAuthProviderRepo) Update(ctx context.Context, provider *ent.OAuthProvi
 		return nil, err
 	}
 
-	return po, nil
+	return r.decryptProvider(po), nil
 }
 
 // Delete 删除 OAuth Provider
@@ -360,14 +623,16 @@ func (r *OAuthProviderRepo) FindByID(ctx context.Context, id int64) (*ent.OAuthP
 		return nil, err
 	}
 
-	return po, nil
+	return r.decryptProvider(po), nil
 }
 
 // FindByName 根据名称查询 OAuth Provider
 func (r *OAuthProviderRepo) FindByName(ctx context.Context, name string) (*ent.OAuthProvider, error) {
-	po, err := r.data.db.OAuthProvider.Query().
-		Where(oauthprovider.Name(name)).
-		Only(ctx)
+	q := r.data.db.OAuthProvider.Query().Where(oauthprovider.Name(name))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		q = q.Where(oauthprovider.TenantID(tenantID))
+	}
+	po, err := q.Only(ctx)
 
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -376,7 +641,7 @@ func (r *OAuthProviderRepo) FindByName(ctx context.Context, name string) (*ent.O
 		return nil, err
 	}
 
-	return po, nil
+	return r.decryptProvider(po), nil
 }
 
 // ListAll 列出所有启用的 OAuth Provider
@@ -393,6 +658,9 @@ func (r *OAuthProviderRepo) ListAll(ctx context.Context, tenantID int64) ([]*ent
 		return nil, err
 	}
 
+	for _, p := range providers {
+		r.decryptProvider(p)
+	}
 	return providers, nil
 }
 
@@ -408,5 +676,8 @@ func (r *OAuthProviderRepo) ListByTenant(ctx context.Context, tenantID int64) ([
 		return nil, err
 	}
 
+	for _, p := range providers {
+		r.decryptProvider(p)
+	}
 	return providers, nil
 }

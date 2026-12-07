@@ -36,8 +36,17 @@ func (r *oAuthClientRepo) Create(ctx context.Context, client *ent.OAuthClient) (
 		SetGrantTypes(client.GrantTypes).
 		SetScopes(client.Scopes).
 		SetIsConfidential(client.IsConfidential).
+		SetIsThirdParty(client.IsThirdParty).
 		SetTokenLifetime(client.TokenLifetime).
 		SetRefreshTokenLifetime(client.RefreshTokenLifetime).
+		SetRequirePkce(client.RequirePkce).
+		SetCorsOrigins(client.CorsOrigins).
+		SetIDTokenLifetime(client.IDTokenLifetime).
+		SetRequireMfa(client.RequireMfa).
+		SetAllowedAudiences(client.AllowedAudiences).
+		SetPostLogoutRedirectUris(client.PostLogoutRedirectUris).
+		SetCustomData(client.CustomData).
+		SetAccessPolicy(client.AccessPolicy).
 		SetDescription(client.Description).
 		SetLogoURL(client.LogoURL).
 		SetHomepageURL(client.HomepageURL).
@@ -58,9 +67,7 @@ func (r *oAuthClientRepo) Update(ctx context.Context, client *ent.OAuthClient) (
 	if client.Name != "" {
 		update.SetName(client.Name)
 	}
-	if len(client.RedirectUris) > 0 {
-		update.SetRedirectUris(client.RedirectUris)
-	}
+	update.SetRedirectUris(client.RedirectUris)
 	if len(client.GrantTypes) > 0 {
 		update.SetGrantTypes(client.GrantTypes)
 	}
@@ -73,14 +80,21 @@ func (r *oAuthClientRepo) Update(ctx context.Context, client *ent.OAuthClient) (
 	if client.RefreshTokenLifetime > 0 {
 		update.SetRefreshTokenLifetime(client.RefreshTokenLifetime)
 	}
-	if client.Description != "" {
-		update.SetDescription(client.Description)
+	if client.IDTokenLifetime > 0 {
+		update.SetIDTokenLifetime(client.IDTokenLifetime)
 	}
+	update.
+		SetRequirePkce(client.RequirePkce).
+		SetCorsOrigins(client.CorsOrigins).
+		SetRequireMfa(client.RequireMfa).
+		SetAllowedAudiences(client.AllowedAudiences).
+		SetPostLogoutRedirectUris(client.PostLogoutRedirectUris).
+		SetCustomData(client.CustomData).
+		SetAccessPolicy(client.AccessPolicy).
+		SetDescription(client.Description).
+		SetHomepageURL(client.HomepageURL)
 	if client.LogoURL != "" {
 		update.SetLogoURL(client.LogoURL)
-	}
-	if client.HomepageURL != "" {
-		update.SetHomepageURL(client.HomepageURL)
 	}
 	if client.Status > 0 {
 		update.SetStatus(client.Status)
@@ -129,8 +143,8 @@ func (r *oAuthClientRepo) FindByID(ctx context.Context, id int64) (*ent.OAuthCli
 // FindByClientID 根据 ClientID 查询客户端
 func (r *oAuthClientRepo) FindByClientID(ctx context.Context, clientID string) (*ent.OAuthClient, error) {
 	query := r.data.db.OAuthClient.Query().Where(oauthclient.ClientIDEQ(clientID))
-	if clientID == biz.WebConsoleClientID {
-		// 只有平台预置的控制台能被各租户共用；按 ID 和平台域同时限定查询。
+	if biz.IsFirstPartyClientID(clientID) {
+		// 只有平台预置的第一方客户端能被各租户共用；按 ID 和平台域同时限定查询。
 		ctx = middleware.SkipTenantScope(ctx)
 		query.Where(oauthclient.TenantIDEQ(0))
 	}
@@ -155,9 +169,12 @@ func (r *oAuthClientRepo) List(ctx context.Context, tenantID int64, opts ...biz.
 
 	scope := oauthclient.TenantIDEQ(tenantID)
 	if claims, ok := authn.FromContext(ctx); ok && claims.IsSuper {
-		scope = oauthclient.Or(scope, oauthclient.And(oauthclient.ClientIDEQ(biz.WebConsoleClientID), oauthclient.TenantIDEQ(0)))
+		scope = oauthclient.Or(scope, oauthclient.And(oauthclient.ClientIDIn(biz.WebConsoleClientID, biz.WebMindCoreClientID), oauthclient.TenantIDEQ(0)))
 	}
 	query := r.data.db.OAuthClient.Query().Where(scope)
+	if isThirdParty, ok := o.BoolFilters["is_third_party"]; ok {
+		query = query.Where(oauthclient.IsThirdPartyEQ(isThirdParty))
+	}
 
 	// 获取总数
 	total, err := query.Count(ctx)

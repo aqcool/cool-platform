@@ -59,6 +59,11 @@ func TenantID(v int64) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldTenantID, v))
 }
 
+// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
+func AppID(v int64) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldAppID, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldName, v))
@@ -67,26 +72,6 @@ func Name(v string) predicate.Role {
 // Key applies equality check predicate on the "key" field. It's identical to KeyEQ.
 func Key(v string) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldKey, v))
-}
-
-// DataScope applies equality check predicate on the "data_scope" field. It's identical to DataScopeEQ.
-func DataScope(v int) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldDataScope, v))
-}
-
-// Pid applies equality check predicate on the "pid" field. It's identical to PidEQ.
-func Pid(v int64) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldPid, v))
-}
-
-// Level applies equality check predicate on the "level" field. It's identical to LevelEQ.
-func Level(v int) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldLevel, v))
-}
-
-// Tree applies equality check predicate on the "tree" field. It's identical to TreeEQ.
-func Tree(v string) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldTree, v))
 }
 
 // Remark applies equality check predicate on the "remark" field. It's identical to RemarkEQ.
@@ -102,6 +87,16 @@ func Sort(v int) predicate.Role {
 // Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
 func Status(v int) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldStatus, v))
+}
+
+// ValidFrom applies equality check predicate on the "valid_from" field. It's identical to ValidFromEQ.
+func ValidFrom(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldValidFrom, v))
+}
+
+// ValidUntil applies equality check predicate on the "valid_until" field. It's identical to ValidUntilEQ.
+func ValidUntil(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldValidUntil, v))
 }
 
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
@@ -152,6 +147,46 @@ func TenantIDLT(v int64) predicate.Role {
 // TenantIDLTE applies the LTE predicate on the "tenant_id" field.
 func TenantIDLTE(v int64) predicate.Role {
 	return predicate.Role(sql.FieldLTE(FieldTenantID, v))
+}
+
+// AppIDEQ applies the EQ predicate on the "app_id" field.
+func AppIDEQ(v int64) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldAppID, v))
+}
+
+// AppIDNEQ applies the NEQ predicate on the "app_id" field.
+func AppIDNEQ(v int64) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldAppID, v))
+}
+
+// AppIDIn applies the In predicate on the "app_id" field.
+func AppIDIn(vs ...int64) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldAppID, vs...))
+}
+
+// AppIDNotIn applies the NotIn predicate on the "app_id" field.
+func AppIDNotIn(vs ...int64) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldAppID, vs...))
+}
+
+// AppIDGT applies the GT predicate on the "app_id" field.
+func AppIDGT(v int64) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldAppID, v))
+}
+
+// AppIDGTE applies the GTE predicate on the "app_id" field.
+func AppIDGTE(v int64) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldAppID, v))
+}
+
+// AppIDLT applies the LT predicate on the "app_id" field.
+func AppIDLT(v int64) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldAppID, v))
+}
+
+// AppIDLTE applies the LTE predicate on the "app_id" field.
+func AppIDLTE(v int64) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldAppID, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -282,201 +317,6 @@ func KeyEqualFold(v string) predicate.Role {
 // KeyContainsFold applies the ContainsFold predicate on the "key" field.
 func KeyContainsFold(v string) predicate.Role {
 	return predicate.Role(sql.FieldContainsFold(FieldKey, v))
-}
-
-// DataScopeEQ applies the EQ predicate on the "data_scope" field.
-func DataScopeEQ(v int) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldDataScope, v))
-}
-
-// DataScopeNEQ applies the NEQ predicate on the "data_scope" field.
-func DataScopeNEQ(v int) predicate.Role {
-	return predicate.Role(sql.FieldNEQ(FieldDataScope, v))
-}
-
-// DataScopeIn applies the In predicate on the "data_scope" field.
-func DataScopeIn(vs ...int) predicate.Role {
-	return predicate.Role(sql.FieldIn(FieldDataScope, vs...))
-}
-
-// DataScopeNotIn applies the NotIn predicate on the "data_scope" field.
-func DataScopeNotIn(vs ...int) predicate.Role {
-	return predicate.Role(sql.FieldNotIn(FieldDataScope, vs...))
-}
-
-// DataScopeGT applies the GT predicate on the "data_scope" field.
-func DataScopeGT(v int) predicate.Role {
-	return predicate.Role(sql.FieldGT(FieldDataScope, v))
-}
-
-// DataScopeGTE applies the GTE predicate on the "data_scope" field.
-func DataScopeGTE(v int) predicate.Role {
-	return predicate.Role(sql.FieldGTE(FieldDataScope, v))
-}
-
-// DataScopeLT applies the LT predicate on the "data_scope" field.
-func DataScopeLT(v int) predicate.Role {
-	return predicate.Role(sql.FieldLT(FieldDataScope, v))
-}
-
-// DataScopeLTE applies the LTE predicate on the "data_scope" field.
-func DataScopeLTE(v int) predicate.Role {
-	return predicate.Role(sql.FieldLTE(FieldDataScope, v))
-}
-
-// CustomDeptIsNil applies the IsNil predicate on the "custom_dept" field.
-func CustomDeptIsNil() predicate.Role {
-	return predicate.Role(sql.FieldIsNull(FieldCustomDept))
-}
-
-// CustomDeptNotNil applies the NotNil predicate on the "custom_dept" field.
-func CustomDeptNotNil() predicate.Role {
-	return predicate.Role(sql.FieldNotNull(FieldCustomDept))
-}
-
-// PidEQ applies the EQ predicate on the "pid" field.
-func PidEQ(v int64) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldPid, v))
-}
-
-// PidNEQ applies the NEQ predicate on the "pid" field.
-func PidNEQ(v int64) predicate.Role {
-	return predicate.Role(sql.FieldNEQ(FieldPid, v))
-}
-
-// PidIn applies the In predicate on the "pid" field.
-func PidIn(vs ...int64) predicate.Role {
-	return predicate.Role(sql.FieldIn(FieldPid, vs...))
-}
-
-// PidNotIn applies the NotIn predicate on the "pid" field.
-func PidNotIn(vs ...int64) predicate.Role {
-	return predicate.Role(sql.FieldNotIn(FieldPid, vs...))
-}
-
-// PidGT applies the GT predicate on the "pid" field.
-func PidGT(v int64) predicate.Role {
-	return predicate.Role(sql.FieldGT(FieldPid, v))
-}
-
-// PidGTE applies the GTE predicate on the "pid" field.
-func PidGTE(v int64) predicate.Role {
-	return predicate.Role(sql.FieldGTE(FieldPid, v))
-}
-
-// PidLT applies the LT predicate on the "pid" field.
-func PidLT(v int64) predicate.Role {
-	return predicate.Role(sql.FieldLT(FieldPid, v))
-}
-
-// PidLTE applies the LTE predicate on the "pid" field.
-func PidLTE(v int64) predicate.Role {
-	return predicate.Role(sql.FieldLTE(FieldPid, v))
-}
-
-// LevelEQ applies the EQ predicate on the "level" field.
-func LevelEQ(v int) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldLevel, v))
-}
-
-// LevelNEQ applies the NEQ predicate on the "level" field.
-func LevelNEQ(v int) predicate.Role {
-	return predicate.Role(sql.FieldNEQ(FieldLevel, v))
-}
-
-// LevelIn applies the In predicate on the "level" field.
-func LevelIn(vs ...int) predicate.Role {
-	return predicate.Role(sql.FieldIn(FieldLevel, vs...))
-}
-
-// LevelNotIn applies the NotIn predicate on the "level" field.
-func LevelNotIn(vs ...int) predicate.Role {
-	return predicate.Role(sql.FieldNotIn(FieldLevel, vs...))
-}
-
-// LevelGT applies the GT predicate on the "level" field.
-func LevelGT(v int) predicate.Role {
-	return predicate.Role(sql.FieldGT(FieldLevel, v))
-}
-
-// LevelGTE applies the GTE predicate on the "level" field.
-func LevelGTE(v int) predicate.Role {
-	return predicate.Role(sql.FieldGTE(FieldLevel, v))
-}
-
-// LevelLT applies the LT predicate on the "level" field.
-func LevelLT(v int) predicate.Role {
-	return predicate.Role(sql.FieldLT(FieldLevel, v))
-}
-
-// LevelLTE applies the LTE predicate on the "level" field.
-func LevelLTE(v int) predicate.Role {
-	return predicate.Role(sql.FieldLTE(FieldLevel, v))
-}
-
-// TreeEQ applies the EQ predicate on the "tree" field.
-func TreeEQ(v string) predicate.Role {
-	return predicate.Role(sql.FieldEQ(FieldTree, v))
-}
-
-// TreeNEQ applies the NEQ predicate on the "tree" field.
-func TreeNEQ(v string) predicate.Role {
-	return predicate.Role(sql.FieldNEQ(FieldTree, v))
-}
-
-// TreeIn applies the In predicate on the "tree" field.
-func TreeIn(vs ...string) predicate.Role {
-	return predicate.Role(sql.FieldIn(FieldTree, vs...))
-}
-
-// TreeNotIn applies the NotIn predicate on the "tree" field.
-func TreeNotIn(vs ...string) predicate.Role {
-	return predicate.Role(sql.FieldNotIn(FieldTree, vs...))
-}
-
-// TreeGT applies the GT predicate on the "tree" field.
-func TreeGT(v string) predicate.Role {
-	return predicate.Role(sql.FieldGT(FieldTree, v))
-}
-
-// TreeGTE applies the GTE predicate on the "tree" field.
-func TreeGTE(v string) predicate.Role {
-	return predicate.Role(sql.FieldGTE(FieldTree, v))
-}
-
-// TreeLT applies the LT predicate on the "tree" field.
-func TreeLT(v string) predicate.Role {
-	return predicate.Role(sql.FieldLT(FieldTree, v))
-}
-
-// TreeLTE applies the LTE predicate on the "tree" field.
-func TreeLTE(v string) predicate.Role {
-	return predicate.Role(sql.FieldLTE(FieldTree, v))
-}
-
-// TreeContains applies the Contains predicate on the "tree" field.
-func TreeContains(v string) predicate.Role {
-	return predicate.Role(sql.FieldContains(FieldTree, v))
-}
-
-// TreeHasPrefix applies the HasPrefix predicate on the "tree" field.
-func TreeHasPrefix(v string) predicate.Role {
-	return predicate.Role(sql.FieldHasPrefix(FieldTree, v))
-}
-
-// TreeHasSuffix applies the HasSuffix predicate on the "tree" field.
-func TreeHasSuffix(v string) predicate.Role {
-	return predicate.Role(sql.FieldHasSuffix(FieldTree, v))
-}
-
-// TreeEqualFold applies the EqualFold predicate on the "tree" field.
-func TreeEqualFold(v string) predicate.Role {
-	return predicate.Role(sql.FieldEqualFold(FieldTree, v))
-}
-
-// TreeContainsFold applies the ContainsFold predicate on the "tree" field.
-func TreeContainsFold(v string) predicate.Role {
-	return predicate.Role(sql.FieldContainsFold(FieldTree, v))
 }
 
 // RemarkEQ applies the EQ predicate on the "remark" field.
@@ -624,14 +464,104 @@ func StatusLTE(v int) predicate.Role {
 	return predicate.Role(sql.FieldLTE(FieldStatus, v))
 }
 
-// AccessPolicyIsNil applies the IsNil predicate on the "access_policy" field.
-func AccessPolicyIsNil() predicate.Role {
-	return predicate.Role(sql.FieldIsNull(FieldAccessPolicy))
+// ValidFromEQ applies the EQ predicate on the "valid_from" field.
+func ValidFromEQ(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldValidFrom, v))
 }
 
-// AccessPolicyNotNil applies the NotNil predicate on the "access_policy" field.
-func AccessPolicyNotNil() predicate.Role {
-	return predicate.Role(sql.FieldNotNull(FieldAccessPolicy))
+// ValidFromNEQ applies the NEQ predicate on the "valid_from" field.
+func ValidFromNEQ(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldValidFrom, v))
+}
+
+// ValidFromIn applies the In predicate on the "valid_from" field.
+func ValidFromIn(vs ...time.Time) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldValidFrom, vs...))
+}
+
+// ValidFromNotIn applies the NotIn predicate on the "valid_from" field.
+func ValidFromNotIn(vs ...time.Time) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldValidFrom, vs...))
+}
+
+// ValidFromGT applies the GT predicate on the "valid_from" field.
+func ValidFromGT(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldValidFrom, v))
+}
+
+// ValidFromGTE applies the GTE predicate on the "valid_from" field.
+func ValidFromGTE(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldValidFrom, v))
+}
+
+// ValidFromLT applies the LT predicate on the "valid_from" field.
+func ValidFromLT(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldValidFrom, v))
+}
+
+// ValidFromLTE applies the LTE predicate on the "valid_from" field.
+func ValidFromLTE(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldValidFrom, v))
+}
+
+// ValidFromIsNil applies the IsNil predicate on the "valid_from" field.
+func ValidFromIsNil() predicate.Role {
+	return predicate.Role(sql.FieldIsNull(FieldValidFrom))
+}
+
+// ValidFromNotNil applies the NotNil predicate on the "valid_from" field.
+func ValidFromNotNil() predicate.Role {
+	return predicate.Role(sql.FieldNotNull(FieldValidFrom))
+}
+
+// ValidUntilEQ applies the EQ predicate on the "valid_until" field.
+func ValidUntilEQ(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldValidUntil, v))
+}
+
+// ValidUntilNEQ applies the NEQ predicate on the "valid_until" field.
+func ValidUntilNEQ(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldValidUntil, v))
+}
+
+// ValidUntilIn applies the In predicate on the "valid_until" field.
+func ValidUntilIn(vs ...time.Time) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldValidUntil, vs...))
+}
+
+// ValidUntilNotIn applies the NotIn predicate on the "valid_until" field.
+func ValidUntilNotIn(vs ...time.Time) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldValidUntil, vs...))
+}
+
+// ValidUntilGT applies the GT predicate on the "valid_until" field.
+func ValidUntilGT(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldValidUntil, v))
+}
+
+// ValidUntilGTE applies the GTE predicate on the "valid_until" field.
+func ValidUntilGTE(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldValidUntil, v))
+}
+
+// ValidUntilLT applies the LT predicate on the "valid_until" field.
+func ValidUntilLT(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldValidUntil, v))
+}
+
+// ValidUntilLTE applies the LTE predicate on the "valid_until" field.
+func ValidUntilLTE(v time.Time) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldValidUntil, v))
+}
+
+// ValidUntilIsNil applies the IsNil predicate on the "valid_until" field.
+func ValidUntilIsNil() predicate.Role {
+	return predicate.Role(sql.FieldIsNull(FieldValidUntil))
+}
+
+// ValidUntilNotNil applies the NotNil predicate on the "valid_until" field.
+func ValidUntilNotNil() predicate.Role {
+	return predicate.Role(sql.FieldNotNull(FieldValidUntil))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

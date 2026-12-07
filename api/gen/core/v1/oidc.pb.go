@@ -48,8 +48,18 @@ type DiscoveryResponse struct {
 	TokenEndpointAuthMethodsSupported []string `protobuf:"bytes,10,rep,name=token_endpoint_auth_methods_supported,json=tokenEndpointAuthMethodsSupported,proto3" json:"token_endpoint_auth_methods_supported,omitempty"`
 	// 支持的 Claims
 	ClaimsSupported []string `protobuf:"bytes,11,rep,name=claims_supported,json=claimsSupported,proto3" json:"claims_supported,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// 登出端点
+	EndSessionEndpoint string `protobuf:"bytes,12,opt,name=end_session_endpoint,json=endSessionEndpoint,proto3" json:"end_session_endpoint,omitempty"`
+	// 令牌吊销端点
+	RevocationEndpoint string `protobuf:"bytes,13,opt,name=revocation_endpoint,json=revocationEndpoint,proto3" json:"revocation_endpoint,omitempty"`
+	// 令牌内省端点
+	IntrospectionEndpoint string `protobuf:"bytes,14,opt,name=introspection_endpoint,json=introspectionEndpoint,proto3" json:"introspection_endpoint,omitempty"`
+	// 支持的授权模式
+	GrantTypesSupported []string `protobuf:"bytes,15,rep,name=grant_types_supported,json=grantTypesSupported,proto3" json:"grant_types_supported,omitempty"`
+	// 支持的 PKCE 算法
+	CodeChallengeMethodsSupported []string `protobuf:"bytes,16,rep,name=code_challenge_methods_supported,json=codeChallengeMethodsSupported,proto3" json:"code_challenge_methods_supported,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DiscoveryResponse) Reset() {
@@ -155,6 +165,41 @@ func (x *DiscoveryResponse) GetTokenEndpointAuthMethodsSupported() []string {
 func (x *DiscoveryResponse) GetClaimsSupported() []string {
 	if x != nil {
 		return x.ClaimsSupported
+	}
+	return nil
+}
+
+func (x *DiscoveryResponse) GetEndSessionEndpoint() string {
+	if x != nil {
+		return x.EndSessionEndpoint
+	}
+	return ""
+}
+
+func (x *DiscoveryResponse) GetRevocationEndpoint() string {
+	if x != nil {
+		return x.RevocationEndpoint
+	}
+	return ""
+}
+
+func (x *DiscoveryResponse) GetIntrospectionEndpoint() string {
+	if x != nil {
+		return x.IntrospectionEndpoint
+	}
+	return ""
+}
+
+func (x *DiscoveryResponse) GetGrantTypesSupported() []string {
+	if x != nil {
+		return x.GrantTypesSupported
+	}
+	return nil
+}
+
+func (x *DiscoveryResponse) GetCodeChallengeMethodsSupported() []string {
+	if x != nil {
+		return x.CodeChallengeMethodsSupported
 	}
 	return nil
 }
@@ -341,7 +386,9 @@ type UserInfoResponse struct {
 	// 手机号是否已验证
 	PhoneNumberVerified bool `protobuf:"varint,7,opt,name=phone_number_verified,json=phoneNumberVerified,proto3" json:"phone_number_verified,omitempty"`
 	// 头像 URL
-	Picture       string `protobuf:"bytes,8,opt,name=picture,proto3" json:"picture,omitempty"`
+	Picture string `protobuf:"bytes,8,opt,name=picture,proto3" json:"picture,omitempty"`
+	// 所属用户组编码列表（当包含 groups scope 时返回）
+	Groups        []string `protobuf:"bytes,9,rep,name=groups,proto3" json:"groups,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -432,6 +479,13 @@ func (x *UserInfoResponse) GetPicture() string {
 	return ""
 }
 
+func (x *UserInfoResponse) GetGroups() []string {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
 // EndSessionRequest RP-Initiated Logout 请求 (OIDC RP-Initiated Logout 1.0 §2.1)
 type EndSessionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -440,7 +494,9 @@ type EndSessionRequest struct {
 	// 登出后重定向地址
 	PostLogoutRedirectUri string `protobuf:"bytes,2,opt,name=post_logout_redirect_uri,json=postLogoutRedirectUri,proto3" json:"post_logout_redirect_uri,omitempty"`
 	// 状态参数（原样返回给重定向地址）
-	State         string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// 可选客户端 ID（未携带 id_token_hint 时用于校验登出后回调白名单）
+	ClientId      string `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -492,6 +548,13 @@ func (x *EndSessionRequest) GetPostLogoutRedirectUri() string {
 func (x *EndSessionRequest) GetState() string {
 	if x != nil {
 		return x.State
+	}
+	return ""
+}
+
+func (x *EndSessionRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
 	}
 	return ""
 }
@@ -560,157 +623,11 @@ func (x *EndSessionResponse) GetLoggedOut() bool {
 	return false
 }
 
-// DeviceAuthorizationRequest 设备授权请求 (RFC 8628 §3.1)
-type DeviceAuthorizationRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 必填。客户端 ID
-	ClientId string `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	// 可选。权限范围
-	Scope         string `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeviceAuthorizationRequest) Reset() {
-	*x = DeviceAuthorizationRequest{}
-	mi := &file_core_v1_oidc_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeviceAuthorizationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeviceAuthorizationRequest) ProtoMessage() {}
-
-func (x *DeviceAuthorizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_oidc_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeviceAuthorizationRequest.ProtoReflect.Descriptor instead.
-func (*DeviceAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_oidc_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *DeviceAuthorizationRequest) GetClientId() string {
-	if x != nil {
-		return x.ClientId
-	}
-	return ""
-}
-
-func (x *DeviceAuthorizationRequest) GetScope() string {
-	if x != nil {
-		return x.Scope
-	}
-	return ""
-}
-
-// DeviceAuthorizationResponse 设备授权响应 (RFC 8628 §3.2)
-type DeviceAuthorizationResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 设备码（客户端用于轮询 Token 端点）
-	DeviceCode string `protobuf:"bytes,1,opt,name=device_code,json=deviceCode,proto3" json:"device_code,omitempty"`
-	// 用户码（用户在设备上输入）
-	UserCode string `protobuf:"bytes,2,opt,name=user_code,json=userCode,proto3" json:"user_code,omitempty"`
-	// 验证地址
-	VerificationUri string `protobuf:"bytes,3,opt,name=verification_uri,json=verificationUri,proto3" json:"verification_uri,omitempty"`
-	// 完整验证地址（含 user_code 参数）
-	VerificationUriComplete string `protobuf:"bytes,4,opt,name=verification_uri_complete,json=verificationUriComplete,proto3" json:"verification_uri_complete,omitempty"`
-	// 过期时间（秒）
-	ExpiresIn int32 `protobuf:"varint,5,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	// 轮询间隔（秒）
-	Interval      int32 `protobuf:"varint,6,opt,name=interval,proto3" json:"interval,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeviceAuthorizationResponse) Reset() {
-	*x = DeviceAuthorizationResponse{}
-	mi := &file_core_v1_oidc_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeviceAuthorizationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeviceAuthorizationResponse) ProtoMessage() {}
-
-func (x *DeviceAuthorizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_oidc_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeviceAuthorizationResponse.ProtoReflect.Descriptor instead.
-func (*DeviceAuthorizationResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_oidc_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *DeviceAuthorizationResponse) GetDeviceCode() string {
-	if x != nil {
-		return x.DeviceCode
-	}
-	return ""
-}
-
-func (x *DeviceAuthorizationResponse) GetUserCode() string {
-	if x != nil {
-		return x.UserCode
-	}
-	return ""
-}
-
-func (x *DeviceAuthorizationResponse) GetVerificationUri() string {
-	if x != nil {
-		return x.VerificationUri
-	}
-	return ""
-}
-
-func (x *DeviceAuthorizationResponse) GetVerificationUriComplete() string {
-	if x != nil {
-		return x.VerificationUriComplete
-	}
-	return ""
-}
-
-func (x *DeviceAuthorizationResponse) GetExpiresIn() int32 {
-	if x != nil {
-		return x.ExpiresIn
-	}
-	return 0
-}
-
-func (x *DeviceAuthorizationResponse) GetInterval() int32 {
-	if x != nil {
-		return x.Interval
-	}
-	return 0
-}
-
 var File_core_v1_oidc_proto protoreflect.FileDescriptor
 
 const file_core_v1_oidc_proto_rawDesc = "" +
 	"\n" +
-	"\x12core/v1/oidc.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xbc\x04\n" +
+	"\x12core/v1/oidc.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xd3\x06\n" +
 	"\x11DiscoveryResponse\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x125\n" +
 	"\x16authorization_endpoint\x18\x02 \x01(\tR\x15authorizationEndpoint\x12%\n" +
@@ -723,7 +640,12 @@ const file_core_v1_oidc_proto_rawDesc = "" +
 	"\x10scopes_supported\x18\t \x03(\tR\x0fscopesSupported\x12P\n" +
 	"%token_endpoint_auth_methods_supported\x18\n" +
 	" \x03(\tR!tokenEndpointAuthMethodsSupported\x12)\n" +
-	"\x10claims_supported\x18\v \x03(\tR\x0fclaimsSupported\"\x9e\x01\n" +
+	"\x10claims_supported\x18\v \x03(\tR\x0fclaimsSupported\x120\n" +
+	"\x14end_session_endpoint\x18\f \x01(\tR\x12endSessionEndpoint\x12/\n" +
+	"\x13revocation_endpoint\x18\r \x01(\tR\x12revocationEndpoint\x125\n" +
+	"\x16introspection_endpoint\x18\x0e \x01(\tR\x15introspectionEndpoint\x122\n" +
+	"\x15grant_types_supported\x18\x0f \x03(\tR\x13grantTypesSupported\x12G\n" +
+	" code_challenge_methods_supported\x18\x10 \x03(\tR\x1dcodeChallengeMethodsSupported\"\x9e\x01\n" +
 	"\n" +
 	"JSONWebKey\x12\x10\n" +
 	"\x03kty\x18\x01 \x01(\tR\x03kty\x12\x10\n" +
@@ -736,7 +658,7 @@ const file_core_v1_oidc_proto_rawDesc = "" +
 	"\x01y\x18\b \x01(\tR\x01y\x12\x10\n" +
 	"\x03crv\x18\t \x01(\tR\x03crv\"7\n" +
 	"\fJWKSResponse\x12'\n" +
-	"\x04keys\x18\x01 \x03(\v2\x13.core.v1.JSONWebKeyR\x04keys\"\x95\x02\n" +
+	"\x04keys\x18\x01 \x03(\v2\x13.core.v1.JSONWebKeyR\x04keys\"\xad\x02\n" +
 	"\x10UserInfoResponse\x12\x10\n" +
 	"\x03sub\x18\x01 \x01(\tR\x03sub\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +
@@ -745,35 +667,24 @@ const file_core_v1_oidc_proto_rawDesc = "" +
 	"\x0eemail_verified\x18\x05 \x01(\bR\remailVerified\x12!\n" +
 	"\fphone_number\x18\x06 \x01(\tR\vphoneNumber\x122\n" +
 	"\x15phone_number_verified\x18\a \x01(\bR\x13phoneNumberVerified\x12\x18\n" +
-	"\apicture\x18\b \x01(\tR\apicture\"\x86\x01\n" +
+	"\apicture\x18\b \x01(\tR\apicture\x12\x16\n" +
+	"\x06groups\x18\t \x03(\tR\x06groups\"\xa3\x01\n" +
 	"\x11EndSessionRequest\x12\"\n" +
 	"\rid_token_hint\x18\x01 \x01(\tR\vidTokenHint\x127\n" +
 	"\x18post_logout_redirect_uri\x18\x02 \x01(\tR\x15postLogoutRedirectUri\x12\x14\n" +
-	"\x05state\x18\x03 \x01(\tR\x05state\"o\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x1b\n" +
+	"\tclient_id\x18\x04 \x01(\tR\bclientId\"o\n" +
 	"\x12EndSessionResponse\x12!\n" +
 	"\fredirect_url\x18\x01 \x01(\tR\vredirectUrl\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
 	"\n" +
-	"logged_out\x18\x03 \x01(\bR\tloggedOut\"T\n" +
-	"\x1aDeviceAuthorizationRequest\x12 \n" +
-	"\tclient_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bclientId\x12\x14\n" +
-	"\x05scope\x18\x02 \x01(\tR\x05scope\"\xfd\x01\n" +
-	"\x1bDeviceAuthorizationResponse\x12\x1f\n" +
-	"\vdevice_code\x18\x01 \x01(\tR\n" +
-	"deviceCode\x12\x1b\n" +
-	"\tuser_code\x18\x02 \x01(\tR\buserCode\x12)\n" +
-	"\x10verification_uri\x18\x03 \x01(\tR\x0fverificationUri\x12:\n" +
-	"\x19verification_uri_complete\x18\x04 \x01(\tR\x17verificationUriComplete\x12\x1d\n" +
-	"\n" +
-	"expires_in\x18\x05 \x01(\x05R\texpiresIn\x12\x1a\n" +
-	"\binterval\x18\x06 \x01(\x05R\binterval2\x91\x04\n" +
+	"logged_out\x18\x03 \x01(\bR\tloggedOut2\x86\x03\n" +
 	"\vOIDCService\x12j\n" +
 	"\tDiscovery\x12\x16.google.protobuf.Empty\x1a\x1a.core.v1.DiscoveryResponse\")\x82\xd3\xe4\x93\x02#\x12!/.well-known/openid-configuration\x12U\n" +
 	"\x04JWKS\x12\x16.google.protobuf.Empty\x1a\x15.core.v1.JWKSResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/.well-known/jwks.json\x12V\n" +
 	"\bUserInfo\x12\x16.google.protobuf.Empty\x1a\x19.core.v1.UserInfoResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/oauth/userinfo\x12\\\n" +
 	"\n" +
-	"EndSession\x12\x1a.core.v1.EndSessionRequest\x1a\x1b.core.v1.EndSessionResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/oauth/logout\x12\x88\x01\n" +
-	"\x13DeviceAuthorization\x12#.core.v1.DeviceAuthorizationRequest\x1a$.core.v1.DeviceAuthorizationResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/oauth/device_authorizationB\x8d\x01\n" +
+	"EndSession\x12\x1a.core.v1.EndSessionRequest\x1a\x1b.core.v1.EndSessionResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/oauth/logoutB\x8d\x01\n" +
 	"\vcom.core.v1B\tOidcProtoP\x01Z6github.com/aqcool/cool-platform/api/gen/core/v1;corev1\xa2\x02\x03CXX\xaa\x02\aCore.V1\xca\x02\aCore\\V1\xe2\x02\x13Core\\V1\\GPBMetadata\xea\x02\bCore::V1b\x06proto3"
 
 var (
@@ -788,32 +699,28 @@ func file_core_v1_oidc_proto_rawDescGZIP() []byte {
 	return file_core_v1_oidc_proto_rawDescData
 }
 
-var file_core_v1_oidc_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_core_v1_oidc_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_core_v1_oidc_proto_goTypes = []any{
-	(*DiscoveryResponse)(nil),           // 0: core.v1.DiscoveryResponse
-	(*JSONWebKey)(nil),                  // 1: core.v1.JSONWebKey
-	(*JWKSResponse)(nil),                // 2: core.v1.JWKSResponse
-	(*UserInfoResponse)(nil),            // 3: core.v1.UserInfoResponse
-	(*EndSessionRequest)(nil),           // 4: core.v1.EndSessionRequest
-	(*EndSessionResponse)(nil),          // 5: core.v1.EndSessionResponse
-	(*DeviceAuthorizationRequest)(nil),  // 6: core.v1.DeviceAuthorizationRequest
-	(*DeviceAuthorizationResponse)(nil), // 7: core.v1.DeviceAuthorizationResponse
-	(*emptypb.Empty)(nil),               // 8: google.protobuf.Empty
+	(*DiscoveryResponse)(nil),  // 0: core.v1.DiscoveryResponse
+	(*JSONWebKey)(nil),         // 1: core.v1.JSONWebKey
+	(*JWKSResponse)(nil),       // 2: core.v1.JWKSResponse
+	(*UserInfoResponse)(nil),   // 3: core.v1.UserInfoResponse
+	(*EndSessionRequest)(nil),  // 4: core.v1.EndSessionRequest
+	(*EndSessionResponse)(nil), // 5: core.v1.EndSessionResponse
+	(*emptypb.Empty)(nil),      // 6: google.protobuf.Empty
 }
 var file_core_v1_oidc_proto_depIdxs = []int32{
 	1, // 0: core.v1.JWKSResponse.keys:type_name -> core.v1.JSONWebKey
-	8, // 1: core.v1.OIDCService.Discovery:input_type -> google.protobuf.Empty
-	8, // 2: core.v1.OIDCService.JWKS:input_type -> google.protobuf.Empty
-	8, // 3: core.v1.OIDCService.UserInfo:input_type -> google.protobuf.Empty
+	6, // 1: core.v1.OIDCService.Discovery:input_type -> google.protobuf.Empty
+	6, // 2: core.v1.OIDCService.JWKS:input_type -> google.protobuf.Empty
+	6, // 3: core.v1.OIDCService.UserInfo:input_type -> google.protobuf.Empty
 	4, // 4: core.v1.OIDCService.EndSession:input_type -> core.v1.EndSessionRequest
-	6, // 5: core.v1.OIDCService.DeviceAuthorization:input_type -> core.v1.DeviceAuthorizationRequest
-	0, // 6: core.v1.OIDCService.Discovery:output_type -> core.v1.DiscoveryResponse
-	2, // 7: core.v1.OIDCService.JWKS:output_type -> core.v1.JWKSResponse
-	3, // 8: core.v1.OIDCService.UserInfo:output_type -> core.v1.UserInfoResponse
-	5, // 9: core.v1.OIDCService.EndSession:output_type -> core.v1.EndSessionResponse
-	7, // 10: core.v1.OIDCService.DeviceAuthorization:output_type -> core.v1.DeviceAuthorizationResponse
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
+	0, // 5: core.v1.OIDCService.Discovery:output_type -> core.v1.DiscoveryResponse
+	2, // 6: core.v1.OIDCService.JWKS:output_type -> core.v1.JWKSResponse
+	3, // 7: core.v1.OIDCService.UserInfo:output_type -> core.v1.UserInfoResponse
+	5, // 8: core.v1.OIDCService.EndSession:output_type -> core.v1.EndSessionResponse
+	5, // [5:9] is the sub-list for method output_type
+	1, // [1:5] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -830,7 +737,7 @@ func file_core_v1_oidc_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_oidc_proto_rawDesc), len(file_core_v1_oidc_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

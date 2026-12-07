@@ -32,7 +32,8 @@ const (
 	AuthService_SendEmailCode_FullMethodName       = "/core.v1.AuthService/SendEmailCode"
 	AuthService_ResetPassword_FullMethodName       = "/core.v1.AuthService/ResetPassword"
 	AuthService_SendResetCode_FullMethodName       = "/core.v1.AuthService/SendResetCode"
-	AuthService_UnlockAccount_FullMethodName       = "/core.v1.AuthService/UnlockAccount"
+	AuthService_GetActivationInfo_FullMethodName   = "/core.v1.AuthService/GetActivationInfo"
+	AuthService_ActivateAccount_FullMethodName     = "/core.v1.AuthService/ActivateAccount"
 	AuthService_Register_FullMethodName            = "/core.v1.AuthService/Register"
 	AuthService_SendRegisterCode_FullMethodName    = "/core.v1.AuthService/SendRegisterCode"
 	AuthService_ListTrustedDevices_FullMethodName  = "/core.v1.AuthService/ListTrustedDevices"
@@ -74,8 +75,10 @@ type AuthServiceClient interface {
 	ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// SendResetCode 发送重置密码验证码
 	SendResetCode(ctx context.Context, in *SendResetCodeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// UnlockAccount 解锁账号
-	UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// GetActivationInfo 查询受邀账号激活链接详情
+	GetActivationInfo(ctx context.Context, in *GetActivationInfoRequest, opts ...grpc.CallOption) (*GetActivationInfoResponse, error)
+	// ActivateAccount 通过受邀链接设置密码并激活账号
+	ActivateAccount(ctx context.Context, in *ActivateAccountRequest, opts ...grpc.CallOption) (*AuthLoginResponse, error)
 	// Register 注册
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterResponse, error)
 	// SendRegisterCode 发送注册验证码
@@ -224,10 +227,20 @@ func (c *authServiceClient) SendResetCode(ctx context.Context, in *SendResetCode
 	return out, nil
 }
 
-func (c *authServiceClient) UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *authServiceClient) GetActivationInfo(ctx context.Context, in *GetActivationInfoRequest, opts ...grpc.CallOption) (*GetActivationInfoResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, AuthService_UnlockAccount_FullMethodName, in, out, cOpts...)
+	out := new(GetActivationInfoResponse)
+	err := c.cc.Invoke(ctx, AuthService_GetActivationInfo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) ActivateAccount(ctx context.Context, in *ActivateAccountRequest, opts ...grpc.CallOption) (*AuthLoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuthLoginResponse)
+	err := c.cc.Invoke(ctx, AuthService_ActivateAccount_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -354,8 +367,10 @@ type AuthServiceServer interface {
 	ResetPassword(context.Context, *ResetPasswordRequest) (*emptypb.Empty, error)
 	// SendResetCode 发送重置密码验证码
 	SendResetCode(context.Context, *SendResetCodeRequest) (*emptypb.Empty, error)
-	// UnlockAccount 解锁账号
-	UnlockAccount(context.Context, *UnlockAccountRequest) (*emptypb.Empty, error)
+	// GetActivationInfo 查询受邀账号激活链接详情
+	GetActivationInfo(context.Context, *GetActivationInfoRequest) (*GetActivationInfoResponse, error)
+	// ActivateAccount 通过受邀链接设置密码并激活账号
+	ActivateAccount(context.Context, *ActivateAccountRequest) (*AuthLoginResponse, error)
 	// Register 注册
 	Register(context.Context, *RegisterRequest) (*RegisterResponse, error)
 	// SendRegisterCode 发送注册验证码
@@ -420,8 +435,11 @@ func (UnimplementedAuthServiceServer) ResetPassword(context.Context, *ResetPassw
 func (UnimplementedAuthServiceServer) SendResetCode(context.Context, *SendResetCodeRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendResetCode not implemented")
 }
-func (UnimplementedAuthServiceServer) UnlockAccount(context.Context, *UnlockAccountRequest) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method UnlockAccount not implemented")
+func (UnimplementedAuthServiceServer) GetActivationInfo(context.Context, *GetActivationInfoRequest) (*GetActivationInfoResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetActivationInfo not implemented")
+}
+func (UnimplementedAuthServiceServer) ActivateAccount(context.Context, *ActivateAccountRequest) (*AuthLoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ActivateAccount not implemented")
 }
 func (UnimplementedAuthServiceServer) Register(context.Context, *RegisterRequest) (*RegisterResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Register not implemented")
@@ -687,20 +705,38 @@ func _AuthService_SendResetCode_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AuthService_UnlockAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UnlockAccountRequest)
+func _AuthService_GetActivationInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetActivationInfoRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AuthServiceServer).UnlockAccount(ctx, in)
+		return srv.(AuthServiceServer).GetActivationInfo(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AuthService_UnlockAccount_FullMethodName,
+		FullMethod: AuthService_GetActivationInfo_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthServiceServer).UnlockAccount(ctx, req.(*UnlockAccountRequest))
+		return srv.(AuthServiceServer).GetActivationInfo(ctx, req.(*GetActivationInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_ActivateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivateAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ActivateAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ActivateAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ActivateAccount(ctx, req.(*ActivateAccountRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -923,8 +959,12 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _AuthService_SendResetCode_Handler,
 		},
 		{
-			MethodName: "UnlockAccount",
-			Handler:    _AuthService_UnlockAccount_Handler,
+			MethodName: "GetActivationInfo",
+			Handler:    _AuthService_GetActivationInfo_Handler,
+		},
+		{
+			MethodName: "ActivateAccount",
+			Handler:    _AuthService_ActivateAccount_Handler,
 		},
 		{
 			MethodName: "Register",

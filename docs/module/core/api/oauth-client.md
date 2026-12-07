@@ -6,7 +6,7 @@ OAuth 客户端管理服务提供 OAuth 2.0 客户端应用的注册、管理和
 
 > **严格租户隔离约束**：OAuth 客户端严格按可信身份上下文（`claims.TenantID`）隔离。创建与列表查询始终使用当前令牌中的 `TenantID`（不信任客户端传入的 `tenant_id`）；详情、更新、删除与密钥重新生成在 Biz 与 Data 双层校验租户归属，非平台超管严禁访问或修改其他租户的客户端（返回 `403` / `404`）。
 
-平台预置的公共客户端 `web-console` 对应 Web 控制台。平台超级管理员可在接入管理列表查看它。其回调地址由部署种子配置，客户端修改、删除和重置密钥接口对该应用返回 403。
+平台预置的第一方公共客户端 `web-console`（平台控制台）与 `web-mindcore`（MindCore 智能中枢）由种子脚本初始化在平台域（`tenant_id = 0`）。平台超级管理员可在接入管理列表查看它们。其回调地址由部署种子配置，客户端修改、删除和重置密钥接口对这些应用返回 403。
 
 ## 接口列表
 
@@ -37,10 +37,11 @@ Content-Type: application/json
 |------|------|------|------|
 | `tenant_id` | int64 | 否 | 兼容字段；服务端强制以当前认证身份的 `TenantID` 为准 |
 | `name` | string | 是 | 应用名称 |
-| `redirect_uris` | string[] | 是 | 回调地址白名单 |
+| `redirect_uris` | string[] | 否 | 回调地址白名单（创建时可留空，后续可在详情页配置；机器对机器应用无需配置） |
 | `grant_types` | string[] | 否 | 授权类型列表 |
 | `scopes` | string[] | 否 | 允许的权限范围 |
 | `is_confidential` | bool | 否 | 是否机密客户端 |
+| `is_third_party` | bool | 否 | 是否第三方应用，默认 `false` |
 | `token_lifetime` | int32 | 否 | Token 有效期（秒），默认 43200（12 小时） |
 | `refresh_token_lifetime` | int32 | 否 | Refresh Token 有效期（秒），默认 604800 |
 | `description` | string | 否 | 应用描述 |
@@ -60,6 +61,7 @@ Content-Type: application/json
     "grant_types": ["authorization_code", "refresh_token"],
     "scopes": ["openid", "profile", "email"],
     "is_confidential": true,
+    "is_third_party": false,
     "token_lifetime": 43200,
     "refresh_token_lifetime": 604800,
     "description": "iOS/Android 移动应用",
@@ -106,6 +108,7 @@ Authorization: Bearer {token}
 | `tenant_id` | int64 | 兼容字段；服务端强制按当前认证身份的 `TenantID` 过滤 |
 | `page` | int32 | 页码，默认 1 |
 | `page_size` | int32 | 每页数量，默认 20 |
+| `is_third_party` | bool | 可选，按我的应用（`false`）或第三方应用（`true`）筛选 |
 
 **响应**：
 
@@ -162,6 +165,15 @@ Content-Type: application/json
 | `logo_url` | string | 否 | 应用 Logo URL |
 | `homepage_url` | string | 否 | 应用主页 |
 | `status` | int32 | 否 | 状态：1 启用，2 禁用 |
+| `require_pkce` | bool | 否 | 是否强制 PKCE（S256） |
+| `cors_origins` | string[] | 否 | 允许的 CORS 来源白名单 |
+| `id_token_lifetime` | int32 | 否 | ID Token 有效期（秒） |
+| `require_mfa` | bool | 否 | 是否强制要求 MFA（开启后非第一方客户端在授权前校验会话已完成多因素认证） |
+| `allowed_audiences` | string[] | 否 | 允许的受众（Audience）列表 |
+| `post_logout_redirect_uris` | string[] | 否 | 退出登录后重定向 URI 白名单 |
+| `custom_data` | string | 否 | 应用自定义扩展元数据（合法 JSON 对象字符串） |
+| `access_policy` | string | 否 | 应用级访问授权策略（合法 JSON 对象，`mode` 为 `allow_all` 或 `restricted`） |
+| `update_redirect_uris` / `update_cors_origins` / `update_post_logout_redirect_uris` / `update_allowed_audiences` / `update_homepage_url` / `update_description` | bool | 否 | 显式清空或替换对应列表/可清空字符串字段的标记 |
 
 **响应**：返回更新后的 OAuthClient 对象
 
@@ -236,6 +248,14 @@ Content-Type: application/json
 | `is_confidential` | bool | 是否机密客户端 |
 | `token_lifetime` | int32 | Token 有效期（秒） |
 | `refresh_token_lifetime` | int32 | Refresh Token 有效期（秒） |
+| `id_token_lifetime` | int32 | ID Token 有效期（秒） |
+| `require_pkce` | bool | 是否强制 PKCE（S256） |
+| `cors_origins` | string[] | 允许的 CORS 来源 |
+| `require_mfa` | bool | 是否要求 MFA |
+| `allowed_audiences` | string[] | 允许的受众列表 |
+| `post_logout_redirect_uris` | string[] | 登出后回调地址白名单 |
+| `custom_data` | string | 应用自定义扩展数据（JSON 对象） |
+| `access_policy` | string | 应用级访问授权策略（JSON 对象） |
 | `description` | string | 应用描述 |
 | `logo_url` | string | 应用 Logo URL |
 | `homepage_url` | string | 应用主页 |
@@ -249,12 +269,9 @@ Content-Type: application/json
 
 | 类型 | 说明 |
 |------|------|
-| `authorization_code` | 授权码模式（推荐） |
-| `implicit` | 隐式授权模式 |
-| `password` | 密码凭证模式 |
-| `client_credentials` | 客户端凭证模式 |
-| `refresh_token` | 刷新 Token |
-| `device_code` | 设备码模式 |
+| `authorization_code` | 授权码模式（推荐，支持 PKCE S256） |
+| `client_credentials` | 客户端凭证模式（M2M） |
+| `refresh_token` | 刷新 Token（令牌族轮换） |
 
 ---
 

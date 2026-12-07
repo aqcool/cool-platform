@@ -2,12 +2,11 @@ package data
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
+	"github.com/aqcool/cool-platform/app/core/internal/data/ent/roleinclusion"
 	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/aip-go/ents"
 	"github.com/yitter/idgenerator-go/idgen"
@@ -63,6 +62,21 @@ func (r *roleRepo) FindByKey(ctx context.Context, key string) (*ent.Role, error)
 	return po, nil
 }
 
+func (r *roleRepo) FindByScopeKey(ctx context.Context, appID int64, key string) (*ent.Role, error) {
+	query := r.data.db.Role.Query().Where(role.AppIDEQ(appID), role.KeyEQ(key))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(role.TenantIDEQ(tenantID))
+	}
+	po, err := query.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrRoleNotFound
+		}
+		return nil, err
+	}
+	return po, nil
+}
+
 func (r *roleRepo) ListRoles(ctx context.Context, opts ...biz.ListOption) ([]*ent.Role, int, error) {
 	o := biz.ListOptions{}
 	for _, opt := range opts {
@@ -72,6 +86,9 @@ func (r *roleRepo) ListRoles(ctx context.Context, opts ...biz.ListOption) ([]*en
 	query := r.data.db.Role.Query().Where(ents.ApplyFilter(o.Filter))
 	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
 		query.Where(role.TenantIDEQ(tenantID))
+	}
+	if appID, ok := o.Int64Filters["app_id"]; ok {
+		query.Where(role.AppIDEQ(appID))
 	}
 
 	total, err := query.Clone().Count(ctx)
@@ -94,40 +111,17 @@ func (r *roleRepo) ListRoles(ctx context.Context, opts ...biz.ListOption) ([]*en
 func (r *roleRepo) CreateRole(ctx context.Context, rl *ent.Role) (*ent.Role, error) {
 	newID := idgen.NextId()
 
-	var level int
-	var tree string
-	if rl.Pid > 0 {
-		parent, err := r.FindByID(ctx, rl.Pid)
-		if err != nil {
-			return nil, err
-		}
-		level = parent.Level + 1
-		tree = fmt.Sprintf("%s,%d", parent.Tree, newID)
-	} else {
-		level = 0
-		tree = fmt.Sprintf("%d", newID)
-	}
-
 	create := r.data.db.Role.Create().
 		SetID(newID).
 		SetTenantID(rl.TenantID).
+		SetAppID(rl.AppID).
 		SetName(rl.Name).
 		SetKey(rl.Key).
-		SetDataScope(rl.DataScope).
-		SetPid(rl.Pid).
-		SetLevel(level).
-		SetTree(tree).
 		SetRemark(rl.Remark).
 		SetSort(rl.Sort).
-		SetStatus(rl.Status)
-
-	if rl.CustomDept != nil {
-		create.SetCustomDept(rl.CustomDept)
-	}
-
-	if rl.AccessPolicy != nil {
-		create.SetAccessPolicy(rl.AccessPolicy)
-	}
+		SetStatus(rl.Status).
+		SetNillableValidFrom(rl.ValidFrom).
+		SetNillableValidUntil(rl.ValidUntil)
 
 	po, err := create.Save(ctx)
 	if err != nil {
@@ -145,19 +139,20 @@ func (r *roleRepo) UpdateRole(ctx context.Context, rl *ent.Role) (*ent.Role, err
 	update := r.data.db.Role.UpdateOne(current).
 		SetName(rl.Name).
 		SetKey(rl.Key).
-		SetDataScope(rl.DataScope).
 		SetRemark(rl.Remark).
 		SetSort(rl.Sort).
 		SetStatus(rl.Status)
 
-	if rl.CustomDept != nil {
-		update.SetCustomDept(rl.CustomDept)
+	if rl.ValidFrom != nil {
+		update.SetValidFrom(*rl.ValidFrom)
+	} else {
+		update.ClearValidFrom()
 	}
 
-	if rl.AccessPolicy != nil {
-		update.SetAccessPolicy(rl.AccessPolicy)
+	if rl.ValidUntil != nil {
+		update.SetValidUntil(*rl.ValidUntil)
 	} else {
-		update.ClearAccessPolicy()
+		update.ClearValidUntil()
 	}
 
 	po, err := update.Save(ctx)
@@ -172,114 +167,111 @@ func (r *roleRepo) DeleteRole(ctx context.Context, id int64) error {
 	if err != nil {
 		return err
 	}
-	return r.data.db.Role.DeleteOneID(current.ID).Exec(ctx)
-}
-
-func (r *roleRepo) ListByPID(ctx context.Context, pid int64) ([]*ent.Role, error) {
-	query := r.data.db.Role.Query().Where(role.PidEQ(pid))
-	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
-		query.Where(role.TenantIDEQ(tenantID))
-	}
-	return query.All(ctx)
-}
-
-func (r *roleRepo) ListByTreePrefix(ctx context.Context, treePrefix string) ([]*ent.Role, error) {
-	query := r.data.db.Role.Query().Where(role.TreeHasPrefix(treePrefix))
-	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
-		query.Where(role.TenantIDEQ(tenantID))
-	}
-	return query.All(ctx)
-}
-
-func (r *roleRepo) UpdateTreePath(ctx context.Context, id int64, level int, tree string) error {
-	current, err := r.FindByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	_, err = r.data.db.Role.UpdateOne(current).
-		SetLevel(level).
-		SetTree(tree).
-		Save(ctx)
-	return err
-}
-
-func (r *roleRepo) DeleteWithDescendants(ctx context.Context, id int64) error {
-	// Get the role to delete
-	roleEntity, err := r.FindByID(ctx, id)
-	if err != nil {
-		return err
-	}
-
-	_, err = r.data.db.Role.Delete().Where(
-		role.TreeHasPrefix(roleEntity.Tree),
-		role.TenantIDEQ(roleEntity.TenantID),
-	).Exec(ctx)
-	return err
-}
-
-// MoveRoleTree 在事务中移动角色及其所有后代到新的树路径
-func (r *roleRepo) MoveRoleTree(ctx context.Context, roleID, newParentID int64, newLevel int, newTree string, oldTree string) error {
 	tx, err := r.data.db.Tx(ctx)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if v := recover(); v != nil {
-			_ = tx.Rollback()
-			panic(v)
+	defer func() { _ = tx.Rollback() }()
+
+	// 删除角色时同步清理其作为复合角色或被包含角色的关联边，避免悬挂关系。
+	if _, err := tx.RoleInclusion.Delete().
+		Where(
+			roleinclusion.TenantIDEQ(current.TenantID),
+			roleinclusion.Or(
+				roleinclusion.RoleIDEQ(current.ID),
+				roleinclusion.IncludedRoleIDEQ(current.ID),
+			),
+		).
+		Exec(ctx); err != nil {
+		return err
+	}
+	if err := tx.Role.DeleteOneID(current.ID).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *roleRepo) ListIncludedRoleIDs(ctx context.Context, roleID int64) ([]int64, error) {
+	query := r.data.db.RoleInclusion.Query().
+		Where(roleinclusion.RoleIDEQ(roleID)).
+		Order(ent.Asc(roleinclusion.FieldID))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(roleinclusion.TenantIDEQ(tenantID))
+	}
+	rows, err := query.Select(roleinclusion.FieldIncludedRoleID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.IncludedRoleID)
+	}
+	return ids, nil
+}
+
+func (r *roleRepo) ListInclusionsByRoleIDs(ctx context.Context, roleIDs []int64) (map[int64][]int64, error) {
+	result := make(map[int64][]int64)
+	if len(roleIDs) == 0 {
+		return result, nil
+	}
+	query := r.data.db.RoleInclusion.Query().
+		Where(roleinclusion.RoleIDIn(roleIDs...)).
+		Order(ent.Asc(roleinclusion.FieldID))
+	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
+		query.Where(roleinclusion.TenantIDEQ(tenantID))
+	}
+	rows, err := query.Select(roleinclusion.FieldRoleID, roleinclusion.FieldIncludedRoleID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		result[row.RoleID] = append(result[row.RoleID], row.IncludedRoleID)
+	}
+	return result, nil
+}
+
+func (r *roleRepo) ListAllInclusions(ctx context.Context, tenantID int64) (map[int64][]int64, error) {
+	rows, err := r.data.db.RoleInclusion.Query().
+		Where(roleinclusion.TenantIDEQ(tenantID)).
+		Order(ent.Asc(roleinclusion.FieldID)).
+		Select(roleinclusion.FieldRoleID, roleinclusion.FieldIncludedRoleID).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[int64][]int64)
+	for _, row := range rows {
+		result[row.RoleID] = append(result[row.RoleID], row.IncludedRoleID)
+	}
+	return result, nil
+}
+
+func (r *roleRepo) ReplaceRoleInclusions(ctx context.Context, tenantID, roleID int64, includedRoleIDs []int64) error {
+	tx, err := r.data.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.RoleInclusion.Delete().
+		Where(
+			roleinclusion.TenantIDEQ(tenantID),
+			roleinclusion.RoleIDEQ(roleID),
+		).
+		Exec(ctx); err != nil {
+		return err
+	}
+	if len(includedRoleIDs) > 0 {
+		bulk := make([]*ent.RoleInclusionCreate, 0, len(includedRoleIDs))
+		for _, incID := range includedRoleIDs {
+			bulk = append(bulk, tx.RoleInclusion.Create().
+				SetTenantID(tenantID).
+				SetRoleID(roleID).
+				SetIncludedRoleID(incID))
 		}
-	}()
-
-	// 1. 更新当前节点的树路径
-	tenantID := middleware.GetTenantIDFromContext(ctx)
-	currentQuery := tx.Role.Query().Where(role.IDEQ(roleID))
-	if tenantID > 0 {
-		currentQuery.Where(role.TenantIDEQ(tenantID))
-	}
-	current, err := currentQuery.Only(ctx)
-	if err != nil {
-		_ = tx.Rollback()
-		return err
-	}
-
-	_, err = tx.Role.UpdateOne(current).
-		SetPid(newParentID).
-		SetLevel(newLevel).
-		SetTree(newTree).
-		Save(ctx)
-	if err != nil {
-		_ = tx.Rollback()
-		return err
-	}
-
-	// 2. 查询所有后代节点
-	descendantQuery := tx.Role.Query().Where(role.TreeHasPrefix(oldTree))
-	if tenantID > 0 {
-		descendantQuery.Where(role.TenantIDEQ(tenantID))
-	}
-	descendants, err := descendantQuery.All(ctx)
-	if err != nil {
-		_ = tx.Rollback()
-		return err
-	}
-
-	// 3. 批量更新后代节点的树路径
-	for _, desc := range descendants {
-		if desc.ID == roleID {
-			continue // 跳过自己，已经更新
-		}
-		newDescTree := strings.Replace(desc.Tree, oldTree, newTree, 1)
-		newDescLevel := len(strings.Split(newDescTree, ",")) - 1
-
-		_, err = tx.Role.UpdateOneID(desc.ID).
-			SetLevel(newDescLevel).
-			SetTree(newDescTree).
-			Save(ctx)
-		if err != nil {
-			_ = tx.Rollback()
+		if err := tx.RoleInclusion.CreateBulk(bulk...).Exec(ctx); err != nil {
 			return err
 		}
 	}
-
 	return tx.Commit()
 }

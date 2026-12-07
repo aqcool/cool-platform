@@ -26,6 +26,9 @@ func (WebauthnCredential) Fields() []ent.Field {
 		// 主键
 		field.Int64("id").Unique().Immutable().Comment("凭证ID"),
 
+		// 租户关联
+		field.Int64("tenant_id").Default(0).Comment("租户ID"),
+
 		// 用户关联
 		field.Int64("user_id").Immutable().Comment("用户ID"),
 
@@ -40,6 +43,9 @@ func (WebauthnCredential) Fields() []ent.Field {
 
 		// AAGUID（认证器 GUID，标识认证器类型）
 		field.String("aaguid").MaxLen(64).Default("").Comment("认证器GUID"),
+
+		// 认证证明类型（none / basic / self / attca）
+		field.String("attestation_type").MaxLen(32).Default("none").Comment("认证证明类型"),
 
 		// 凭证类型
 		field.String("credential_type").MaxLen(32).Default("public-key").Comment("凭证类型"),
@@ -71,6 +77,8 @@ func (WebauthnCredential) Indexes() []ent.Index {
 	return []ent.Index{
 		// 用户 + 凭证ID 组合索引
 		index.Fields("user_id", "credential_id").Unique(),
+		// 租户 + 用户索引
+		index.Fields("tenant_id", "user_id"),
 		// 用户索引（查询用户所有凭证）
 		index.Fields("user_id"),
 	}

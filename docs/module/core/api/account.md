@@ -10,20 +10,20 @@
 - 创建请求的 `is_super` 只能省略或为 `false`；传入 `true` 返回 HTTP 403，reason 为 `ACCOUNT_SUPERUSER_READONLY`。
 - 更新接口接收完整账号快照，`is_super` 必须与详情返回的值一致。内置账号更新时须保留 `true`；传入 `false` 或省略该字段会被视为降级请求并返回 HTTP 403。仓储更新不写入此字段。
 - 内置超级管理员只允许本人通过用户身份更新资料，并且必须保持 `status = 1`；其他账号、API Key 或 OAuth 客户端不能代为修改。违反约束返回 HTTP 403，reason 为 `ACCOUNT_SUPERUSER_PROTECTED`。租户归属遵循下述所有账号通用的只读约束。
-- 内置超级管理员不能删除，拒绝发生在清理角色、岗位关系之前。本人修改密码和 MFA 的既有流程继续有效。
+- 内置超级管理员不能删除，拒绝发生在清理角色、用户组关系之前。本人修改密码和 MFA 的既有流程继续有效。
 - 这些规则同样约束已登录的超级管理员，不存在通过普通接口新增另一个超级管理员的例外。
 
 当前仓库没有自动创建或重置内置账号的启动流程。已有内置账号由部署数据或受控运维维护；服务启动不会覆盖其密码和配置。
 
 ## 租户写入边界
 
-- 账号创建采用入口中间件提供的可信租户 ID，忽略请求中的 `tenant_id`，缺少租户上下文返回 HTTP 401（`TENANT_NOT_FOUND`）。账号与部门、岗位校验共用同一租户范围。
+- 账号创建采用入口中间件提供的可信租户 ID，忽略请求中的 `tenant_id`，缺少租户上下文返回 HTTP 401（`TENANT_NOT_FOUND`）。账号与用户组校验共用同一租户范围。
 - 账号更新、删除和修改密码使用入口中间件提供的可信租户范围，数据库写语句同时约束账号 ID 与租户 ID。缺少租户上下文时返回 HTTP 401（`TENANT_NOT_FOUND`），不会执行无租户范围的写入。
 - 更新请求中的 `tenant_id` 必须与账号详情原值一致，普通账号和超级管理员均不能通过此接口迁移租户。变更该字段返回 HTTP 403（`ACCOUNT_TENANT_READONLY`）；仓储更新也不写入租户字段。
-- 目标账号不存在或属于其他租户时，更新、删除返回 HTTP 404（`Account`），不会修改该账号或清理其角色、岗位关系。数据库操作故障保留原错误语义，不伪装为账号不存在。
-- 删除账号与删除其 `account_post` 岗位关联在同一数据库事务内完成；关联清理失败时账号删除也会回滚。Casbin 角色策略继续由既有流程按当前租户清理，不属于该数据库事务。
-- 创建、更新账号时，非零 `dept_id` 必须对应当前租户的部门，`post_ids` 必须全部对应当前租户的岗位。校验失败返回 HTTP 404（部门为 `Dept`，岗位为 `POST`），并且不会写入账号或修改关联；部门、岗位查询故障直接传播。`dept_id = 0` 表示不绑定部门，更新时 `post_ids` 省略保持原绑定、空数组清除当前租户内的岗位绑定。
-- 岗位关联读取通过 `account` 和 `post` 两端同时限定租户，历史跨租户关联不会出现在账号详情中。本次不自动重分配或清理历史归属异常的数据。
+- 目标账号不存在或属于其他租户时，更新、删除返回 HTTP 404（`Account`），不会修改该账号或清理其角色、用户组关系。数据库操作故障保留原错误语义，不伪装为账号不存在。
+- 删除账号时同步清理其 `user_group_member` 用户组关联及 OpenFGA 中的角色、用户组和租户关系元组。
+- 创建、更新账号时，`group_ids` 与非零 `primary_group_id` 必须全部对应当前租户的用户组。校验失败返回 HTTP 404，并且不会写入账号或修改关联；`primary_group_id` 会自动并入所属用户组列表并标记 `is_primary = true`。
+- 修改邮箱或手机号后自动将对应的 `email_verified` / `phone_verified` 重置为 `false`，经验证码校验成功后置为 `true`。
 
 ## 接口列表
 
@@ -31,7 +31,7 @@
 
 `POST /v1/auth/check-identity` 和 `POST /v1/auth/login` 完成身份验证。控制台取得登录凭据后以 `web-console` 发起 OAuth 授权码流程。
 
-`GET /v1/account/access` 返回当前用户在当前租户的角色摘要及有效权限码。前端按这些权限码筛选静态路由。示例响应如下。
+`GET /v1/account/access` 返回当前用户在当前租户的有效角色摘要（含直属、用户组及上级组继承、角色包含）及有效权限码。前端按这些权限码筛选静态路由。示例响应如下。
 
 ```json
 {
@@ -58,6 +58,47 @@ GET /v1/account/profile
 Authorization: Bearer {token}
 ```
 
+### 自助更新个人资料（已认证用户）
+
+```http
+POST /v1/account/profile
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "real_name": "张明",
+  "avatar": "https://example.com/avatar.png",
+  "remark": "平台研发"
+}
+```
+
+### 发送与校验邮箱/手机号验证码（已认证用户）
+
+```http
+POST /v1/account/contact/send-code
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "channel": "email",
+  "target": "user@example.com"
+}
+```
+
+```http
+POST /v1/account/contact/verify
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "channel": "email",
+  "target": "user@example.com",
+  "code": "123456"
+}
+```
+
+- 支持 `email` 与 `sms` 渠道；发送前校验目标格式与同租户唯一性，带 60 秒冷却与每小时 5 次限流，验证码 10 分钟有效（最多连续输错 5 次）。校验通过后更新对应联系字段并将 `email_verified` / `phone_verified` 置为 `true`。
+
 **响应**：
 
 ```json
@@ -65,7 +106,7 @@ Authorization: Bearer {token}
   "id": "1",
   "username": "admin",
   "real_name": "管理员",
-  "dept_id": "1",
+  "primary_group_id": "1",
   "role_id": "1",
   "avatar": "https://example.com/avatar.png",
   "email": "admin@example.com",
@@ -168,6 +209,7 @@ Authorization: Bearer {token}
 | `page` | int | 页码，从 1 开始 |
 | `filter` | string | 过滤条件 |
 | `order_by` | string | 排序字段 |
+| `group_id` | int64 | 可选，按所属用户组 ID（自动包含子孙组）过滤成员（列表项返回 `group_ids` 与 `primary_group_id`） |
 
 **支持的过滤字段**：
 
@@ -176,7 +218,6 @@ Authorization: Bearer {token}
 - `email` - 邮箱
 - `mobile` - 手机号
 - `status` - 状态
-- `dept_id` - 部门 ID
 - `role_id` - 角色 ID
 
 **响应**：
@@ -206,17 +247,60 @@ Content-Type: application/json
 {
   "username": "newuser",
   "password": "NewPassword1",
+  "must_change_password": true,
+  "send_invite": false,
   "real_name": "新用户",
   "email": "user@example.com",
   "mobile": "13800138001",
-  "dept_id": "1",
+  "primary_group_id": "1",
   "role_ids": [2],
   "is_super": false,
   "status": 1
 }
 ```
 
-**响应**：返回创建的账号对象。明文密码仅用于请求，服务端会按当前租户密码策略校验后进行哈希存储。
+- **直接设置初始密码**（`send_invite = false`，默认）：须提供符合租户密码策略的 `password`，可选设置 `must_change_password = true` 要求成员首次登录时强制改密。
+- **发送邮箱激活链接**（`send_invite = true`）：无需提供 `password`，须提供同租户唯一有效邮箱 `email`；创建后账号状态为 `3`（未激活），服务端签发 24 小时一次性激活链接并投递邮件（邮件通道未配置或发送失败时回滚账号创建）。
+
+**响应**：返回创建的账号对象（含 `must_change_password` 字段；`status: 1` 正常、`2` 禁用、`3` 未激活）。
+
+---
+
+### 管理员重置账号密码
+
+```http
+POST /v1/account/reset-password
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "account_id": 1001,
+  "new_password": "TempPassword1",
+  "must_change_password": true
+}
+```
+
+**说明**：按租户密码复杂度校验并重置目标账号密码（可选置位 `must_change_password`），同时清除锁定并吊销目标账号所有现存令牌与会话；不允许非超级管理员重置超级管理员密码，也不支持对 `status = 3` 未激活账号使用。
+
+**响应**：空对象。
+
+---
+
+### 管理员重发邀请激活链接
+
+```http
+POST /v1/account/resend-invite
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "account_id": 1001
+}
+```
+
+**说明**：为仍处于 `status = 3`（未激活）且绑定有效邮箱的账号重新签发 24 小时激活令牌并发送激活邮件。
+
+**响应**：空对象。
 
 ---
 

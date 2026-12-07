@@ -19,6 +19,10 @@ type Permission struct {
 	// ID of the ent.
 	// 权限ID
 	ID int64 `json:"id,omitempty"`
+	// 所属租户ID（0=平台内置）
+	TenantID int64 `json:"tenant_id,omitempty"`
+	// 所属应用ID（0=平台全局）
+	AppID int64 `json:"app_id,omitempty"`
 	// 权限名称
 	Name string `json:"name,omitempty"`
 	// 权限编码
@@ -76,7 +80,7 @@ func (*Permission) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case permission.FieldID, permission.FieldGroupID, permission.FieldType, permission.FieldSort, permission.FieldStatus:
+		case permission.FieldID, permission.FieldTenantID, permission.FieldAppID, permission.FieldGroupID, permission.FieldType, permission.FieldSort, permission.FieldStatus:
 			values[i] = new(sql.NullInt64)
 		case permission.FieldName, permission.FieldCode, permission.FieldResource, permission.FieldAction, permission.FieldPath, permission.FieldMethod, permission.FieldDescription:
 			values[i] = new(sql.NullString)
@@ -103,6 +107,18 @@ func (_m *Permission) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int64(value.Int64)
+		case permission.FieldTenantID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+			} else if value.Valid {
+				_m.TenantID = value.Int64
+			}
+		case permission.FieldAppID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field app_id", values[i])
+			} else if value.Valid {
+				_m.AppID = value.Int64
+			}
 		case permission.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
@@ -222,6 +238,12 @@ func (_m *Permission) String() string {
 	var builder strings.Builder
 	builder.WriteString("Permission(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("tenant_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString(", ")
+	builder.WriteString("app_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AppID))
+	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")

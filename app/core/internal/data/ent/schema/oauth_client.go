@@ -35,6 +35,7 @@ func (OAuthClient) Fields() []ent.Field {
 		field.Strings("grant_types").Optional().Comment("授权类型列表"),
 		field.Strings("scopes").Optional().Comment("允许的权限范围"),
 		field.Bool("is_confidential").Default(true).Comment("是否机密客户端"),
+		field.Bool("is_third_party").Default(false).Comment("是否第三方应用"),
 		field.Int("token_lifetime").Default(43200).Comment("Token有效期(秒)"),
 		field.Int("refresh_token_lifetime").Default(604800).Comment("Refresh Token有效期(秒)"),
 		// 新增字段：PKCE 支持
@@ -46,6 +47,9 @@ func (OAuthClient) Fields() []ent.Field {
 		// 新增字段：安全配置
 		field.Bool("require_mfa").Default(false).Comment("是否要求 MFA"),
 		field.Strings("allowed_audiences").Optional().Comment("允许的受众列表"),
+		field.Strings("post_logout_redirect_uris").Optional().Comment("登出后回调地址白名单"),
+		field.Text("custom_data").Optional().Comment("应用自定义扩展数据(JSON)"),
+		field.Text("access_policy").Optional().Comment("应用级访问授权策略(JSON)"),
 		field.String("description").Default("").Optional().MaxLen(500).Comment("应用描述"),
 		field.String("logo_url").Default("").Optional().MaxLen(255).Comment("应用Logo"),
 		field.String("homepage_url").Default("").Optional().MaxLen(255).Comment("应用主页"),

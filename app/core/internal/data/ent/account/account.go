@@ -15,30 +15,26 @@ const (
 	FieldID = "id"
 	// FieldTenantID holds the string denoting the tenant_id field in the database.
 	FieldTenantID = "tenant_id"
-	// FieldDeptID holds the string denoting the dept_id field in the database.
-	FieldDeptID = "dept_id"
 	// FieldRealName holds the string denoting the real_name field in the database.
 	FieldRealName = "real_name"
 	// FieldUsername holds the string denoting the username field in the database.
 	FieldUsername = "username"
 	// FieldPasswordHash holds the string denoting the password_hash field in the database.
 	FieldPasswordHash = "password_hash"
-	// FieldSalt holds the string denoting the salt field in the database.
-	FieldSalt = "salt"
-	// FieldPasswordResetToken holds the string denoting the password_reset_token field in the database.
-	FieldPasswordResetToken = "password_reset_token"
 	// FieldPasswordChangedAt holds the string denoting the password_changed_at field in the database.
 	FieldPasswordChangedAt = "password_changed_at"
 	// FieldPasswordHistory holds the string denoting the password_history field in the database.
 	FieldPasswordHistory = "password_history"
 	// FieldAvatar holds the string denoting the avatar field in the database.
 	FieldAvatar = "avatar"
-	// FieldSex holds the string denoting the sex field in the database.
-	FieldSex = "sex"
 	// FieldEmail holds the string denoting the email field in the database.
 	FieldEmail = "email"
+	// FieldEmailVerified holds the string denoting the email_verified field in the database.
+	FieldEmailVerified = "email_verified"
 	// FieldMobile holds the string denoting the mobile field in the database.
 	FieldMobile = "mobile"
+	// FieldPhoneVerified holds the string denoting the phone_verified field in the database.
+	FieldPhoneVerified = "phone_verified"
 	// FieldLastActiveAt holds the string denoting the last_active_at field in the database.
 	FieldLastActiveAt = "last_active_at"
 	// FieldFailedLoginCount holds the string denoting the failed_login_count field in the database.
@@ -53,6 +49,8 @@ const (
 	FieldMfaEnabled = "mfa_enabled"
 	// FieldMfaEnforced holds the string denoting the mfa_enforced field in the database.
 	FieldMfaEnforced = "mfa_enforced"
+	// FieldMustChangePassword holds the string denoting the must_change_password field in the database.
+	FieldMustChangePassword = "must_change_password"
 	// FieldRemark holds the string denoting the remark field in the database.
 	FieldRemark = "remark"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -73,18 +71,16 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldTenantID,
-	FieldDeptID,
 	FieldRealName,
 	FieldUsername,
 	FieldPasswordHash,
-	FieldSalt,
-	FieldPasswordResetToken,
 	FieldPasswordChangedAt,
 	FieldPasswordHistory,
 	FieldAvatar,
-	FieldSex,
 	FieldEmail,
+	FieldEmailVerified,
 	FieldMobile,
+	FieldPhoneVerified,
 	FieldLastActiveAt,
 	FieldFailedLoginCount,
 	FieldLockedUntil,
@@ -92,6 +88,7 @@ var Columns = []string{
 	FieldLastLoginIP,
 	FieldMfaEnabled,
 	FieldMfaEnforced,
+	FieldMustChangePassword,
 	FieldRemark,
 	FieldStatus,
 	FieldCreatedAt,
@@ -113,22 +110,18 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
 	DefaultTenantID int64
-	// DefaultDeptID holds the default value on creation for the "dept_id" field.
-	DefaultDeptID int64
 	// DefaultRealName holds the default value on creation for the "real_name" field.
 	DefaultRealName string
-	// DefaultSalt holds the default value on creation for the "salt" field.
-	DefaultSalt string
-	// DefaultPasswordResetToken holds the default value on creation for the "password_reset_token" field.
-	DefaultPasswordResetToken string
 	// DefaultAvatar holds the default value on creation for the "avatar" field.
 	DefaultAvatar string
-	// DefaultSex holds the default value on creation for the "sex" field.
-	DefaultSex int
 	// DefaultEmail holds the default value on creation for the "email" field.
 	DefaultEmail string
+	// DefaultEmailVerified holds the default value on creation for the "email_verified" field.
+	DefaultEmailVerified bool
 	// DefaultMobile holds the default value on creation for the "mobile" field.
 	DefaultMobile string
+	// DefaultPhoneVerified holds the default value on creation for the "phone_verified" field.
+	DefaultPhoneVerified bool
 	// DefaultFailedLoginCount holds the default value on creation for the "failed_login_count" field.
 	DefaultFailedLoginCount int
 	// DefaultLastLoginIP holds the default value on creation for the "last_login_ip" field.
@@ -139,6 +132,8 @@ var (
 	DefaultMfaEnabled bool
 	// DefaultMfaEnforced holds the default value on creation for the "mfa_enforced" field.
 	DefaultMfaEnforced bool
+	// DefaultMustChangePassword holds the default value on creation for the "must_change_password" field.
+	DefaultMustChangePassword bool
 	// DefaultRemark holds the default value on creation for the "remark" field.
 	DefaultRemark string
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -168,11 +163,6 @@ func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
-// ByDeptID orders the results by the dept_id field.
-func ByDeptID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeptID, opts...).ToFunc()
-}
-
 // ByRealName orders the results by the real_name field.
 func ByRealName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRealName, opts...).ToFunc()
@@ -188,16 +178,6 @@ func ByPasswordHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPasswordHash, opts...).ToFunc()
 }
 
-// BySalt orders the results by the salt field.
-func BySalt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSalt, opts...).ToFunc()
-}
-
-// ByPasswordResetToken orders the results by the password_reset_token field.
-func ByPasswordResetToken(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPasswordResetToken, opts...).ToFunc()
-}
-
 // ByPasswordChangedAt orders the results by the password_changed_at field.
 func ByPasswordChangedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPasswordChangedAt, opts...).ToFunc()
@@ -208,19 +188,24 @@ func ByAvatar(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAvatar, opts...).ToFunc()
 }
 
-// BySex orders the results by the sex field.
-func BySex(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSex, opts...).ToFunc()
-}
-
 // ByEmail orders the results by the email field.
 func ByEmail(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEmail, opts...).ToFunc()
 }
 
+// ByEmailVerified orders the results by the email_verified field.
+func ByEmailVerified(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmailVerified, opts...).ToFunc()
+}
+
 // ByMobile orders the results by the mobile field.
 func ByMobile(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMobile, opts...).ToFunc()
+}
+
+// ByPhoneVerified orders the results by the phone_verified field.
+func ByPhoneVerified(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPhoneVerified, opts...).ToFunc()
 }
 
 // ByLastActiveAt orders the results by the last_active_at field.
@@ -256,6 +241,11 @@ func ByMfaEnabled(opts ...sql.OrderTermOption) OrderOption {
 // ByMfaEnforced orders the results by the mfa_enforced field.
 func ByMfaEnforced(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMfaEnforced, opts...).ToFunc()
+}
+
+// ByMustChangePassword orders the results by the must_change_password field.
+func ByMustChangePassword(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMustChangePassword, opts...).ToFunc()
 }
 
 // ByRemark orders the results by the remark field.

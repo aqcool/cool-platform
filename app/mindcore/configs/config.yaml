@@ -14,12 +14,13 @@ data:
     password: "123456"
     read_timeout: 0.2s
     write_timeout: 0.2s
+  openfga:
+    api_url: http://127.0.0.1:8082
+    store_name: cool-platform
 encryption:
   secret_key: "${MINDCORE_ENCRYPTION_SECRET_KEY}"  # 必须通过环境变量注入 32 字节密钥
 
 storage:
-  # When set, knowledge uploads use the storage microservice (/v1/file/*) instead of direct S3 below.
-  # service_url: http://127.0.0.1:8103
   s3:
     endpoint: 127.0.0.1:9000
     access_key: rustfsadmin

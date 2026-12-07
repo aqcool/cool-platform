@@ -18,6 +18,10 @@ type PermissionGroup struct {
 	// ID of the ent.
 	// 权限分组ID
 	ID int64 `json:"id,omitempty"`
+	// 所属租户ID（0=平台内置）
+	TenantID int64 `json:"tenant_id,omitempty"`
+	// 所属应用ID（0=平台全局）
+	AppID int64 `json:"app_id,omitempty"`
 	// 分组名称
 	Name string `json:"name,omitempty"`
 	// 分组编码
@@ -26,8 +30,6 @@ type PermissionGroup struct {
 	Description string `json:"description,omitempty"`
 	// 排序
 	Sort int `json:"sort,omitempty"`
-	// 状态（0禁用 1启用）
-	Status int `json:"status,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
@@ -61,7 +63,7 @@ func (*PermissionGroup) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case permissiongroup.FieldID, permissiongroup.FieldSort, permissiongroup.FieldStatus:
+		case permissiongroup.FieldID, permissiongroup.FieldTenantID, permissiongroup.FieldAppID, permissiongroup.FieldSort:
 			values[i] = new(sql.NullInt64)
 		case permissiongroup.FieldName, permissiongroup.FieldCode, permissiongroup.FieldDescription:
 			values[i] = new(sql.NullString)
@@ -88,6 +90,18 @@ func (_m *PermissionGroup) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int64(value.Int64)
+		case permissiongroup.FieldTenantID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+			} else if value.Valid {
+				_m.TenantID = value.Int64
+			}
+		case permissiongroup.FieldAppID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field app_id", values[i])
+			} else if value.Valid {
+				_m.AppID = value.Int64
+			}
 		case permissiongroup.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
@@ -111,12 +125,6 @@ func (_m *PermissionGroup) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field sort", values[i])
 			} else if value.Valid {
 				_m.Sort = int(value.Int64)
-			}
-		case permissiongroup.FieldStatus:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = int(value.Int64)
 			}
 		case permissiongroup.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -171,6 +179,12 @@ func (_m *PermissionGroup) String() string {
 	var builder strings.Builder
 	builder.WriteString("PermissionGroup(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("tenant_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString(", ")
+	builder.WriteString("app_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AppID))
+	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
@@ -182,9 +196,6 @@ func (_m *PermissionGroup) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("sort=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Sort))
-	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

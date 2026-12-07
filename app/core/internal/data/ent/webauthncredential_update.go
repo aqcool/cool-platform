@@ -29,6 +29,27 @@ func (_u *WebauthnCredentialUpdate) Where(ps ...predicate.WebauthnCredential) *W
 	return _u
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *WebauthnCredentialUpdate) SetTenantID(v int64) *WebauthnCredentialUpdate {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *WebauthnCredentialUpdate) SetNillableTenantID(v *int64) *WebauthnCredentialUpdate {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *WebauthnCredentialUpdate) AddTenantID(v int64) *WebauthnCredentialUpdate {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
 // SetSignCount sets the "sign_count" field.
 func (_u *WebauthnCredentialUpdate) SetSignCount(v int64) *WebauthnCredentialUpdate {
 	_u.mutation.ResetSignCount()
@@ -60,6 +81,20 @@ func (_u *WebauthnCredentialUpdate) SetAaguid(v string) *WebauthnCredentialUpdat
 func (_u *WebauthnCredentialUpdate) SetNillableAaguid(v *string) *WebauthnCredentialUpdate {
 	if v != nil {
 		_u.SetAaguid(*v)
+	}
+	return _u
+}
+
+// SetAttestationType sets the "attestation_type" field.
+func (_u *WebauthnCredentialUpdate) SetAttestationType(v string) *WebauthnCredentialUpdate {
+	_u.mutation.SetAttestationType(v)
+	return _u
+}
+
+// SetNillableAttestationType sets the "attestation_type" field if the given value is not nil.
+func (_u *WebauthnCredentialUpdate) SetNillableAttestationType(v *string) *WebauthnCredentialUpdate {
+	if v != nil {
+		_u.SetAttestationType(*v)
 	}
 	return _u
 }
@@ -231,6 +266,11 @@ func (_u *WebauthnCredentialUpdate) check() error {
 			return &ValidationError{Name: "aaguid", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.aaguid": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AttestationType(); ok {
+		if err := webauthncredential.AttestationTypeValidator(v); err != nil {
+			return &ValidationError{Name: "attestation_type", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.attestation_type": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CredentialType(); ok {
 		if err := webauthncredential.CredentialTypeValidator(v); err != nil {
 			return &ValidationError{Name: "credential_type", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.credential_type": %w`, err)}
@@ -256,6 +296,12 @@ func (_u *WebauthnCredentialUpdate) sqlSave(ctx context.Context) (_node int, err
 			}
 		}
 	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(webauthncredential.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(webauthncredential.FieldTenantID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.SignCount(); ok {
 		_spec.SetField(webauthncredential.FieldSignCount, field.TypeInt64, value)
 	}
@@ -264,6 +310,9 @@ func (_u *WebauthnCredentialUpdate) sqlSave(ctx context.Context) (_node int, err
 	}
 	if value, ok := _u.mutation.Aaguid(); ok {
 		_spec.SetField(webauthncredential.FieldAaguid, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AttestationType(); ok {
+		_spec.SetField(webauthncredential.FieldAttestationType, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CredentialType(); ok {
 		_spec.SetField(webauthncredential.FieldCredentialType, field.TypeString, value)
@@ -326,6 +375,27 @@ type WebauthnCredentialUpdateOne struct {
 	mutation *WebauthnCredentialMutation
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_u *WebauthnCredentialUpdateOne) SetTenantID(v int64) *WebauthnCredentialUpdateOne {
+	_u.mutation.ResetTenantID()
+	_u.mutation.SetTenantID(v)
+	return _u
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_u *WebauthnCredentialUpdateOne) SetNillableTenantID(v *int64) *WebauthnCredentialUpdateOne {
+	if v != nil {
+		_u.SetTenantID(*v)
+	}
+	return _u
+}
+
+// AddTenantID adds value to the "tenant_id" field.
+func (_u *WebauthnCredentialUpdateOne) AddTenantID(v int64) *WebauthnCredentialUpdateOne {
+	_u.mutation.AddTenantID(v)
+	return _u
+}
+
 // SetSignCount sets the "sign_count" field.
 func (_u *WebauthnCredentialUpdateOne) SetSignCount(v int64) *WebauthnCredentialUpdateOne {
 	_u.mutation.ResetSignCount()
@@ -357,6 +427,20 @@ func (_u *WebauthnCredentialUpdateOne) SetAaguid(v string) *WebauthnCredentialUp
 func (_u *WebauthnCredentialUpdateOne) SetNillableAaguid(v *string) *WebauthnCredentialUpdateOne {
 	if v != nil {
 		_u.SetAaguid(*v)
+	}
+	return _u
+}
+
+// SetAttestationType sets the "attestation_type" field.
+func (_u *WebauthnCredentialUpdateOne) SetAttestationType(v string) *WebauthnCredentialUpdateOne {
+	_u.mutation.SetAttestationType(v)
+	return _u
+}
+
+// SetNillableAttestationType sets the "attestation_type" field if the given value is not nil.
+func (_u *WebauthnCredentialUpdateOne) SetNillableAttestationType(v *string) *WebauthnCredentialUpdateOne {
+	if v != nil {
+		_u.SetAttestationType(*v)
 	}
 	return _u
 }
@@ -541,6 +625,11 @@ func (_u *WebauthnCredentialUpdateOne) check() error {
 			return &ValidationError{Name: "aaguid", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.aaguid": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AttestationType(); ok {
+		if err := webauthncredential.AttestationTypeValidator(v); err != nil {
+			return &ValidationError{Name: "attestation_type", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.attestation_type": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CredentialType(); ok {
 		if err := webauthncredential.CredentialTypeValidator(v); err != nil {
 			return &ValidationError{Name: "credential_type", err: fmt.Errorf(`ent: validator failed for field "WebauthnCredential.credential_type": %w`, err)}
@@ -583,6 +672,12 @@ func (_u *WebauthnCredentialUpdateOne) sqlSave(ctx context.Context) (_node *Weba
 			}
 		}
 	}
+	if value, ok := _u.mutation.TenantID(); ok {
+		_spec.SetField(webauthncredential.FieldTenantID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTenantID(); ok {
+		_spec.AddField(webauthncredential.FieldTenantID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.SignCount(); ok {
 		_spec.SetField(webauthncredential.FieldSignCount, field.TypeInt64, value)
 	}
@@ -591,6 +686,9 @@ func (_u *WebauthnCredentialUpdateOne) sqlSave(ctx context.Context) (_node *Weba
 	}
 	if value, ok := _u.mutation.Aaguid(); ok {
 		_spec.SetField(webauthncredential.FieldAaguid, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AttestationType(); ok {
+		_spec.SetField(webauthncredential.FieldAttestationType, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CredentialType(); ok {
 		_spec.SetField(webauthncredential.FieldCredentialType, field.TypeString, value)

@@ -25,26 +25,26 @@ const (
 )
 
 type Role struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Key   string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
-	// The data scope. 1: all, 2: custom, 3: department, 4: department and below, 5: only self.
-	DataScope  int32       `protobuf:"varint,4,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
-	CustomDept *CustomDept `protobuf:"bytes,5,opt,name=custom_dept,json=customDept,proto3" json:"custom_dept,omitempty"`
-	Pid        int64       `protobuf:"varint,6,opt,name=pid,proto3" json:"pid,omitempty"`
-	Level      int32       `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
-	Tree       string      `protobuf:"bytes,8,opt,name=tree,proto3" json:"tree,omitempty"`
-	Remark     string      `protobuf:"bytes,9,opt,name=remark,proto3" json:"remark,omitempty"`
-	Sort       int32       `protobuf:"varint,10,opt,name=sort,proto3" json:"sort,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Key    string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	Remark string                 `protobuf:"bytes,9,opt,name=remark,proto3" json:"remark,omitempty"`
+	Sort   int32                  `protobuf:"varint,10,opt,name=sort,proto3" json:"sort,omitempty"`
 	// The status. 0: disabled, 1: enabled.
 	Status    int32                  `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	// Access policy for time/IP/region restrictions.
-	AccessPolicy  *AccessPolicy `protobuf:"bytes,14,opt,name=access_policy,json=accessPolicy,proto3" json:"access_policy,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// 所属应用 ID（0 表示租户全局角色）
+	AppId int64 `protobuf:"varint,15,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// 角色生效开始时间（留空表示立即生效）
+	ValidFrom *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	// 角色生效结束时间（留空表示长期有效）
+	ValidUntil *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=valid_until,json=validUntil,proto3" json:"valid_until,omitempty"`
+	// 直接包含的子角色 ID 列表（复合角色，仅查询返回）
+	IncludedRoleIds []int64 `protobuf:"varint,18,rep,packed,name=included_role_ids,json=includedRoleIds,proto3" json:"included_role_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Role) Reset() {
@@ -98,41 +98,6 @@ func (x *Role) GetKey() string {
 	return ""
 }
 
-func (x *Role) GetDataScope() int32 {
-	if x != nil {
-		return x.DataScope
-	}
-	return 0
-}
-
-func (x *Role) GetCustomDept() *CustomDept {
-	if x != nil {
-		return x.CustomDept
-	}
-	return nil
-}
-
-func (x *Role) GetPid() int64 {
-	if x != nil {
-		return x.Pid
-	}
-	return 0
-}
-
-func (x *Role) GetLevel() int32 {
-	if x != nil {
-		return x.Level
-	}
-	return 0
-}
-
-func (x *Role) GetTree() string {
-	if x != nil {
-		return x.Tree
-	}
-	return ""
-}
-
 func (x *Role) GetRemark() string {
 	if x != nil {
 		return x.Remark
@@ -168,346 +133,30 @@ func (x *Role) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Role) GetAccessPolicy() *AccessPolicy {
+func (x *Role) GetAppId() int64 {
 	if x != nil {
-		return x.AccessPolicy
+		return x.AppId
 	}
-	return nil
+	return 0
 }
 
-// CustomDept represents custom department permissions.
-type CustomDept struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeptIds       []int64                `protobuf:"varint,1,rep,packed,name=dept_ids,json=deptIds,proto3" json:"dept_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CustomDept) Reset() {
-	*x = CustomDept{}
-	mi := &file_core_v1_role_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CustomDept) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CustomDept) ProtoMessage() {}
-
-func (x *CustomDept) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CustomDept.ProtoReflect.Descriptor instead.
-func (*CustomDept) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *CustomDept) GetDeptIds() []int64 {
-	if x != nil {
-		return x.DeptIds
-	}
-	return nil
-}
-
-// AccessPolicy defines multi-dimensional access control for a role.
-type AccessPolicy struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Time          *TimePolicy            `protobuf:"bytes,1,opt,name=time,proto3" json:"time,omitempty"`
-	Ip            *IPPolicy              `protobuf:"bytes,2,opt,name=ip,proto3" json:"ip,omitempty"`
-	Region        *RegionPolicy          `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AccessPolicy) Reset() {
-	*x = AccessPolicy{}
-	mi := &file_core_v1_role_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AccessPolicy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AccessPolicy) ProtoMessage() {}
-
-func (x *AccessPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AccessPolicy.ProtoReflect.Descriptor instead.
-func (*AccessPolicy) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *AccessPolicy) GetTime() *TimePolicy {
-	if x != nil {
-		return x.Time
-	}
-	return nil
-}
-
-func (x *AccessPolicy) GetIp() *IPPolicy {
-	if x != nil {
-		return x.Ip
-	}
-	return nil
-}
-
-func (x *AccessPolicy) GetRegion() *RegionPolicy {
-	if x != nil {
-		return x.Region
-	}
-	return nil
-}
-
-// TimePolicy defines time-based access restrictions.
-type TimePolicy struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ValidFrom      *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
-	ValidUntil     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=valid_until,json=validUntil,proto3" json:"valid_until,omitempty"`
-	WeeklySchedule []*WeeklySlot          `protobuf:"bytes,3,rep,name=weekly_schedule,json=weeklySchedule,proto3" json:"weekly_schedule,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *TimePolicy) Reset() {
-	*x = TimePolicy{}
-	mi := &file_core_v1_role_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TimePolicy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TimePolicy) ProtoMessage() {}
-
-func (x *TimePolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TimePolicy.ProtoReflect.Descriptor instead.
-func (*TimePolicy) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *TimePolicy) GetValidFrom() *timestamppb.Timestamp {
+func (x *Role) GetValidFrom() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ValidFrom
 	}
 	return nil
 }
 
-func (x *TimePolicy) GetValidUntil() *timestamppb.Timestamp {
+func (x *Role) GetValidUntil() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ValidUntil
 	}
 	return nil
 }
 
-func (x *TimePolicy) GetWeeklySchedule() []*WeeklySlot {
+func (x *Role) GetIncludedRoleIds() []int64 {
 	if x != nil {
-		return x.WeeklySchedule
-	}
-	return nil
-}
-
-// WeeklySlot defines a recurring time window on a specific day of week.
-// day_of_week: 1=Monday ... 7=Sunday (ISO 8601).
-type WeeklySlot struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DayOfWeek     int32                  `protobuf:"varint,1,opt,name=day_of_week,json=dayOfWeek,proto3" json:"day_of_week,omitempty"`
-	StartTime     string                 `protobuf:"bytes,2,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
-	EndTime       string                 `protobuf:"bytes,3,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WeeklySlot) Reset() {
-	*x = WeeklySlot{}
-	mi := &file_core_v1_role_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WeeklySlot) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WeeklySlot) ProtoMessage() {}
-
-func (x *WeeklySlot) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WeeklySlot.ProtoReflect.Descriptor instead.
-func (*WeeklySlot) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *WeeklySlot) GetDayOfWeek() int32 {
-	if x != nil {
-		return x.DayOfWeek
-	}
-	return 0
-}
-
-func (x *WeeklySlot) GetStartTime() string {
-	if x != nil {
-		return x.StartTime
-	}
-	return ""
-}
-
-func (x *WeeklySlot) GetEndTime() string {
-	if x != nil {
-		return x.EndTime
-	}
-	return ""
-}
-
-// IPPolicy defines IP-based access restrictions.
-// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
-type IPPolicy struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Mode          int32                  `protobuf:"varint,1,opt,name=mode,proto3" json:"mode,omitempty"`
-	Cidrs         []string               `protobuf:"bytes,2,rep,name=cidrs,proto3" json:"cidrs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *IPPolicy) Reset() {
-	*x = IPPolicy{}
-	mi := &file_core_v1_role_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *IPPolicy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*IPPolicy) ProtoMessage() {}
-
-func (x *IPPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use IPPolicy.ProtoReflect.Descriptor instead.
-func (*IPPolicy) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *IPPolicy) GetMode() int32 {
-	if x != nil {
-		return x.Mode
-	}
-	return 0
-}
-
-func (x *IPPolicy) GetCidrs() []string {
-	if x != nil {
-		return x.Cidrs
-	}
-	return nil
-}
-
-// RegionPolicy defines geography-based access restrictions.
-// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
-type RegionPolicy struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Mode          int32                  `protobuf:"varint,1,opt,name=mode,proto3" json:"mode,omitempty"`
-	CountryCodes  []string               `protobuf:"bytes,2,rep,name=country_codes,json=countryCodes,proto3" json:"country_codes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RegionPolicy) Reset() {
-	*x = RegionPolicy{}
-	mi := &file_core_v1_role_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegionPolicy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegionPolicy) ProtoMessage() {}
-
-func (x *RegionPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegionPolicy.ProtoReflect.Descriptor instead.
-func (*RegionPolicy) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *RegionPolicy) GetMode() int32 {
-	if x != nil {
-		return x.Mode
-	}
-	return 0
-}
-
-func (x *RegionPolicy) GetCountryCodes() []string {
-	if x != nil {
-		return x.CountryCodes
+		return x.IncludedRoleIds
 	}
 	return nil
 }
@@ -522,7 +171,7 @@ type ListRolesResponse struct {
 
 func (x *ListRolesResponse) Reset() {
 	*x = ListRolesResponse{}
-	mi := &file_core_v1_role_proto_msgTypes[7]
+	mi := &file_core_v1_role_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -534,7 +183,7 @@ func (x *ListRolesResponse) String() string {
 func (*ListRolesResponse) ProtoMessage() {}
 
 func (x *ListRolesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[7]
+	mi := &file_core_v1_role_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -547,7 +196,7 @@ func (x *ListRolesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolesResponse.ProtoReflect.Descriptor instead.
 func (*ListRolesResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{7}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ListRolesResponse) GetItems() []*Role {
@@ -573,7 +222,7 @@ type GetRoleRequest struct {
 
 func (x *GetRoleRequest) Reset() {
 	*x = GetRoleRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[8]
+	mi := &file_core_v1_role_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -585,7 +234,7 @@ func (x *GetRoleRequest) String() string {
 func (*GetRoleRequest) ProtoMessage() {}
 
 func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[8]
+	mi := &file_core_v1_role_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -598,7 +247,7 @@ func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{8}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetRoleRequest) GetId() int64 {
@@ -615,14 +264,16 @@ type ListRolesRequest struct {
 	// More detail in [AIP-160](https://google.aip.dev/160).
 	Filter string `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Example: `sort desc`.
-	OrderBy       string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	OrderBy string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	// 按应用过滤（0=全局角色，>0=指定应用角色）
+	AppId         *int64 `protobuf:"varint,5,opt,name=app_id,json=appId,proto3,oneof" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListRolesRequest) Reset() {
 	*x = ListRolesRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[9]
+	mi := &file_core_v1_role_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +285,7 @@ func (x *ListRolesRequest) String() string {
 func (*ListRolesRequest) ProtoMessage() {}
 
 func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[9]
+	mi := &file_core_v1_role_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +298,7 @@ func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolesRequest.ProtoReflect.Descriptor instead.
 func (*ListRolesRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{9}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListRolesRequest) GetPageSize() int32 {
@@ -678,6 +329,13 @@ func (x *ListRolesRequest) GetOrderBy() string {
 	return ""
 }
 
+func (x *ListRolesRequest) GetAppId() int64 {
+	if x != nil && x.AppId != nil {
+		return *x.AppId
+	}
+	return 0
+}
+
 type DeleteRoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -687,7 +345,7 @@ type DeleteRoleRequest struct {
 
 func (x *DeleteRoleRequest) Reset() {
 	*x = DeleteRoleRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[10]
+	mi := &file_core_v1_role_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -699,7 +357,7 @@ func (x *DeleteRoleRequest) String() string {
 func (*DeleteRoleRequest) ProtoMessage() {}
 
 func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[10]
+	mi := &file_core_v1_role_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -712,7 +370,7 @@ func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRoleRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{10}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DeleteRoleRequest) GetId() int64 {
@@ -720,156 +378,6 @@ func (x *DeleteRoleRequest) GetId() int64 {
 		return x.Id
 	}
 	return 0
-}
-
-type MoveRoleRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The new parent ID. Set to 0 to move to root.
-	NewParentId   int64 `protobuf:"varint,2,opt,name=new_parent_id,json=newParentId,proto3" json:"new_parent_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *MoveRoleRequest) Reset() {
-	*x = MoveRoleRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *MoveRoleRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MoveRoleRequest) ProtoMessage() {}
-
-func (x *MoveRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use MoveRoleRequest.ProtoReflect.Descriptor instead.
-func (*MoveRoleRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *MoveRoleRequest) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *MoveRoleRequest) GetNewParentId() int64 {
-	if x != nil {
-		return x.NewParentId
-	}
-	return 0
-}
-
-type GetRoleTreeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RootId        int64                  `protobuf:"varint,1,opt,name=root_id,json=rootId,proto3" json:"root_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetRoleTreeRequest) Reset() {
-	*x = GetRoleTreeRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetRoleTreeRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetRoleTreeRequest) ProtoMessage() {}
-
-func (x *GetRoleTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetRoleTreeRequest.ProtoReflect.Descriptor instead.
-func (*GetRoleTreeRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *GetRoleTreeRequest) GetRootId() int64 {
-	if x != nil {
-		return x.RootId
-	}
-	return 0
-}
-
-// RoleTree represents a node in the role tree.
-type RoleTree struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Role          *Role                  `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
-	Children      []*RoleTree            `protobuf:"bytes,2,rep,name=children,proto3" json:"children,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RoleTree) Reset() {
-	*x = RoleTree{}
-	mi := &file_core_v1_role_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RoleTree) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RoleTree) ProtoMessage() {}
-
-func (x *RoleTree) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RoleTree.ProtoReflect.Descriptor instead.
-func (*RoleTree) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *RoleTree) GetRole() *Role {
-	if x != nil {
-		return x.Role
-	}
-	return nil
-}
-
-func (x *RoleTree) GetChildren() []*RoleTree {
-	if x != nil {
-		return x.Children
-	}
-	return nil
 }
 
 type AssignRoleToUserRequest struct {
@@ -882,7 +390,7 @@ type AssignRoleToUserRequest struct {
 
 func (x *AssignRoleToUserRequest) Reset() {
 	*x = AssignRoleToUserRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[14]
+	mi := &file_core_v1_role_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -894,7 +402,7 @@ func (x *AssignRoleToUserRequest) String() string {
 func (*AssignRoleToUserRequest) ProtoMessage() {}
 
 func (x *AssignRoleToUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[14]
+	mi := &file_core_v1_role_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -907,7 +415,7 @@ func (x *AssignRoleToUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignRoleToUserRequest.ProtoReflect.Descriptor instead.
 func (*AssignRoleToUserRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{14}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AssignRoleToUserRequest) GetRoleId() int64 {
@@ -934,7 +442,7 @@ type RevokeRoleFromUserRequest struct {
 
 func (x *RevokeRoleFromUserRequest) Reset() {
 	*x = RevokeRoleFromUserRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[15]
+	mi := &file_core_v1_role_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -946,7 +454,7 @@ func (x *RevokeRoleFromUserRequest) String() string {
 func (*RevokeRoleFromUserRequest) ProtoMessage() {}
 
 func (x *RevokeRoleFromUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[15]
+	mi := &file_core_v1_role_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -959,7 +467,7 @@ func (x *RevokeRoleFromUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeRoleFromUserRequest.ProtoReflect.Descriptor instead.
 func (*RevokeRoleFromUserRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{15}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RevokeRoleFromUserRequest) GetRoleId() int64 {
@@ -985,7 +493,7 @@ type GetRoleUsersRequest struct {
 
 func (x *GetRoleUsersRequest) Reset() {
 	*x = GetRoleUsersRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[16]
+	mi := &file_core_v1_role_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -997,7 +505,7 @@ func (x *GetRoleUsersRequest) String() string {
 func (*GetRoleUsersRequest) ProtoMessage() {}
 
 func (x *GetRoleUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[16]
+	mi := &file_core_v1_role_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1010,7 +518,7 @@ func (x *GetRoleUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleUsersRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleUsersRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{16}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetRoleUsersRequest) GetRoleId() int64 {
@@ -1023,13 +531,14 @@ func (x *GetRoleUsersRequest) GetRoleId() int64 {
 type GetRoleUsersResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserIds       []int64                `protobuf:"varint,1,rep,packed,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	GroupIds      []int64                `protobuf:"varint,2,rep,packed,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetRoleUsersResponse) Reset() {
 	*x = GetRoleUsersResponse{}
-	mi := &file_core_v1_role_proto_msgTypes[17]
+	mi := &file_core_v1_role_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1041,7 +550,7 @@ func (x *GetRoleUsersResponse) String() string {
 func (*GetRoleUsersResponse) ProtoMessage() {}
 
 func (x *GetRoleUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[17]
+	mi := &file_core_v1_role_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1054,12 +563,19 @@ func (x *GetRoleUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleUsersResponse.ProtoReflect.Descriptor instead.
 func (*GetRoleUsersResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{17}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetRoleUsersResponse) GetUserIds() []int64 {
 	if x != nil {
 		return x.UserIds
+	}
+	return nil
+}
+
+func (x *GetRoleUsersResponse) GetGroupIds() []int64 {
+	if x != nil {
+		return x.GroupIds
 	}
 	return nil
 }
@@ -1074,7 +590,7 @@ type AssignPermissionsRequest struct {
 
 func (x *AssignPermissionsRequest) Reset() {
 	*x = AssignPermissionsRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[18]
+	mi := &file_core_v1_role_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +602,7 @@ func (x *AssignPermissionsRequest) String() string {
 func (*AssignPermissionsRequest) ProtoMessage() {}
 
 func (x *AssignPermissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[18]
+	mi := &file_core_v1_role_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +615,7 @@ func (x *AssignPermissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignPermissionsRequest.ProtoReflect.Descriptor instead.
 func (*AssignPermissionsRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{18}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AssignPermissionsRequest) GetRoleId() int64 {
@@ -1125,7 +641,7 @@ type GetRolePermissionsRequest struct {
 
 func (x *GetRolePermissionsRequest) Reset() {
 	*x = GetRolePermissionsRequest{}
-	mi := &file_core_v1_role_proto_msgTypes[19]
+	mi := &file_core_v1_role_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1137,7 +653,7 @@ func (x *GetRolePermissionsRequest) String() string {
 func (*GetRolePermissionsRequest) ProtoMessage() {}
 
 func (x *GetRolePermissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[19]
+	mi := &file_core_v1_role_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1150,7 +666,7 @@ func (x *GetRolePermissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolePermissionsRequest.ProtoReflect.Descriptor instead.
 func (*GetRolePermissionsRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{19}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRolePermissionsRequest) GetRoleId() int64 {
@@ -1169,7 +685,7 @@ type GetRolePermissionsResponse struct {
 
 func (x *GetRolePermissionsResponse) Reset() {
 	*x = GetRolePermissionsResponse{}
-	mi := &file_core_v1_role_proto_msgTypes[20]
+	mi := &file_core_v1_role_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1181,7 +697,7 @@ func (x *GetRolePermissionsResponse) String() string {
 func (*GetRolePermissionsResponse) ProtoMessage() {}
 
 func (x *GetRolePermissionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_role_proto_msgTypes[20]
+	mi := &file_core_v1_role_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1194,7 +710,7 @@ func (x *GetRolePermissionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolePermissionsResponse.ProtoReflect.Descriptor instead.
 func (*GetRolePermissionsResponse) Descriptor() ([]byte, []int) {
-	return file_core_v1_role_proto_rawDescGZIP(), []int{20}
+	return file_core_v1_role_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetRolePermissionsResponse) GetCodes() []string {
@@ -1204,22 +720,155 @@ func (x *GetRolePermissionsResponse) GetCodes() []string {
 	return nil
 }
 
+type GetIncludedRolesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoleId        int64                  `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetIncludedRolesRequest) Reset() {
+	*x = GetIncludedRolesRequest{}
+	mi := &file_core_v1_role_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetIncludedRolesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetIncludedRolesRequest) ProtoMessage() {}
+
+func (x *GetIncludedRolesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_role_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetIncludedRolesRequest.ProtoReflect.Descriptor instead.
+func (*GetIncludedRolesRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_role_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetIncludedRolesRequest) GetRoleId() int64 {
+	if x != nil {
+		return x.RoleId
+	}
+	return 0
+}
+
+type GetIncludedRolesResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	IncludedRoleIds []int64                `protobuf:"varint,1,rep,packed,name=included_role_ids,json=includedRoleIds,proto3" json:"included_role_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetIncludedRolesResponse) Reset() {
+	*x = GetIncludedRolesResponse{}
+	mi := &file_core_v1_role_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetIncludedRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetIncludedRolesResponse) ProtoMessage() {}
+
+func (x *GetIncludedRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_role_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetIncludedRolesResponse.ProtoReflect.Descriptor instead.
+func (*GetIncludedRolesResponse) Descriptor() ([]byte, []int) {
+	return file_core_v1_role_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetIncludedRolesResponse) GetIncludedRoleIds() []int64 {
+	if x != nil {
+		return x.IncludedRoleIds
+	}
+	return nil
+}
+
+type SetIncludedRolesRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RoleId          int64                  `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	IncludedRoleIds []int64                `protobuf:"varint,2,rep,packed,name=included_role_ids,json=includedRoleIds,proto3" json:"included_role_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetIncludedRolesRequest) Reset() {
+	*x = SetIncludedRolesRequest{}
+	mi := &file_core_v1_role_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetIncludedRolesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetIncludedRolesRequest) ProtoMessage() {}
+
+func (x *SetIncludedRolesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_role_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetIncludedRolesRequest.ProtoReflect.Descriptor instead.
+func (*SetIncludedRolesRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_role_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SetIncludedRolesRequest) GetRoleId() int64 {
+	if x != nil {
+		return x.RoleId
+	}
+	return 0
+}
+
+func (x *SetIncludedRolesRequest) GetIncludedRoleIds() []int64 {
+	if x != nil {
+		return x.IncludedRoleIds
+	}
+	return nil
+}
+
 var File_core_v1_role_proto protoreflect.FileDescriptor
 
 const file_core_v1_role_proto_rawDesc = "" +
 	"\n" +
-	"\x12core/v1/role.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xc3\x03\n" +
+	"\x12core/v1/role.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xd6\x03\n" +
 	"\x04Role\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03key\x18\x03 \x01(\tR\x03key\x12\x1d\n" +
-	"\n" +
-	"data_scope\x18\x04 \x01(\x05R\tdataScope\x124\n" +
-	"\vcustom_dept\x18\x05 \x01(\v2\x13.core.v1.CustomDeptR\n" +
-	"customDept\x12\x10\n" +
-	"\x03pid\x18\x06 \x01(\x03R\x03pid\x12\x14\n" +
-	"\x05level\x18\a \x01(\x05R\x05level\x12\x12\n" +
-	"\x04tree\x18\b \x01(\tR\x04tree\x12\x16\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\x12\x16\n" +
 	"\x06remark\x18\t \x01(\tR\x06remark\x12\x12\n" +
 	"\x04sort\x18\n" +
 	" \x01(\x05R\x04sort\x12\x16\n" +
@@ -1227,54 +876,28 @@ const file_core_v1_role_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12:\n" +
-	"\raccess_policy\x18\x0e \x01(\v2\x15.core.v1.AccessPolicyR\faccessPolicy\"'\n" +
+	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x15\n" +
+	"\x06app_id\x18\x0f \x01(\x03R\x05appId\x129\n" +
 	"\n" +
-	"CustomDept\x12\x19\n" +
-	"\bdept_ids\x18\x01 \x03(\x03R\adeptIds\"\x89\x01\n" +
-	"\fAccessPolicy\x12'\n" +
-	"\x04time\x18\x01 \x01(\v2\x13.core.v1.TimePolicyR\x04time\x12!\n" +
-	"\x02ip\x18\x02 \x01(\v2\x11.core.v1.IPPolicyR\x02ip\x12-\n" +
-	"\x06region\x18\x03 \x01(\v2\x15.core.v1.RegionPolicyR\x06region\"\xc2\x01\n" +
-	"\n" +
-	"TimePolicy\x129\n" +
-	"\n" +
-	"valid_from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tvalidFrom\x12;\n" +
-	"\vvalid_until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"validUntil\x12<\n" +
-	"\x0fweekly_schedule\x18\x03 \x03(\v2\x13.core.v1.WeeklySlotR\x0eweeklySchedule\"f\n" +
-	"\n" +
-	"WeeklySlot\x12\x1e\n" +
-	"\vday_of_week\x18\x01 \x01(\x05R\tdayOfWeek\x12\x1d\n" +
-	"\n" +
-	"start_time\x18\x02 \x01(\tR\tstartTime\x12\x19\n" +
-	"\bend_time\x18\x03 \x01(\tR\aendTime\"4\n" +
-	"\bIPPolicy\x12\x12\n" +
-	"\x04mode\x18\x01 \x01(\x05R\x04mode\x12\x14\n" +
-	"\x05cidrs\x18\x02 \x03(\tR\x05cidrs\"G\n" +
-	"\fRegionPolicy\x12\x12\n" +
-	"\x04mode\x18\x01 \x01(\x05R\x04mode\x12#\n" +
-	"\rcountry_codes\x18\x02 \x03(\tR\fcountryCodes\"N\n" +
+	"valid_from\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tvalidFrom\x12;\n" +
+	"\vvalid_until\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"validUntil\x12*\n" +
+	"\x11included_role_ids\x18\x12 \x03(\x03R\x0fincludedRoleIdsJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\n" +
+	"data_scopeR\vcustom_dept\"N\n" +
 	"\x11ListRolesResponse\x12#\n" +
 	"\x05items\x18\x01 \x03(\v2\r.core.v1.RoleR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"%\n" +
 	"\x0eGetRoleRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"v\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x9d\x01\n" +
 	"\x10ListRolesRequest\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x19\n" +
-	"\border_by\x18\x04 \x01(\tR\aorderBy\"(\n" +
+	"\border_by\x18\x04 \x01(\tR\aorderBy\x12\x1a\n" +
+	"\x06app_id\x18\x05 \x01(\x03H\x00R\x05appId\x88\x01\x01B\t\n" +
+	"\a_app_id\"(\n" +
 	"\x11DeleteRoleRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"J\n" +
-	"\x0fMoveRoleRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\"\n" +
-	"\rnew_parent_id\x18\x02 \x01(\x03R\vnewParentId\"-\n" +
-	"\x12GetRoleTreeRequest\x12\x17\n" +
-	"\aroot_id\x18\x01 \x01(\x03R\x06rootId\"\\\n" +
-	"\bRoleTree\x12!\n" +
-	"\x04role\x18\x01 \x01(\v2\r.core.v1.RoleR\x04role\x12-\n" +
-	"\bchildren\x18\x02 \x03(\v2\x11.core.v1.RoleTreeR\bchildren\"W\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"W\n" +
 	"\x17AssignRoleToUserRequest\x12\x1c\n" +
 	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\x12\x1e\n" +
 	"\buser_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\auserIds\"W\n" +
@@ -1282,16 +905,24 @@ const file_core_v1_role_proto_rawDesc = "" +
 	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\x12\x1c\n" +
 	"\auser_id\x18\x02 \x01(\x03B\x03\xe0A\x02R\x06userId\"3\n" +
 	"\x13GetRoleUsersRequest\x12\x1c\n" +
-	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\"1\n" +
+	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\"N\n" +
 	"\x14GetRoleUsersResponse\x12\x19\n" +
-	"\buser_ids\x18\x01 \x03(\x03R\auserIds\"N\n" +
+	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12\x1b\n" +
+	"\tgroup_ids\x18\x02 \x03(\x03R\bgroupIds\"N\n" +
 	"\x18AssignPermissionsRequest\x12\x1c\n" +
 	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\x12\x14\n" +
 	"\x05codes\x18\x02 \x03(\tR\x05codes\"9\n" +
 	"\x19GetRolePermissionsRequest\x12\x1c\n" +
 	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\"2\n" +
 	"\x1aGetRolePermissionsResponse\x12\x14\n" +
-	"\x05codes\x18\x01 \x03(\tR\x05codes2\xf4\b\n" +
+	"\x05codes\x18\x01 \x03(\tR\x05codes\"7\n" +
+	"\x17GetIncludedRolesRequest\x12\x1c\n" +
+	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\"F\n" +
+	"\x18GetIncludedRolesResponse\x12*\n" +
+	"\x11included_role_ids\x18\x01 \x03(\x03R\x0fincludedRoleIds\"c\n" +
+	"\x17SetIncludedRolesRequest\x12\x1c\n" +
+	"\arole_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06roleId\x12*\n" +
+	"\x11included_role_ids\x18\x02 \x03(\x03R\x0fincludedRoleIds2\xbb\t\n" +
 	"\vRoleService\x12Y\n" +
 	"\tListRoles\x12\x19.core.v1.ListRolesRequest\x1a\x1a.core.v1.ListRolesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/role/list\x12J\n" +
 	"\aGetRole\x12\x17.core.v1.GetRoleRequest\x1a\r.core.v1.Role\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/role/detail\x12F\n" +
@@ -1300,14 +931,14 @@ const file_core_v1_role_proto_rawDesc = "" +
 	"\n" +
 	"UpdateRole\x12\r.core.v1.Role\x1a\r.core.v1.Role\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/role/update\x12\\\n" +
 	"\n" +
-	"DeleteRole\x12\x1a.core.v1.DeleteRoleRequest\x1a\x16.google.protobuf.Empty\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/role/delete\x12M\n" +
-	"\bMoveRole\x12\x18.core.v1.MoveRoleRequest\x1a\r.core.v1.Role\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/role/move\x12T\n" +
-	"\vGetRoleTree\x12\x1b.core.v1.GetRoleTreeRequest\x1a\x11.core.v1.RoleTree\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/role/tree\x12g\n" +
+	"DeleteRole\x12\x1a.core.v1.DeleteRoleRequest\x1a\x16.google.protobuf.Empty\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/role/delete\x12g\n" +
 	"\x10AssignRoleToUser\x12 .core.v1.AssignRoleToUserRequest\x1a\x16.google.protobuf.Empty\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/role/users\x12o\n" +
 	"\x12RevokeRoleFromUser\x12\".core.v1.RevokeRoleFromUserRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17\"\x15/v1/role/users/delete\x12c\n" +
 	"\fGetRoleUsers\x12\x1c.core.v1.GetRoleUsersRequest\x1a\x1d.core.v1.GetRoleUsersResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/role/users\x12o\n" +
 	"\x11AssignPermissions\x12!.core.v1.AssignPermissionsRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/role/permissions\x12{\n" +
-	"\x12GetRolePermissions\x12\".core.v1.GetRolePermissionsRequest\x1a#.core.v1.GetRolePermissionsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/role/permissionsB\x8d\x01\n" +
+	"\x12GetRolePermissions\x12\".core.v1.GetRolePermissionsRequest\x1a#.core.v1.GetRolePermissionsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/role/permissions\x12x\n" +
+	"\x10GetIncludedRoles\x12 .core.v1.GetIncludedRolesRequest\x1a!.core.v1.GetIncludedRolesResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/role/included-roles\x12p\n" +
+	"\x10SetIncludedRoles\x12 .core.v1.SetIncludedRolesRequest\x1a\x16.google.protobuf.Empty\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/role/included-rolesB\x8d\x01\n" +
 	"\vcom.core.v1B\tRoleProtoP\x01Z6github.com/aqcool/cool-platform/api/gen/core/v1;corev1\xa2\x02\x03CXX\xaa\x02\aCore.V1\xca\x02\aCore\\V1\xe2\x02\x13Core\\V1\\GPBMetadata\xea\x02\bCore::V1b\x06proto3"
 
 var (
@@ -1322,75 +953,61 @@ func file_core_v1_role_proto_rawDescGZIP() []byte {
 	return file_core_v1_role_proto_rawDescData
 }
 
-var file_core_v1_role_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_core_v1_role_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_core_v1_role_proto_goTypes = []any{
 	(*Role)(nil),                       // 0: core.v1.Role
-	(*CustomDept)(nil),                 // 1: core.v1.CustomDept
-	(*AccessPolicy)(nil),               // 2: core.v1.AccessPolicy
-	(*TimePolicy)(nil),                 // 3: core.v1.TimePolicy
-	(*WeeklySlot)(nil),                 // 4: core.v1.WeeklySlot
-	(*IPPolicy)(nil),                   // 5: core.v1.IPPolicy
-	(*RegionPolicy)(nil),               // 6: core.v1.RegionPolicy
-	(*ListRolesResponse)(nil),          // 7: core.v1.ListRolesResponse
-	(*GetRoleRequest)(nil),             // 8: core.v1.GetRoleRequest
-	(*ListRolesRequest)(nil),           // 9: core.v1.ListRolesRequest
-	(*DeleteRoleRequest)(nil),          // 10: core.v1.DeleteRoleRequest
-	(*MoveRoleRequest)(nil),            // 11: core.v1.MoveRoleRequest
-	(*GetRoleTreeRequest)(nil),         // 12: core.v1.GetRoleTreeRequest
-	(*RoleTree)(nil),                   // 13: core.v1.RoleTree
-	(*AssignRoleToUserRequest)(nil),    // 14: core.v1.AssignRoleToUserRequest
-	(*RevokeRoleFromUserRequest)(nil),  // 15: core.v1.RevokeRoleFromUserRequest
-	(*GetRoleUsersRequest)(nil),        // 16: core.v1.GetRoleUsersRequest
-	(*GetRoleUsersResponse)(nil),       // 17: core.v1.GetRoleUsersResponse
-	(*AssignPermissionsRequest)(nil),   // 18: core.v1.AssignPermissionsRequest
-	(*GetRolePermissionsRequest)(nil),  // 19: core.v1.GetRolePermissionsRequest
-	(*GetRolePermissionsResponse)(nil), // 20: core.v1.GetRolePermissionsResponse
-	(*timestamppb.Timestamp)(nil),      // 21: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 22: google.protobuf.Empty
+	(*ListRolesResponse)(nil),          // 1: core.v1.ListRolesResponse
+	(*GetRoleRequest)(nil),             // 2: core.v1.GetRoleRequest
+	(*ListRolesRequest)(nil),           // 3: core.v1.ListRolesRequest
+	(*DeleteRoleRequest)(nil),          // 4: core.v1.DeleteRoleRequest
+	(*AssignRoleToUserRequest)(nil),    // 5: core.v1.AssignRoleToUserRequest
+	(*RevokeRoleFromUserRequest)(nil),  // 6: core.v1.RevokeRoleFromUserRequest
+	(*GetRoleUsersRequest)(nil),        // 7: core.v1.GetRoleUsersRequest
+	(*GetRoleUsersResponse)(nil),       // 8: core.v1.GetRoleUsersResponse
+	(*AssignPermissionsRequest)(nil),   // 9: core.v1.AssignPermissionsRequest
+	(*GetRolePermissionsRequest)(nil),  // 10: core.v1.GetRolePermissionsRequest
+	(*GetRolePermissionsResponse)(nil), // 11: core.v1.GetRolePermissionsResponse
+	(*GetIncludedRolesRequest)(nil),    // 12: core.v1.GetIncludedRolesRequest
+	(*GetIncludedRolesResponse)(nil),   // 13: core.v1.GetIncludedRolesResponse
+	(*SetIncludedRolesRequest)(nil),    // 14: core.v1.SetIncludedRolesRequest
+	(*timestamppb.Timestamp)(nil),      // 15: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),              // 16: google.protobuf.Empty
 }
 var file_core_v1_role_proto_depIdxs = []int32{
-	1,  // 0: core.v1.Role.custom_dept:type_name -> core.v1.CustomDept
-	21, // 1: core.v1.Role.created_at:type_name -> google.protobuf.Timestamp
-	21, // 2: core.v1.Role.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 3: core.v1.Role.access_policy:type_name -> core.v1.AccessPolicy
-	3,  // 4: core.v1.AccessPolicy.time:type_name -> core.v1.TimePolicy
-	5,  // 5: core.v1.AccessPolicy.ip:type_name -> core.v1.IPPolicy
-	6,  // 6: core.v1.AccessPolicy.region:type_name -> core.v1.RegionPolicy
-	21, // 7: core.v1.TimePolicy.valid_from:type_name -> google.protobuf.Timestamp
-	21, // 8: core.v1.TimePolicy.valid_until:type_name -> google.protobuf.Timestamp
-	4,  // 9: core.v1.TimePolicy.weekly_schedule:type_name -> core.v1.WeeklySlot
-	0,  // 10: core.v1.ListRolesResponse.items:type_name -> core.v1.Role
-	0,  // 11: core.v1.RoleTree.role:type_name -> core.v1.Role
-	13, // 12: core.v1.RoleTree.children:type_name -> core.v1.RoleTree
-	9,  // 13: core.v1.RoleService.ListRoles:input_type -> core.v1.ListRolesRequest
-	8,  // 14: core.v1.RoleService.GetRole:input_type -> core.v1.GetRoleRequest
-	0,  // 15: core.v1.RoleService.CreateRole:input_type -> core.v1.Role
-	0,  // 16: core.v1.RoleService.UpdateRole:input_type -> core.v1.Role
-	10, // 17: core.v1.RoleService.DeleteRole:input_type -> core.v1.DeleteRoleRequest
-	11, // 18: core.v1.RoleService.MoveRole:input_type -> core.v1.MoveRoleRequest
-	12, // 19: core.v1.RoleService.GetRoleTree:input_type -> core.v1.GetRoleTreeRequest
-	14, // 20: core.v1.RoleService.AssignRoleToUser:input_type -> core.v1.AssignRoleToUserRequest
-	15, // 21: core.v1.RoleService.RevokeRoleFromUser:input_type -> core.v1.RevokeRoleFromUserRequest
-	16, // 22: core.v1.RoleService.GetRoleUsers:input_type -> core.v1.GetRoleUsersRequest
-	18, // 23: core.v1.RoleService.AssignPermissions:input_type -> core.v1.AssignPermissionsRequest
-	19, // 24: core.v1.RoleService.GetRolePermissions:input_type -> core.v1.GetRolePermissionsRequest
-	7,  // 25: core.v1.RoleService.ListRoles:output_type -> core.v1.ListRolesResponse
-	0,  // 26: core.v1.RoleService.GetRole:output_type -> core.v1.Role
-	0,  // 27: core.v1.RoleService.CreateRole:output_type -> core.v1.Role
-	0,  // 28: core.v1.RoleService.UpdateRole:output_type -> core.v1.Role
-	22, // 29: core.v1.RoleService.DeleteRole:output_type -> google.protobuf.Empty
-	0,  // 30: core.v1.RoleService.MoveRole:output_type -> core.v1.Role
-	13, // 31: core.v1.RoleService.GetRoleTree:output_type -> core.v1.RoleTree
-	22, // 32: core.v1.RoleService.AssignRoleToUser:output_type -> google.protobuf.Empty
-	22, // 33: core.v1.RoleService.RevokeRoleFromUser:output_type -> google.protobuf.Empty
-	17, // 34: core.v1.RoleService.GetRoleUsers:output_type -> core.v1.GetRoleUsersResponse
-	22, // 35: core.v1.RoleService.AssignPermissions:output_type -> google.protobuf.Empty
-	20, // 36: core.v1.RoleService.GetRolePermissions:output_type -> core.v1.GetRolePermissionsResponse
-	25, // [25:37] is the sub-list for method output_type
-	13, // [13:25] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	15, // 0: core.v1.Role.created_at:type_name -> google.protobuf.Timestamp
+	15, // 1: core.v1.Role.updated_at:type_name -> google.protobuf.Timestamp
+	15, // 2: core.v1.Role.valid_from:type_name -> google.protobuf.Timestamp
+	15, // 3: core.v1.Role.valid_until:type_name -> google.protobuf.Timestamp
+	0,  // 4: core.v1.ListRolesResponse.items:type_name -> core.v1.Role
+	3,  // 5: core.v1.RoleService.ListRoles:input_type -> core.v1.ListRolesRequest
+	2,  // 6: core.v1.RoleService.GetRole:input_type -> core.v1.GetRoleRequest
+	0,  // 7: core.v1.RoleService.CreateRole:input_type -> core.v1.Role
+	0,  // 8: core.v1.RoleService.UpdateRole:input_type -> core.v1.Role
+	4,  // 9: core.v1.RoleService.DeleteRole:input_type -> core.v1.DeleteRoleRequest
+	5,  // 10: core.v1.RoleService.AssignRoleToUser:input_type -> core.v1.AssignRoleToUserRequest
+	6,  // 11: core.v1.RoleService.RevokeRoleFromUser:input_type -> core.v1.RevokeRoleFromUserRequest
+	7,  // 12: core.v1.RoleService.GetRoleUsers:input_type -> core.v1.GetRoleUsersRequest
+	9,  // 13: core.v1.RoleService.AssignPermissions:input_type -> core.v1.AssignPermissionsRequest
+	10, // 14: core.v1.RoleService.GetRolePermissions:input_type -> core.v1.GetRolePermissionsRequest
+	12, // 15: core.v1.RoleService.GetIncludedRoles:input_type -> core.v1.GetIncludedRolesRequest
+	14, // 16: core.v1.RoleService.SetIncludedRoles:input_type -> core.v1.SetIncludedRolesRequest
+	1,  // 17: core.v1.RoleService.ListRoles:output_type -> core.v1.ListRolesResponse
+	0,  // 18: core.v1.RoleService.GetRole:output_type -> core.v1.Role
+	0,  // 19: core.v1.RoleService.CreateRole:output_type -> core.v1.Role
+	0,  // 20: core.v1.RoleService.UpdateRole:output_type -> core.v1.Role
+	16, // 21: core.v1.RoleService.DeleteRole:output_type -> google.protobuf.Empty
+	16, // 22: core.v1.RoleService.AssignRoleToUser:output_type -> google.protobuf.Empty
+	16, // 23: core.v1.RoleService.RevokeRoleFromUser:output_type -> google.protobuf.Empty
+	8,  // 24: core.v1.RoleService.GetRoleUsers:output_type -> core.v1.GetRoleUsersResponse
+	16, // 25: core.v1.RoleService.AssignPermissions:output_type -> google.protobuf.Empty
+	11, // 26: core.v1.RoleService.GetRolePermissions:output_type -> core.v1.GetRolePermissionsResponse
+	13, // 27: core.v1.RoleService.GetIncludedRoles:output_type -> core.v1.GetIncludedRolesResponse
+	16, // 28: core.v1.RoleService.SetIncludedRoles:output_type -> google.protobuf.Empty
+	17, // [17:29] is the sub-list for method output_type
+	5,  // [5:17] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_core_v1_role_proto_init() }
@@ -1398,13 +1015,14 @@ func file_core_v1_role_proto_init() {
 	if File_core_v1_role_proto != nil {
 		return
 	}
+	file_core_v1_role_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_role_proto_rawDesc), len(file_core_v1_role_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

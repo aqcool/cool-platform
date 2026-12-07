@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"testing"
-	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/conf"
@@ -178,18 +177,16 @@ func TestSwitchTenant(t *testing.T) {
 	})
 }
 
-func TestWebAuthNFinishAuthenticationDisabled(t *testing.T) {
+func TestWebAuthNFinishAuthenticationRejectsEmptyPayload(t *testing.T) {
 	uc := &WebAuthNUsecase{}
-	_, err := uc.FinishAuthentication(context.Background(), &FinishAuthenticationRequest{
-		ChallengeID:  "1",
-		CredentialID: "cred-1",
+	_, err := uc.FinishAuthenticationFromProto(context.Background(), &v1.FinishAuthenticationRequest{
+		ChallengeId: "1",
 	})
-	if err == nil {
-		t.Fatalf("expected error from unimplemented WebAuthN FinishAuthentication")
+	if err == nil || !errors.IsBadRequest(err) {
+		t.Fatalf("expected BadRequest error for missing credential payload, got: %v", err)
 	}
 	se := errors.FromError(err)
-	if se.Code != 501 || se.Reason != "WEBAUTHN_NOT_IMPLEMENTED" {
-		t.Fatalf("expected 501 WEBAUTHN_NOT_IMPLEMENTED, got code=%d reason=%s", se.Code, se.Reason)
+	if se.Reason != "WEBAUTHN_INVALID_REQUEST" {
+		t.Fatalf("expected WEBAUTHN_INVALID_REQUEST, got reason=%s", se.Reason)
 	}
-	_ = time.Second
 }

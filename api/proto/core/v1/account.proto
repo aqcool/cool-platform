@@ -13,17 +13,14 @@ option java_multiple_files = true;
 option java_package = "api.core.v1";
 
 message Account {
-  reserved 7, 8, 9;
-  reserved "password_hash", "salt", "password_reset_token";
+  reserved 3, 7, 8, 9, 11, 22;
+  reserved "dept_id", "password_hash", "salt", "password_reset_token", "sex", "post_ids";
 
   int64 id = 1;
   int64 tenant_id = 2;
-  int64 dept_id = 3;
   string real_name = 5;
   string username = 6;
   string avatar = 10;
-  // The sex of the account. 0: unknown, 1: male, 2: female.
-  int32 sex = 11;
   string email = 12;
   string mobile = 13;
   google.protobuf.Timestamp last_active_at = 14;
@@ -36,32 +33,43 @@ message Account {
   // Whether the account is a platform super user.
   bool is_super = 20;
   repeated int64 role_ids = 21;
-  repeated int64 post_ids = 22;
   // Whether TOTP two-factor authentication is enabled (populated on profile).
   bool totp_enabled = 23;
   // Account lockout expiration timestamp, if currently locked.
   google.protobuf.Timestamp locked_until = 24;
+  // Whether the email address has been verified.
+  bool email_verified = 25;
+  // Whether the phone number has been verified.
+  bool phone_verified = 26;
+  repeated int64 group_ids = 27;
+  int64 primary_group_id = 28;
+  // Whether the user must change password on next login.
+  bool must_change_password = 29;
 }
 
 message CreateAccountRequest {
+  reserved 2, 7, 15;
+  reserved "dept_id", "sex", "post_ids";
+
   int64 tenant_id = 1;
-  int64 dept_id = 2;
   string real_name = 3;
   string username = 4 [(google.api.field_behavior) = REQUIRED];
-  string password = 5 [(google.api.field_behavior) = REQUIRED];
+  // Required unless send_invite is true.
+  string password = 5;
   string avatar = 6;
-  // The sex of the account. 0: unknown, 1: male, 2: female.
-  int32 sex = 7;
   string email = 8;
   string mobile = 9;
   string remark = 10;
-  // The status of the account. 0: disabled, 1: enabled.
+  // The status of the account. 1: enabled, 2: disabled, 3: pending activation.
   int32 status = 11;
   string name = 12;
   // Whether the account is a platform super user.
   bool is_super = 13;
   repeated int64 role_ids = 14;
-  repeated int64 post_ids = 15;
+  repeated int64 group_ids = 16;
+  int64 primary_group_id = 17;
+  bool must_change_password = 18;
+  bool send_invite = 19;
 }
 
 message ListAccountsResponse {
@@ -111,6 +119,8 @@ message ListAccountsRequest {
   int32 page = 1;
   string filter = 3;
   string order_by = 4;
+  // Optional. Filter accounts belonging to the given user group ID.
+  int64 group_id = 5;
 }
 
 message DeleteAccountRequest {
@@ -119,6 +129,16 @@ message DeleteAccountRequest {
 
 message UnlockAccountByAdminRequest {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResetAccountPasswordRequest {
+  int64 account_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string new_password = 2 [(google.api.field_behavior) = REQUIRED];
+  bool must_change_password = 3;
+}
+
+message ResendAccountInviteRequest {
+  int64 account_id = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message AssignRolesRequest {
@@ -151,9 +171,57 @@ message PasswordPolicyStatus {
   int32 reminder_days = 10;
 }
 
+message UpdateProfileRequest {
+  optional string real_name = 1;
+  optional string avatar = 2;
+  optional string remark = 3;
+}
+
+message SendContactCodeRequest {
+  // 必填。渠道: "email" 或 "sms"
+  string channel = 1 [(google.api.field_behavior) = REQUIRED];
+  // 必填。待验证或绑定的邮箱地址或手机号
+  string target = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SendContactCodeResponse {
+  int64 expires_in = 1;
+  string masked_target = 2;
+}
+
+message VerifyContactRequest {
+  // 必填。渠道: "email" 或 "sms"
+  string channel = 1 [(google.api.field_behavior) = REQUIRED];
+  // 必填。待验证或绑定的邮箱地址或手机号
+  string target = 2 [(google.api.field_behavior) = REQUIRED];
+  // 必填。6 位数字验证码
+  string code = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
 service AccountService {
   rpc GetProfile(google.protobuf.Empty) returns (Account) {
     option (google.api.http) = {get: "/v1/account/profile"};
+  }
+
+  rpc UpdateProfile(UpdateProfileRequest) returns (Account) {
+    option (google.api.http) = {
+      post: "/v1/account/profile"
+      body: "*"
+    };
+  }
+
+  rpc SendContactCode(SendContactCodeRequest) returns (SendContactCodeResponse) {
+    option (google.api.http) = {
+      post: "/v1/account/contact/send-code"
+      body: "*"
+    };
+  }
+
+  rpc VerifyContact(VerifyContactRequest) returns (Account) {
+    option (google.api.http) = {
+      post: "/v1/account/contact/verify"
+      body: "*"
+    };
   }
 
   rpc GetAccess(google.protobuf.Empty) returns (AccountAccess) {
@@ -219,6 +287,20 @@ service AccountService {
   rpc UnlockAccount(UnlockAccountByAdminRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       post: "/v1/account/unlock"
+      body: "*"
+    };
+  }
+
+  rpc ResetAccountPassword(ResetAccountPasswordRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/account/reset-password"
+      body: "*"
+    };
+  }
+
+  rpc ResendAccountInvite(ResendAccountInviteRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/account/resend-invite"
       body: "*"
     };
   }

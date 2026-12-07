@@ -600,16 +600,40 @@ type PublicLoginConfig struct {
 	Avatar string `protobuf:"bytes,4,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// Default role ID for new users.
 	RoleId *int64 `protobuf:"varint,5,opt,name=role_id,json=roleId,proto3,oneof" json:"role_id,omitempty"`
-	// Default department ID for new users.
-	DeptId *int64 `protobuf:"varint,6,opt,name=dept_id,json=deptId,proto3,oneof" json:"dept_id,omitempty"`
-	// Default post IDs for new users.
-	PostIds []int64 `protobuf:"varint,7,rep,packed,name=post_ids,json=postIds,proto3" json:"post_ids,omitempty"`
 	// Whether i18n switch is enabled.
 	I18NSwitch bool `protobuf:"varint,8,opt,name=i18n_switch,json=i18nSwitch,proto3" json:"i18n_switch,omitempty"`
 	// Default language code.
 	DefaultLanguage string `protobuf:"bytes,9,opt,name=default_language,json=defaultLanguage,proto3" json:"default_language,omitempty"`
 	// Project name.
-	ProjectName   string `protobuf:"bytes,10,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	ProjectName string `protobuf:"bytes,10,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	// Branding
+	BrandColor     string `protobuf:"bytes,11,opt,name=brand_color,json=brandColor,proto3" json:"brand_color,omitempty"`
+	LogoUrl        string `protobuf:"bytes,12,opt,name=logo_url,json=logoUrl,proto3" json:"logo_url,omitempty"`
+	FaviconUrl     string `protobuf:"bytes,13,opt,name=favicon_url,json=faviconUrl,proto3" json:"favicon_url,omitempty"`
+	DarkModeEnable bool   `protobuf:"varint,14,opt,name=dark_mode_enable,json=darkModeEnable,proto3" json:"dark_mode_enable,omitempty"`
+	CustomCss      string `protobuf:"bytes,15,opt,name=custom_css,json=customCss,proto3" json:"custom_css,omitempty"`
+	// Sign-up & sign-in
+	SignupIdentifiers     []string `protobuf:"bytes,16,rep,name=signup_identifiers,json=signupIdentifiers,proto3" json:"signup_identifiers,omitempty"`
+	SignupRequirePassword bool     `protobuf:"varint,17,opt,name=signup_require_password,json=signupRequirePassword,proto3" json:"signup_require_password,omitempty"`
+	SignupVerifyRequired  bool     `protobuf:"varint,18,opt,name=signup_verify_required,json=signupVerifyRequired,proto3" json:"signup_verify_required,omitempty"`
+	// JSON string of signin methods: [{"identifier":"username","password":true,"verification_code":false}]
+	SigninMethods         string   `protobuf:"bytes,19,opt,name=signin_methods,json=signinMethods,proto3" json:"signin_methods,omitempty"`
+	ForgotPasswordMethods []string `protobuf:"bytes,20,rep,name=forgot_password_methods,json=forgotPasswordMethods,proto3" json:"forgot_password_methods,omitempty"`
+	SocialLoginEnable     bool     `protobuf:"varint,21,opt,name=social_login_enable,json=socialLoginEnable,proto3" json:"social_login_enable,omitempty"`
+	PasskeyEnable         bool     `protobuf:"varint,22,opt,name=passkey_enable,json=passkeyEnable,proto3" json:"passkey_enable,omitempty"`
+	SsoEnable             bool     `protobuf:"varint,23,opt,name=sso_enable,json=ssoEnable,proto3" json:"sso_enable,omitempty"`
+	// JSON string of username policy
+	UsernamePolicy            string `protobuf:"bytes,24,opt,name=username_policy,json=usernamePolicy,proto3" json:"username_policy,omitempty"`
+	UnknownSessionRedirectUrl string `protobuf:"bytes,25,opt,name=unknown_session_redirect_url,json=unknownSessionRedirectUrl,proto3" json:"unknown_session_redirect_url,omitempty"`
+	// Content
+	TermsOfUseUrl      string `protobuf:"bytes,26,opt,name=terms_of_use_url,json=termsOfUseUrl,proto3" json:"terms_of_use_url,omitempty"`
+	PrivacyPolicyUrl   string `protobuf:"bytes,27,opt,name=privacy_policy_url,json=privacyPolicyUrl,proto3" json:"privacy_policy_url,omitempty"`
+	AgreeToTermsPolicy string `protobuf:"bytes,28,opt,name=agree_to_terms_policy,json=agreeToTermsPolicy,proto3" json:"agree_to_terms_policy,omitempty"`
+	SupportEmail       string `protobuf:"bytes,29,opt,name=support_email,json=supportEmail,proto3" json:"support_email,omitempty"`
+	SupportWebsiteUrl  string `protobuf:"bytes,30,opt,name=support_website_url,json=supportWebsiteUrl,proto3" json:"support_website_url,omitempty"`
+	AutoDetectLanguage bool   `protobuf:"varint,31,opt,name=auto_detect_language,json=autoDetectLanguage,proto3" json:"auto_detect_language,omitempty"`
+	// Default group IDs for new users.
+	GroupIds      []int64 `protobuf:"varint,32,rep,packed,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -679,20 +703,6 @@ func (x *PublicLoginConfig) GetRoleId() int64 {
 	return 0
 }
 
-func (x *PublicLoginConfig) GetDeptId() int64 {
-	if x != nil && x.DeptId != nil {
-		return *x.DeptId
-	}
-	return 0
-}
-
-func (x *PublicLoginConfig) GetPostIds() []int64 {
-	if x != nil {
-		return x.PostIds
-	}
-	return nil
-}
-
 func (x *PublicLoginConfig) GetI18NSwitch() bool {
 	if x != nil {
 		return x.I18NSwitch
@@ -714,28 +724,183 @@ func (x *PublicLoginConfig) GetProjectName() string {
 	return ""
 }
 
-// GetTenantStorageConfigRequest is the request for getting tenant storage config.
-type GetTenantStorageConfigRequest struct {
+func (x *PublicLoginConfig) GetBrandColor() string {
+	if x != nil {
+		return x.BrandColor
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetLogoUrl() string {
+	if x != nil {
+		return x.LogoUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetFaviconUrl() string {
+	if x != nil {
+		return x.FaviconUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetDarkModeEnable() bool {
+	if x != nil {
+		return x.DarkModeEnable
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetCustomCss() string {
+	if x != nil {
+		return x.CustomCss
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetSignupIdentifiers() []string {
+	if x != nil {
+		return x.SignupIdentifiers
+	}
+	return nil
+}
+
+func (x *PublicLoginConfig) GetSignupRequirePassword() bool {
+	if x != nil {
+		return x.SignupRequirePassword
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetSignupVerifyRequired() bool {
+	if x != nil {
+		return x.SignupVerifyRequired
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetSigninMethods() string {
+	if x != nil {
+		return x.SigninMethods
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetForgotPasswordMethods() []string {
+	if x != nil {
+		return x.ForgotPasswordMethods
+	}
+	return nil
+}
+
+func (x *PublicLoginConfig) GetSocialLoginEnable() bool {
+	if x != nil {
+		return x.SocialLoginEnable
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetPasskeyEnable() bool {
+	if x != nil {
+		return x.PasskeyEnable
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetSsoEnable() bool {
+	if x != nil {
+		return x.SsoEnable
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetUsernamePolicy() string {
+	if x != nil {
+		return x.UsernamePolicy
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetUnknownSessionRedirectUrl() string {
+	if x != nil {
+		return x.UnknownSessionRedirectUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetTermsOfUseUrl() string {
+	if x != nil {
+		return x.TermsOfUseUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetPrivacyPolicyUrl() string {
+	if x != nil {
+		return x.PrivacyPolicyUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetAgreeToTermsPolicy() string {
+	if x != nil {
+		return x.AgreeToTermsPolicy
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetSupportEmail() string {
+	if x != nil {
+		return x.SupportEmail
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetSupportWebsiteUrl() string {
+	if x != nil {
+		return x.SupportWebsiteUrl
+	}
+	return ""
+}
+
+func (x *PublicLoginConfig) GetAutoDetectLanguage() bool {
+	if x != nil {
+		return x.AutoDetectLanguage
+	}
+	return false
+}
+
+func (x *PublicLoginConfig) GetGroupIds() []int64 {
+	if x != nil {
+		return x.GroupIds
+	}
+	return nil
+}
+
+type TestEmailConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	To            string                 `protobuf:"bytes,1,opt,name=to,proto3" json:"to,omitempty"`
+	Subject       string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetTenantStorageConfigRequest) Reset() {
-	*x = GetTenantStorageConfigRequest{}
+func (x *TestEmailConfigRequest) Reset() {
+	*x = TestEmailConfigRequest{}
 	mi := &file_core_v1_configuration_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetTenantStorageConfigRequest) String() string {
+func (x *TestEmailConfigRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetTenantStorageConfigRequest) ProtoMessage() {}
+func (*TestEmailConfigRequest) ProtoMessage() {}
 
-func (x *GetTenantStorageConfigRequest) ProtoReflect() protoreflect.Message {
+func (x *TestEmailConfigRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_core_v1_configuration_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -747,58 +912,56 @@ func (x *GetTenantStorageConfigRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetTenantStorageConfigRequest.ProtoReflect.Descriptor instead.
-func (*GetTenantStorageConfigRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use TestEmailConfigRequest.ProtoReflect.Descriptor instead.
+func (*TestEmailConfigRequest) Descriptor() ([]byte, []int) {
 	return file_core_v1_configuration_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *GetTenantStorageConfigRequest) GetTenantId() int64 {
+func (x *TestEmailConfigRequest) GetTo() string {
 	if x != nil {
-		return x.TenantId
+		return x.To
 	}
-	return 0
+	return ""
 }
 
-// TenantStorageConfigResponse is the resolved tenant storage configuration.
-// Contains the effective config (tenant-specific if is_custom=true, else global default).
-type TenantStorageConfigResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The S3 endpoint.
-	Endpoint string `protobuf:"bytes,1,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
-	// The access key (masked in API responses).
-	AccessKey string `protobuf:"bytes,2,opt,name=access_key,json=accessKey,proto3" json:"access_key,omitempty"`
-	// The secret key (masked in API responses).
-	SecretKey string `protobuf:"bytes,3,opt,name=secret_key,json=secretKey,proto3" json:"secret_key,omitempty"`
-	// The bucket name.
-	Bucket string `protobuf:"bytes,4,opt,name=bucket,proto3" json:"bucket,omitempty"`
-	// The region.
-	Region string `protobuf:"bytes,5,opt,name=region,proto3" json:"region,omitempty"`
-	// Whether to use SSL.
-	UseSsl bool `protobuf:"varint,6,opt,name=use_ssl,json=useSsl,proto3" json:"use_ssl,omitempty"`
-	// Upload presigned URL expiration in seconds.
-	UploadExpire int32 `protobuf:"varint,7,opt,name=upload_expire,json=uploadExpire,proto3" json:"upload_expire,omitempty"`
-	// Download presigned URL expiration in seconds.
-	DownloadExpire int32 `protobuf:"varint,8,opt,name=download_expire,json=downloadExpire,proto3" json:"download_expire,omitempty"`
-	// Whether the tenant uses custom config (false means using global default).
-	IsCustom      bool `protobuf:"varint,9,opt,name=is_custom,json=isCustom,proto3" json:"is_custom,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+func (x *TestEmailConfigRequest) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
 }
 
-func (x *TenantStorageConfigResponse) Reset() {
-	*x = TenantStorageConfigResponse{}
+func (x *TestEmailConfigRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+type TestSMSConfigRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Phone          string                 `protobuf:"bytes,1,opt,name=phone,proto3" json:"phone,omitempty"`
+	Content        string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	TemplateCode   string                 `protobuf:"bytes,3,opt,name=template_code,json=templateCode,proto3" json:"template_code,omitempty"`
+	TemplateParams map[string]string      `protobuf:"bytes,4,rep,name=template_params,json=templateParams,proto3" json:"template_params,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TestSMSConfigRequest) Reset() {
+	*x = TestSMSConfigRequest{}
 	mi := &file_core_v1_configuration_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TenantStorageConfigResponse) String() string {
+func (x *TestSMSConfigRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TenantStorageConfigResponse) ProtoMessage() {}
+func (*TestSMSConfigRequest) ProtoMessage() {}
 
-func (x *TenantStorageConfigResponse) ProtoReflect() protoreflect.Message {
+func (x *TestSMSConfigRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_core_v1_configuration_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -810,72 +973,37 @@ func (x *TenantStorageConfigResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TenantStorageConfigResponse.ProtoReflect.Descriptor instead.
-func (*TenantStorageConfigResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use TestSMSConfigRequest.ProtoReflect.Descriptor instead.
+func (*TestSMSConfigRequest) Descriptor() ([]byte, []int) {
 	return file_core_v1_configuration_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *TenantStorageConfigResponse) GetEndpoint() string {
+func (x *TestSMSConfigRequest) GetPhone() string {
 	if x != nil {
-		return x.Endpoint
+		return x.Phone
 	}
 	return ""
 }
 
-func (x *TenantStorageConfigResponse) GetAccessKey() string {
+func (x *TestSMSConfigRequest) GetContent() string {
 	if x != nil {
-		return x.AccessKey
+		return x.Content
 	}
 	return ""
 }
 
-func (x *TenantStorageConfigResponse) GetSecretKey() string {
+func (x *TestSMSConfigRequest) GetTemplateCode() string {
 	if x != nil {
-		return x.SecretKey
+		return x.TemplateCode
 	}
 	return ""
 }
 
-func (x *TenantStorageConfigResponse) GetBucket() string {
+func (x *TestSMSConfigRequest) GetTemplateParams() map[string]string {
 	if x != nil {
-		return x.Bucket
+		return x.TemplateParams
 	}
-	return ""
-}
-
-func (x *TenantStorageConfigResponse) GetRegion() string {
-	if x != nil {
-		return x.Region
-	}
-	return ""
-}
-
-func (x *TenantStorageConfigResponse) GetUseSsl() bool {
-	if x != nil {
-		return x.UseSsl
-	}
-	return false
-}
-
-func (x *TenantStorageConfigResponse) GetUploadExpire() int32 {
-	if x != nil {
-		return x.UploadExpire
-	}
-	return 0
-}
-
-func (x *TenantStorageConfigResponse) GetDownloadExpire() int32 {
-	if x != nil {
-		return x.DownloadExpire
-	}
-	return 0
-}
-
-func (x *TenantStorageConfigResponse) GetIsCustom() bool {
-	if x != nil {
-		return x.IsCustom
-	}
-	return false
+	return nil
 }
 
 var File_core_v1_configuration_proto protoreflect.FileDescriptor
@@ -924,38 +1052,60 @@ const file_core_v1_configuration_proto_rawDesc = "" +
 	"\adefault\x18\x02 \x01(\tR\adefault\"I\n" +
 	"\x1dGetConfigurationValueResponse\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\tR\x05value\x12\x12\n" +
-	"\x04type\x18\x02 \x01(\tR\x04type\"\xfc\x02\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\"\x86\n" +
+	"\n" +
 	"\x11PublicLoginConfig\x12'\n" +
 	"\x0fregister_enable\x18\x01 \x01(\x05R\x0eregisterEnable\x12%\n" +
 	"\x0ecaptcha_enable\x18\x02 \x01(\x05R\rcaptchaEnable\x12!\n" +
 	"\fcaptcha_type\x18\x03 \x01(\x05R\vcaptchaType\x12\x16\n" +
 	"\x06avatar\x18\x04 \x01(\tR\x06avatar\x12\x1c\n" +
-	"\arole_id\x18\x05 \x01(\x03H\x00R\x06roleId\x88\x01\x01\x12\x1c\n" +
-	"\adept_id\x18\x06 \x01(\x03H\x01R\x06deptId\x88\x01\x01\x12\x19\n" +
-	"\bpost_ids\x18\a \x03(\x03R\apostIds\x12\x1f\n" +
+	"\arole_id\x18\x05 \x01(\x03H\x00R\x06roleId\x88\x01\x01\x12\x1f\n" +
 	"\vi18n_switch\x18\b \x01(\bR\n" +
 	"i18nSwitch\x12)\n" +
 	"\x10default_language\x18\t \x01(\tR\x0fdefaultLanguage\x12!\n" +
 	"\fproject_name\x18\n" +
-	" \x01(\tR\vprojectNameB\n" +
+	" \x01(\tR\vprojectName\x12\x1f\n" +
+	"\vbrand_color\x18\v \x01(\tR\n" +
+	"brandColor\x12\x19\n" +
+	"\blogo_url\x18\f \x01(\tR\alogoUrl\x12\x1f\n" +
+	"\vfavicon_url\x18\r \x01(\tR\n" +
+	"faviconUrl\x12(\n" +
+	"\x10dark_mode_enable\x18\x0e \x01(\bR\x0edarkModeEnable\x12\x1d\n" +
 	"\n" +
-	"\b_role_idB\n" +
+	"custom_css\x18\x0f \x01(\tR\tcustomCss\x12-\n" +
+	"\x12signup_identifiers\x18\x10 \x03(\tR\x11signupIdentifiers\x126\n" +
+	"\x17signup_require_password\x18\x11 \x01(\bR\x15signupRequirePassword\x124\n" +
+	"\x16signup_verify_required\x18\x12 \x01(\bR\x14signupVerifyRequired\x12%\n" +
+	"\x0esignin_methods\x18\x13 \x01(\tR\rsigninMethods\x126\n" +
+	"\x17forgot_password_methods\x18\x14 \x03(\tR\x15forgotPasswordMethods\x12.\n" +
+	"\x13social_login_enable\x18\x15 \x01(\bR\x11socialLoginEnable\x12%\n" +
+	"\x0epasskey_enable\x18\x16 \x01(\bR\rpasskeyEnable\x12\x1d\n" +
 	"\n" +
-	"\b_dept_id\"<\n" +
-	"\x1dGetTenantStorageConfigRequest\x12\x1b\n" +
-	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\"\xab\x02\n" +
-	"\x1bTenantStorageConfigResponse\x12\x1a\n" +
-	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x1d\n" +
+	"sso_enable\x18\x17 \x01(\bR\tssoEnable\x12'\n" +
+	"\x0fusername_policy\x18\x18 \x01(\tR\x0eusernamePolicy\x12?\n" +
+	"\x1cunknown_session_redirect_url\x18\x19 \x01(\tR\x19unknownSessionRedirectUrl\x12'\n" +
+	"\x10terms_of_use_url\x18\x1a \x01(\tR\rtermsOfUseUrl\x12,\n" +
+	"\x12privacy_policy_url\x18\x1b \x01(\tR\x10privacyPolicyUrl\x121\n" +
+	"\x15agree_to_terms_policy\x18\x1c \x01(\tR\x12agreeToTermsPolicy\x12#\n" +
+	"\rsupport_email\x18\x1d \x01(\tR\fsupportEmail\x12.\n" +
+	"\x13support_website_url\x18\x1e \x01(\tR\x11supportWebsiteUrl\x120\n" +
+	"\x14auto_detect_language\x18\x1f \x01(\bR\x12autoDetectLanguage\x12\x1b\n" +
+	"\tgroup_ids\x18  \x03(\x03R\bgroupIdsB\n" +
 	"\n" +
-	"access_key\x18\x02 \x01(\tR\taccessKey\x12\x1d\n" +
+	"\b_role_idJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\adept_idR\bpost_ids\"a\n" +
+	"\x16TestEmailConfigRequest\x12\x13\n" +
+	"\x02to\x18\x01 \x01(\tB\x03\xe0A\x02R\x02to\x12\x18\n" +
+	"\asubject\x18\x02 \x01(\tR\asubject\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\"\x8f\x02\n" +
+	"\x14TestSMSConfigRequest\x12\x19\n" +
+	"\x05phone\x18\x01 \x01(\tB\x03\xe0A\x02R\x05phone\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\x12#\n" +
+	"\rtemplate_code\x18\x03 \x01(\tR\ftemplateCode\x12Z\n" +
+	"\x0ftemplate_params\x18\x04 \x03(\v21.core.v1.TestSMSConfigRequest.TemplateParamsEntryR\x0etemplateParams\x1aA\n" +
+	"\x13TemplateParamsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012\xc4\n" +
 	"\n" +
-	"secret_key\x18\x03 \x01(\tR\tsecretKey\x12\x16\n" +
-	"\x06bucket\x18\x04 \x01(\tR\x06bucket\x12\x16\n" +
-	"\x06region\x18\x05 \x01(\tR\x06region\x12\x17\n" +
-	"\ause_ssl\x18\x06 \x01(\bR\x06useSsl\x12#\n" +
-	"\rupload_expire\x18\a \x01(\x05R\fuploadExpire\x12'\n" +
-	"\x0fdownload_expire\x18\b \x01(\x05R\x0edownloadExpire\x12\x1b\n" +
-	"\tis_custom\x18\t \x01(\bR\bisCustom2\xf3\t\n" +
 	"\x14ConfigurationService\x12n\n" +
 	"\x10GetConfiguration\x12 .core.v1.GetConfigurationRequest\x1a\x16.core.v1.Configuration\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/configuration/detail\x12\x82\x01\n" +
 	"\x17GetConfigurationByGroup\x12'.core.v1.GetConfigurationByGroupRequest\x1a\x1a.core.v1.ConfigurationList\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/configuration/by-group\x12t\n" +
@@ -965,8 +1115,9 @@ const file_core_v1_configuration_proto_rawDesc = "" +
 	"\x13DeleteConfiguration\x12#.core.v1.DeleteConfigurationRequest\x1a\x16.google.protobuf.Empty\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/configuration/delete\x12\x8d\x01\n" +
 	"\x19BatchUpdateConfigurations\x12).core.v1.BatchUpdateConfigurationsRequest\x1a\x1a.core.v1.ConfigurationList\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/configuration/batch-update\x12\x87\x01\n" +
 	"\x15GetConfigurationValue\x12%.core.v1.GetConfigurationValueRequest\x1a&.core.v1.GetConfigurationValueResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/configuration/value\x12r\n" +
-	"\x14GetPublicLoginConfig\x12\x16.google.protobuf.Empty\x1a\x1a.core.v1.PublicLoginConfig\"&\x82\xd3\xe4\x93\x02 \x12\x1e/v1/public/configuration/login\x12\x90\x01\n" +
-	"\x16GetTenantStorageConfig\x12&.core.v1.GetTenantStorageConfigRequest\x1a$.core.v1.TenantStorageConfigResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /v1/configuration/tenant-storageB\x96\x01\n" +
+	"\x14GetPublicLoginConfig\x12\x16.google.protobuf.Empty\x1a\x1a.core.v1.PublicLoginConfig\"&\x82\xd3\xe4\x93\x02 \x12\x1e/v1/public/configuration/login\x12s\n" +
+	"\x0fTestEmailConfig\x12\x1f.core.v1.TestEmailConfigRequest\x1a\x16.google.protobuf.Empty\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/configuration/email/test\x12m\n" +
+	"\rTestSMSConfig\x12\x1d.core.v1.TestSMSConfigRequest\x1a\x16.google.protobuf.Empty\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/configuration/sms/testB\x96\x01\n" +
 	"\vcom.core.v1B\x12ConfigurationProtoP\x01Z6github.com/aqcool/cool-platform/api/gen/core/v1;corev1\xa2\x02\x03CXX\xaa\x02\aCore.V1\xca\x02\aCore\\V1\xe2\x02\x13Core\\V1\\GPBMetadata\xea\x02\bCore::V1b\x06proto3"
 
 var (
@@ -981,7 +1132,7 @@ func file_core_v1_configuration_proto_rawDescGZIP() []byte {
 	return file_core_v1_configuration_proto_rawDescData
 }
 
-var file_core_v1_configuration_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_core_v1_configuration_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_core_v1_configuration_proto_goTypes = []any{
 	(*Configuration)(nil),                    // 0: core.v1.Configuration
 	(*ConfigurationList)(nil),                // 1: core.v1.ConfigurationList
@@ -993,41 +1144,45 @@ var file_core_v1_configuration_proto_goTypes = []any{
 	(*GetConfigurationValueRequest)(nil),     // 7: core.v1.GetConfigurationValueRequest
 	(*GetConfigurationValueResponse)(nil),    // 8: core.v1.GetConfigurationValueResponse
 	(*PublicLoginConfig)(nil),                // 9: core.v1.PublicLoginConfig
-	(*GetTenantStorageConfigRequest)(nil),    // 10: core.v1.GetTenantStorageConfigRequest
-	(*TenantStorageConfigResponse)(nil),      // 11: core.v1.TenantStorageConfigResponse
-	(*timestamppb.Timestamp)(nil),            // 12: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                    // 13: google.protobuf.Empty
+	(*TestEmailConfigRequest)(nil),           // 10: core.v1.TestEmailConfigRequest
+	(*TestSMSConfigRequest)(nil),             // 11: core.v1.TestSMSConfigRequest
+	nil,                                      // 12: core.v1.TestSMSConfigRequest.TemplateParamsEntry
+	(*timestamppb.Timestamp)(nil),            // 13: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                    // 14: google.protobuf.Empty
 }
 var file_core_v1_configuration_proto_depIdxs = []int32{
-	12, // 0: core.v1.Configuration.created_at:type_name -> google.protobuf.Timestamp
-	12, // 1: core.v1.Configuration.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 0: core.v1.Configuration.created_at:type_name -> google.protobuf.Timestamp
+	13, // 1: core.v1.Configuration.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: core.v1.ConfigurationList.items:type_name -> core.v1.Configuration
 	0,  // 3: core.v1.BatchUpdateConfigurationsRequest.items:type_name -> core.v1.Configuration
-	2,  // 4: core.v1.ConfigurationService.GetConfiguration:input_type -> core.v1.GetConfigurationRequest
-	3,  // 5: core.v1.ConfigurationService.GetConfigurationByGroup:input_type -> core.v1.GetConfigurationByGroupRequest
-	4,  // 6: core.v1.ConfigurationService.ListConfigurations:input_type -> core.v1.ListConfigurationsRequest
-	0,  // 7: core.v1.ConfigurationService.CreateConfiguration:input_type -> core.v1.Configuration
-	0,  // 8: core.v1.ConfigurationService.UpdateConfiguration:input_type -> core.v1.Configuration
-	5,  // 9: core.v1.ConfigurationService.DeleteConfiguration:input_type -> core.v1.DeleteConfigurationRequest
-	6,  // 10: core.v1.ConfigurationService.BatchUpdateConfigurations:input_type -> core.v1.BatchUpdateConfigurationsRequest
-	7,  // 11: core.v1.ConfigurationService.GetConfigurationValue:input_type -> core.v1.GetConfigurationValueRequest
-	13, // 12: core.v1.ConfigurationService.GetPublicLoginConfig:input_type -> google.protobuf.Empty
-	10, // 13: core.v1.ConfigurationService.GetTenantStorageConfig:input_type -> core.v1.GetTenantStorageConfigRequest
-	0,  // 14: core.v1.ConfigurationService.GetConfiguration:output_type -> core.v1.Configuration
-	1,  // 15: core.v1.ConfigurationService.GetConfigurationByGroup:output_type -> core.v1.ConfigurationList
-	1,  // 16: core.v1.ConfigurationService.ListConfigurations:output_type -> core.v1.ConfigurationList
-	0,  // 17: core.v1.ConfigurationService.CreateConfiguration:output_type -> core.v1.Configuration
-	0,  // 18: core.v1.ConfigurationService.UpdateConfiguration:output_type -> core.v1.Configuration
-	13, // 19: core.v1.ConfigurationService.DeleteConfiguration:output_type -> google.protobuf.Empty
-	1,  // 20: core.v1.ConfigurationService.BatchUpdateConfigurations:output_type -> core.v1.ConfigurationList
-	8,  // 21: core.v1.ConfigurationService.GetConfigurationValue:output_type -> core.v1.GetConfigurationValueResponse
-	9,  // 22: core.v1.ConfigurationService.GetPublicLoginConfig:output_type -> core.v1.PublicLoginConfig
-	11, // 23: core.v1.ConfigurationService.GetTenantStorageConfig:output_type -> core.v1.TenantStorageConfigResponse
-	14, // [14:24] is the sub-list for method output_type
-	4,  // [4:14] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	12, // 4: core.v1.TestSMSConfigRequest.template_params:type_name -> core.v1.TestSMSConfigRequest.TemplateParamsEntry
+	2,  // 5: core.v1.ConfigurationService.GetConfiguration:input_type -> core.v1.GetConfigurationRequest
+	3,  // 6: core.v1.ConfigurationService.GetConfigurationByGroup:input_type -> core.v1.GetConfigurationByGroupRequest
+	4,  // 7: core.v1.ConfigurationService.ListConfigurations:input_type -> core.v1.ListConfigurationsRequest
+	0,  // 8: core.v1.ConfigurationService.CreateConfiguration:input_type -> core.v1.Configuration
+	0,  // 9: core.v1.ConfigurationService.UpdateConfiguration:input_type -> core.v1.Configuration
+	5,  // 10: core.v1.ConfigurationService.DeleteConfiguration:input_type -> core.v1.DeleteConfigurationRequest
+	6,  // 11: core.v1.ConfigurationService.BatchUpdateConfigurations:input_type -> core.v1.BatchUpdateConfigurationsRequest
+	7,  // 12: core.v1.ConfigurationService.GetConfigurationValue:input_type -> core.v1.GetConfigurationValueRequest
+	14, // 13: core.v1.ConfigurationService.GetPublicLoginConfig:input_type -> google.protobuf.Empty
+	10, // 14: core.v1.ConfigurationService.TestEmailConfig:input_type -> core.v1.TestEmailConfigRequest
+	11, // 15: core.v1.ConfigurationService.TestSMSConfig:input_type -> core.v1.TestSMSConfigRequest
+	0,  // 16: core.v1.ConfigurationService.GetConfiguration:output_type -> core.v1.Configuration
+	1,  // 17: core.v1.ConfigurationService.GetConfigurationByGroup:output_type -> core.v1.ConfigurationList
+	1,  // 18: core.v1.ConfigurationService.ListConfigurations:output_type -> core.v1.ConfigurationList
+	0,  // 19: core.v1.ConfigurationService.CreateConfiguration:output_type -> core.v1.Configuration
+	0,  // 20: core.v1.ConfigurationService.UpdateConfiguration:output_type -> core.v1.Configuration
+	14, // 21: core.v1.ConfigurationService.DeleteConfiguration:output_type -> google.protobuf.Empty
+	1,  // 22: core.v1.ConfigurationService.BatchUpdateConfigurations:output_type -> core.v1.ConfigurationList
+	8,  // 23: core.v1.ConfigurationService.GetConfigurationValue:output_type -> core.v1.GetConfigurationValueResponse
+	9,  // 24: core.v1.ConfigurationService.GetPublicLoginConfig:output_type -> core.v1.PublicLoginConfig
+	14, // 25: core.v1.ConfigurationService.TestEmailConfig:output_type -> google.protobuf.Empty
+	14, // 26: core.v1.ConfigurationService.TestSMSConfig:output_type -> google.protobuf.Empty
+	16, // [16:27] is the sub-list for method output_type
+	5,  // [5:16] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_core_v1_configuration_proto_init() }
@@ -1042,7 +1197,7 @@ func file_core_v1_configuration_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_configuration_proto_rawDesc), len(file_core_v1_configuration_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -28,8 +28,10 @@ func (Permission) Annotations() []schema.Annotation {
 func (Permission) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("权限ID"),
+		field.Int64("tenant_id").Default(0).Comment("所属租户ID（0=平台内置）"),
+		field.Int64("app_id").Default(0).Comment("所属应用ID（0=平台全局）"),
 		field.String("name").Comment("权限名称"),
-		field.String("code").Unique().Comment("权限编码"),
+		field.String("code").Comment("权限编码"),
 		field.Int64("group_id").Comment("所属分组ID"),
 		field.Int("type").Default(1).Comment("权限类型（1查看 2创建 3编辑 4删除 5其他）"),
 		field.String("resource").Comment("资源类型"),
@@ -58,7 +60,8 @@ func (Permission) Edges() []ent.Edge {
 // Indexes of the Permission.
 func (Permission) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("code").Unique(),
+		index.Fields("tenant_id", "app_id"),
+		index.Fields("tenant_id", "app_id", "code").Unique(),
 		index.Fields("group_id"),
 		index.Fields("status"),
 		index.Fields("path", "method"),

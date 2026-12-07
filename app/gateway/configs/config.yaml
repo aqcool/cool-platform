@@ -14,7 +14,7 @@ auth:
     clock_skew: 30s
 
 cors:
-  allow_origins: ["http://localhost:5173", "http://localhost:8000", "http://localhost:8002", "http://127.0.0.1:8002"]
+  allow_origins: ["http://localhost:5173", "http://localhost:8000", "http://localhost:8002", "http://127.0.0.1:8002", "http://localhost:8003", "http://127.0.0.1:8003"]
   allow_methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
   allow_headers: ["Origin", "Content-Length", "Content-Type", "Authorization", "X-Tenant-Slug", "X-API-Key", "X-API-Secret"]
   allow_credentials: true
@@ -74,29 +74,6 @@ endpoints:
       - name: rewrite
         options:
           strip_prefix: "/mindcore"
-
-  - path: /message/v1/*
-    backend:
-      - target: localhost:8500
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/message"
-
-  - path: /socket.io/*
-    stream: true
-    timeout: 60s
-    backend:
-      - target: localhost:8600
-    middlewares: []
-
-  - path: /storage/v1/*
-    backend:
-      - target: localhost:8103
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/storage"
 
 # 全局中间件
 middlewares:

@@ -2,12 +2,10 @@ package service
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
-	"github.com/go-kratos/kratos/v3/errors"
+	"github.com/aqcool/cool-platform/pkg/authn"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -23,8 +21,18 @@ func NewAuthService(uc *biz.AuthUsecase, twoFactor *biz.TwoFactorUsecase, accoun
 	return &AuthService{uc: uc, twoFactor: twoFactor, account: account}
 }
 
+// TouchCurrentSession 按节流间隔推进当前已认证请求的会话最后活跃时间。
+func (s *AuthService) TouchCurrentSession(ctx context.Context) {
+	if s == nil || s.uc == nil {
+		return
+	}
+	if claims, ok := authn.FromContext(ctx); ok && claims.TokenID != "" {
+		s.uc.TouchSessionByAccessJTI(ctx, claims.TokenID)
+	}
+}
+
 func (s *AuthService) Login(ctx context.Context, req *v1.AuthLoginRequest) (*v1.AuthLoginResponse, error) {
-	return s.uc.LoginFromProto(ctx, req)
+	return s.uc.LoginWithAccountFromProto(ctx, req, s.account)
 }
 
 func (s *AuthService) Logout(ctx context.Context, req *emptypb.Empty) (*emptypb.Empty, error) {
@@ -64,28 +72,27 @@ func (s *AuthService) SendEmailCode(ctx context.Context, req *v1.SendEmailCodeRe
 }
 
 func (s *AuthService) ResetPassword(ctx context.Context, req *v1.ResetPasswordRequest) (*emptypb.Empty, error) {
-	slog.Info(fmt.Sprintf("ResetPassword called: identity=%s", req.Identity))
-	return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "消息服务未配置，暂时无法重置密码")
+	return s.uc.ResetPasswordFromProto(ctx, req, s.account)
 }
 
 func (s *AuthService) SendResetCode(ctx context.Context, req *v1.SendResetCodeRequest) (*emptypb.Empty, error) {
-	slog.Info(fmt.Sprintf("SendResetCode called: identity=%s", req.Identity))
-	return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "消息服务未配置，暂时无法发送重置验证码")
+	return s.uc.SendResetCodeFromProto(ctx, req)
 }
 
-func (s *AuthService) UnlockAccount(ctx context.Context, req *v1.UnlockAccountRequest) (*emptypb.Empty, error) {
-	slog.Info(fmt.Sprintf("UnlockAccount called"))
-	return nil, errors.New(412, "ACCOUNT_UNLOCK_NOT_CONFIGURED", "账号解锁服务未配置")
+func (s *AuthService) GetActivationInfo(ctx context.Context, req *v1.GetActivationInfoRequest) (*v1.GetActivationInfoResponse, error) {
+	return s.uc.GetActivationInfoFromProto(ctx, req)
+}
+
+func (s *AuthService) ActivateAccount(ctx context.Context, req *v1.ActivateAccountRequest) (*v1.AuthLoginResponse, error) {
+	return s.uc.ActivateAccountFromProto(ctx, req, s.account)
 }
 
 func (s *AuthService) Register(ctx context.Context, req *v1.RegisterRequest) (*v1.RegisterResponse, error) {
-	slog.Info(fmt.Sprintf("Register called: identity=%s", req.Identity))
-	return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "消息服务未配置，暂时无法完成注册验证码校验")
+	return s.uc.RegisterFromProto(ctx, req, s.account)
 }
 
 func (s *AuthService) SendRegisterCode(ctx context.Context, req *v1.SendRegisterCodeRequest) (*emptypb.Empty, error) {
-	slog.Info(fmt.Sprintf("SendRegisterCode called: identity=%s", req.Identity))
-	return nil, errors.New(412, "MESSAGE_SERVICE_NOT_CONFIGURED", "消息服务未配置，暂时无法发送注册验证码")
+	return s.uc.SendRegisterCodeFromProto(ctx, req)
 }
 
 func (s *AuthService) ListTrustedDevices(ctx context.Context, req *emptypb.Empty) (*v1.ListTrustedDevicesResponse, error) {

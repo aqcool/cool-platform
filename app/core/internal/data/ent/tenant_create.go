@@ -88,20 +88,6 @@ func (_c *TenantCreate) SetNillableMaxUsers(v *int) *TenantCreate {
 	return _c
 }
 
-// SetMaxStorage sets the "max_storage" field.
-func (_c *TenantCreate) SetMaxStorage(v int) *TenantCreate {
-	_c.mutation.SetMaxStorage(v)
-	return _c
-}
-
-// SetNillableMaxStorage sets the "max_storage" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableMaxStorage(v *int) *TenantCreate {
-	if v != nil {
-		_c.SetMaxStorage(*v)
-	}
-	return _c
-}
-
 // SetExpireAt sets the "expire_at" field.
 func (_c *TenantCreate) SetExpireAt(v time.Time) *TenantCreate {
 	_c.mutation.SetExpireAt(v)
@@ -112,132 +98,6 @@ func (_c *TenantCreate) SetExpireAt(v time.Time) *TenantCreate {
 func (_c *TenantCreate) SetNillableExpireAt(v *time.Time) *TenantCreate {
 	if v != nil {
 		_c.SetExpireAt(*v)
-	}
-	return _c
-}
-
-// SetDbDriver sets the "db_driver" field.
-func (_c *TenantCreate) SetDbDriver(v string) *TenantCreate {
-	_c.mutation.SetDbDriver(v)
-	return _c
-}
-
-// SetNillableDbDriver sets the "db_driver" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbDriver(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbDriver(*v)
-	}
-	return _c
-}
-
-// SetDbHost sets the "db_host" field.
-func (_c *TenantCreate) SetDbHost(v string) *TenantCreate {
-	_c.mutation.SetDbHost(v)
-	return _c
-}
-
-// SetNillableDbHost sets the "db_host" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbHost(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbHost(*v)
-	}
-	return _c
-}
-
-// SetDbPort sets the "db_port" field.
-func (_c *TenantCreate) SetDbPort(v int) *TenantCreate {
-	_c.mutation.SetDbPort(v)
-	return _c
-}
-
-// SetNillableDbPort sets the "db_port" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbPort(v *int) *TenantCreate {
-	if v != nil {
-		_c.SetDbPort(*v)
-	}
-	return _c
-}
-
-// SetDbName sets the "db_name" field.
-func (_c *TenantCreate) SetDbName(v string) *TenantCreate {
-	_c.mutation.SetDbName(v)
-	return _c
-}
-
-// SetNillableDbName sets the "db_name" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbName(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbName(*v)
-	}
-	return _c
-}
-
-// SetDbUser sets the "db_user" field.
-func (_c *TenantCreate) SetDbUser(v string) *TenantCreate {
-	_c.mutation.SetDbUser(v)
-	return _c
-}
-
-// SetNillableDbUser sets the "db_user" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbUser(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbUser(*v)
-	}
-	return _c
-}
-
-// SetDbPassword sets the "db_password" field.
-func (_c *TenantCreate) SetDbPassword(v string) *TenantCreate {
-	_c.mutation.SetDbPassword(v)
-	return _c
-}
-
-// SetNillableDbPassword sets the "db_password" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbPassword(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbPassword(*v)
-	}
-	return _c
-}
-
-// SetDbSslMode sets the "db_ssl_mode" field.
-func (_c *TenantCreate) SetDbSslMode(v string) *TenantCreate {
-	_c.mutation.SetDbSslMode(v)
-	return _c
-}
-
-// SetNillableDbSslMode sets the "db_ssl_mode" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbSslMode(v *string) *TenantCreate {
-	if v != nil {
-		_c.SetDbSslMode(*v)
-	}
-	return _c
-}
-
-// SetDbPoolMaxOpen sets the "db_pool_max_open" field.
-func (_c *TenantCreate) SetDbPoolMaxOpen(v int) *TenantCreate {
-	_c.mutation.SetDbPoolMaxOpen(v)
-	return _c
-}
-
-// SetNillableDbPoolMaxOpen sets the "db_pool_max_open" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbPoolMaxOpen(v *int) *TenantCreate {
-	if v != nil {
-		_c.SetDbPoolMaxOpen(*v)
-	}
-	return _c
-}
-
-// SetDbPoolMaxIdle sets the "db_pool_max_idle" field.
-func (_c *TenantCreate) SetDbPoolMaxIdle(v int) *TenantCreate {
-	_c.mutation.SetDbPoolMaxIdle(v)
-	return _c
-}
-
-// SetNillableDbPoolMaxIdle sets the "db_pool_max_idle" field if the given value is not nil.
-func (_c *TenantCreate) SetNillableDbPoolMaxIdle(v *int) *TenantCreate {
-	if v != nil {
-		_c.SetDbPoolMaxIdle(*v)
 	}
 	return _c
 }
@@ -327,46 +187,6 @@ func (_c *TenantCreate) defaults() {
 		v := tenant.DefaultMaxUsers
 		_c.mutation.SetMaxUsers(v)
 	}
-	if _, ok := _c.mutation.MaxStorage(); !ok {
-		v := tenant.DefaultMaxStorage
-		_c.mutation.SetMaxStorage(v)
-	}
-	if _, ok := _c.mutation.DbDriver(); !ok {
-		v := tenant.DefaultDbDriver
-		_c.mutation.SetDbDriver(v)
-	}
-	if _, ok := _c.mutation.DbHost(); !ok {
-		v := tenant.DefaultDbHost
-		_c.mutation.SetDbHost(v)
-	}
-	if _, ok := _c.mutation.DbPort(); !ok {
-		v := tenant.DefaultDbPort
-		_c.mutation.SetDbPort(v)
-	}
-	if _, ok := _c.mutation.DbName(); !ok {
-		v := tenant.DefaultDbName
-		_c.mutation.SetDbName(v)
-	}
-	if _, ok := _c.mutation.DbUser(); !ok {
-		v := tenant.DefaultDbUser
-		_c.mutation.SetDbUser(v)
-	}
-	if _, ok := _c.mutation.DbPassword(); !ok {
-		v := tenant.DefaultDbPassword
-		_c.mutation.SetDbPassword(v)
-	}
-	if _, ok := _c.mutation.DbSslMode(); !ok {
-		v := tenant.DefaultDbSslMode
-		_c.mutation.SetDbSslMode(v)
-	}
-	if _, ok := _c.mutation.DbPoolMaxOpen(); !ok {
-		v := tenant.DefaultDbPoolMaxOpen
-		_c.mutation.SetDbPoolMaxOpen(v)
-	}
-	if _, ok := _c.mutation.DbPoolMaxIdle(); !ok {
-		v := tenant.DefaultDbPoolMaxIdle
-		_c.mutation.SetDbPoolMaxIdle(v)
-	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := tenant.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -403,39 +223,6 @@ func (_c *TenantCreate) check() error {
 	}
 	if _, ok := _c.mutation.MaxUsers(); !ok {
 		return &ValidationError{Name: "max_users", err: errors.New(`ent: missing required field "Tenant.max_users"`)}
-	}
-	if _, ok := _c.mutation.MaxStorage(); !ok {
-		return &ValidationError{Name: "max_storage", err: errors.New(`ent: missing required field "Tenant.max_storage"`)}
-	}
-	if v, ok := _c.mutation.DbDriver(); ok {
-		if err := tenant.DbDriverValidator(v); err != nil {
-			return &ValidationError{Name: "db_driver", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_driver": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.DbHost(); ok {
-		if err := tenant.DbHostValidator(v); err != nil {
-			return &ValidationError{Name: "db_host", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_host": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.DbName(); ok {
-		if err := tenant.DbNameValidator(v); err != nil {
-			return &ValidationError{Name: "db_name", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_name": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.DbUser(); ok {
-		if err := tenant.DbUserValidator(v); err != nil {
-			return &ValidationError{Name: "db_user", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_user": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.DbPassword(); ok {
-		if err := tenant.DbPasswordValidator(v); err != nil {
-			return &ValidationError{Name: "db_password", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_password": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.DbSslMode(); ok {
-		if err := tenant.DbSslModeValidator(v); err != nil {
-			return &ValidationError{Name: "db_ssl_mode", err: fmt.Errorf(`ent: validator failed for field "Tenant.db_ssl_mode": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Tenant.created_at"`)}
@@ -499,49 +286,9 @@ func (_c *TenantCreate) createSpec() (*Tenant, *sqlgraph.CreateSpec) {
 		_spec.SetField(tenant.FieldMaxUsers, field.TypeInt, value)
 		_node.MaxUsers = value
 	}
-	if value, ok := _c.mutation.MaxStorage(); ok {
-		_spec.SetField(tenant.FieldMaxStorage, field.TypeInt, value)
-		_node.MaxStorage = value
-	}
 	if value, ok := _c.mutation.ExpireAt(); ok {
 		_spec.SetField(tenant.FieldExpireAt, field.TypeTime, value)
 		_node.ExpireAt = &value
-	}
-	if value, ok := _c.mutation.DbDriver(); ok {
-		_spec.SetField(tenant.FieldDbDriver, field.TypeString, value)
-		_node.DbDriver = value
-	}
-	if value, ok := _c.mutation.DbHost(); ok {
-		_spec.SetField(tenant.FieldDbHost, field.TypeString, value)
-		_node.DbHost = value
-	}
-	if value, ok := _c.mutation.DbPort(); ok {
-		_spec.SetField(tenant.FieldDbPort, field.TypeInt, value)
-		_node.DbPort = value
-	}
-	if value, ok := _c.mutation.DbName(); ok {
-		_spec.SetField(tenant.FieldDbName, field.TypeString, value)
-		_node.DbName = value
-	}
-	if value, ok := _c.mutation.DbUser(); ok {
-		_spec.SetField(tenant.FieldDbUser, field.TypeString, value)
-		_node.DbUser = value
-	}
-	if value, ok := _c.mutation.DbPassword(); ok {
-		_spec.SetField(tenant.FieldDbPassword, field.TypeString, value)
-		_node.DbPassword = value
-	}
-	if value, ok := _c.mutation.DbSslMode(); ok {
-		_spec.SetField(tenant.FieldDbSslMode, field.TypeString, value)
-		_node.DbSslMode = value
-	}
-	if value, ok := _c.mutation.DbPoolMaxOpen(); ok {
-		_spec.SetField(tenant.FieldDbPoolMaxOpen, field.TypeInt, value)
-		_node.DbPoolMaxOpen = value
-	}
-	if value, ok := _c.mutation.DbPoolMaxIdle(); ok {
-		_spec.SetField(tenant.FieldDbPoolMaxIdle, field.TypeInt, value)
-		_node.DbPoolMaxIdle = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(tenant.FieldCreatedAt, field.TypeTime, value)

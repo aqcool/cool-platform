@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/core/internal/infra/risk"
-	"github.com/aqcool/cool-platform/pkg/utility/utils"
+	"github.com/aqcool/cool-platform/app/core/internal/infra/utility/utils"
 )
 
 // ==================== 风险评估器 ====================
@@ -114,12 +115,13 @@ func (ra *RiskAssessor) AssessRisk(
 
 	// 4. 检查地理位置异常（权重15%）
 	slog.Info("[RiskAssessor] Step 4: Checking geo location")
-	geoAbnormal, err := ra.checkGeoAbnormal(ctx, userID, ip)
+	geoAbnormal, countryCode, err := ra.checkGeoAbnormal(ctx, userID, ip)
 	if err != nil {
 		slog.Error(fmt.Sprintf("[RiskAssessor] checkGeoAbnormal error: %v", err))
 		return nil, err
 	}
 	result.GeoAbnormal = geoAbnormal
+	result.GeoCountryCode = countryCode
 	if geoAbnormal {
 		result.Score += 15
 	}
@@ -198,48 +200,39 @@ func (ra *RiskAssessor) isUnknownIP(ctx context.Context, userID int64, ip string
 	return !exists, nil
 }
 
-// checkGeoAbnormal 检查地理位置异常
-func (ra *RiskAssessor) checkGeoAbnormal(ctx context.Context, userID int64, ip string) (bool, error) {
+// checkGeoAbnormal 检查地理位置异常并返回当前国家码
+func (ra *RiskAssessor) checkGeoAbnormal(ctx context.Context, userID int64, ip string) (bool, string, error) {
 	if ra.geoipService == nil {
-		return false, nil
+		return false, "", nil
 	}
 
 	// 查询当前IP的地理位置
 	location, err := ra.geoipService.Lookup(ip)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 
 	if location == nil {
-		return false, nil
+		return false, "", nil
 	}
 
 	// 获取用户上次登录的地理位置
 	lastGeo, found, err := ra.store.GetLastGeo(ctx, userID)
 	if err != nil {
-		return false, err
+		return false, location.CountryCode, err
 	}
-	if !found {
-		// 没有历史记录，不视为异常
-		// 存储当前地理位置
-		geoData := fmt.Sprintf("%s,%s,%s", location.CountryCode, location.City, ip)
-		_ = ra.store.SetLastGeo(ctx, userID, geoData, 90*24*time.Hour)
-		return false, nil
-	}
-
-	// 比较地理位置
-	// 如果国家代码不同，视为异常
-	if lastGeo != "" && location.CountryCode != "" {
-		// 简单实现：只比较国家代码
-		// 实际应该计算距离
-		return true, nil
-	}
-
-	// 更新最后登录地理位置
 	geoData := fmt.Sprintf("%s,%s,%s", location.CountryCode, location.City, ip)
+	if !found {
+		_ = ra.store.SetLastGeo(ctx, userID, geoData, 90*24*time.Hour)
+		return false, location.CountryCode, nil
+	}
+
+	prevCountry := strings.TrimSpace(strings.SplitN(lastGeo, ",", 2)[0])
+	abnormal := prevCountry != "" && location.CountryCode != "" && !strings.EqualFold(prevCountry, location.CountryCode)
+
 	_ = ra.store.SetLastGeo(ctx, userID, geoData, 90*24*time.Hour)
 
-	return false, nil
+	return abnormal, location.CountryCode, nil
 }
 
 // checkTimeAbnormal 检查时间异常
@@ -271,14 +264,28 @@ func (ra *RiskAssessor) RecordSuccess(
 	fingerprint string,
 	rememberDevice bool,
 ) error {
-	// 记录常用IP
-	_ = ra.store.AddKnownIP(ctx, userID, ip, 90*24*time.Hour) // 90天过期
+	return ra.RecordSuccessWithTrustDays(ctx, userID, ip, userAgent, fingerprint, rememberDevice, ra.trustDays)
+}
 
-	// 如果用户选择记住设备
-	if rememberDevice && ra.deviceTrustRepo != nil {
+// RecordSuccessWithTrustDays 记录登录成功，并按配置的信任天数持久化可信设备。
+func (ra *RiskAssessor) RecordSuccessWithTrustDays(
+	ctx context.Context,
+	userID int64,
+	ip string,
+	userAgent string,
+	fingerprint string,
+	rememberDevice bool,
+	trustDays int,
+) error {
+	if ip != "" && ra.store != nil {
+		_ = ra.store.AddKnownIP(ctx, userID, ip, 90*24*time.Hour)
+	}
+
+	if rememberDevice && trustDays > 0 && ra.deviceTrustRepo != nil {
 		deviceHash := ra.generateDeviceHash(ip, userAgent, fingerprint)
-		trustLevel := 50 // 默认信任等级
-		if err := ra.deviceTrustRepo.AddTrustedDevice(ctx, userID, deviceHash, ip, userAgent, trustLevel); err != nil {
+		trustLevel := 50
+		ttl := time.Duration(trustDays) * 24 * time.Hour
+		if err := ra.deviceTrustRepo.AddTrustedDeviceWithTTL(ctx, userID, deviceHash, ip, userAgent, trustLevel, ttl); err != nil {
 			return err
 		}
 	}

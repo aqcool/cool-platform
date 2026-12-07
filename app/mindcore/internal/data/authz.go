@@ -7,7 +7,7 @@ import (
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
 	pkgAuthz "github.com/aqcool/cool-platform/pkg/authz"
-	authzCasbin "github.com/aqcool/cool-platform/pkg/authz/casbin"
+	authzOpenFGA "github.com/aqcool/cool-platform/pkg/authz/openfga"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -25,14 +25,13 @@ func NewRedisClient(c *conf.Data) (*redis.Client, func(), error) {
 	return client, func() { _ = client.Close() }, nil
 }
 
-func NewAuthorizationService(c *conf.Data, redis *redis.Client, logger *slog.Logger) (pkgAuthz.Service, func(), error) {
-	service, err := authzCasbin.NewService(authzCasbin.ServiceConfig{
-		Driver:        c.Database.Driver,
-		Source:        c.Database.Source,
-		Redis:         redis,
-		PolicyChecker: pkgAuthz.NewPolicyChecker(redis, nil, logger),
-		Logger:        logger,
-		LogModule:     "mindcore.authz",
+func NewAuthorizationService(c *conf.Data, logger *slog.Logger) (pkgAuthz.Service, func(), error) {
+	service, err := authzOpenFGA.NewService(authzOpenFGA.ServiceConfig{
+		Driver:    c.Database.Driver,
+		Source:    c.Database.Source,
+		OpenFGA:   c.OpenFGA,
+		Logger:    logger,
+		LogModule: "mindcore.authz",
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("create mindcore authorization service: %w", err)

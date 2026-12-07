@@ -21,6 +21,34 @@ type PermissionGroupCreate struct {
 	hooks    []Hook
 }
 
+// SetTenantID sets the "tenant_id" field.
+func (_c *PermissionGroupCreate) SetTenantID(v int64) *PermissionGroupCreate {
+	_c.mutation.SetTenantID(v)
+	return _c
+}
+
+// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
+func (_c *PermissionGroupCreate) SetNillableTenantID(v *int64) *PermissionGroupCreate {
+	if v != nil {
+		_c.SetTenantID(*v)
+	}
+	return _c
+}
+
+// SetAppID sets the "app_id" field.
+func (_c *PermissionGroupCreate) SetAppID(v int64) *PermissionGroupCreate {
+	_c.mutation.SetAppID(v)
+	return _c
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_c *PermissionGroupCreate) SetNillableAppID(v *int64) *PermissionGroupCreate {
+	if v != nil {
+		_c.SetAppID(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *PermissionGroupCreate) SetName(v string) *PermissionGroupCreate {
 	_c.mutation.SetName(v)
@@ -57,20 +85,6 @@ func (_c *PermissionGroupCreate) SetSort(v int) *PermissionGroupCreate {
 func (_c *PermissionGroupCreate) SetNillableSort(v *int) *PermissionGroupCreate {
 	if v != nil {
 		_c.SetSort(*v)
-	}
-	return _c
-}
-
-// SetStatus sets the "status" field.
-func (_c *PermissionGroupCreate) SetStatus(v int) *PermissionGroupCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *PermissionGroupCreate) SetNillableStatus(v *int) *PermissionGroupCreate {
-	if v != nil {
-		_c.SetStatus(*v)
 	}
 	return _c
 }
@@ -159,6 +173,14 @@ func (_c *PermissionGroupCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *PermissionGroupCreate) defaults() {
+	if _, ok := _c.mutation.TenantID(); !ok {
+		v := permissiongroup.DefaultTenantID
+		_c.mutation.SetTenantID(v)
+	}
+	if _, ok := _c.mutation.AppID(); !ok {
+		v := permissiongroup.DefaultAppID
+		_c.mutation.SetAppID(v)
+	}
 	if _, ok := _c.mutation.Description(); !ok {
 		v := permissiongroup.DefaultDescription
 		_c.mutation.SetDescription(v)
@@ -166,10 +188,6 @@ func (_c *PermissionGroupCreate) defaults() {
 	if _, ok := _c.mutation.Sort(); !ok {
 		v := permissiongroup.DefaultSort
 		_c.mutation.SetSort(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := permissiongroup.DefaultStatus
-		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := permissiongroup.DefaultCreatedAt()
@@ -183,6 +201,12 @@ func (_c *PermissionGroupCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *PermissionGroupCreate) check() error {
+	if _, ok := _c.mutation.TenantID(); !ok {
+		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "PermissionGroup.tenant_id"`)}
+	}
+	if _, ok := _c.mutation.AppID(); !ok {
+		return &ValidationError{Name: "app_id", err: errors.New(`ent: missing required field "PermissionGroup.app_id"`)}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "PermissionGroup.name"`)}
 	}
@@ -194,9 +218,6 @@ func (_c *PermissionGroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.Sort(); !ok {
 		return &ValidationError{Name: "sort", err: errors.New(`ent: missing required field "PermissionGroup.sort"`)}
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "PermissionGroup.status"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "PermissionGroup.created_at"`)}
@@ -236,6 +257,14 @@ func (_c *PermissionGroupCreate) createSpec() (*PermissionGroup, *sqlgraph.Creat
 		_node.ID = id
 		_spec.ID.Value = id
 	}
+	if value, ok := _c.mutation.TenantID(); ok {
+		_spec.SetField(permissiongroup.FieldTenantID, field.TypeInt64, value)
+		_node.TenantID = value
+	}
+	if value, ok := _c.mutation.AppID(); ok {
+		_spec.SetField(permissiongroup.FieldAppID, field.TypeInt64, value)
+		_node.AppID = value
+	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(permissiongroup.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -251,10 +280,6 @@ func (_c *PermissionGroupCreate) createSpec() (*PermissionGroup, *sqlgraph.Creat
 	if value, ok := _c.mutation.Sort(); ok {
 		_spec.SetField(permissiongroup.FieldSort, field.TypeInt, value)
 		_node.Sort = value
-	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(permissiongroup.FieldStatus, field.TypeInt, value)
-		_node.Status = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(permissiongroup.FieldCreatedAt, field.TypeTime, value)

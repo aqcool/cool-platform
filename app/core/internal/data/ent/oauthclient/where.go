@@ -79,6 +79,11 @@ func IsConfidential(v bool) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldIsConfidential, v))
 }
 
+// IsThirdParty applies equality check predicate on the "is_third_party" field. It's identical to IsThirdPartyEQ.
+func IsThirdParty(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldIsThirdParty, v))
+}
+
 // TokenLifetime applies equality check predicate on the "token_lifetime" field. It's identical to TokenLifetimeEQ.
 func TokenLifetime(v int) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldTokenLifetime, v))
@@ -102,6 +107,16 @@ func IDTokenLifetime(v int) predicate.OAuthClient {
 // RequireMfa applies equality check predicate on the "require_mfa" field. It's identical to RequireMfaEQ.
 func RequireMfa(v bool) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldRequireMfa, v))
+}
+
+// CustomData applies equality check predicate on the "custom_data" field. It's identical to CustomDataEQ.
+func CustomData(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldCustomData, v))
+}
+
+// AccessPolicy applies equality check predicate on the "access_policy" field. It's identical to AccessPolicyEQ.
+func AccessPolicy(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldAccessPolicy, v))
 }
 
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
@@ -409,6 +424,16 @@ func IsConfidentialNEQ(v bool) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldNEQ(FieldIsConfidential, v))
 }
 
+// IsThirdPartyEQ applies the EQ predicate on the "is_third_party" field.
+func IsThirdPartyEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldIsThirdParty, v))
+}
+
+// IsThirdPartyNEQ applies the NEQ predicate on the "is_third_party" field.
+func IsThirdPartyNEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldIsThirdParty, v))
+}
+
 // TokenLifetimeEQ applies the EQ predicate on the "token_lifetime" field.
 func TokenLifetimeEQ(v int) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldTokenLifetime, v))
@@ -567,6 +592,166 @@ func AllowedAudiencesIsNil() predicate.OAuthClient {
 // AllowedAudiencesNotNil applies the NotNil predicate on the "allowed_audiences" field.
 func AllowedAudiencesNotNil() predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldNotNull(FieldAllowedAudiences))
+}
+
+// PostLogoutRedirectUrisIsNil applies the IsNil predicate on the "post_logout_redirect_uris" field.
+func PostLogoutRedirectUrisIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldPostLogoutRedirectUris))
+}
+
+// PostLogoutRedirectUrisNotNil applies the NotNil predicate on the "post_logout_redirect_uris" field.
+func PostLogoutRedirectUrisNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldPostLogoutRedirectUris))
+}
+
+// CustomDataEQ applies the EQ predicate on the "custom_data" field.
+func CustomDataEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldCustomData, v))
+}
+
+// CustomDataNEQ applies the NEQ predicate on the "custom_data" field.
+func CustomDataNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldCustomData, v))
+}
+
+// CustomDataIn applies the In predicate on the "custom_data" field.
+func CustomDataIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldCustomData, vs...))
+}
+
+// CustomDataNotIn applies the NotIn predicate on the "custom_data" field.
+func CustomDataNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldCustomData, vs...))
+}
+
+// CustomDataGT applies the GT predicate on the "custom_data" field.
+func CustomDataGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldCustomData, v))
+}
+
+// CustomDataGTE applies the GTE predicate on the "custom_data" field.
+func CustomDataGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldCustomData, v))
+}
+
+// CustomDataLT applies the LT predicate on the "custom_data" field.
+func CustomDataLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldCustomData, v))
+}
+
+// CustomDataLTE applies the LTE predicate on the "custom_data" field.
+func CustomDataLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldCustomData, v))
+}
+
+// CustomDataContains applies the Contains predicate on the "custom_data" field.
+func CustomDataContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldCustomData, v))
+}
+
+// CustomDataHasPrefix applies the HasPrefix predicate on the "custom_data" field.
+func CustomDataHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldCustomData, v))
+}
+
+// CustomDataHasSuffix applies the HasSuffix predicate on the "custom_data" field.
+func CustomDataHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldCustomData, v))
+}
+
+// CustomDataIsNil applies the IsNil predicate on the "custom_data" field.
+func CustomDataIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldCustomData))
+}
+
+// CustomDataNotNil applies the NotNil predicate on the "custom_data" field.
+func CustomDataNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldCustomData))
+}
+
+// CustomDataEqualFold applies the EqualFold predicate on the "custom_data" field.
+func CustomDataEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldCustomData, v))
+}
+
+// CustomDataContainsFold applies the ContainsFold predicate on the "custom_data" field.
+func CustomDataContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldCustomData, v))
+}
+
+// AccessPolicyEQ applies the EQ predicate on the "access_policy" field.
+func AccessPolicyEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldAccessPolicy, v))
+}
+
+// AccessPolicyNEQ applies the NEQ predicate on the "access_policy" field.
+func AccessPolicyNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldAccessPolicy, v))
+}
+
+// AccessPolicyIn applies the In predicate on the "access_policy" field.
+func AccessPolicyIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldAccessPolicy, vs...))
+}
+
+// AccessPolicyNotIn applies the NotIn predicate on the "access_policy" field.
+func AccessPolicyNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldAccessPolicy, vs...))
+}
+
+// AccessPolicyGT applies the GT predicate on the "access_policy" field.
+func AccessPolicyGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldAccessPolicy, v))
+}
+
+// AccessPolicyGTE applies the GTE predicate on the "access_policy" field.
+func AccessPolicyGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldAccessPolicy, v))
+}
+
+// AccessPolicyLT applies the LT predicate on the "access_policy" field.
+func AccessPolicyLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldAccessPolicy, v))
+}
+
+// AccessPolicyLTE applies the LTE predicate on the "access_policy" field.
+func AccessPolicyLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldAccessPolicy, v))
+}
+
+// AccessPolicyContains applies the Contains predicate on the "access_policy" field.
+func AccessPolicyContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldAccessPolicy, v))
+}
+
+// AccessPolicyHasPrefix applies the HasPrefix predicate on the "access_policy" field.
+func AccessPolicyHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldAccessPolicy, v))
+}
+
+// AccessPolicyHasSuffix applies the HasSuffix predicate on the "access_policy" field.
+func AccessPolicyHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldAccessPolicy, v))
+}
+
+// AccessPolicyIsNil applies the IsNil predicate on the "access_policy" field.
+func AccessPolicyIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldAccessPolicy))
+}
+
+// AccessPolicyNotNil applies the NotNil predicate on the "access_policy" field.
+func AccessPolicyNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldAccessPolicy))
+}
+
+// AccessPolicyEqualFold applies the EqualFold predicate on the "access_policy" field.
+func AccessPolicyEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldAccessPolicy, v))
+}
+
+// AccessPolicyContainsFold applies the ContainsFold predicate on the "access_policy" field.
+func AccessPolicyContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldAccessPolicy, v))
 }
 
 // DescriptionEQ applies the EQ predicate on the "description" field.

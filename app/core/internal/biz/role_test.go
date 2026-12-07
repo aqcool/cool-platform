@@ -54,7 +54,7 @@ func (s *stubAuthzService) GetRoleActions(_ context.Context, roleID int64) ([]st
 	return s.roleActions[roleID], nil
 }
 
-func (s *stubAuthzService) BatchWriteActionPermissions(_ context.Context, roleID int64, writes, deletes []string) error {
+func (s *stubAuthzService) BatchWriteActionPermissions(_ context.Context, roleID, _ int64, writes, deletes []string) error {
 	s.lastWrites = writes
 	s.lastDeletes = deletes
 	return nil
@@ -86,7 +86,7 @@ func TestAssignPermissionsSecurityBoundaries(t *testing.T) {
 		},
 		roleActions: map[int64][]string{},
 	}
-	uc := NewRoleUsecase(roleRepo, permRepo, authzSvc, nil, nil)
+	uc := NewRoleUsecase(roleRepo, permRepo, authzSvc, nil)
 
 	tenantAdminCtx := authn.NewContext(context.Background(), authn.Claims{
 		SubjectType: authn.SubjectUser,

@@ -29,19 +29,23 @@ message Permission {
   int32 status = 12;
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14;
+  int64 tenant_id = 15;
+  int64 app_id = 16;
 }
 
-// PermissionGroup 权限分组
+// PermissionGroup 权限分组（仅用于后台目录分类与角色赋权时的快速定位与勾选，不参与运行时鉴权）
 message PermissionGroup {
   int64 id = 1;
   string name = 2;
   string code = 3;
   string description = 4;
   int32 sort = 5;
-  // The status. 0: disabled, 1: enabled.
-  int32 status = 6;
+  reserved 6;
+  reserved "status";
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp updated_at = 8;
+  int64 tenant_id = 9;
+  int64 app_id = 10;
 }
 
 // ============== Permission Request/Response ==============
@@ -63,6 +67,7 @@ message CreatePermissionRequest {
   string description = 9;
   int32 sort = 10;
   int32 status = 11;
+  int64 app_id = 12;
 }
 
 message UpdatePermissionRequest {
@@ -78,6 +83,7 @@ message UpdatePermissionRequest {
   string description = 10;
   int32 sort = 11;
   int32 status = 12;
+  int64 app_id = 13;
 }
 
 message DeletePermissionRequest {
@@ -97,6 +103,7 @@ message ListPermissionsRequest {
   //
   // Example: `sort desc`.
   string order_by = 4;
+  optional int64 app_id = 5;
 }
 
 // ============== PermissionGroup Request/Response ==============
@@ -111,7 +118,9 @@ message CreatePermissionGroupRequest {
   string code = 2 [(google.api.field_behavior) = REQUIRED];
   string description = 3;
   int32 sort = 4;
-  int32 status = 5;
+  reserved 5;
+  reserved "status";
+  int64 app_id = 6;
 }
 
 message UpdatePermissionGroupRequest {
@@ -120,7 +129,9 @@ message UpdatePermissionGroupRequest {
   string code = 3;
   string description = 4;
   int32 sort = 5;
-  int32 status = 6;
+  reserved 6;
+  reserved "status";
+  int64 app_id = 7;
 }
 
 message DeletePermissionGroupRequest {
@@ -140,6 +151,7 @@ message ListPermissionGroupsRequest {
   //
   // Example: `sort desc`.
   string order_by = 4;
+  optional int64 app_id = 5;
 }
 
 // PermissionService 统一的权限服务

@@ -31,7 +31,6 @@ func (Oauth) Fields() []ent.Field {
 		field.String("unionid").Default("").Comment("唯一ID"),
 		field.String("oauth_client").Default("").Comment("授权组别"),
 		field.String("oauth_openid").Default("").Comment("授权开放ID"),
-		field.Int("sex").Default(0).Comment("性别"),
 		field.String("nickname").Default("").Comment("昵称"),
 		field.Int("status").Default(1).Comment("状态"),
 		field.Time("created_at").Default(time.Now).Immutable().Comment("创建时间"),

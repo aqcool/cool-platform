@@ -25,15 +25,12 @@ const (
 )
 
 type Account struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Id       int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	TenantId int64                  `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	DeptId   int64                  `protobuf:"varint,3,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
-	RealName string                 `protobuf:"bytes,5,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
-	Username string                 `protobuf:"bytes,6,opt,name=username,proto3" json:"username,omitempty"`
-	Avatar   string                 `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	// The sex of the account. 0: unknown, 1: male, 2: female.
-	Sex          int32                  `protobuf:"varint,11,opt,name=sex,proto3" json:"sex,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Id           int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	TenantId     int64                  `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	RealName     string                 `protobuf:"bytes,5,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
+	Username     string                 `protobuf:"bytes,6,opt,name=username,proto3" json:"username,omitempty"`
+	Avatar       string                 `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	Email        string                 `protobuf:"bytes,12,opt,name=email,proto3" json:"email,omitempty"`
 	Mobile       string                 `protobuf:"bytes,13,opt,name=mobile,proto3" json:"mobile,omitempty"`
 	LastActiveAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=last_active_at,json=lastActiveAt,proto3" json:"last_active_at,omitempty"`
@@ -46,13 +43,20 @@ type Account struct {
 	// Whether the account is a platform super user.
 	IsSuper bool    `protobuf:"varint,20,opt,name=is_super,json=isSuper,proto3" json:"is_super,omitempty"`
 	RoleIds []int64 `protobuf:"varint,21,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
-	PostIds []int64 `protobuf:"varint,22,rep,packed,name=post_ids,json=postIds,proto3" json:"post_ids,omitempty"`
 	// Whether TOTP two-factor authentication is enabled (populated on profile).
 	TotpEnabled bool `protobuf:"varint,23,opt,name=totp_enabled,json=totpEnabled,proto3" json:"totp_enabled,omitempty"`
 	// Account lockout expiration timestamp, if currently locked.
-	LockedUntil   *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=locked_until,json=lockedUntil,proto3" json:"locked_until,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LockedUntil *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=locked_until,json=lockedUntil,proto3" json:"locked_until,omitempty"`
+	// Whether the email address has been verified.
+	EmailVerified bool `protobuf:"varint,25,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
+	// Whether the phone number has been verified.
+	PhoneVerified  bool    `protobuf:"varint,26,opt,name=phone_verified,json=phoneVerified,proto3" json:"phone_verified,omitempty"`
+	GroupIds       []int64 `protobuf:"varint,27,rep,packed,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
+	PrimaryGroupId int64   `protobuf:"varint,28,opt,name=primary_group_id,json=primaryGroupId,proto3" json:"primary_group_id,omitempty"`
+	// Whether the user must change password on next login.
+	MustChangePassword bool `protobuf:"varint,29,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Account) Reset() {
@@ -99,13 +103,6 @@ func (x *Account) GetTenantId() int64 {
 	return 0
 }
 
-func (x *Account) GetDeptId() int64 {
-	if x != nil {
-		return x.DeptId
-	}
-	return 0
-}
-
 func (x *Account) GetRealName() string {
 	if x != nil {
 		return x.RealName
@@ -125,13 +122,6 @@ func (x *Account) GetAvatar() string {
 		return x.Avatar
 	}
 	return ""
-}
-
-func (x *Account) GetSex() int32 {
-	if x != nil {
-		return x.Sex
-	}
-	return 0
 }
 
 func (x *Account) GetEmail() string {
@@ -204,13 +194,6 @@ func (x *Account) GetRoleIds() []int64 {
 	return nil
 }
 
-func (x *Account) GetPostIds() []int64 {
-	if x != nil {
-		return x.PostIds
-	}
-	return nil
-}
-
 func (x *Account) GetTotpEnabled() bool {
 	if x != nil {
 		return x.TotpEnabled
@@ -225,28 +208,64 @@ func (x *Account) GetLockedUntil() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Account) GetEmailVerified() bool {
+	if x != nil {
+		return x.EmailVerified
+	}
+	return false
+}
+
+func (x *Account) GetPhoneVerified() bool {
+	if x != nil {
+		return x.PhoneVerified
+	}
+	return false
+}
+
+func (x *Account) GetGroupIds() []int64 {
+	if x != nil {
+		return x.GroupIds
+	}
+	return nil
+}
+
+func (x *Account) GetPrimaryGroupId() int64 {
+	if x != nil {
+		return x.PrimaryGroupId
+	}
+	return 0
+}
+
+func (x *Account) GetMustChangePassword() bool {
+	if x != nil {
+		return x.MustChangePassword
+	}
+	return false
+}
+
 type CreateAccountRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	TenantId int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	DeptId   int64                  `protobuf:"varint,2,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
 	RealName string                 `protobuf:"bytes,3,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
 	Username string                 `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
-	Password string                 `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
-	Avatar   string                 `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	// The sex of the account. 0: unknown, 1: male, 2: female.
-	Sex    int32  `protobuf:"varint,7,opt,name=sex,proto3" json:"sex,omitempty"`
-	Email  string `protobuf:"bytes,8,opt,name=email,proto3" json:"email,omitempty"`
-	Mobile string `protobuf:"bytes,9,opt,name=mobile,proto3" json:"mobile,omitempty"`
-	Remark string `protobuf:"bytes,10,opt,name=remark,proto3" json:"remark,omitempty"`
-	// The status of the account. 0: disabled, 1: enabled.
+	// Required unless send_invite is true.
+	Password string `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	Avatar   string `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	Email    string `protobuf:"bytes,8,opt,name=email,proto3" json:"email,omitempty"`
+	Mobile   string `protobuf:"bytes,9,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	Remark   string `protobuf:"bytes,10,opt,name=remark,proto3" json:"remark,omitempty"`
+	// The status of the account. 1: enabled, 2: disabled, 3: pending activation.
 	Status int32  `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
 	Name   string `protobuf:"bytes,12,opt,name=name,proto3" json:"name,omitempty"`
 	// Whether the account is a platform super user.
-	IsSuper       bool    `protobuf:"varint,13,opt,name=is_super,json=isSuper,proto3" json:"is_super,omitempty"`
-	RoleIds       []int64 `protobuf:"varint,14,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
-	PostIds       []int64 `protobuf:"varint,15,rep,packed,name=post_ids,json=postIds,proto3" json:"post_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IsSuper            bool    `protobuf:"varint,13,opt,name=is_super,json=isSuper,proto3" json:"is_super,omitempty"`
+	RoleIds            []int64 `protobuf:"varint,14,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	GroupIds           []int64 `protobuf:"varint,16,rep,packed,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
+	PrimaryGroupId     int64   `protobuf:"varint,17,opt,name=primary_group_id,json=primaryGroupId,proto3" json:"primary_group_id,omitempty"`
+	MustChangePassword bool    `protobuf:"varint,18,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
+	SendInvite         bool    `protobuf:"varint,19,opt,name=send_invite,json=sendInvite,proto3" json:"send_invite,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CreateAccountRequest) Reset() {
@@ -286,13 +305,6 @@ func (x *CreateAccountRequest) GetTenantId() int64 {
 	return 0
 }
 
-func (x *CreateAccountRequest) GetDeptId() int64 {
-	if x != nil {
-		return x.DeptId
-	}
-	return 0
-}
-
 func (x *CreateAccountRequest) GetRealName() string {
 	if x != nil {
 		return x.RealName
@@ -319,13 +331,6 @@ func (x *CreateAccountRequest) GetAvatar() string {
 		return x.Avatar
 	}
 	return ""
-}
-
-func (x *CreateAccountRequest) GetSex() int32 {
-	if x != nil {
-		return x.Sex
-	}
-	return 0
 }
 
 func (x *CreateAccountRequest) GetEmail() string {
@@ -377,11 +382,32 @@ func (x *CreateAccountRequest) GetRoleIds() []int64 {
 	return nil
 }
 
-func (x *CreateAccountRequest) GetPostIds() []int64 {
+func (x *CreateAccountRequest) GetGroupIds() []int64 {
 	if x != nil {
-		return x.PostIds
+		return x.GroupIds
 	}
 	return nil
+}
+
+func (x *CreateAccountRequest) GetPrimaryGroupId() int64 {
+	if x != nil {
+		return x.PrimaryGroupId
+	}
+	return 0
+}
+
+func (x *CreateAccountRequest) GetMustChangePassword() bool {
+	if x != nil {
+		return x.MustChangePassword
+	}
+	return false
+}
+
+func (x *CreateAccountRequest) GetSendInvite() bool {
+	if x != nil {
+		return x.SendInvite
+	}
+	return false
 }
 
 type ListAccountsResponse struct {
@@ -782,11 +808,13 @@ func (x *GetAccountRequest) GetId() int64 {
 }
 
 type ListAccountsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	Filter        string                 `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
-	OrderBy       string                 `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PageSize int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Page     int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	Filter   string                 `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
+	OrderBy  string                 `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	// Optional. Filter accounts belonging to the given user group ID.
+	GroupId       int64 `protobuf:"varint,5,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -847,6 +875,13 @@ func (x *ListAccountsRequest) GetOrderBy() string {
 		return x.OrderBy
 	}
 	return ""
+}
+
+func (x *ListAccountsRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 type DeleteAccountRequest struct {
@@ -937,6 +972,110 @@ func (x *UnlockAccountByAdminRequest) GetId() int64 {
 	return 0
 }
 
+type ResetAccountPasswordRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	AccountId          int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	NewPassword        string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	MustChangePassword bool                   `protobuf:"varint,3,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ResetAccountPasswordRequest) Reset() {
+	*x = ResetAccountPasswordRequest{}
+	mi := &file_core_v1_account_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetAccountPasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetAccountPasswordRequest) ProtoMessage() {}
+
+func (x *ResetAccountPasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetAccountPasswordRequest.ProtoReflect.Descriptor instead.
+func (*ResetAccountPasswordRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ResetAccountPasswordRequest) GetAccountId() int64 {
+	if x != nil {
+		return x.AccountId
+	}
+	return 0
+}
+
+func (x *ResetAccountPasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+func (x *ResetAccountPasswordRequest) GetMustChangePassword() bool {
+	if x != nil {
+		return x.MustChangePassword
+	}
+	return false
+}
+
+type ResendAccountInviteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendAccountInviteRequest) Reset() {
+	*x = ResendAccountInviteRequest{}
+	mi := &file_core_v1_account_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendAccountInviteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendAccountInviteRequest) ProtoMessage() {}
+
+func (x *ResendAccountInviteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendAccountInviteRequest.ProtoReflect.Descriptor instead.
+func (*ResendAccountInviteRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ResendAccountInviteRequest) GetAccountId() int64 {
+	if x != nil {
+		return x.AccountId
+	}
+	return 0
+}
+
 type AssignRolesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     int64                  `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -947,7 +1086,7 @@ type AssignRolesRequest struct {
 
 func (x *AssignRolesRequest) Reset() {
 	*x = AssignRolesRequest{}
-	mi := &file_core_v1_account_proto_msgTypes[12]
+	mi := &file_core_v1_account_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -959,7 +1098,7 @@ func (x *AssignRolesRequest) String() string {
 func (*AssignRolesRequest) ProtoMessage() {}
 
 func (x *AssignRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_account_proto_msgTypes[12]
+	mi := &file_core_v1_account_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -972,7 +1111,7 @@ func (x *AssignRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignRolesRequest.ProtoReflect.Descriptor instead.
 func (*AssignRolesRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_account_proto_rawDescGZIP(), []int{12}
+	return file_core_v1_account_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AssignRolesRequest) GetAccountId() int64 {
@@ -998,7 +1137,7 @@ type GetAccountRolesRequest struct {
 
 func (x *GetAccountRolesRequest) Reset() {
 	*x = GetAccountRolesRequest{}
-	mi := &file_core_v1_account_proto_msgTypes[13]
+	mi := &file_core_v1_account_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1010,7 +1149,7 @@ func (x *GetAccountRolesRequest) String() string {
 func (*GetAccountRolesRequest) ProtoMessage() {}
 
 func (x *GetAccountRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_account_proto_msgTypes[13]
+	mi := &file_core_v1_account_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1023,7 +1162,7 @@ func (x *GetAccountRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountRolesRequest.ProtoReflect.Descriptor instead.
 func (*GetAccountRolesRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_account_proto_rawDescGZIP(), []int{13}
+	return file_core_v1_account_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetAccountRolesRequest) GetAccountId() int64 {
@@ -1043,7 +1182,7 @@ type ChangePasswordRequest struct {
 
 func (x *ChangePasswordRequest) Reset() {
 	*x = ChangePasswordRequest{}
-	mi := &file_core_v1_account_proto_msgTypes[14]
+	mi := &file_core_v1_account_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1194,7 @@ func (x *ChangePasswordRequest) String() string {
 func (*ChangePasswordRequest) ProtoMessage() {}
 
 func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_account_proto_msgTypes[14]
+	mi := &file_core_v1_account_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1207,7 @@ func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_core_v1_account_proto_rawDescGZIP(), []int{14}
+	return file_core_v1_account_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ChangePasswordRequest) GetOldPassword() string {
@@ -1106,7 +1245,7 @@ type PasswordPolicyStatus struct {
 
 func (x *PasswordPolicyStatus) Reset() {
 	*x = PasswordPolicyStatus{}
-	mi := &file_core_v1_account_proto_msgTypes[15]
+	mi := &file_core_v1_account_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1257,7 @@ func (x *PasswordPolicyStatus) String() string {
 func (*PasswordPolicyStatus) ProtoMessage() {}
 
 func (x *PasswordPolicyStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_core_v1_account_proto_msgTypes[15]
+	mi := &file_core_v1_account_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1131,7 +1270,7 @@ func (x *PasswordPolicyStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasswordPolicyStatus.ProtoReflect.Descriptor instead.
 func (*PasswordPolicyStatus) Descriptor() ([]byte, []int) {
-	return file_core_v1_account_proto_rawDescGZIP(), []int{15}
+	return file_core_v1_account_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PasswordPolicyStatus) GetChangedAt() *timestamppb.Timestamp {
@@ -1204,20 +1343,247 @@ func (x *PasswordPolicyStatus) GetReminderDays() int32 {
 	return 0
 }
 
+type UpdateProfileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RealName      *string                `protobuf:"bytes,1,opt,name=real_name,json=realName,proto3,oneof" json:"real_name,omitempty"`
+	Avatar        *string                `protobuf:"bytes,2,opt,name=avatar,proto3,oneof" json:"avatar,omitempty"`
+	Remark        *string                `protobuf:"bytes,3,opt,name=remark,proto3,oneof" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileRequest) Reset() {
+	*x = UpdateProfileRequest{}
+	mi := &file_core_v1_account_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileRequest) ProtoMessage() {}
+
+func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *UpdateProfileRequest) GetRealName() string {
+	if x != nil && x.RealName != nil {
+		return *x.RealName
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetAvatar() string {
+	if x != nil && x.Avatar != nil {
+		return *x.Avatar
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetRemark() string {
+	if x != nil && x.Remark != nil {
+		return *x.Remark
+	}
+	return ""
+}
+
+type SendContactCodeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 必填。渠道: "email" 或 "sms"
+	Channel string `protobuf:"bytes,1,opt,name=channel,proto3" json:"channel,omitempty"`
+	// 必填。待验证或绑定的邮箱地址或手机号
+	Target        string `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendContactCodeRequest) Reset() {
+	*x = SendContactCodeRequest{}
+	mi := &file_core_v1_account_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendContactCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendContactCodeRequest) ProtoMessage() {}
+
+func (x *SendContactCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendContactCodeRequest.ProtoReflect.Descriptor instead.
+func (*SendContactCodeRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SendContactCodeRequest) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *SendContactCodeRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+type SendContactCodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExpiresIn     int64                  `protobuf:"varint,1,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	MaskedTarget  string                 `protobuf:"bytes,2,opt,name=masked_target,json=maskedTarget,proto3" json:"masked_target,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendContactCodeResponse) Reset() {
+	*x = SendContactCodeResponse{}
+	mi := &file_core_v1_account_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendContactCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendContactCodeResponse) ProtoMessage() {}
+
+func (x *SendContactCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendContactCodeResponse.ProtoReflect.Descriptor instead.
+func (*SendContactCodeResponse) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *SendContactCodeResponse) GetExpiresIn() int64 {
+	if x != nil {
+		return x.ExpiresIn
+	}
+	return 0
+}
+
+func (x *SendContactCodeResponse) GetMaskedTarget() string {
+	if x != nil {
+		return x.MaskedTarget
+	}
+	return ""
+}
+
+type VerifyContactRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 必填。渠道: "email" 或 "sms"
+	Channel string `protobuf:"bytes,1,opt,name=channel,proto3" json:"channel,omitempty"`
+	// 必填。待验证或绑定的邮箱地址或手机号
+	Target string `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	// 必填。6 位数字验证码
+	Code          string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyContactRequest) Reset() {
+	*x = VerifyContactRequest{}
+	mi := &file_core_v1_account_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyContactRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyContactRequest) ProtoMessage() {}
+
+func (x *VerifyContactRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_v1_account_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyContactRequest.ProtoReflect.Descriptor instead.
+func (*VerifyContactRequest) Descriptor() ([]byte, []int) {
+	return file_core_v1_account_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *VerifyContactRequest) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *VerifyContactRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *VerifyContactRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
 var File_core_v1_account_proto protoreflect.FileDescriptor
 
 const file_core_v1_account_proto_rawDesc = "" +
 	"\n" +
-	"\x15core/v1/account.proto\x12\acore.v1\x1a\x12core/v1/role.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcc\x05\n" +
+	"\x15core/v1/account.proto\x12\acore.v1\x1a\x12core/v1/role.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x06\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
-	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x17\n" +
-	"\adept_id\x18\x03 \x01(\x03R\x06deptId\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x1b\n" +
 	"\treal_name\x18\x05 \x01(\tR\brealName\x12\x1a\n" +
 	"\busername\x18\x06 \x01(\tR\busername\x12\x16\n" +
 	"\x06avatar\x18\n" +
-	" \x01(\tR\x06avatar\x12\x10\n" +
-	"\x03sex\x18\v \x01(\x05R\x03sex\x12\x14\n" +
+	" \x01(\tR\x06avatar\x12\x14\n" +
 	"\x05email\x18\f \x01(\tR\x05email\x12\x16\n" +
 	"\x06mobile\x18\r \x01(\tR\x06mobile\x12@\n" +
 	"\x0elast_active_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\flastActiveAt\x12\x16\n" +
@@ -1229,19 +1595,21 @@ const file_core_v1_account_proto_rawDesc = "" +
 	"updated_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x12\n" +
 	"\x04name\x18\x13 \x01(\tR\x04name\x12\x19\n" +
 	"\bis_super\x18\x14 \x01(\bR\aisSuper\x12\x19\n" +
-	"\brole_ids\x18\x15 \x03(\x03R\aroleIds\x12\x19\n" +
-	"\bpost_ids\x18\x16 \x03(\x03R\apostIds\x12!\n" +
+	"\brole_ids\x18\x15 \x03(\x03R\aroleIds\x12!\n" +
 	"\ftotp_enabled\x18\x17 \x01(\bR\vtotpEnabled\x12=\n" +
-	"\flocked_until\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vlockedUntilJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"R\rpassword_hashR\x04saltR\x14password_reset_token\"\x98\x03\n" +
+	"\flocked_until\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vlockedUntil\x12%\n" +
+	"\x0eemail_verified\x18\x19 \x01(\bR\remailVerified\x12%\n" +
+	"\x0ephone_verified\x18\x1a \x01(\bR\rphoneVerified\x12\x1b\n" +
+	"\tgroup_ids\x18\x1b \x03(\x03R\bgroupIds\x12(\n" +
+	"\x10primary_group_id\x18\x1c \x01(\x03R\x0eprimaryGroupId\x120\n" +
+	"\x14must_change_password\x18\x1d \x01(\bR\x12mustChangePasswordJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\v\x10\fJ\x04\b\x16\x10\x17R\adept_idR\rpassword_hashR\x04saltR\x14password_reset_tokenR\x03sexR\bpost_ids\"\x91\x04\n" +
 	"\x14CreateAccountRequest\x12\x1b\n" +
-	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x17\n" +
-	"\adept_id\x18\x02 \x01(\x03R\x06deptId\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x1b\n" +
 	"\treal_name\x18\x03 \x01(\tR\brealName\x12\x1f\n" +
-	"\busername\x18\x04 \x01(\tB\x03\xe0A\x02R\busername\x12\x1f\n" +
-	"\bpassword\x18\x05 \x01(\tB\x03\xe0A\x02R\bpassword\x12\x16\n" +
-	"\x06avatar\x18\x06 \x01(\tR\x06avatar\x12\x10\n" +
-	"\x03sex\x18\a \x01(\x05R\x03sex\x12\x14\n" +
+	"\busername\x18\x04 \x01(\tB\x03\xe0A\x02R\busername\x12\x1a\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x16\n" +
+	"\x06avatar\x18\x06 \x01(\tR\x06avatar\x12\x14\n" +
 	"\x05email\x18\b \x01(\tR\x05email\x12\x16\n" +
 	"\x06mobile\x18\t \x01(\tR\x06mobile\x12\x16\n" +
 	"\x06remark\x18\n" +
@@ -1249,8 +1617,12 @@ const file_core_v1_account_proto_rawDesc = "" +
 	"\x06status\x18\v \x01(\x05R\x06status\x12\x12\n" +
 	"\x04name\x18\f \x01(\tR\x04name\x12\x19\n" +
 	"\bis_super\x18\r \x01(\bR\aisSuper\x12\x19\n" +
-	"\brole_ids\x18\x0e \x03(\x03R\aroleIds\x12\x19\n" +
-	"\bpost_ids\x18\x0f \x03(\x03R\apostIds\"T\n" +
+	"\brole_ids\x18\x0e \x03(\x03R\aroleIds\x12\x1b\n" +
+	"\tgroup_ids\x18\x10 \x03(\x03R\bgroupIds\x12(\n" +
+	"\x10primary_group_id\x18\x11 \x01(\x03R\x0eprimaryGroupId\x120\n" +
+	"\x14must_change_password\x18\x12 \x01(\bR\x12mustChangePassword\x12\x1f\n" +
+	"\vsend_invite\x18\x13 \x01(\bR\n" +
+	"sendInviteJ\x04\b\x02\x10\x03J\x04\b\a\x10\bJ\x04\b\x0f\x10\x10R\adept_idR\x03sexR\bpost_ids\"T\n" +
 	"\x14ListAccountsResponse\x12&\n" +
 	"\x05items\x18\x01 \x03(\v2\x10.core.v1.AccountR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"~\n" +
@@ -1275,16 +1647,25 @@ const file_core_v1_account_proto_rawDesc = "" +
 	"\vpermissions\x18\x02 \x03(\tR\vpermissions\x12*\n" +
 	"\x05roles\x18\x03 \x03(\v2\x14.core.v1.RoleSummaryR\x05rolesJ\x04\b\x01\x10\x02R\x05menus\"(\n" +
 	"\x11GetAccountRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"y\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x94\x01\n" +
 	"\x13ListAccountsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x19\n" +
-	"\border_by\x18\x04 \x01(\tR\aorderBy\"+\n" +
+	"\border_by\x18\x04 \x01(\tR\aorderBy\x12\x19\n" +
+	"\bgroup_id\x18\x05 \x01(\x03R\agroupId\"+\n" +
 	"\x14DeleteAccountRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"2\n" +
 	"\x1bUnlockAccountByAdminRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"X\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x9b\x01\n" +
+	"\x1bResetAccountPasswordRequest\x12\"\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\taccountId\x12&\n" +
+	"\fnew_password\x18\x02 \x01(\tB\x03\xe0A\x02R\vnewPassword\x120\n" +
+	"\x14must_change_password\x18\x03 \x01(\bR\x12mustChangePassword\"@\n" +
+	"\x1aResendAccountInviteRequest\x12\"\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\taccountId\"X\n" +
 	"\x12AssignRolesRequest\x12\"\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\taccountId\x12\x1e\n" +
@@ -1310,11 +1691,32 @@ const file_core_v1_account_proto_rawDesc = "" +
 	"\fmax_age_days\x18\t \x01(\x05R\n" +
 	"maxAgeDays\x12#\n" +
 	"\rreminder_days\x18\n" +
-	" \x01(\x05R\freminderDays2\xa8\n" +
+	" \x01(\x05R\freminderDays\"\x96\x01\n" +
+	"\x14UpdateProfileRequest\x12 \n" +
+	"\treal_name\x18\x01 \x01(\tH\x00R\brealName\x88\x01\x01\x12\x1b\n" +
+	"\x06avatar\x18\x02 \x01(\tH\x01R\x06avatar\x88\x01\x01\x12\x1b\n" +
+	"\x06remark\x18\x03 \x01(\tH\x02R\x06remark\x88\x01\x01B\f\n" +
 	"\n" +
+	"_real_nameB\t\n" +
+	"\a_avatarB\t\n" +
+	"\a_remark\"T\n" +
+	"\x16SendContactCodeRequest\x12\x1d\n" +
+	"\achannel\x18\x01 \x01(\tB\x03\xe0A\x02R\achannel\x12\x1b\n" +
+	"\x06target\x18\x02 \x01(\tB\x03\xe0A\x02R\x06target\"]\n" +
+	"\x17SendContactCodeResponse\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x01 \x01(\x03R\texpiresIn\x12#\n" +
+	"\rmasked_target\x18\x02 \x01(\tR\fmaskedTarget\"k\n" +
+	"\x14VerifyContactRequest\x12\x1d\n" +
+	"\achannel\x18\x01 \x01(\tB\x03\xe0A\x02R\achannel\x12\x1b\n" +
+	"\x06target\x18\x02 \x01(\tB\x03\xe0A\x02R\x06target\x12\x17\n" +
+	"\x04code\x18\x03 \x01(\tB\x03\xe0A\x02R\x04code2\xea\x0e\n" +
 	"\x0eAccountService\x12S\n" +
 	"\n" +
-	"GetProfile\x12\x16.google.protobuf.Empty\x1a\x10.core.v1.Account\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/account/profile\x12W\n" +
+	"GetProfile\x12\x16.google.protobuf.Empty\x1a\x10.core.v1.Account\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/account/profile\x12`\n" +
+	"\rUpdateProfile\x12\x1d.core.v1.UpdateProfileRequest\x1a\x10.core.v1.Account\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/account/profile\x12~\n" +
+	"\x0fSendContactCode\x12\x1f.core.v1.SendContactCodeRequest\x1a .core.v1.SendContactCodeResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/account/contact/send-code\x12g\n" +
+	"\rVerifyContact\x12\x1d.core.v1.VerifyContactRequest\x1a\x10.core.v1.Account\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/account/contact/verify\x12W\n" +
 	"\tGetAccess\x12\x16.google.protobuf.Empty\x1a\x16.core.v1.AccountAccess\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/account/access\x12p\n" +
 	"\x0eChangePassword\x12\x1e.core.v1.ChangePasswordRequest\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/account/change-password\x12u\n" +
 	"\x17GetPasswordPolicyStatus\x12\x16.google.protobuf.Empty\x1a\x1d.core.v1.PasswordPolicyStatus\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/v1/account/password-policy\x12i\n" +
@@ -1327,7 +1729,9 @@ const file_core_v1_account_proto_rawDesc = "" +
 	"GetAccount\x12\x1a.core.v1.GetAccountRequest\x1a\x10.core.v1.Account\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/account/detail\x12`\n" +
 	"\vAssignRoles\x12\x1b.core.v1.AssignRolesRequest\x1a\x16.google.protobuf.Empty\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/account/roles\x12i\n" +
 	"\x0fGetAccountRoles\x12\x1f.core.v1.GetAccountRolesRequest\x1a\x1a.core.v1.ListRolesResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/account/roles\x12l\n" +
-	"\rUnlockAccount\x12$.core.v1.UnlockAccountByAdminRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/account/unlockB\x90\x01\n" +
+	"\rUnlockAccount\x12$.core.v1.UnlockAccountByAdminRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/account/unlock\x12{\n" +
+	"\x14ResetAccountPassword\x12$.core.v1.ResetAccountPasswordRequest\x1a\x16.google.protobuf.Empty\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/account/reset-password\x12x\n" +
+	"\x13ResendAccountInvite\x12#.core.v1.ResendAccountInviteRequest\x1a\x16.google.protobuf.Empty\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/account/resend-inviteB\x90\x01\n" +
 	"\vcom.core.v1B\fAccountProtoP\x01Z6github.com/aqcool/cool-platform/api/gen/core/v1;corev1\xa2\x02\x03CXX\xaa\x02\aCore.V1\xca\x02\aCore\\V1\xe2\x02\x13Core\\V1\\GPBMetadata\xea\x02\bCore::V1b\x06proto3"
 
 var (
@@ -1342,7 +1746,7 @@ func file_core_v1_account_proto_rawDescGZIP() []byte {
 	return file_core_v1_account_proto_rawDescData
 }
 
-var file_core_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_core_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_core_v1_account_proto_goTypes = []any{
 	(*Account)(nil),                     // 0: core.v1.Account
 	(*CreateAccountRequest)(nil),        // 1: core.v1.CreateAccountRequest
@@ -1356,52 +1760,68 @@ var file_core_v1_account_proto_goTypes = []any{
 	(*ListAccountsRequest)(nil),         // 9: core.v1.ListAccountsRequest
 	(*DeleteAccountRequest)(nil),        // 10: core.v1.DeleteAccountRequest
 	(*UnlockAccountByAdminRequest)(nil), // 11: core.v1.UnlockAccountByAdminRequest
-	(*AssignRolesRequest)(nil),          // 12: core.v1.AssignRolesRequest
-	(*GetAccountRolesRequest)(nil),      // 13: core.v1.GetAccountRolesRequest
-	(*ChangePasswordRequest)(nil),       // 14: core.v1.ChangePasswordRequest
-	(*PasswordPolicyStatus)(nil),        // 15: core.v1.PasswordPolicyStatus
-	(*timestamppb.Timestamp)(nil),       // 16: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 17: google.protobuf.Empty
-	(*ListRolesResponse)(nil),           // 18: core.v1.ListRolesResponse
+	(*ResetAccountPasswordRequest)(nil), // 12: core.v1.ResetAccountPasswordRequest
+	(*ResendAccountInviteRequest)(nil),  // 13: core.v1.ResendAccountInviteRequest
+	(*AssignRolesRequest)(nil),          // 14: core.v1.AssignRolesRequest
+	(*GetAccountRolesRequest)(nil),      // 15: core.v1.GetAccountRolesRequest
+	(*ChangePasswordRequest)(nil),       // 16: core.v1.ChangePasswordRequest
+	(*PasswordPolicyStatus)(nil),        // 17: core.v1.PasswordPolicyStatus
+	(*UpdateProfileRequest)(nil),        // 18: core.v1.UpdateProfileRequest
+	(*SendContactCodeRequest)(nil),      // 19: core.v1.SendContactCodeRequest
+	(*SendContactCodeResponse)(nil),     // 20: core.v1.SendContactCodeResponse
+	(*VerifyContactRequest)(nil),        // 21: core.v1.VerifyContactRequest
+	(*timestamppb.Timestamp)(nil),       // 22: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),               // 23: google.protobuf.Empty
+	(*ListRolesResponse)(nil),           // 24: core.v1.ListRolesResponse
 }
 var file_core_v1_account_proto_depIdxs = []int32{
-	16, // 0: core.v1.Account.last_active_at:type_name -> google.protobuf.Timestamp
-	16, // 1: core.v1.Account.created_at:type_name -> google.protobuf.Timestamp
-	16, // 2: core.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
-	16, // 3: core.v1.Account.locked_until:type_name -> google.protobuf.Timestamp
+	22, // 0: core.v1.Account.last_active_at:type_name -> google.protobuf.Timestamp
+	22, // 1: core.v1.Account.created_at:type_name -> google.protobuf.Timestamp
+	22, // 2: core.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 3: core.v1.Account.locked_until:type_name -> google.protobuf.Timestamp
 	0,  // 4: core.v1.ListAccountsResponse.items:type_name -> core.v1.Account
 	3,  // 5: core.v1.ListContactsResponse.items:type_name -> core.v1.Contact
 	6,  // 6: core.v1.AccountAccess.roles:type_name -> core.v1.RoleSummary
-	16, // 7: core.v1.PasswordPolicyStatus.changed_at:type_name -> google.protobuf.Timestamp
-	16, // 8: core.v1.PasswordPolicyStatus.expires_at:type_name -> google.protobuf.Timestamp
-	17, // 9: core.v1.AccountService.GetProfile:input_type -> google.protobuf.Empty
-	17, // 10: core.v1.AccountService.GetAccess:input_type -> google.protobuf.Empty
-	14, // 11: core.v1.AccountService.ChangePassword:input_type -> core.v1.ChangePasswordRequest
-	17, // 12: core.v1.AccountService.GetPasswordPolicyStatus:input_type -> google.protobuf.Empty
-	4,  // 13: core.v1.AccountService.ListContacts:input_type -> core.v1.ListContactsRequest
-	9,  // 14: core.v1.AccountService.ListAccounts:input_type -> core.v1.ListAccountsRequest
-	1,  // 15: core.v1.AccountService.CreateAccount:input_type -> core.v1.CreateAccountRequest
-	0,  // 16: core.v1.AccountService.UpdateAccount:input_type -> core.v1.Account
-	10, // 17: core.v1.AccountService.DeleteAccount:input_type -> core.v1.DeleteAccountRequest
-	8,  // 18: core.v1.AccountService.GetAccount:input_type -> core.v1.GetAccountRequest
-	12, // 19: core.v1.AccountService.AssignRoles:input_type -> core.v1.AssignRolesRequest
-	13, // 20: core.v1.AccountService.GetAccountRoles:input_type -> core.v1.GetAccountRolesRequest
-	11, // 21: core.v1.AccountService.UnlockAccount:input_type -> core.v1.UnlockAccountByAdminRequest
-	0,  // 22: core.v1.AccountService.GetProfile:output_type -> core.v1.Account
-	7,  // 23: core.v1.AccountService.GetAccess:output_type -> core.v1.AccountAccess
-	17, // 24: core.v1.AccountService.ChangePassword:output_type -> google.protobuf.Empty
-	15, // 25: core.v1.AccountService.GetPasswordPolicyStatus:output_type -> core.v1.PasswordPolicyStatus
-	5,  // 26: core.v1.AccountService.ListContacts:output_type -> core.v1.ListContactsResponse
-	2,  // 27: core.v1.AccountService.ListAccounts:output_type -> core.v1.ListAccountsResponse
-	0,  // 28: core.v1.AccountService.CreateAccount:output_type -> core.v1.Account
-	0,  // 29: core.v1.AccountService.UpdateAccount:output_type -> core.v1.Account
-	17, // 30: core.v1.AccountService.DeleteAccount:output_type -> google.protobuf.Empty
-	0,  // 31: core.v1.AccountService.GetAccount:output_type -> core.v1.Account
-	17, // 32: core.v1.AccountService.AssignRoles:output_type -> google.protobuf.Empty
-	18, // 33: core.v1.AccountService.GetAccountRoles:output_type -> core.v1.ListRolesResponse
-	17, // 34: core.v1.AccountService.UnlockAccount:output_type -> google.protobuf.Empty
-	22, // [22:35] is the sub-list for method output_type
-	9,  // [9:22] is the sub-list for method input_type
+	22, // 7: core.v1.PasswordPolicyStatus.changed_at:type_name -> google.protobuf.Timestamp
+	22, // 8: core.v1.PasswordPolicyStatus.expires_at:type_name -> google.protobuf.Timestamp
+	23, // 9: core.v1.AccountService.GetProfile:input_type -> google.protobuf.Empty
+	18, // 10: core.v1.AccountService.UpdateProfile:input_type -> core.v1.UpdateProfileRequest
+	19, // 11: core.v1.AccountService.SendContactCode:input_type -> core.v1.SendContactCodeRequest
+	21, // 12: core.v1.AccountService.VerifyContact:input_type -> core.v1.VerifyContactRequest
+	23, // 13: core.v1.AccountService.GetAccess:input_type -> google.protobuf.Empty
+	16, // 14: core.v1.AccountService.ChangePassword:input_type -> core.v1.ChangePasswordRequest
+	23, // 15: core.v1.AccountService.GetPasswordPolicyStatus:input_type -> google.protobuf.Empty
+	4,  // 16: core.v1.AccountService.ListContacts:input_type -> core.v1.ListContactsRequest
+	9,  // 17: core.v1.AccountService.ListAccounts:input_type -> core.v1.ListAccountsRequest
+	1,  // 18: core.v1.AccountService.CreateAccount:input_type -> core.v1.CreateAccountRequest
+	0,  // 19: core.v1.AccountService.UpdateAccount:input_type -> core.v1.Account
+	10, // 20: core.v1.AccountService.DeleteAccount:input_type -> core.v1.DeleteAccountRequest
+	8,  // 21: core.v1.AccountService.GetAccount:input_type -> core.v1.GetAccountRequest
+	14, // 22: core.v1.AccountService.AssignRoles:input_type -> core.v1.AssignRolesRequest
+	15, // 23: core.v1.AccountService.GetAccountRoles:input_type -> core.v1.GetAccountRolesRequest
+	11, // 24: core.v1.AccountService.UnlockAccount:input_type -> core.v1.UnlockAccountByAdminRequest
+	12, // 25: core.v1.AccountService.ResetAccountPassword:input_type -> core.v1.ResetAccountPasswordRequest
+	13, // 26: core.v1.AccountService.ResendAccountInvite:input_type -> core.v1.ResendAccountInviteRequest
+	0,  // 27: core.v1.AccountService.GetProfile:output_type -> core.v1.Account
+	0,  // 28: core.v1.AccountService.UpdateProfile:output_type -> core.v1.Account
+	20, // 29: core.v1.AccountService.SendContactCode:output_type -> core.v1.SendContactCodeResponse
+	0,  // 30: core.v1.AccountService.VerifyContact:output_type -> core.v1.Account
+	7,  // 31: core.v1.AccountService.GetAccess:output_type -> core.v1.AccountAccess
+	23, // 32: core.v1.AccountService.ChangePassword:output_type -> google.protobuf.Empty
+	17, // 33: core.v1.AccountService.GetPasswordPolicyStatus:output_type -> core.v1.PasswordPolicyStatus
+	5,  // 34: core.v1.AccountService.ListContacts:output_type -> core.v1.ListContactsResponse
+	2,  // 35: core.v1.AccountService.ListAccounts:output_type -> core.v1.ListAccountsResponse
+	0,  // 36: core.v1.AccountService.CreateAccount:output_type -> core.v1.Account
+	0,  // 37: core.v1.AccountService.UpdateAccount:output_type -> core.v1.Account
+	23, // 38: core.v1.AccountService.DeleteAccount:output_type -> google.protobuf.Empty
+	0,  // 39: core.v1.AccountService.GetAccount:output_type -> core.v1.Account
+	23, // 40: core.v1.AccountService.AssignRoles:output_type -> google.protobuf.Empty
+	24, // 41: core.v1.AccountService.GetAccountRoles:output_type -> core.v1.ListRolesResponse
+	23, // 42: core.v1.AccountService.UnlockAccount:output_type -> google.protobuf.Empty
+	23, // 43: core.v1.AccountService.ResetAccountPassword:output_type -> google.protobuf.Empty
+	23, // 44: core.v1.AccountService.ResendAccountInvite:output_type -> google.protobuf.Empty
+	27, // [27:45] is the sub-list for method output_type
+	9,  // [9:27] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -1413,13 +1833,14 @@ func file_core_v1_account_proto_init() {
 		return
 	}
 	file_core_v1_role_proto_init()
+	file_core_v1_account_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_v1_account_proto_rawDesc), len(file_core_v1_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

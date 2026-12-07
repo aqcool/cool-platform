@@ -50,27 +50,6 @@ func (_u *AccountUpdate) AddTenantID(v int64) *AccountUpdate {
 	return _u
 }
 
-// SetDeptID sets the "dept_id" field.
-func (_u *AccountUpdate) SetDeptID(v int64) *AccountUpdate {
-	_u.mutation.ResetDeptID()
-	_u.mutation.SetDeptID(v)
-	return _u
-}
-
-// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
-func (_u *AccountUpdate) SetNillableDeptID(v *int64) *AccountUpdate {
-	if v != nil {
-		_u.SetDeptID(*v)
-	}
-	return _u
-}
-
-// AddDeptID adds value to the "dept_id" field.
-func (_u *AccountUpdate) AddDeptID(v int64) *AccountUpdate {
-	_u.mutation.AddDeptID(v)
-	return _u
-}
-
 // SetRealName sets the "real_name" field.
 func (_u *AccountUpdate) SetRealName(v string) *AccountUpdate {
 	_u.mutation.SetRealName(v)
@@ -110,40 +89,6 @@ func (_u *AccountUpdate) SetNillablePasswordHash(v *string) *AccountUpdate {
 	if v != nil {
 		_u.SetPasswordHash(*v)
 	}
-	return _u
-}
-
-// SetSalt sets the "salt" field.
-func (_u *AccountUpdate) SetSalt(v string) *AccountUpdate {
-	_u.mutation.SetSalt(v)
-	return _u
-}
-
-// SetNillableSalt sets the "salt" field if the given value is not nil.
-func (_u *AccountUpdate) SetNillableSalt(v *string) *AccountUpdate {
-	if v != nil {
-		_u.SetSalt(*v)
-	}
-	return _u
-}
-
-// SetPasswordResetToken sets the "password_reset_token" field.
-func (_u *AccountUpdate) SetPasswordResetToken(v string) *AccountUpdate {
-	_u.mutation.SetPasswordResetToken(v)
-	return _u
-}
-
-// SetNillablePasswordResetToken sets the "password_reset_token" field if the given value is not nil.
-func (_u *AccountUpdate) SetNillablePasswordResetToken(v *string) *AccountUpdate {
-	if v != nil {
-		_u.SetPasswordResetToken(*v)
-	}
-	return _u
-}
-
-// ClearPasswordResetToken clears the value of the "password_reset_token" field.
-func (_u *AccountUpdate) ClearPasswordResetToken() *AccountUpdate {
-	_u.mutation.ClearPasswordResetToken()
 	return _u
 }
 
@@ -199,27 +144,6 @@ func (_u *AccountUpdate) SetNillableAvatar(v *string) *AccountUpdate {
 	return _u
 }
 
-// SetSex sets the "sex" field.
-func (_u *AccountUpdate) SetSex(v int) *AccountUpdate {
-	_u.mutation.ResetSex()
-	_u.mutation.SetSex(v)
-	return _u
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_u *AccountUpdate) SetNillableSex(v *int) *AccountUpdate {
-	if v != nil {
-		_u.SetSex(*v)
-	}
-	return _u
-}
-
-// AddSex adds value to the "sex" field.
-func (_u *AccountUpdate) AddSex(v int) *AccountUpdate {
-	_u.mutation.AddSex(v)
-	return _u
-}
-
 // SetEmail sets the "email" field.
 func (_u *AccountUpdate) SetEmail(v string) *AccountUpdate {
 	_u.mutation.SetEmail(v)
@@ -234,6 +158,20 @@ func (_u *AccountUpdate) SetNillableEmail(v *string) *AccountUpdate {
 	return _u
 }
 
+// SetEmailVerified sets the "email_verified" field.
+func (_u *AccountUpdate) SetEmailVerified(v bool) *AccountUpdate {
+	_u.mutation.SetEmailVerified(v)
+	return _u
+}
+
+// SetNillableEmailVerified sets the "email_verified" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableEmailVerified(v *bool) *AccountUpdate {
+	if v != nil {
+		_u.SetEmailVerified(*v)
+	}
+	return _u
+}
+
 // SetMobile sets the "mobile" field.
 func (_u *AccountUpdate) SetMobile(v string) *AccountUpdate {
 	_u.mutation.SetMobile(v)
@@ -244,6 +182,20 @@ func (_u *AccountUpdate) SetMobile(v string) *AccountUpdate {
 func (_u *AccountUpdate) SetNillableMobile(v *string) *AccountUpdate {
 	if v != nil {
 		_u.SetMobile(*v)
+	}
+	return _u
+}
+
+// SetPhoneVerified sets the "phone_verified" field.
+func (_u *AccountUpdate) SetPhoneVerified(v bool) *AccountUpdate {
+	_u.mutation.SetPhoneVerified(v)
+	return _u
+}
+
+// SetNillablePhoneVerified sets the "phone_verified" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillablePhoneVerified(v *bool) *AccountUpdate {
+	if v != nil {
+		_u.SetPhoneVerified(*v)
 	}
 	return _u
 }
@@ -367,6 +319,20 @@ func (_u *AccountUpdate) SetMfaEnforced(v bool) *AccountUpdate {
 func (_u *AccountUpdate) SetNillableMfaEnforced(v *bool) *AccountUpdate {
 	if v != nil {
 		_u.SetMfaEnforced(*v)
+	}
+	return _u
+}
+
+// SetMustChangePassword sets the "must_change_password" field.
+func (_u *AccountUpdate) SetMustChangePassword(v bool) *AccountUpdate {
+	_u.mutation.SetMustChangePassword(v)
+	return _u
+}
+
+// SetNillableMustChangePassword sets the "must_change_password" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableMustChangePassword(v *bool) *AccountUpdate {
+	if v != nil {
+		_u.SetMustChangePassword(*v)
 	}
 	return _u
 }
@@ -509,12 +475,6 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(account.FieldTenantID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.DeptID(); ok {
-		_spec.SetField(account.FieldDeptID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedDeptID(); ok {
-		_spec.AddField(account.FieldDeptID, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.RealName(); ok {
 		_spec.SetField(account.FieldRealName, field.TypeString, value)
 	}
@@ -523,15 +483,6 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.PasswordHash(); ok {
 		_spec.SetField(account.FieldPasswordHash, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Salt(); ok {
-		_spec.SetField(account.FieldSalt, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.PasswordResetToken(); ok {
-		_spec.SetField(account.FieldPasswordResetToken, field.TypeString, value)
-	}
-	if _u.mutation.PasswordResetTokenCleared() {
-		_spec.ClearField(account.FieldPasswordResetToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.PasswordChangedAt(); ok {
 		_spec.SetField(account.FieldPasswordChangedAt, field.TypeTime, value)
@@ -553,17 +504,17 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Avatar(); ok {
 		_spec.SetField(account.FieldAvatar, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Sex(); ok {
-		_spec.SetField(account.FieldSex, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSex(); ok {
-		_spec.AddField(account.FieldSex, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Email(); ok {
 		_spec.SetField(account.FieldEmail, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.EmailVerified(); ok {
+		_spec.SetField(account.FieldEmailVerified, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Mobile(); ok {
 		_spec.SetField(account.FieldMobile, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PhoneVerified(); ok {
+		_spec.SetField(account.FieldPhoneVerified, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.LastActiveAt(); ok {
 		_spec.SetField(account.FieldLastActiveAt, field.TypeTime, value)
@@ -597,6 +548,9 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.MfaEnforced(); ok {
 		_spec.SetField(account.FieldMfaEnforced, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MustChangePassword(); ok {
+		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)
@@ -657,27 +611,6 @@ func (_u *AccountUpdateOne) AddTenantID(v int64) *AccountUpdateOne {
 	return _u
 }
 
-// SetDeptID sets the "dept_id" field.
-func (_u *AccountUpdateOne) SetDeptID(v int64) *AccountUpdateOne {
-	_u.mutation.ResetDeptID()
-	_u.mutation.SetDeptID(v)
-	return _u
-}
-
-// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
-func (_u *AccountUpdateOne) SetNillableDeptID(v *int64) *AccountUpdateOne {
-	if v != nil {
-		_u.SetDeptID(*v)
-	}
-	return _u
-}
-
-// AddDeptID adds value to the "dept_id" field.
-func (_u *AccountUpdateOne) AddDeptID(v int64) *AccountUpdateOne {
-	_u.mutation.AddDeptID(v)
-	return _u
-}
-
 // SetRealName sets the "real_name" field.
 func (_u *AccountUpdateOne) SetRealName(v string) *AccountUpdateOne {
 	_u.mutation.SetRealName(v)
@@ -717,40 +650,6 @@ func (_u *AccountUpdateOne) SetNillablePasswordHash(v *string) *AccountUpdateOne
 	if v != nil {
 		_u.SetPasswordHash(*v)
 	}
-	return _u
-}
-
-// SetSalt sets the "salt" field.
-func (_u *AccountUpdateOne) SetSalt(v string) *AccountUpdateOne {
-	_u.mutation.SetSalt(v)
-	return _u
-}
-
-// SetNillableSalt sets the "salt" field if the given value is not nil.
-func (_u *AccountUpdateOne) SetNillableSalt(v *string) *AccountUpdateOne {
-	if v != nil {
-		_u.SetSalt(*v)
-	}
-	return _u
-}
-
-// SetPasswordResetToken sets the "password_reset_token" field.
-func (_u *AccountUpdateOne) SetPasswordResetToken(v string) *AccountUpdateOne {
-	_u.mutation.SetPasswordResetToken(v)
-	return _u
-}
-
-// SetNillablePasswordResetToken sets the "password_reset_token" field if the given value is not nil.
-func (_u *AccountUpdateOne) SetNillablePasswordResetToken(v *string) *AccountUpdateOne {
-	if v != nil {
-		_u.SetPasswordResetToken(*v)
-	}
-	return _u
-}
-
-// ClearPasswordResetToken clears the value of the "password_reset_token" field.
-func (_u *AccountUpdateOne) ClearPasswordResetToken() *AccountUpdateOne {
-	_u.mutation.ClearPasswordResetToken()
 	return _u
 }
 
@@ -806,27 +705,6 @@ func (_u *AccountUpdateOne) SetNillableAvatar(v *string) *AccountUpdateOne {
 	return _u
 }
 
-// SetSex sets the "sex" field.
-func (_u *AccountUpdateOne) SetSex(v int) *AccountUpdateOne {
-	_u.mutation.ResetSex()
-	_u.mutation.SetSex(v)
-	return _u
-}
-
-// SetNillableSex sets the "sex" field if the given value is not nil.
-func (_u *AccountUpdateOne) SetNillableSex(v *int) *AccountUpdateOne {
-	if v != nil {
-		_u.SetSex(*v)
-	}
-	return _u
-}
-
-// AddSex adds value to the "sex" field.
-func (_u *AccountUpdateOne) AddSex(v int) *AccountUpdateOne {
-	_u.mutation.AddSex(v)
-	return _u
-}
-
 // SetEmail sets the "email" field.
 func (_u *AccountUpdateOne) SetEmail(v string) *AccountUpdateOne {
 	_u.mutation.SetEmail(v)
@@ -841,6 +719,20 @@ func (_u *AccountUpdateOne) SetNillableEmail(v *string) *AccountUpdateOne {
 	return _u
 }
 
+// SetEmailVerified sets the "email_verified" field.
+func (_u *AccountUpdateOne) SetEmailVerified(v bool) *AccountUpdateOne {
+	_u.mutation.SetEmailVerified(v)
+	return _u
+}
+
+// SetNillableEmailVerified sets the "email_verified" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableEmailVerified(v *bool) *AccountUpdateOne {
+	if v != nil {
+		_u.SetEmailVerified(*v)
+	}
+	return _u
+}
+
 // SetMobile sets the "mobile" field.
 func (_u *AccountUpdateOne) SetMobile(v string) *AccountUpdateOne {
 	_u.mutation.SetMobile(v)
@@ -851,6 +743,20 @@ func (_u *AccountUpdateOne) SetMobile(v string) *AccountUpdateOne {
 func (_u *AccountUpdateOne) SetNillableMobile(v *string) *AccountUpdateOne {
 	if v != nil {
 		_u.SetMobile(*v)
+	}
+	return _u
+}
+
+// SetPhoneVerified sets the "phone_verified" field.
+func (_u *AccountUpdateOne) SetPhoneVerified(v bool) *AccountUpdateOne {
+	_u.mutation.SetPhoneVerified(v)
+	return _u
+}
+
+// SetNillablePhoneVerified sets the "phone_verified" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillablePhoneVerified(v *bool) *AccountUpdateOne {
+	if v != nil {
+		_u.SetPhoneVerified(*v)
 	}
 	return _u
 }
@@ -974,6 +880,20 @@ func (_u *AccountUpdateOne) SetMfaEnforced(v bool) *AccountUpdateOne {
 func (_u *AccountUpdateOne) SetNillableMfaEnforced(v *bool) *AccountUpdateOne {
 	if v != nil {
 		_u.SetMfaEnforced(*v)
+	}
+	return _u
+}
+
+// SetMustChangePassword sets the "must_change_password" field.
+func (_u *AccountUpdateOne) SetMustChangePassword(v bool) *AccountUpdateOne {
+	_u.mutation.SetMustChangePassword(v)
+	return _u
+}
+
+// SetNillableMustChangePassword sets the "must_change_password" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableMustChangePassword(v *bool) *AccountUpdateOne {
+	if v != nil {
+		_u.SetMustChangePassword(*v)
 	}
 	return _u
 }
@@ -1146,12 +1066,6 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	if value, ok := _u.mutation.AddedTenantID(); ok {
 		_spec.AddField(account.FieldTenantID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.DeptID(); ok {
-		_spec.SetField(account.FieldDeptID, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedDeptID(); ok {
-		_spec.AddField(account.FieldDeptID, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.RealName(); ok {
 		_spec.SetField(account.FieldRealName, field.TypeString, value)
 	}
@@ -1160,15 +1074,6 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if value, ok := _u.mutation.PasswordHash(); ok {
 		_spec.SetField(account.FieldPasswordHash, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Salt(); ok {
-		_spec.SetField(account.FieldSalt, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.PasswordResetToken(); ok {
-		_spec.SetField(account.FieldPasswordResetToken, field.TypeString, value)
-	}
-	if _u.mutation.PasswordResetTokenCleared() {
-		_spec.ClearField(account.FieldPasswordResetToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.PasswordChangedAt(); ok {
 		_spec.SetField(account.FieldPasswordChangedAt, field.TypeTime, value)
@@ -1190,17 +1095,17 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	if value, ok := _u.mutation.Avatar(); ok {
 		_spec.SetField(account.FieldAvatar, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Sex(); ok {
-		_spec.SetField(account.FieldSex, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSex(); ok {
-		_spec.AddField(account.FieldSex, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Email(); ok {
 		_spec.SetField(account.FieldEmail, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.EmailVerified(); ok {
+		_spec.SetField(account.FieldEmailVerified, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Mobile(); ok {
 		_spec.SetField(account.FieldMobile, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PhoneVerified(); ok {
+		_spec.SetField(account.FieldPhoneVerified, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.LastActiveAt(); ok {
 		_spec.SetField(account.FieldLastActiveAt, field.TypeTime, value)
@@ -1234,6 +1139,9 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if value, ok := _u.mutation.MfaEnforced(); ok {
 		_spec.SetField(account.FieldMfaEnforced, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MustChangePassword(); ok {
+		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)

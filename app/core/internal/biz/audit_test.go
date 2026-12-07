@@ -3,116 +3,83 @@ package biz
 import (
 	"context"
 	"log/slog"
-	"strings"
 	"testing"
 	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/core/v1"
 	"github.com/aqcool/cool-platform/pkg/authn"
+	"github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/kratos/v3/errors"
 )
 
-type stubLokiClient struct {
-	lastQuery       string
-	lastDeleteQuery string
+type stubAuditRepo struct {
+	loginEntry             *LoginAuditEntry
+	adminRecord            *AdminEventRecord
+	lastLoginTenantID      int64
+	lastAdminTenantID      int64
+	deletedLoginCount      int
+	deletedAdminEventCount int
 }
 
-func (c *stubLokiClient) QueryRange(_ context.Context, query string, _, _ int64, _ int) (*LokiQueryResponse, error) {
-	c.lastQuery = query
-	return &LokiQueryResponse{
-		Status: "success",
-		Data: LokiStreamsResponse{
-			ResultType: "streams",
-			Result: []LokiStream{
-				{
-					Values: [][]string{
-						{"1700000000000000000", `{"msg":"ok","log_type":"access_log"}`},
-					},
-				},
-			},
-		},
-	}, nil
-}
-
-func (c *stubLokiClient) DeleteLogs(_ context.Context, query string, _, _ int64) error {
-	c.lastDeleteQuery = query
-	return nil
-}
-
-type stubLoginAuditRepo struct {
-	entry *LoginAuditEntry
-}
-
-func (r *stubLoginAuditRepo) ListLoginAudits(_ context.Context, _ LoginAuditFilter) ([]*LoginAuditEntry, int, error) {
+func (r *stubAuditRepo) ListLoginAudits(ctx context.Context, _ LoginAuditFilter) ([]*LoginAuditEntry, int, error) {
+	r.lastLoginTenantID = middleware.GetTenantIDFromContext(ctx)
 	return nil, 0, nil
 }
-func (r *stubLoginAuditRepo) GetLoginAudit(_ context.Context, _ int64) (*LoginAuditEntry, error) {
-	return r.entry, nil
+
+func (r *stubAuditRepo) GetLoginAudit(_ context.Context, _ int64) (*LoginAuditEntry, error) {
+	return r.loginEntry, nil
 }
-func (r *stubLoginAuditRepo) DeleteLoginAudits(_ context.Context, _, _ time.Time) error {
+
+func (r *stubAuditRepo) DeleteLoginAudits(_ context.Context, _, _ time.Time) error {
+	r.deletedLoginCount++
 	return nil
 }
 
-func TestBuildLogQLEscapingAndInjectionDefense(t *testing.T) {
-	uc := NewAuditUsecase(nil, nil, slog.Default())
+func (r *stubAuditRepo) RecordAsync(_ *AdminEventRecord) {}
 
-	t.Run("escapes quotes backslashes newlines and regex metacharacters", func(t *testing.T) {
-		q, err := uc.buildLogQL(&v1.ListAuditLogsRequest{
-			LogType: LogTypeAccessLog,
-			TraceId: `abc" | tenant_id="999` + "\n",
-			Keyword: `err" |~ ".*(a+)+$`,
-			Method:  "POST",
-			Url:     `/v1/users?x=1" | drop`,
-			Ip:      `10.0.0.1" | json`,
-		}, 42)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if !strings.Contains(q, `| tenant_id="42"`) {
-			t.Fatalf("expected tenant_id filter, got: %s", q)
-		}
-		// 注入的双引号必须被转义，不能出现未转义的管道闭合
-		if strings.Contains(q, `abc" | tenant_id=`) {
-			t.Fatalf("trace_id injection not escaped: %s", q)
-		}
-		if !strings.Contains(q, `trace_id="abc\" | tenant_id=\"999\n"`) {
-			t.Fatalf("unexpected trace_id escaping: %s", q)
-		}
-		if !strings.Contains(q, `url=~"/v1/users\\?x=1\" \\| drop"`) {
-			t.Fatalf("url injection not escaped: %s", q)
-		}
-		// 正则元字符（如 . ? + ( )）需被转义为字面量
-		if !strings.Contains(q, `10\\.0\\.0\\.1`) {
-			t.Fatalf("expected IP dots to be regex-escaped: %s", q)
-		}
+func (r *stubAuditRepo) ListAdminEvents(ctx context.Context, _ AdminEventFilter) ([]*AdminEventRecord, int, error) {
+	r.lastAdminTenantID = middleware.GetTenantIDFromContext(ctx)
+	return nil, 0, nil
+}
+
+func (r *stubAuditRepo) GetAdminEvent(_ context.Context, _ int64) (*AdminEventRecord, error) {
+	return r.adminRecord, nil
+}
+
+func (r *stubAuditRepo) DeleteAdminEvents(_ context.Context, _, _ time.Time) error {
+	r.deletedAdminEventCount++
+	return nil
+}
+
+func TestAuditUsecaseRejectsUnsupportedLogTypes(t *testing.T) {
+	uc := NewAuditUsecase(&stubAuditRepo{}, slog.Default())
+	superCtx := authn.NewContext(context.Background(), authn.Claims{
+		SubjectType: authn.SubjectUser,
+		SubjectID:   "1",
+		UserID:      1,
+		TenantID:    1,
+		IsSuper:     true,
 	})
 
-	t.Run("rejects invalid log_type", func(t *testing.T) {
-		_, err := uc.buildLogQL(&v1.ListAuditLogsRequest{
-			LogType: `serve_log" | line_format "{{.}}"`,
-		}, 0)
-		if err == nil || !errors.IsBadRequest(err) {
-			t.Fatalf("expected BadRequest for invalid log_type, got: %v", err)
+	for _, logType := range []string{"", "access_log", "serve_log", "unknown"} {
+		if _, err := uc.ListAuditLogs(superCtx, &v1.ListAuditLogsRequest{LogType: logType}); !errors.IsBadRequest(err) {
+			t.Fatalf("expected BadRequest for ListAuditLogs(%q), got: %v", logType, err)
 		}
-	})
-
-	t.Run("rejects invalid HTTP method", func(t *testing.T) {
-		_, err := uc.buildLogQL(&v1.ListAuditLogsRequest{
-			LogType: LogTypeAccessLog,
-			Method:  `GET" | drop`,
-		}, 0)
-		if err == nil || !errors.IsBadRequest(err) {
-			t.Fatalf("expected BadRequest for invalid method, got: %v", err)
+		if _, err := uc.GetAuditLog(superCtx, &v1.GetAuditLogRequest{LogType: logType, LogId: "1"}); !errors.IsBadRequest(err) {
+			t.Fatalf("expected BadRequest for GetAuditLog(%q), got: %v", logType, err)
 		}
-	})
+		if err := uc.DeleteAuditLogs(superCtx, &v1.DeleteAuditLogsRequest{LogType: logType}); !errors.IsBadRequest(err) {
+			t.Fatalf("expected BadRequest for DeleteAuditLogs(%q), got: %v", logType, err)
+		}
+	}
 }
 
 func TestAuditTenantIsolationAndDeleteGuard(t *testing.T) {
-	loki := &stubLokiClient{}
-	loginRepo := &stubLoginAuditRepo{
-		entry: &LoginAuditEntry{ID: 1, TenantID: 99, Identity: "victim"},
+	repo := &stubAuditRepo{
+		loginEntry:  &LoginAuditEntry{ID: 1, TenantID: 99, Identity: "victim"},
+		adminRecord: &AdminEventRecord{ID: 2, TenantID: 99, EventType: "dept.created"},
 	}
-	uc := NewAuditUsecase(loki, loginRepo, slog.Default())
+	uc := NewAuditUsecase(repo, slog.Default())
 
 	tenantCtx := authn.NewContext(context.Background(), authn.Claims{
 		SubjectType: authn.SubjectUser,
@@ -129,37 +96,44 @@ func TestAuditTenantIsolationAndDeleteGuard(t *testing.T) {
 		IsSuper:     true,
 	})
 
-	// 非超管列表查询强制附带 tenant_id="7"
-	if _, err := uc.ListAuditLogs(tenantCtx, &v1.ListAuditLogsRequest{LogType: LogTypeAccessLog}); err != nil {
-		t.Fatalf("ListAuditLogs failed: %v", err)
+	// 非超管列表查询强制附带当前租户 ID=7
+	if _, err := uc.ListAuditLogs(tenantCtx, &v1.ListAuditLogsRequest{LogType: LogTypeAdminEvent}); err != nil {
+		t.Fatalf("ListAuditLogs(admin_event) failed: %v", err)
 	}
-	if !strings.Contains(loki.lastQuery, `| tenant_id="7"`) {
-		t.Fatalf("expected non-super Loki list query to filter tenant_id=7, got: %s", loki.lastQuery)
+	if repo.lastAdminTenantID != 7 {
+		t.Fatalf("expected non-super admin_event query tenant_id=7, got: %d", repo.lastAdminTenantID)
 	}
-
-	// 非超管详情查询强制附带 tenant_id="7"
-	if _, err := uc.GetAuditLog(tenantCtx, &v1.GetAuditLogRequest{LogType: LogTypeAccessLog, LogId: "1700000000000000000"}); err != nil {
-		t.Fatalf("GetAuditLog failed: %v", err)
+	if _, err := uc.ListAuditLogs(tenantCtx, &v1.ListAuditLogsRequest{LogType: LogTypeLoginLog}); err != nil {
+		t.Fatalf("ListAuditLogs(login_log) failed: %v", err)
 	}
-	if !strings.Contains(loki.lastQuery, `| tenant_id="7"`) {
-		t.Fatalf("expected non-super Loki detail query to filter tenant_id=7, got: %s", loki.lastQuery)
+	if repo.lastLoginTenantID != 7 {
+		t.Fatalf("expected non-super login_log query tenant_id=7, got: %d", repo.lastLoginTenantID)
 	}
 
-	// 非超管跨租户读取 login_log 详情被拒绝
+	// 非超管跨租户读取详情被拒绝
+	if _, err := uc.GetAuditLog(tenantCtx, &v1.GetAuditLogRequest{LogType: LogTypeAdminEvent, LogId: "2"}); !errors.IsForbidden(err) {
+		t.Fatalf("expected Forbidden on cross-tenant admin_event detail, got: %v", err)
+	}
 	if _, err := uc.GetAuditLog(tenantCtx, &v1.GetAuditLogRequest{LogType: LogTypeLoginLog, LogId: "1"}); !errors.IsForbidden(err) {
-		t.Fatalf("expected Forbidden on cross-tenant login audit detail, got: %v", err)
+		t.Fatalf("expected Forbidden on cross-tenant login_log detail, got: %v", err)
 	}
 
 	// 非超管删除审计日志被硬拦截
-	if err := uc.DeleteAuditLogs(tenantCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeAccessLog}); !errors.IsForbidden(err) {
-		t.Fatalf("expected Forbidden on non-super DeleteAuditLogs, got: %v", err)
+	if err := uc.DeleteAuditLogs(tenantCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeAdminEvent}); !errors.IsForbidden(err) {
+		t.Fatalf("expected Forbidden on non-super DeleteAuditLogs(admin_event), got: %v", err)
+	}
+	if err := uc.DeleteAuditLogs(tenantCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeLoginLog}); !errors.IsForbidden(err) {
+		t.Fatalf("expected Forbidden on non-super DeleteAuditLogs(login_log), got: %v", err)
 	}
 
 	// 超管删除审计日志成功
-	if err := uc.DeleteAuditLogs(superCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeAccessLog}); err != nil {
-		t.Fatalf("expected super DeleteAuditLogs to succeed, got: %v", err)
+	if err := uc.DeleteAuditLogs(superCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeAdminEvent}); err != nil {
+		t.Fatalf("expected super DeleteAuditLogs(admin_event) to succeed, got: %v", err)
 	}
-	if loki.lastDeleteQuery != `{service_name="core"} | log_type="access_log"` {
-		t.Fatalf("unexpected delete query: %s", loki.lastDeleteQuery)
+	if err := uc.DeleteAuditLogs(superCtx, &v1.DeleteAuditLogsRequest{LogType: LogTypeLoginLog}); err != nil {
+		t.Fatalf("expected super DeleteAuditLogs(login_log) to succeed, got: %v", err)
+	}
+	if repo.deletedAdminEventCount != 1 || repo.deletedLoginCount != 1 {
+		t.Fatalf("unexpected delete counts: admin=%d login=%d", repo.deletedAdminEventCount, repo.deletedLoginCount)
 	}
 }

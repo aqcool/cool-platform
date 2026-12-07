@@ -262,12 +262,12 @@ func (_q *WebauthnCredentialQuery) Clone() *WebauthnCredentialQuery {
 // Example:
 //
 //	var v []struct {
-//		UserID int64 `json:"user_id,omitempty"`
+//		TenantID int64 `json:"tenant_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.WebauthnCredential.Query().
-//		GroupBy(webauthncredential.FieldUserID).
+//		GroupBy(webauthncredential.FieldTenantID).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *WebauthnCredentialQuery) GroupBy(field string, fields ...string) *WebauthnCredentialGroupBy {
@@ -285,11 +285,11 @@ func (_q *WebauthnCredentialQuery) GroupBy(field string, fields ...string) *Weba
 // Example:
 //
 //	var v []struct {
-//		UserID int64 `json:"user_id,omitempty"`
+//		TenantID int64 `json:"tenant_id,omitempty"`
 //	}
 //
 //	client.WebauthnCredential.Query().
-//		Select(webauthncredential.FieldUserID).
+//		Select(webauthncredential.FieldTenantID).
 //		Scan(ctx, &v)
 func (_q *WebauthnCredentialQuery) Select(fields ...string) *WebauthnCredentialSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

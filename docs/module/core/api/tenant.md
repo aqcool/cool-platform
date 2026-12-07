@@ -19,7 +19,6 @@ Content-Type: application/json
   "logo": "https://example.com/logo.png",
   "type": 1,
   "max_users": 100,
-  "max_storage": 1000,
   "expire_at": "2027-01-01T00:00:00Z"
 }
 ```
@@ -33,7 +32,6 @@ Content-Type: application/json
 | `logo` | string | 否 | Logo URL |
 | `type` | int32 | 否 | 类型（1 企业，2 个人），默认 1 |
 | `max_users` | int32 | 否 | 最大用户数，默认 100 |
-| `max_storage` | int32 | 否 | 最大存储空间（MB），默认 1000 |
 | `expire_at` | timestamp | 否 | 过期时间 |
 
 **响应**: 返回创建的租户对象
@@ -102,7 +100,6 @@ Authorization: Bearer {token}
       "type": 1,
       "status": 1,
       "max_users": 100,
-      "max_storage": 1000,
       "created_at": "2026-01-01T00:00:00Z",
       "updated_at": "2026-01-01T00:00:00Z"
     }
@@ -136,7 +133,6 @@ Content-Type: application/json
 | `name` | string | 租户名称 |
 | `logo` | string | Logo URL |
 | `max_users` | int32 | 最大用户数 |
-| `max_storage` | int32 | 最大存储空间 |
 | `expire_at` | timestamp | 过期时间 |
 
 **响应**: 返回更新后的租户对象
@@ -207,7 +203,6 @@ Content-Type: application/json
 | `type` | int32 | 类型（1 企业，2 个人） |
 | `status` | int32 | 状态（1 正常，2 暂停，3 删除） |
 | `max_users` | int32 | 最大用户数 |
-| `max_storage` | int32 | 最大存储空间（MB） |
 | `expire_at` | timestamp | 过期时间 |
 | `created_at` | timestamp | 创建时间 |
 | `updated_at` | timestamp | 更新时间 |

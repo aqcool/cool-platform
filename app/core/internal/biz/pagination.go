@@ -8,12 +8,39 @@ import (
 type ListOption func(*ListOptions)
 
 type ListOptions struct {
-	Filter   filtering.Filter
-	OrderBy  ordering.OrderBy
-	Page     int
-	PageSize int
-	Offset   int
-	Limit    int
+	Filter       filtering.Filter
+	OrderBy      ordering.OrderBy
+	BoolFilters  map[string]bool
+	Int64Filters map[string]int64
+	AccountIDs   []int64
+	Page         int
+	PageSize     int
+	Offset       int
+	Limit        int
+}
+
+func ListAccountIDs(ids []int64) ListOption {
+	return func(o *ListOptions) {
+		o.AccountIDs = ids
+	}
+}
+
+func ListBoolFilter(key string, value bool) ListOption {
+	return func(o *ListOptions) {
+		if o.BoolFilters == nil {
+			o.BoolFilters = make(map[string]bool)
+		}
+		o.BoolFilters[key] = value
+	}
+}
+
+func ListInt64Filter(key string, value int64) ListOption {
+	return func(o *ListOptions) {
+		if o.Int64Filters == nil {
+			o.Int64Filters = make(map[string]int64)
+		}
+		o.Int64Filters[key] = value
+	}
 }
 
 func ListFilter(filter filtering.Filter) ListOption {

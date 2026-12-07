@@ -20,6 +20,6 @@ import (
 )
 
 // wireApp init kratos application.
-func wireApp(*config.Server, *conf.Data, *conf.Auth, *conf.Tenant, *config.Registry, *conf.Observability, *slog.Logger) (*kratos.App, func(), error) {
+func wireApp(*config.Server, *conf.Data, *conf.Auth, *conf.Tenant, *config.Registry, *slog.Logger) (*kratos.App, func(), error) {
 	panic(wire.Build(server.ProviderSet, data.ProviderSet, biz.ProviderSet, service.ProviderSet, newApp))
 }

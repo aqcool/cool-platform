@@ -15,61 +15,22 @@ message Role {
   int64 id = 1;
   string name = 2;
   string key = 3;
-  // The data scope. 1: all, 2: custom, 3: department, 4: department and below, 5: only self.
-  int32 data_scope = 4;
-  CustomDept custom_dept = 5;
-  int64 pid = 6;
-  int32 level = 7;
-  string tree = 8;
+  reserved 4, 5;
+  reserved "data_scope", "custom_dept";
   string remark = 9;
   int32 sort = 10;
   // The status. 0: disabled, 1: enabled.
   int32 status = 11;
   google.protobuf.Timestamp created_at = 12;
   google.protobuf.Timestamp updated_at = 13;
-  // Access policy for time/IP/region restrictions.
-  AccessPolicy access_policy = 14;
-}
-
-// CustomDept represents custom department permissions.
-message CustomDept {
-  repeated int64 dept_ids = 1;
-}
-
-// AccessPolicy defines multi-dimensional access control for a role.
-message AccessPolicy {
-  TimePolicy time = 1;
-  IPPolicy ip = 2;
-  RegionPolicy region = 3;
-}
-
-// TimePolicy defines time-based access restrictions.
-message TimePolicy {
-  google.protobuf.Timestamp valid_from = 1;
-  google.protobuf.Timestamp valid_until = 2;
-  repeated WeeklySlot weekly_schedule = 3;
-}
-
-// WeeklySlot defines a recurring time window on a specific day of week.
-// day_of_week: 1=Monday ... 7=Sunday (ISO 8601).
-message WeeklySlot {
-  int32 day_of_week = 1;
-  string start_time = 2;
-  string end_time = 3;
-}
-
-// IPPolicy defines IP-based access restrictions.
-// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
-message IPPolicy {
-  int32 mode = 1;
-  repeated string cidrs = 2;
-}
-
-// RegionPolicy defines geography-based access restrictions.
-// mode: 0=unrestricted, 1=whitelist, 2=blacklist.
-message RegionPolicy {
-  int32 mode = 1;
-  repeated string country_codes = 2;
+  // 所属应用 ID（0 表示租户全局角色）
+  int64 app_id = 15;
+  // 角色生效开始时间（留空表示立即生效）
+  google.protobuf.Timestamp valid_from = 16;
+  // 角色生效结束时间（留空表示长期有效）
+  google.protobuf.Timestamp valid_until = 17;
+  // 直接包含的子角色 ID 列表（复合角色，仅查询返回）
+  repeated int64 included_role_ids = 18;
 }
 
 message ListRolesResponse {
@@ -111,19 +72,6 @@ service RoleService {
       body: "*"
     };
   }
-  // MoveRole moves a role to a new parent.
-  rpc MoveRole(MoveRoleRequest) returns (Role) {
-    option (google.api.http) = {
-      post: "/v1/role/move"
-      body: "*"
-    };
-  }
-  // GetRoleTree returns the role tree.
-  rpc GetRoleTree(GetRoleTreeRequest) returns (RoleTree) {
-    option (google.api.http) = {
-      get: "/v1/role/tree"
-    };
-  }
   // AssignRoleToUser assigns a role to users.
   rpc AssignRoleToUser(AssignRoleToUserRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
@@ -156,6 +104,19 @@ service RoleService {
       get: "/v1/role/permissions"
     };
   }
+  // GetIncludedRoles retrieves direct included role IDs of a composite role.
+  rpc GetIncludedRoles(GetIncludedRolesRequest) returns (GetIncludedRolesResponse) {
+    option (google.api.http) = {
+      get: "/v1/role/included-roles"
+    };
+  }
+  // SetIncludedRoles replaces direct included role IDs of a composite role.
+  rpc SetIncludedRoles(SetIncludedRolesRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/role/included-roles"
+      body: "*"
+    };
+  }
 }
 
 message GetRoleRequest {
@@ -171,26 +132,12 @@ message ListRolesRequest {
   //
   // Example: `sort desc`.
   string order_by = 4;
+  // 按应用过滤（0=全局角色，>0=指定应用角色）
+  optional int64 app_id = 5;
 }
 
 message DeleteRoleRequest {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-message MoveRoleRequest {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  // The new parent ID. Set to 0 to move to root.
-  int64 new_parent_id = 2;
-}
-
-message GetRoleTreeRequest {
-  int64 root_id = 1;
-}
-
-// RoleTree represents a node in the role tree.
-message RoleTree {
-  Role role = 1;
-  repeated RoleTree children = 2;
 }
 
 message AssignRoleToUserRequest {
@@ -209,6 +156,7 @@ message GetRoleUsersRequest {
 
 message GetRoleUsersResponse {
   repeated int64 user_ids = 1;
+  repeated int64 group_ids = 2;
 }
 
 message AssignPermissionsRequest {
@@ -222,4 +170,17 @@ message GetRolePermissionsRequest {
 
 message GetRolePermissionsResponse {
   repeated string codes = 1;
+}
+
+message GetIncludedRolesRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetIncludedRolesResponse {
+  repeated int64 included_role_ids = 1;
+}
+
+message SetIncludedRolesRequest {
+  int64 role_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated int64 included_role_ids = 2;
 }

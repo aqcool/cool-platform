@@ -43,6 +43,8 @@ type Permission struct {
 	Status        int32                  `protobuf:"varint,12,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	TenantId      int64                  `protobuf:"varint,15,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	AppId         int64                  `protobuf:"varint,16,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -175,18 +177,32 @@ func (x *Permission) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// PermissionGroup 权限分组
+func (x *Permission) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *Permission) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
+// PermissionGroup 权限分组（仅用于后台目录分类与角色赋权时的快速定位与勾选，不参与运行时鉴权）
 type PermissionGroup struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	Id          int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Code        string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	Sort        int32                  `protobuf:"varint,5,opt,name=sort,proto3" json:"sort,omitempty"`
-	// The status. 0: disabled, 1: enabled.
-	Status        int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Sort          int32                  `protobuf:"varint,5,opt,name=sort,proto3" json:"sort,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	TenantId      int64                  `protobuf:"varint,9,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	AppId         int64                  `protobuf:"varint,10,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -256,13 +272,6 @@ func (x *PermissionGroup) GetSort() int32 {
 	return 0
 }
 
-func (x *PermissionGroup) GetStatus() int32 {
-	if x != nil {
-		return x.Status
-	}
-	return 0
-}
-
 func (x *PermissionGroup) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
@@ -275,6 +284,20 @@ func (x *PermissionGroup) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *PermissionGroup) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *PermissionGroup) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
 }
 
 type ListPermissionsResponse struct {
@@ -342,6 +365,7 @@ type CreatePermissionRequest struct {
 	Description   string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
 	Sort          int32                  `protobuf:"varint,10,opt,name=sort,proto3" json:"sort,omitempty"`
 	Status        int32                  `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
+	AppId         int64                  `protobuf:"varint,12,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -453,6 +477,13 @@ func (x *CreatePermissionRequest) GetStatus() int32 {
 	return 0
 }
 
+func (x *CreatePermissionRequest) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
 type UpdatePermissionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -467,6 +498,7 @@ type UpdatePermissionRequest struct {
 	Description   string                 `protobuf:"bytes,10,opt,name=description,proto3" json:"description,omitempty"`
 	Sort          int32                  `protobuf:"varint,11,opt,name=sort,proto3" json:"sort,omitempty"`
 	Status        int32                  `protobuf:"varint,12,opt,name=status,proto3" json:"status,omitempty"`
+	AppId         int64                  `protobuf:"varint,13,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -585,6 +617,13 @@ func (x *UpdatePermissionRequest) GetStatus() int32 {
 	return 0
 }
 
+func (x *UpdatePermissionRequest) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
 type DeletePermissionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -681,6 +720,7 @@ type ListPermissionsRequest struct {
 	Filter string `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Example: `sort desc`.
 	OrderBy       string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	AppId         *int64 `protobuf:"varint,5,opt,name=app_id,json=appId,proto3,oneof" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -743,6 +783,13 @@ func (x *ListPermissionsRequest) GetOrderBy() string {
 	return ""
 }
 
+func (x *ListPermissionsRequest) GetAppId() int64 {
+	if x != nil && x.AppId != nil {
+		return *x.AppId
+	}
+	return 0
+}
+
 type ListPermissionGroupsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*PermissionGroup     `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -801,7 +848,7 @@ type CreatePermissionGroupRequest struct {
 	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	Sort          int32                  `protobuf:"varint,4,opt,name=sort,proto3" json:"sort,omitempty"`
-	Status        int32                  `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty"`
+	AppId         int64                  `protobuf:"varint,6,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -864,9 +911,9 @@ func (x *CreatePermissionGroupRequest) GetSort() int32 {
 	return 0
 }
 
-func (x *CreatePermissionGroupRequest) GetStatus() int32 {
+func (x *CreatePermissionGroupRequest) GetAppId() int64 {
 	if x != nil {
-		return x.Status
+		return x.AppId
 	}
 	return 0
 }
@@ -878,7 +925,7 @@ type UpdatePermissionGroupRequest struct {
 	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
 	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	Sort          int32                  `protobuf:"varint,5,opt,name=sort,proto3" json:"sort,omitempty"`
-	Status        int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	AppId         int64                  `protobuf:"varint,7,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -948,9 +995,9 @@ func (x *UpdatePermissionGroupRequest) GetSort() int32 {
 	return 0
 }
 
-func (x *UpdatePermissionGroupRequest) GetStatus() int32 {
+func (x *UpdatePermissionGroupRequest) GetAppId() int64 {
 	if x != nil {
-		return x.Status
+		return x.AppId
 	}
 	return 0
 }
@@ -1051,6 +1098,7 @@ type ListPermissionGroupsRequest struct {
 	Filter string `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Example: `sort desc`.
 	OrderBy       string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	AppId         *int64 `protobuf:"varint,5,opt,name=app_id,json=appId,proto3,oneof" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1113,11 +1161,18 @@ func (x *ListPermissionGroupsRequest) GetOrderBy() string {
 	return ""
 }
 
+func (x *ListPermissionGroupsRequest) GetAppId() int64 {
+	if x != nil && x.AppId != nil {
+		return *x.AppId
+	}
+	return 0
+}
+
 var File_core_v1_permission_proto protoreflect.FileDescriptor
 
 const file_core_v1_permission_proto_rawDesc = "" +
 	"\n" +
-	"\x18core/v1/permission.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x97\x03\n" +
+	"\x18core/v1/permission.proto\x12\acore.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xcb\x03\n" +
 	"\n" +
 	"Permission\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
@@ -1136,21 +1191,25 @@ const file_core_v1_permission_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x8d\x02\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1b\n" +
+	"\ttenant_id\x18\x0f \x01(\x03R\btenantId\x12\x15\n" +
+	"\x06app_id\x18\x10 \x01(\x03R\x05appId\"\xb7\x02\n" +
 	"\x0fPermissionGroup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04sort\x18\x05 \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\x05R\x06status\x129\n" +
+	"\x04sort\x18\x05 \x01(\x05R\x04sort\x129\n" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"Z\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1b\n" +
+	"\ttenant_id\x18\t \x01(\x03R\btenantId\x12\x15\n" +
+	"\x06app_id\x18\n" +
+	" \x01(\x03R\x05appIdJ\x04\b\x06\x10\aR\x06status\"Z\n" +
 	"\x17ListPermissionsResponse\x12)\n" +
 	"\x05items\x18\x01 \x03(\v2\x13.core.v1.PermissionR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xa8\x02\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xbf\x02\n" +
 	"\x17CreatePermissionRequest\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\x02R\x04name\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\x12\x19\n" +
@@ -1163,7 +1222,8 @@ const file_core_v1_permission_proto_rawDesc = "" +
 	"\vdescription\x18\t \x01(\tR\vdescription\x12\x12\n" +
 	"\x04sort\x18\n" +
 	" \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06status\x18\v \x01(\x05R\x06status\"\xb3\x02\n" +
+	"\x06status\x18\v \x01(\x05R\x06status\x12\x15\n" +
+	"\x06app_id\x18\f \x01(\x03R\x05appId\"\xca\x02\n" +
 	"\x17UpdatePermissionRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1177,41 +1237,46 @@ const file_core_v1_permission_proto_rawDesc = "" +
 	"\vdescription\x18\n" +
 	" \x01(\tR\vdescription\x12\x12\n" +
 	"\x04sort\x18\v \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06status\x18\f \x01(\x05R\x06status\".\n" +
+	"\x06status\x18\f \x01(\x05R\x06status\x12\x15\n" +
+	"\x06app_id\x18\r \x01(\x03R\x05appId\".\n" +
 	"\x17DeletePermissionRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"+\n" +
 	"\x14GetPermissionRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"|\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\xa3\x01\n" +
 	"\x16ListPermissionsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x19\n" +
-	"\border_by\x18\x04 \x01(\tR\aorderBy\"d\n" +
+	"\border_by\x18\x04 \x01(\tR\aorderBy\x12\x1a\n" +
+	"\x06app_id\x18\x05 \x01(\x03H\x00R\x05appId\x88\x01\x01B\t\n" +
+	"\a_app_id\"d\n" +
 	"\x1cListPermissionGroupsResponse\x12.\n" +
 	"\x05items\x18\x01 \x03(\v2\x18.core.v1.PermissionGroupR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\x9e\x01\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xab\x01\n" +
 	"\x1cCreatePermissionGroupRequest\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\x02R\x04name\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04sort\x18\x04 \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\x05R\x06status\"\xa9\x01\n" +
+	"\x04sort\x18\x04 \x01(\x05R\x04sort\x12\x15\n" +
+	"\x06app_id\x18\x06 \x01(\x03R\x05appIdJ\x04\b\x05\x10\x06R\x06status\"\xb6\x01\n" +
 	"\x1cUpdatePermissionGroupRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04sort\x18\x05 \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\x05R\x06status\"3\n" +
+	"\x04sort\x18\x05 \x01(\x05R\x04sort\x12\x15\n" +
+	"\x06app_id\x18\a \x01(\x03R\x05appIdJ\x04\b\x06\x10\aR\x06status\"3\n" +
 	"\x1cDeletePermissionGroupRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"0\n" +
 	"\x19GetPermissionGroupRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x81\x01\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\xa8\x01\n" +
 	"\x1bListPermissionGroupsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x19\n" +
-	"\border_by\x18\x04 \x01(\tR\aorderBy2\xbc\t\n" +
+	"\border_by\x18\x04 \x01(\tR\aorderBy\x12\x1a\n" +
+	"\x06app_id\x18\x05 \x01(\x03H\x00R\x05appId\x88\x01\x01B\t\n" +
+	"\a_app_id2\xbc\t\n" +
 	"\x11PermissionService\x12k\n" +
 	"\x10CreatePermission\x12 .core.v1.CreatePermissionRequest\x1a\x13.core.v1.Permission\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/permission/create\x12k\n" +
 	"\x10UpdatePermission\x12 .core.v1.UpdatePermissionRequest\x1a\x13.core.v1.Permission\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/permission/update\x12n\n" +
@@ -1295,6 +1360,8 @@ func file_core_v1_permission_proto_init() {
 	if File_core_v1_permission_proto != nil {
 		return
 	}
+	file_core_v1_permission_proto_msgTypes[7].OneofWrappers = []any{}
+	file_core_v1_permission_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

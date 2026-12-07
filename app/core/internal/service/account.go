@@ -21,6 +21,18 @@ func (s *AccountService) GetProfile(ctx context.Context, req *emptypb.Empty) (*v
 	return s.uc.GetProfile(ctx, req)
 }
 
+func (s *AccountService) UpdateProfile(ctx context.Context, req *v1.UpdateProfileRequest) (*v1.Account, error) {
+	return s.uc.UpdateProfile(ctx, req)
+}
+
+func (s *AccountService) SendContactCode(ctx context.Context, req *v1.SendContactCodeRequest) (*v1.SendContactCodeResponse, error) {
+	return s.uc.SendContactCode(ctx, req)
+}
+
+func (s *AccountService) VerifyContact(ctx context.Context, req *v1.VerifyContactRequest) (*v1.Account, error) {
+	return s.uc.VerifyContact(ctx, req)
+}
+
 func (s *AccountService) GetAccess(ctx context.Context, req *emptypb.Empty) (*v1.AccountAccess, error) {
 	return s.uc.GetAccess(ctx, req)
 }
@@ -67,4 +79,12 @@ func (s *AccountService) GetAccountRoles(ctx context.Context, req *v1.GetAccount
 
 func (s *AccountService) UnlockAccount(ctx context.Context, req *v1.UnlockAccountByAdminRequest) (*emptypb.Empty, error) {
 	return s.uc.UnlockAccount(ctx, req)
+}
+
+func (s *AccountService) ResetAccountPassword(ctx context.Context, req *v1.ResetAccountPasswordRequest) (*emptypb.Empty, error) {
+	return s.uc.ResetAccountPassword(ctx, req)
+}
+
+func (s *AccountService) ResendAccountInvite(ctx context.Context, req *v1.ResendAccountInviteRequest) (*emptypb.Empty, error) {
+	return s.uc.ResendAccountInvite(ctx, req)
 }

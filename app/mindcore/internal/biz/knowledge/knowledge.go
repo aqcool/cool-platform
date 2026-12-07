@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -1768,3 +1770,34 @@ func mapsToMetadataFields(values []map[string]any) []*v1.KnowledgeMetadataField 
 func boolValue(value any) bool { result, _ := value.(bool); return result }
 
 func hashBytes(value []byte) string { sum := sha256.Sum256(value); return hex.EncodeToString(sum[:]) }
+
+// GetKnowledgeObject 按当前租户前缀校验并读取知识库对象流，替代对独立存储微服务的预签名依赖。
+func (uc *KnowledgeUsecase) GetKnowledgeObject(ctx context.Context, objectKey string) (io.ReadCloser, string, error) {
+	tenantID, _, err := requireKnowledgeClaims(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	if tenantID <= 0 {
+		return nil, "", errors.Forbidden("TENANT_REQUIRED", "缺少租户身份")
+	}
+	cleanKey := strings.TrimPrefix(strings.TrimSpace(objectKey), "/")
+	if cleanKey == "" || strings.Contains(cleanKey, "..") || strings.Contains(cleanKey, "\\") {
+		return nil, "", errors.BadRequest("OBJECT_KEY_INVALID", "对象路径无效")
+	}
+	tenantPrefix := fmt.Sprintf("%d/", tenantID)
+	if !strings.HasPrefix(cleanKey, tenantPrefix) {
+		return nil, "", errors.Forbidden("OBJECT_FORBIDDEN", "无权访问该知识库对象")
+	}
+	if uc.s3Uploader == nil {
+		return nil, "", errors.InternalServer("STORAGE_UNAVAILABLE", "对象存储未配置")
+	}
+	rc, err := uc.s3Uploader.GetObject(ctx, cleanKey)
+	if err != nil {
+		return nil, "", errors.NotFound("OBJECT_NOT_FOUND", "知识库对象不存在或暂无法读取")
+	}
+	contentType := mime.TypeByExtension(filepath.Ext(cleanKey))
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	return rc, contentType, nil
+}

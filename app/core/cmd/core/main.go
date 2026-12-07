@@ -131,7 +131,7 @@ func main() {
 	)
 	log.SetDefault(logger)
 
-	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Tenant, bc.Registry, bc.Observability, logger)
+	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Tenant, bc.Registry, logger)
 	if err != nil {
 		logger.Error("failed to init application", "err", err)
 		os.Exit(1)

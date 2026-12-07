@@ -2,6 +2,7 @@ package data
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/core/internal/biz"
@@ -28,11 +29,16 @@ func NewSessionEventRepo(data *Data) event.EventStore {
 	return &sessionEventRepo{data: data}
 }
 
-// NewLoginAuditRepo 将会话事件投影为登录审计查询仓库，同时暴露 PostgreSQL 审计日志存储。
+type combinedAuditRepo struct {
+	*sessionEventRepo
+	*adminEventStore
+}
+
+// NewLoginAuditRepo 将会话事件投影为登录/安全审计查询仓库，同时暴露 IAM 管理事件存储。
 func NewLoginAuditRepo(data *Data) biz.LoginAuditRepo {
 	return &combinedAuditRepo{
 		sessionEventRepo: &sessionEventRepo{data: data},
-		auditLogStore:    data.auditLog,
+		adminEventStore:  data.adminEvents,
 	}
 }
 
@@ -119,7 +125,25 @@ func (r *sessionEventRepo) CreateBatch(ctx context.Context, events []*event.Sess
 	return err
 }
 
-// ListLoginAudits 查询登录成功和登录失败事件，并应用租户隔离。
+var userSecurityAuditEventTypes = []string{
+	string(event.EventLoginSuccess),
+	string(event.EventLoginFailed),
+	string(event.EventLogout),
+	string(event.EventPasswordResetCodeSent),
+	string(event.EventPasswordReset),
+	string(event.EventPasswordChanged),
+	string(event.EventContactsUpdated),
+	string(event.EventOAuthBound),
+	string(event.EventOAuthUnbound),
+	string(event.EventMFAEnabled),
+	string(event.EventMFADisabled),
+	string(event.EventBackupCodesGenerated),
+	string(event.EventAccountLocked),
+	string(event.EventAccountUnlocked),
+	string(event.EventInviteAccepted),
+}
+
+// ListLoginAudits 查询用户安全与认证事件，并应用租户隔离。
 func (r *sessionEventRepo) ListLoginAudits(ctx context.Context, filter biz.LoginAuditFilter) ([]*biz.LoginAuditEntry, int, error) {
 	page := filter.Page
 	if page <= 0 {
@@ -134,8 +158,11 @@ func (r *sessionEventRepo) ListLoginAudits(ctx context.Context, filter biz.Login
 	}
 
 	query := r.data.db.SessionEvent.Query().Where(
-		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+		sessionevent.EventTypeIn(userSecurityAuditEventTypes...),
 	)
+	if filter.EventType != "" && filter.EventType != "all" {
+		query.Where(sessionevent.EventTypeEQ(strings.TrimSpace(filter.EventType)))
+	}
 	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
 		query.Where(sessionevent.TenantIDEQ(tenantID))
 	}
@@ -184,7 +211,7 @@ func (r *sessionEventRepo) ListLoginAudits(ctx context.Context, filter biz.Login
 func (r *sessionEventRepo) GetLoginAudit(ctx context.Context, id int64) (*biz.LoginAuditEntry, error) {
 	query := r.data.db.SessionEvent.Query().Where(
 		sessionevent.IDEQ(id),
-		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+		sessionevent.EventTypeIn(userSecurityAuditEventTypes...),
 	)
 	if tenantID := middleware.GetTenantIDFromContext(ctx); tenantID > 0 {
 		query.Where(sessionevent.TenantIDEQ(tenantID))
@@ -201,7 +228,7 @@ func (r *sessionEventRepo) GetLoginAudit(ctx context.Context, id int64) (*biz.Lo
 
 func (r *sessionEventRepo) DeleteLoginAudits(ctx context.Context, start, end time.Time) error {
 	deleteQuery := r.data.db.SessionEvent.Delete().Where(
-		sessionevent.EventTypeIn(string(event.EventLoginSuccess), string(event.EventLoginFailed)),
+		sessionevent.EventTypeIn(userSecurityAuditEventTypes...),
 		sessionevent.CreatedAtGTE(start),
 		sessionevent.CreatedAtLTE(end),
 	)

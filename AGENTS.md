@@ -147,7 +147,7 @@ pnpm build
 
 ```bash
 make check       # 全仓库规范门禁：gofmt + go vet + go test（含架构守卫）+ vue-tsc + oxlint
-make build-all   # 验证全部 5 个微服务可编译
+make build-all   # 验证全部 3 个微服务（gateway、core、mindcore）可编译
 ```
 
 优先运行最接近改动包和真实调用路径的测试，再按风险扩大范围。不要把历史任务中的“已通过”当成当前工作树的验证结果；如存在基线失败，区分本次引入的问题与既有问题。

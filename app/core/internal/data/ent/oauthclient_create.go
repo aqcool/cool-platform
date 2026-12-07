@@ -84,6 +84,20 @@ func (_c *OAuthClientCreate) SetNillableIsConfidential(v *bool) *OAuthClientCrea
 	return _c
 }
 
+// SetIsThirdParty sets the "is_third_party" field.
+func (_c *OAuthClientCreate) SetIsThirdParty(v bool) *OAuthClientCreate {
+	_c.mutation.SetIsThirdParty(v)
+	return _c
+}
+
+// SetNillableIsThirdParty sets the "is_third_party" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableIsThirdParty(v *bool) *OAuthClientCreate {
+	if v != nil {
+		_c.SetIsThirdParty(*v)
+	}
+	return _c
+}
+
 // SetTokenLifetime sets the "token_lifetime" field.
 func (_c *OAuthClientCreate) SetTokenLifetime(v int) *OAuthClientCreate {
 	_c.mutation.SetTokenLifetime(v)
@@ -163,6 +177,40 @@ func (_c *OAuthClientCreate) SetNillableRequireMfa(v *bool) *OAuthClientCreate {
 // SetAllowedAudiences sets the "allowed_audiences" field.
 func (_c *OAuthClientCreate) SetAllowedAudiences(v []string) *OAuthClientCreate {
 	_c.mutation.SetAllowedAudiences(v)
+	return _c
+}
+
+// SetPostLogoutRedirectUris sets the "post_logout_redirect_uris" field.
+func (_c *OAuthClientCreate) SetPostLogoutRedirectUris(v []string) *OAuthClientCreate {
+	_c.mutation.SetPostLogoutRedirectUris(v)
+	return _c
+}
+
+// SetCustomData sets the "custom_data" field.
+func (_c *OAuthClientCreate) SetCustomData(v string) *OAuthClientCreate {
+	_c.mutation.SetCustomData(v)
+	return _c
+}
+
+// SetNillableCustomData sets the "custom_data" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableCustomData(v *string) *OAuthClientCreate {
+	if v != nil {
+		_c.SetCustomData(*v)
+	}
+	return _c
+}
+
+// SetAccessPolicy sets the "access_policy" field.
+func (_c *OAuthClientCreate) SetAccessPolicy(v string) *OAuthClientCreate {
+	_c.mutation.SetAccessPolicy(v)
+	return _c
+}
+
+// SetNillableAccessPolicy sets the "access_policy" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableAccessPolicy(v *string) *OAuthClientCreate {
+	if v != nil {
+		_c.SetAccessPolicy(*v)
+	}
 	return _c
 }
 
@@ -299,6 +347,10 @@ func (_c *OAuthClientCreate) defaults() {
 		v := oauthclient.DefaultIsConfidential
 		_c.mutation.SetIsConfidential(v)
 	}
+	if _, ok := _c.mutation.IsThirdParty(); !ok {
+		v := oauthclient.DefaultIsThirdParty
+		_c.mutation.SetIsThirdParty(v)
+	}
 	if _, ok := _c.mutation.TokenLifetime(); !ok {
 		v := oauthclient.DefaultTokenLifetime
 		_c.mutation.SetTokenLifetime(v)
@@ -376,6 +428,9 @@ func (_c *OAuthClientCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsConfidential(); !ok {
 		return &ValidationError{Name: "is_confidential", err: errors.New(`ent: missing required field "OAuthClient.is_confidential"`)}
+	}
+	if _, ok := _c.mutation.IsThirdParty(); !ok {
+		return &ValidationError{Name: "is_third_party", err: errors.New(`ent: missing required field "OAuthClient.is_third_party"`)}
 	}
 	if _, ok := _c.mutation.TokenLifetime(); !ok {
 		return &ValidationError{Name: "token_lifetime", err: errors.New(`ent: missing required field "OAuthClient.token_lifetime"`)}
@@ -480,6 +535,10 @@ func (_c *OAuthClientCreate) createSpec() (*OAuthClient, *sqlgraph.CreateSpec) {
 		_spec.SetField(oauthclient.FieldIsConfidential, field.TypeBool, value)
 		_node.IsConfidential = value
 	}
+	if value, ok := _c.mutation.IsThirdParty(); ok {
+		_spec.SetField(oauthclient.FieldIsThirdParty, field.TypeBool, value)
+		_node.IsThirdParty = value
+	}
 	if value, ok := _c.mutation.TokenLifetime(); ok {
 		_spec.SetField(oauthclient.FieldTokenLifetime, field.TypeInt, value)
 		_node.TokenLifetime = value
@@ -507,6 +566,18 @@ func (_c *OAuthClientCreate) createSpec() (*OAuthClient, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AllowedAudiences(); ok {
 		_spec.SetField(oauthclient.FieldAllowedAudiences, field.TypeJSON, value)
 		_node.AllowedAudiences = value
+	}
+	if value, ok := _c.mutation.PostLogoutRedirectUris(); ok {
+		_spec.SetField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON, value)
+		_node.PostLogoutRedirectUris = value
+	}
+	if value, ok := _c.mutation.CustomData(); ok {
+		_spec.SetField(oauthclient.FieldCustomData, field.TypeString, value)
+		_node.CustomData = value
+	}
+	if value, ok := _c.mutation.AccessPolicy(); ok {
+		_spec.SetField(oauthclient.FieldAccessPolicy, field.TypeString, value)
+		_node.AccessPolicy = value
 	}
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(oauthclient.FieldDescription, field.TypeString, value)

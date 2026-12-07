@@ -13,7 +13,7 @@ option java_package = "api.core.v1";
 
 message APIKey {
   int64 id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 tenant_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 tenant_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
   string name = 3 [(google.api.field_behavior) = REQUIRED];
   string key = 4 [(google.api.field_behavior) = OUTPUT_ONLY]; // ak_xxx格式，创建时生成
   string secret = 5 [(google.api.field_behavior) = OUTPUT_ONLY]; // 仅创建时返回明文
@@ -29,7 +29,7 @@ message APIKey {
 }
 
 message CreateAPIKeyRequest {
-  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 tenant_id = 1; // 兼容保留字段，服务端统一从认证身份上下文注入租户 ID
   string name = 2 [(google.api.field_behavior) = REQUIRED];
   repeated string scopes = 3;
   int32 rate_limit = 4; // 默认100
@@ -51,7 +51,7 @@ message GetAPIKeyRequest {
 
 // ListAPIKeysRequest 列出API密钥请求
 message ListAPIKeysRequest {
-  int64 tenant_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 tenant_id = 1; // 兼容保留字段，服务端统一从认证身份上下文注入租户 ID
   int32 page = 2; // 页码，默认1
   int32 page_size = 3; // 每页数量，默认20
   int32 status = 4; // 状态过滤：1启用 2禁用 0全部

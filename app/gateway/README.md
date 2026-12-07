@@ -122,8 +122,6 @@ endpoints:
 | `/oauth/*` | Core | 8300 | OAuth 协议端点 |
 | `/core/v1/*` | Core | 8300 | 核心业务服务 |
 | `/mindcore/v1/*` | MindCore | 8400 | AI 核心服务 |
-| `/message/v1/*` | Message | 8500 | 消息服务 |
-| `/storage/v1/*` | Storage | 8103 | 存储服务 |
 
 ## 快速开始
 
@@ -272,7 +270,7 @@ endpoints:
 
 ### 服务授权
 
-公开路由、允许的主体类型、Scope 和 Casbin 权限均由各目标服务的 Authz 策略决定。Gateway 不根据 URL 推断接口是否公开。
+公开路由、允许的主体类型、Scope 和 OpenFGA 权限均由各目标服务的 Authz 策略决定。Gateway 不根据 URL 推断接口是否公开。
 
 ### 租户隔离
 
@@ -349,7 +347,7 @@ curl http://localhost:8888/debug/circuitbreaker
 ## 相关文档
 
 - [Kratos 官方文档](https://go-kratos.dev/)
-- [Casbin 文档](https://casbin.org/)
+- [OpenFGA 文档](https://openfga.dev/)
 - [JWT 最佳实践](https://auth0.com/blog/jwt-authentication-best-practices/)
 
 ## License

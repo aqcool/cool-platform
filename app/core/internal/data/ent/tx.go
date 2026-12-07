@@ -14,22 +14,16 @@ type Tx struct {
 	config
 	// Account is the client for interacting with the Account builders.
 	Account *AccountClient
-	// AccountPost is the client for interacting with the AccountPost builders.
-	AccountPost *AccountPostClient
+	// AdminEvent is the client for interacting with the AdminEvent builders.
+	AdminEvent *AdminEventClient
 	// Apikey is the client for interacting with the Apikey builders.
 	Apikey *ApikeyClient
-	// AuditLog is the client for interacting with the AuditLog builders.
-	AuditLog *AuditLogClient
 	// Certificate is the client for interacting with the Certificate builders.
 	Certificate *CertificateClient
 	// Configuration is the client for interacting with the Configuration builders.
 	Configuration *ConfigurationClient
-	// Dept is the client for interacting with the Dept builders.
-	Dept *DeptClient
 	// DeviceTrust is the client for interacting with the DeviceTrust builders.
 	DeviceTrust *DeviceTrustClient
-	// LockoutPolicy is the client for interacting with the LockoutPolicy builders.
-	LockoutPolicy *LockoutPolicyClient
 	// LoginSession is the client for interacting with the LoginSession builders.
 	LoginSession *LoginSessionClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
@@ -46,18 +40,20 @@ type Tx struct {
 	Permission *PermissionClient
 	// PermissionGroup is the client for interacting with the PermissionGroup builders.
 	PermissionGroup *PermissionGroupClient
-	// Post is the client for interacting with the Post builders.
-	Post *PostClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
+	// RoleInclusion is the client for interacting with the RoleInclusion builders.
+	RoleInclusion *RoleInclusionClient
 	// SessionEvent is the client for interacting with the SessionEvent builders.
 	SessionEvent *SessionEventClient
 	// Tenant is the client for interacting with the Tenant builders.
 	Tenant *TenantClient
 	// TwoFactorConfig is the client for interacting with the TwoFactorConfig builders.
 	TwoFactorConfig *TwoFactorConfigClient
-	// WebauthnChallenge is the client for interacting with the WebauthnChallenge builders.
-	WebauthnChallenge *WebauthnChallengeClient
+	// UserGroup is the client for interacting with the UserGroup builders.
+	UserGroup *UserGroupClient
+	// UserGroupMember is the client for interacting with the UserGroupMember builders.
+	UserGroupMember *UserGroupMemberClient
 	// WebauthnCredential is the client for interacting with the WebauthnCredential builders.
 	WebauthnCredential *WebauthnCredentialClient
 
@@ -192,14 +188,11 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Account = NewAccountClient(tx.config)
-	tx.AccountPost = NewAccountPostClient(tx.config)
+	tx.AdminEvent = NewAdminEventClient(tx.config)
 	tx.Apikey = NewApikeyClient(tx.config)
-	tx.AuditLog = NewAuditLogClient(tx.config)
 	tx.Certificate = NewCertificateClient(tx.config)
 	tx.Configuration = NewConfigurationClient(tx.config)
-	tx.Dept = NewDeptClient(tx.config)
 	tx.DeviceTrust = NewDeviceTrustClient(tx.config)
-	tx.LockoutPolicy = NewLockoutPolicyClient(tx.config)
 	tx.LoginSession = NewLoginSessionClient(tx.config)
 	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.OAuthConsent = NewOAuthConsentClient(tx.config)
@@ -208,12 +201,13 @@ func (tx *Tx) init() {
 	tx.Oauth = NewOauthClient(tx.config)
 	tx.Permission = NewPermissionClient(tx.config)
 	tx.PermissionGroup = NewPermissionGroupClient(tx.config)
-	tx.Post = NewPostClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
+	tx.RoleInclusion = NewRoleInclusionClient(tx.config)
 	tx.SessionEvent = NewSessionEventClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
 	tx.TwoFactorConfig = NewTwoFactorConfigClient(tx.config)
-	tx.WebauthnChallenge = NewWebauthnChallengeClient(tx.config)
+	tx.UserGroup = NewUserGroupClient(tx.config)
+	tx.UserGroupMember = NewUserGroupMemberClient(tx.config)
 	tx.WebauthnCredential = NewWebauthnCredentialClient(tx.config)
 }
 

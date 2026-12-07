@@ -29,8 +29,13 @@ const OperationAccountServiceGetPasswordPolicyStatus = "/core.v1.AccountService/
 const OperationAccountServiceGetProfile = "/core.v1.AccountService/GetProfile"
 const OperationAccountServiceListAccounts = "/core.v1.AccountService/ListAccounts"
 const OperationAccountServiceListContacts = "/core.v1.AccountService/ListContacts"
+const OperationAccountServiceResendAccountInvite = "/core.v1.AccountService/ResendAccountInvite"
+const OperationAccountServiceResetAccountPassword = "/core.v1.AccountService/ResetAccountPassword"
+const OperationAccountServiceSendContactCode = "/core.v1.AccountService/SendContactCode"
 const OperationAccountServiceUnlockAccount = "/core.v1.AccountService/UnlockAccount"
 const OperationAccountServiceUpdateAccount = "/core.v1.AccountService/UpdateAccount"
+const OperationAccountServiceUpdateProfile = "/core.v1.AccountService/UpdateProfile"
+const OperationAccountServiceVerifyContact = "/core.v1.AccountService/VerifyContact"
 
 type AccountServiceHTTPServer interface {
 	AssignRoles(context.Context, *AssignRolesRequest) (*emptypb.Empty, error)
@@ -45,13 +50,21 @@ type AccountServiceHTTPServer interface {
 	ListAccounts(context.Context, *ListAccountsRequest) (*ListAccountsResponse, error)
 	// ListContacts ListContacts 列出当前租户下启用状态的联系人公开资料（已登录用户可访问，供 IM/协作选人）。
 	ListContacts(context.Context, *ListContactsRequest) (*ListContactsResponse, error)
+	ResendAccountInvite(context.Context, *ResendAccountInviteRequest) (*emptypb.Empty, error)
+	ResetAccountPassword(context.Context, *ResetAccountPasswordRequest) (*emptypb.Empty, error)
+	SendContactCode(context.Context, *SendContactCodeRequest) (*SendContactCodeResponse, error)
 	UnlockAccount(context.Context, *UnlockAccountByAdminRequest) (*emptypb.Empty, error)
 	UpdateAccount(context.Context, *Account) (*Account, error)
+	UpdateProfile(context.Context, *UpdateProfileRequest) (*Account, error)
+	VerifyContact(context.Context, *VerifyContactRequest) (*Account, error)
 }
 
 func RegisterAccountServiceHTTPServer(s *http.Server, srv AccountServiceHTTPServer) {
 	r := s.Route("/")
 	r.Handle("GET", "/v1/account/profile", _AccountService_GetProfile0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/profile", _AccountService_UpdateProfile0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/contact/send-code", _AccountService_SendContactCode0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/contact/verify", _AccountService_VerifyContact0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/account/access", _AccountService_GetAccess0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/account/change-password", _AccountService_ChangePassword0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/account/password-policy", _AccountService_GetPasswordPolicyStatus0_HTTP_Handler(srv))
@@ -64,6 +77,8 @@ func RegisterAccountServiceHTTPServer(s *http.Server, srv AccountServiceHTTPServ
 	r.Handle("POST", "/v1/account/roles", _AccountService_AssignRoles0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/account/roles", _AccountService_GetAccountRoles0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/account/unlock", _AccountService_UnlockAccount0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/reset-password", _AccountService_ResetAccountPassword0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/resend-invite", _AccountService_ResendAccountInvite0_HTTP_Handler(srv))
 }
 
 func _AccountService_GetProfile0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
@@ -75,6 +90,63 @@ func _AccountService_GetProfile0_HTTP_Handler(srv AccountServiceHTTPServer) func
 		http.SetOperation(ctx, OperationAccountServiceGetProfile)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 			return srv.GetProfile(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*Account)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_UpdateProfile0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in UpdateProfileRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceUpdateProfile)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UpdateProfile(ctx, req.(*UpdateProfileRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*Account)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_SendContactCode0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in SendContactCodeRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceSendContactCode)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendContactCode(ctx, req.(*SendContactCodeRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*SendContactCodeResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_VerifyContact0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in VerifyContactRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceVerifyContact)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.VerifyContact(ctx, req.(*VerifyContactRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
@@ -313,6 +385,44 @@ func _AccountService_UnlockAccount0_HTTP_Handler(srv AccountServiceHTTPServer) f
 	}
 }
 
+func _AccountService_ResetAccountPassword0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ResetAccountPasswordRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceResetAccountPassword)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ResetAccountPassword(ctx, req.(*ResetAccountPasswordRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_ResendAccountInvite0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ResendAccountInviteRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceResendAccountInvite)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ResendAccountInvite(ctx, req.(*ResendAccountInviteRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
 type AccountServiceHTTPClient interface {
 	AssignRoles(ctx context.Context, req *AssignRolesRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	ChangePassword(ctx context.Context, req *ChangePasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
@@ -326,8 +436,13 @@ type AccountServiceHTTPClient interface {
 	ListAccounts(ctx context.Context, req *ListAccountsRequest, opts ...http.CallOption) (rsp *ListAccountsResponse, err error)
 	// ListContacts ListContacts 列出当前租户下启用状态的联系人公开资料（已登录用户可访问，供 IM/协作选人）。
 	ListContacts(ctx context.Context, req *ListContactsRequest, opts ...http.CallOption) (rsp *ListContactsResponse, err error)
+	ResendAccountInvite(ctx context.Context, req *ResendAccountInviteRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	ResetAccountPassword(ctx context.Context, req *ResetAccountPasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	SendContactCode(ctx context.Context, req *SendContactCodeRequest, opts ...http.CallOption) (rsp *SendContactCodeResponse, err error)
 	UnlockAccount(ctx context.Context, req *UnlockAccountByAdminRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	UpdateAccount(ctx context.Context, req *Account, opts ...http.CallOption) (rsp *Account, err error)
+	UpdateProfile(ctx context.Context, req *UpdateProfileRequest, opts ...http.CallOption) (rsp *Account, err error)
+	VerifyContact(ctx context.Context, req *VerifyContactRequest, opts ...http.CallOption) (rsp *Account, err error)
 }
 
 type AccountServiceHTTPClientImpl struct {
@@ -519,6 +634,57 @@ func (c *AccountServiceHTTPClientImpl) ListContacts(ctx context.Context, in *Lis
 	return &out, nil
 }
 
+func (c *AccountServiceHTTPClientImpl) ResendAccountInvite(ctx context.Context, in *ResendAccountInviteRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/account/resend-invite"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceResendAccountInvite),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) ResetAccountPassword(ctx context.Context, in *ResetAccountPasswordRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/account/reset-password"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceResetAccountPassword),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) SendContactCode(ctx context.Context, in *SendContactCodeRequest, opts ...http.CallOption) (*SendContactCodeResponse, error) {
+	var out SendContactCodeResponse
+	pattern := "/v1/account/contact/send-code"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceSendContactCode),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *AccountServiceHTTPClientImpl) UnlockAccount(ctx context.Context, in *UnlockAccountByAdminRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
 	var out emptypb.Empty
 	pattern := "/v1/account/unlock"
@@ -544,6 +710,40 @@ func (c *AccountServiceHTTPClientImpl) UpdateAccount(ctx context.Context, in *Ac
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationAccountServiceUpdateAccount),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...http.CallOption) (*Account, error) {
+	var out Account
+	pattern := "/v1/account/profile"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceUpdateProfile),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) VerifyContact(ctx context.Context, in *VerifyContactRequest, opts ...http.CallOption) (*Account, error) {
+	var out Account
+	pattern := "/v1/account/contact/verify"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceVerifyContact),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)

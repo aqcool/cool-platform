@@ -14,7 +14,11 @@ data:
     password: "123456"
     read_timeout: 0.2s
     write_timeout: 0.2s
-  authz_engine: casbin
+  openfga:
+    api_url: http://127.0.0.1:8082
+    store_name: cool-platform
+  storage:
+    local_dir: "./uploads/core"
 
 tenant:
   default_tenant_slug: master  # 通过 slug 自动查找默认租户
@@ -27,8 +31,9 @@ auth:
     - kratos-api
   # AES 加密密钥（用于 2FA TOTP 密钥与备用码落盘加密，生产环境必须通过环境变量注入）
   aes_key: "${CORE_AES_KEY}"
-  # OIDC Issuer URL（通常是服务的公网地址）
-  oidc_issuer: http://localhost:8888
+  # OIDC Issuer URL（通常是网关对外访问地址）
+  oidc_issuer: http://localhost:8080
+  console_url: http://localhost:8002
 
 registry:
   etcd:
@@ -44,7 +49,3 @@ observability:
     endpoint: "127.0.0.1:4317"  # OTel Collector 地址
     tracing_enabled: true   # 是否启用链路追踪（需配合 endpoint）
     sampling_ratio: 1.0     # 采样率，开发环境全量
-  loki:
-    # 可选：Loki HTTP API 地址。留空时访问日志/服务日志默认走 PostgreSQL（audit_logs 表）。
-    endpoint: ""
-    query_timeout: 30       # 查询超时（秒）

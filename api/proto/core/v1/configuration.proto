@@ -103,11 +103,19 @@ service ConfigurationService {
     };
   }
 
-  // GetTenantStorageConfig gets the tenant storage configuration.
-  // Returns tenant-specific config if is_custom=true, otherwise global default.
-  rpc GetTenantStorageConfig(GetTenantStorageConfigRequest) returns (TenantStorageConfigResponse) {
+  // TestEmailConfig tests email sending using current effective configuration.
+  rpc TestEmailConfig(TestEmailConfigRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      get: "/v1/configuration/tenant-storage"
+      post: "/v1/configuration/email/test"
+      body: "*"
+    };
+  }
+
+  // TestSMSConfig tests SMS sending using current effective configuration.
+  rpc TestSMSConfig(TestSMSConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/configuration/sms/test"
+      body: "*"
     };
   }
 }
@@ -163,42 +171,53 @@ message PublicLoginConfig {
   string avatar = 4;
   // Default role ID for new users.
   optional int64 role_id = 5;
-  // Default department ID for new users.
-  optional int64 dept_id = 6;
-  // Default post IDs for new users.
-  repeated int64 post_ids = 7;
+  reserved 6, 7;
+  reserved "dept_id", "post_ids";
   // Whether i18n switch is enabled.
   bool i18n_switch = 8;
   // Default language code.
   string default_language = 9;
   // Project name.
   string project_name = 10;
+  // Branding
+  string brand_color = 11;
+  string logo_url = 12;
+  string favicon_url = 13;
+  bool dark_mode_enable = 14;
+  string custom_css = 15;
+  // Sign-up & sign-in
+  repeated string signup_identifiers = 16;
+  bool signup_require_password = 17;
+  bool signup_verify_required = 18;
+  // JSON string of signin methods: [{"identifier":"username","password":true,"verification_code":false}]
+  string signin_methods = 19;
+  repeated string forgot_password_methods = 20;
+  bool social_login_enable = 21;
+  bool passkey_enable = 22;
+  bool sso_enable = 23;
+  // JSON string of username policy
+  string username_policy = 24;
+  string unknown_session_redirect_url = 25;
+  // Content
+  string terms_of_use_url = 26;
+  string privacy_policy_url = 27;
+  string agree_to_terms_policy = 28;
+  string support_email = 29;
+  string support_website_url = 30;
+  bool auto_detect_language = 31;
+  // Default group IDs for new users.
+  repeated int64 group_ids = 32;
 }
 
-// GetTenantStorageConfigRequest is the request for getting tenant storage config.
-message GetTenantStorageConfigRequest {
-  int64 tenant_id = 1;
+message TestEmailConfigRequest {
+  string to = 1 [(google.api.field_behavior) = REQUIRED];
+  string subject = 2;
+  string content = 3;
 }
 
-// TenantStorageConfigResponse is the resolved tenant storage configuration.
-// Contains the effective config (tenant-specific if is_custom=true, else global default).
-message TenantStorageConfigResponse {
-  // The S3 endpoint.
-  string endpoint = 1;
-  // The access key (masked in API responses).
-  string access_key = 2;
-  // The secret key (masked in API responses).
-  string secret_key = 3;
-  // The bucket name.
-  string bucket = 4;
-  // The region.
-  string region = 5;
-  // Whether to use SSL.
-  bool use_ssl = 6;
-  // Upload presigned URL expiration in seconds.
-  int32 upload_expire = 7;
-  // Download presigned URL expiration in seconds.
-  int32 download_expire = 8;
-  // Whether the tenant uses custom config (false means using global default).
-  bool is_custom = 9;
+message TestSMSConfigRequest {
+  string phone = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2;
+  string template_code = 3;
+  map<string, string> template_params = 4;
 }

@@ -68,7 +68,7 @@ func TestOAuthClientCrossTenantIsolation(t *testing.T) {
 			202: {ID: 202, TenantID: 20, ClientID: "c-20", Name: "Tenant20 App"},
 		},
 	}
-	uc := NewOAuthClientUsecase(repo, slog.Default())
+	uc := NewOAuthClientUsecase(repo, nil, slog.Default())
 
 	tenant10Ctx := authn.NewContext(context.Background(), authn.Claims{
 		SubjectType: authn.SubjectUser,

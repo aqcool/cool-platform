@@ -11,7 +11,6 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/aqcool/cool-platform/app/core/internal/data/ent/role"
-	"github.com/aqcool/cool-platform/pkg/authz"
 )
 
 // RoleCreate is the builder for creating a Role entity.
@@ -35,6 +34,20 @@ func (_c *RoleCreate) SetNillableTenantID(v *int64) *RoleCreate {
 	return _c
 }
 
+// SetAppID sets the "app_id" field.
+func (_c *RoleCreate) SetAppID(v int64) *RoleCreate {
+	_c.mutation.SetAppID(v)
+	return _c
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableAppID(v *int64) *RoleCreate {
+	if v != nil {
+		_c.SetAppID(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *RoleCreate) SetName(v string) *RoleCreate {
 	_c.mutation.SetName(v)
@@ -44,68 +57,6 @@ func (_c *RoleCreate) SetName(v string) *RoleCreate {
 // SetKey sets the "key" field.
 func (_c *RoleCreate) SetKey(v string) *RoleCreate {
 	_c.mutation.SetKey(v)
-	return _c
-}
-
-// SetDataScope sets the "data_scope" field.
-func (_c *RoleCreate) SetDataScope(v int) *RoleCreate {
-	_c.mutation.SetDataScope(v)
-	return _c
-}
-
-// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableDataScope(v *int) *RoleCreate {
-	if v != nil {
-		_c.SetDataScope(*v)
-	}
-	return _c
-}
-
-// SetCustomDept sets the "custom_dept" field.
-func (_c *RoleCreate) SetCustomDept(v []int64) *RoleCreate {
-	_c.mutation.SetCustomDept(v)
-	return _c
-}
-
-// SetPid sets the "pid" field.
-func (_c *RoleCreate) SetPid(v int64) *RoleCreate {
-	_c.mutation.SetPid(v)
-	return _c
-}
-
-// SetNillablePid sets the "pid" field if the given value is not nil.
-func (_c *RoleCreate) SetNillablePid(v *int64) *RoleCreate {
-	if v != nil {
-		_c.SetPid(*v)
-	}
-	return _c
-}
-
-// SetLevel sets the "level" field.
-func (_c *RoleCreate) SetLevel(v int) *RoleCreate {
-	_c.mutation.SetLevel(v)
-	return _c
-}
-
-// SetNillableLevel sets the "level" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableLevel(v *int) *RoleCreate {
-	if v != nil {
-		_c.SetLevel(*v)
-	}
-	return _c
-}
-
-// SetTree sets the "tree" field.
-func (_c *RoleCreate) SetTree(v string) *RoleCreate {
-	_c.mutation.SetTree(v)
-	return _c
-}
-
-// SetNillableTree sets the "tree" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableTree(v *string) *RoleCreate {
-	if v != nil {
-		_c.SetTree(*v)
-	}
 	return _c
 }
 
@@ -151,9 +102,31 @@ func (_c *RoleCreate) SetNillableStatus(v *int) *RoleCreate {
 	return _c
 }
 
-// SetAccessPolicy sets the "access_policy" field.
-func (_c *RoleCreate) SetAccessPolicy(v *authz.AccessPolicy) *RoleCreate {
-	_c.mutation.SetAccessPolicy(v)
+// SetValidFrom sets the "valid_from" field.
+func (_c *RoleCreate) SetValidFrom(v time.Time) *RoleCreate {
+	_c.mutation.SetValidFrom(v)
+	return _c
+}
+
+// SetNillableValidFrom sets the "valid_from" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableValidFrom(v *time.Time) *RoleCreate {
+	if v != nil {
+		_c.SetValidFrom(*v)
+	}
+	return _c
+}
+
+// SetValidUntil sets the "valid_until" field.
+func (_c *RoleCreate) SetValidUntil(v time.Time) *RoleCreate {
+	_c.mutation.SetValidUntil(v)
+	return _c
+}
+
+// SetNillableValidUntil sets the "valid_until" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableValidUntil(v *time.Time) *RoleCreate {
+	if v != nil {
+		_c.SetValidUntil(*v)
+	}
 	return _c
 }
 
@@ -230,21 +203,9 @@ func (_c *RoleCreate) defaults() {
 		v := role.DefaultTenantID
 		_c.mutation.SetTenantID(v)
 	}
-	if _, ok := _c.mutation.DataScope(); !ok {
-		v := role.DefaultDataScope
-		_c.mutation.SetDataScope(v)
-	}
-	if _, ok := _c.mutation.Pid(); !ok {
-		v := role.DefaultPid
-		_c.mutation.SetPid(v)
-	}
-	if _, ok := _c.mutation.Level(); !ok {
-		v := role.DefaultLevel
-		_c.mutation.SetLevel(v)
-	}
-	if _, ok := _c.mutation.Tree(); !ok {
-		v := role.DefaultTree
-		_c.mutation.SetTree(v)
+	if _, ok := _c.mutation.AppID(); !ok {
+		v := role.DefaultAppID
+		_c.mutation.SetAppID(v)
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		v := role.DefaultRemark
@@ -273,23 +234,14 @@ func (_c *RoleCreate) check() error {
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`ent: missing required field "Role.tenant_id"`)}
 	}
+	if _, ok := _c.mutation.AppID(); !ok {
+		return &ValidationError{Name: "app_id", err: errors.New(`ent: missing required field "Role.app_id"`)}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Role.name"`)}
 	}
 	if _, ok := _c.mutation.Key(); !ok {
 		return &ValidationError{Name: "key", err: errors.New(`ent: missing required field "Role.key"`)}
-	}
-	if _, ok := _c.mutation.DataScope(); !ok {
-		return &ValidationError{Name: "data_scope", err: errors.New(`ent: missing required field "Role.data_scope"`)}
-	}
-	if _, ok := _c.mutation.Pid(); !ok {
-		return &ValidationError{Name: "pid", err: errors.New(`ent: missing required field "Role.pid"`)}
-	}
-	if _, ok := _c.mutation.Level(); !ok {
-		return &ValidationError{Name: "level", err: errors.New(`ent: missing required field "Role.level"`)}
-	}
-	if _, ok := _c.mutation.Tree(); !ok {
-		return &ValidationError{Name: "tree", err: errors.New(`ent: missing required field "Role.tree"`)}
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		return &ValidationError{Name: "remark", err: errors.New(`ent: missing required field "Role.remark"`)}
@@ -299,11 +251,6 @@ func (_c *RoleCreate) check() error {
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Role.status"`)}
-	}
-	if v, ok := _c.mutation.AccessPolicy(); ok {
-		if err := v.Validate(); err != nil {
-			return &ValidationError{Name: "access_policy", err: fmt.Errorf(`ent: validator failed for field "Role.access_policy": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Role.created_at"`)}
@@ -347,6 +294,10 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldTenantID, field.TypeInt64, value)
 		_node.TenantID = value
 	}
+	if value, ok := _c.mutation.AppID(); ok {
+		_spec.SetField(role.FieldAppID, field.TypeInt64, value)
+		_node.AppID = value
+	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -354,26 +305,6 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
 		_node.Key = value
-	}
-	if value, ok := _c.mutation.DataScope(); ok {
-		_spec.SetField(role.FieldDataScope, field.TypeInt, value)
-		_node.DataScope = value
-	}
-	if value, ok := _c.mutation.CustomDept(); ok {
-		_spec.SetField(role.FieldCustomDept, field.TypeJSON, value)
-		_node.CustomDept = value
-	}
-	if value, ok := _c.mutation.Pid(); ok {
-		_spec.SetField(role.FieldPid, field.TypeInt64, value)
-		_node.Pid = value
-	}
-	if value, ok := _c.mutation.Level(); ok {
-		_spec.SetField(role.FieldLevel, field.TypeInt, value)
-		_node.Level = value
-	}
-	if value, ok := _c.mutation.Tree(); ok {
-		_spec.SetField(role.FieldTree, field.TypeString, value)
-		_node.Tree = value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(role.FieldRemark, field.TypeString, value)
@@ -387,9 +318,13 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldStatus, field.TypeInt, value)
 		_node.Status = value
 	}
-	if value, ok := _c.mutation.AccessPolicy(); ok {
-		_spec.SetField(role.FieldAccessPolicy, field.TypeJSON, value)
-		_node.AccessPolicy = value
+	if value, ok := _c.mutation.ValidFrom(); ok {
+		_spec.SetField(role.FieldValidFrom, field.TypeTime, value)
+		_node.ValidFrom = &value
+	}
+	if value, ok := _c.mutation.ValidUntil(); ok {
+		_spec.SetField(role.FieldValidUntil, field.TypeTime, value)
+		_node.ValidUntil = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(role.FieldCreatedAt, field.TypeTime, value)

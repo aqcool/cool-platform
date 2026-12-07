@@ -44,7 +44,7 @@ func (OAuthProvider) Fields() []ent.Field {
 func (OAuthProvider) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("tenant_id"),
-		index.Fields("name").Unique(),
+		index.Fields("tenant_id", "name").Unique(),
 		index.Fields("provider_type"),
 		index.Fields("status"),
 	}

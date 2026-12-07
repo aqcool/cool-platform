@@ -9,7 +9,7 @@ import (
 )
 
 // AuditService 审计日志服务
-// 统一查询和管理来自 OTel/Loki 的三类日志
+// 统一查询和管理 IAM 双流审计事件（admin_event 与 login_log）
 type AuditService struct {
 	v1.UnimplementedAuditServiceServer
 	uc *biz.AuditUsecase

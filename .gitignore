@@ -11,6 +11,7 @@ bin/
 output/
 temp/
 temp.yaml
+uploads/
 bin
 logs/
 /docker/data/
@@ -28,15 +29,11 @@ api/gen/go/
 # Go compiled binaries
 /core
 /gateway
-/message
 /mindcore
-/storage
 app/*/bin/
 app/*/core
 /app/gateway/gateway
-/app/message/message
 /app/mindcore/mindcore
-/app/storage/storage
 __debug_bin*
 *.exe
 

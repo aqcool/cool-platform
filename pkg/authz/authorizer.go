@@ -40,8 +40,8 @@ func Require(ctx context.Context, authorizer Authorizer, permission string) (boo
 }
 
 // ClaimsGrantPermission 处理可信凭据直接携带的权限。
-// 仅 API Key 和 OAuth Client 允许 Scope 直接授权；用户和服务身份仍交给 Casbin，
-// 避免令牌声明绕过角色策略与租户域。
+// 仅 API Key 和 OAuth Client 允许 Scope 直接授权；用户和服务身份仍交给 OpenFGA，
+// 避免令牌声明绕过角色关系与租户域。
 func ClaimsGrantPermission(claims authn.Claims, permission string) bool {
 	if permission == "" {
 		return false

@@ -30,10 +30,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // AuditService 审计日志服务
-// 统一查询和管理来自 OTel/Loki 的三类日志：
-// - serve_log: 服务运行日志（slog 产出）
-// - login_log: 登录审计日志（auth.go hook 产出）
-// - access_log: HTTP 请求访问日志（中间件产出）
+// 统一查询和管理 IAM 双流审计事件：
+// - admin_event: IAM 管理变更事件（admin_events）
+// - login_log: 用户安全与认证事件（session_events）
 type AuditServiceClient interface {
 	// ListAuditLogs 查询审计日志列表
 	ListAuditLogs(ctx context.Context, in *ListAuditLogsRequest, opts ...grpc.CallOption) (*ListAuditLogsResponse, error)
@@ -86,10 +85,9 @@ func (c *auditServiceClient) DeleteAuditLogs(ctx context.Context, in *DeleteAudi
 // for forward compatibility.
 //
 // AuditService 审计日志服务
-// 统一查询和管理来自 OTel/Loki 的三类日志：
-// - serve_log: 服务运行日志（slog 产出）
-// - login_log: 登录审计日志（auth.go hook 产出）
-// - access_log: HTTP 请求访问日志（中间件产出）
+// 统一查询和管理 IAM 双流审计事件：
+// - admin_event: IAM 管理变更事件（admin_events）
+// - login_log: 用户安全与认证事件（session_events）
 type AuditServiceServer interface {
 	// ListAuditLogs 查询审计日志列表
 	ListAuditLogs(context.Context, *ListAuditLogsRequest) (*ListAuditLogsResponse, error)

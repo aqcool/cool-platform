@@ -30,28 +30,8 @@ type Tenant struct {
 	Status int `json:"status,omitempty"`
 	// 最大用户数
 	MaxUsers int `json:"max_users,omitempty"`
-	// 最大存储空间(GB)
-	MaxStorage int `json:"max_storage,omitempty"`
 	// 过期时间
 	ExpireAt *time.Time `json:"expire_at,omitempty"`
-	// 数据库驱动: mysql, postgres
-	DbDriver string `json:"db_driver,omitempty"`
-	// 数据库主机地址
-	DbHost string `json:"db_host,omitempty"`
-	// 数据库端口
-	DbPort int `json:"db_port,omitempty"`
-	// 数据库名称
-	DbName string `json:"db_name,omitempty"`
-	// 数据库用户名
-	DbUser string `json:"db_user,omitempty"`
-	// 数据库密码
-	DbPassword string `json:"-"`
-	// SSL模式: disable, require, verify-ca, verify-full
-	DbSslMode string `json:"db_ssl_mode,omitempty"`
-	// 连接池最大打开连接数
-	DbPoolMaxOpen int `json:"db_pool_max_open,omitempty"`
-	// 连接池最大空闲连接数
-	DbPoolMaxIdle int `json:"db_pool_max_idle,omitempty"`
 	// 创建时间
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// 更新时间
@@ -64,9 +44,9 @@ func (*Tenant) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case tenant.FieldID, tenant.FieldType, tenant.FieldStatus, tenant.FieldMaxUsers, tenant.FieldMaxStorage, tenant.FieldDbPort, tenant.FieldDbPoolMaxOpen, tenant.FieldDbPoolMaxIdle:
+		case tenant.FieldID, tenant.FieldType, tenant.FieldStatus, tenant.FieldMaxUsers:
 			values[i] = new(sql.NullInt64)
-		case tenant.FieldName, tenant.FieldSlug, tenant.FieldLogo, tenant.FieldDbDriver, tenant.FieldDbHost, tenant.FieldDbName, tenant.FieldDbUser, tenant.FieldDbPassword, tenant.FieldDbSslMode:
+		case tenant.FieldName, tenant.FieldSlug, tenant.FieldLogo:
 			values[i] = new(sql.NullString)
 		case tenant.FieldExpireAt, tenant.FieldCreatedAt, tenant.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -127,72 +107,12 @@ func (_m *Tenant) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MaxUsers = int(value.Int64)
 			}
-		case tenant.FieldMaxStorage:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field max_storage", values[i])
-			} else if value.Valid {
-				_m.MaxStorage = int(value.Int64)
-			}
 		case tenant.FieldExpireAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field expire_at", values[i])
 			} else if value.Valid {
 				_m.ExpireAt = new(time.Time)
 				*_m.ExpireAt = value.Time
-			}
-		case tenant.FieldDbDriver:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_driver", values[i])
-			} else if value.Valid {
-				_m.DbDriver = value.String
-			}
-		case tenant.FieldDbHost:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_host", values[i])
-			} else if value.Valid {
-				_m.DbHost = value.String
-			}
-		case tenant.FieldDbPort:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field db_port", values[i])
-			} else if value.Valid {
-				_m.DbPort = int(value.Int64)
-			}
-		case tenant.FieldDbName:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_name", values[i])
-			} else if value.Valid {
-				_m.DbName = value.String
-			}
-		case tenant.FieldDbUser:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_user", values[i])
-			} else if value.Valid {
-				_m.DbUser = value.String
-			}
-		case tenant.FieldDbPassword:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_password", values[i])
-			} else if value.Valid {
-				_m.DbPassword = value.String
-			}
-		case tenant.FieldDbSslMode:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field db_ssl_mode", values[i])
-			} else if value.Valid {
-				_m.DbSslMode = value.String
-			}
-		case tenant.FieldDbPoolMaxOpen:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field db_pool_max_open", values[i])
-			} else if value.Valid {
-				_m.DbPoolMaxOpen = int(value.Int64)
-			}
-		case tenant.FieldDbPoolMaxIdle:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field db_pool_max_idle", values[i])
-			} else if value.Valid {
-				_m.DbPoolMaxIdle = int(value.Int64)
 			}
 		case tenant.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -260,39 +180,10 @@ func (_m *Tenant) String() string {
 	builder.WriteString("max_users=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxUsers))
 	builder.WriteString(", ")
-	builder.WriteString("max_storage=")
-	builder.WriteString(fmt.Sprintf("%v", _m.MaxStorage))
-	builder.WriteString(", ")
 	if v := _m.ExpireAt; v != nil {
 		builder.WriteString("expire_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
-	builder.WriteString(", ")
-	builder.WriteString("db_driver=")
-	builder.WriteString(_m.DbDriver)
-	builder.WriteString(", ")
-	builder.WriteString("db_host=")
-	builder.WriteString(_m.DbHost)
-	builder.WriteString(", ")
-	builder.WriteString("db_port=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DbPort))
-	builder.WriteString(", ")
-	builder.WriteString("db_name=")
-	builder.WriteString(_m.DbName)
-	builder.WriteString(", ")
-	builder.WriteString("db_user=")
-	builder.WriteString(_m.DbUser)
-	builder.WriteString(", ")
-	builder.WriteString("db_password=<sensitive>")
-	builder.WriteString(", ")
-	builder.WriteString("db_ssl_mode=")
-	builder.WriteString(_m.DbSslMode)
-	builder.WriteString(", ")
-	builder.WriteString("db_pool_max_open=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DbPoolMaxOpen))
-	builder.WriteString(", ")
-	builder.WriteString("db_pool_max_idle=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DbPoolMaxIdle))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

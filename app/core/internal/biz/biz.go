@@ -5,8 +5,7 @@ import "github.com/google/wire"
 // ProviderSet is biz providers.
 var ProviderSet = wire.NewSet(
 	NewRoleUsecase,
-	NewDeptUsecase,
-	NewPostUsecase,
+	NewGroupUsecase,
 	NewConfigurationUsecase,
 	NewAPIKeyUsecase,
 	NewTenantUsecase,
@@ -18,6 +17,7 @@ var ProviderSet = wire.NewSet(
 	NewAuthUsecase,
 	NewTokens,
 	NewTwoFactorUsecase,
+	NewWebAuthNUsecase,
 	NewOAuthBindingUsecase,
 	NewOAuthClientUsecase,
 	NewOAuthAuthUsecase,
@@ -25,4 +25,5 @@ var ProviderSet = wire.NewSet(
 	NewOAuthProviderUsecase,
 	NewOIDCUsecase,
 	NewMfaPolicyUsecase,
+	NewAssetUsecase,
 )
