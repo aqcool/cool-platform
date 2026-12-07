@@ -2094,7 +2094,7 @@ func (uc *OAuthAuthUsecase) AuthorizeBrowser(ctx context.Context, req *v1.Author
 	}
 	if consentRequired {
 		return &BrowserAuthorizeResult{
-			RedirectURL: consoleBase + "/oauth/authorize" + querySuffix,
+			RedirectURL: consoleBase + "/oauth/consent" + querySuffix,
 			State:       req.State,
 		}, nil
 	}

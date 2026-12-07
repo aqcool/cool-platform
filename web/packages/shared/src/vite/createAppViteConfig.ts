@@ -71,11 +71,15 @@ function createProxy(list: ProxyList = []) {
       /**
        * SPA 路由与 API 前缀冲突时的兜底：
        * 浏览器地址栏刷新/直达会带 Accept: text/html，应返回 index.html 而非转发到 Gateway；
-       * 但 OIDC /oauth/logout 与 /.well-known 协议端点必须直达后端。
+       * 但 OIDC /oauth/authorize、/oauth/logout 与 /.well-known 协议端点必须直达后端（支持 302 静默单点登录）。
        */
       bypass(req) {
         const url = req.url ?? '';
-        if (url.startsWith('/oauth/logout') || url.startsWith('/.well-known/')) {
+        if (
+          url.startsWith('/oauth/authorize') ||
+          url.startsWith('/oauth/logout') ||
+          url.startsWith('/.well-known/')
+        ) {
           return;
         }
         const accept = req.headers.accept ?? '';

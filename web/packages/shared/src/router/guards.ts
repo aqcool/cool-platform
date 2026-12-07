@@ -50,6 +50,10 @@ export function createAppRouterGuards(router: Router, options: AppRouterGuardsOp
         );
         user.setToken(tokens.access_token, Number(tokens.expires_in));
         user.setRefreshToken(tokens.refresh_token);
+        if (returnPath.startsWith('/oauth/authorize')) {
+          window.location.replace(returnPath);
+          return false;
+        }
         const { path, query, hash } = router.resolve(returnPath);
         return { path, query, hash, replace: true };
       } catch (error) {

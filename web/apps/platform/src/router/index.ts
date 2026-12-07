@@ -78,7 +78,7 @@ export const AuthDeviceRoute: RouteRecordRaw = {
 };
 
 export const OAuthAuthorizeRoute: RouteRecordRaw = {
-  path: '/oauth/authorize',
+  path: '/oauth/consent',
   name: 'OAuthAuthorize',
   component: () => import('@/views/auth/authorize.vue'),
   meta: {
