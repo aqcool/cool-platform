@@ -92,3 +92,26 @@ func (s *AccountService) ResendAccountInvite(ctx context.Context, req *v1.Resend
 func (s *AccountService) ResetAccountMFA(ctx context.Context, req *v1.ResetAccountMFARequest) (*emptypb.Empty, error) {
 	return s.uc.ResetAccountMFA(ctx, req)
 }
+
+func (s *AccountService) BatchImportAccounts(ctx context.Context, req *v1.BatchImportAccountsRequest) (*v1.BatchImportAccountsResponse, error) {
+	return s.uc.BatchImportAccounts(ctx, req)
+}
+
+func (s *AccountService) ExportAccounts(ctx context.Context, req *v1.ExportAccountsRequest) (*v1.ExportAccountsResponse, error) {
+	return s.uc.ExportAccounts(ctx, req)
+}
+
+func (s *AccountService) RequestAccountDeletion(ctx context.Context, req *v1.RequestAccountDeletionRequest) (*v1.RequestAccountDeletionResponse, error) {
+	return s.uc.RequestAccountDeletion(ctx, req)
+}
+
+func (s *AccountService) CancelAccountDeletion(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
+	if err := s.uc.CancelAccountDeletion(ctx); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (s *AccountService) ExportMyData(ctx context.Context, _ *emptypb.Empty) (*v1.ExportMyDataResponse, error) {
+	return s.uc.ExportMyData(ctx)
+}

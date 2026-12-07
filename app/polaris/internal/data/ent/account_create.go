@@ -262,6 +262,40 @@ func (_c *AccountCreate) SetNillableMustChangePassword(v *bool) *AccountCreate {
 	return _c
 }
 
+// SetCustomAttributes sets the "custom_attributes" field.
+func (_c *AccountCreate) SetCustomAttributes(v map[string]interface{}) *AccountCreate {
+	_c.mutation.SetCustomAttributes(v)
+	return _c
+}
+
+// SetDeletionScheduledAt sets the "deletion_scheduled_at" field.
+func (_c *AccountCreate) SetDeletionScheduledAt(v time.Time) *AccountCreate {
+	_c.mutation.SetDeletionScheduledAt(v)
+	return _c
+}
+
+// SetNillableDeletionScheduledAt sets the "deletion_scheduled_at" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableDeletionScheduledAt(v *time.Time) *AccountCreate {
+	if v != nil {
+		_c.SetDeletionScheduledAt(*v)
+	}
+	return _c
+}
+
+// SetExternalID sets the "external_id" field.
+func (_c *AccountCreate) SetExternalID(v string) *AccountCreate {
+	_c.mutation.SetExternalID(v)
+	return _c
+}
+
+// SetNillableExternalID sets the "external_id" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableExternalID(v *string) *AccountCreate {
+	if v != nil {
+		_c.SetExternalID(*v)
+	}
+	return _c
+}
+
 // SetRemark sets the "remark" field.
 func (_c *AccountCreate) SetRemark(v string) *AccountCreate {
 	_c.mutation.SetRemark(v)
@@ -435,6 +469,10 @@ func (_c *AccountCreate) defaults() {
 		v := account.DefaultMustChangePassword
 		_c.mutation.SetMustChangePassword(v)
 	}
+	if _, ok := _c.mutation.ExternalID(); !ok {
+		v := account.DefaultExternalID
+		_c.mutation.SetExternalID(v)
+	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		v := account.DefaultRemark
 		_c.mutation.SetRemark(v)
@@ -509,6 +547,14 @@ func (_c *AccountCreate) check() error {
 	}
 	if _, ok := _c.mutation.MustChangePassword(); !ok {
 		return &ValidationError{Name: "must_change_password", err: errors.New(`ent: missing required field "Account.must_change_password"`)}
+	}
+	if _, ok := _c.mutation.ExternalID(); !ok {
+		return &ValidationError{Name: "external_id", err: errors.New(`ent: missing required field "Account.external_id"`)}
+	}
+	if v, ok := _c.mutation.ExternalID(); ok {
+		if err := account.ExternalIDValidator(v); err != nil {
+			return &ValidationError{Name: "external_id", err: fmt.Errorf(`ent: validator failed for field "Account.external_id": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		return &ValidationError{Name: "remark", err: errors.New(`ent: missing required field "Account.remark"`)}
@@ -635,6 +681,18 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MustChangePassword(); ok {
 		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
 		_node.MustChangePassword = value
+	}
+	if value, ok := _c.mutation.CustomAttributes(); ok {
+		_spec.SetField(account.FieldCustomAttributes, field.TypeJSON, value)
+		_node.CustomAttributes = value
+	}
+	if value, ok := _c.mutation.DeletionScheduledAt(); ok {
+		_spec.SetField(account.FieldDeletionScheduledAt, field.TypeTime, value)
+		_node.DeletionScheduledAt = &value
+	}
+	if value, ok := _c.mutation.ExternalID(); ok {
+		_spec.SetField(account.FieldExternalID, field.TypeString, value)
+		_node.ExternalID = value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)

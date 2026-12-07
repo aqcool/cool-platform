@@ -90,6 +90,11 @@ const SecuritySetting = defineAsyncComponent(() => import('./security.vue'));
 const MfaSetting = defineAsyncComponent(() => import('./mfa.vue'));
 const UploadSetting = defineAsyncComponent(() => import('./storage.vue'));
 const MessageSetting = defineAsyncComponent(() => import('./message.vue'));
+const CertificateSetting = defineAsyncComponent(() => import('./certificates.vue'));
+const AttributeSchemaSetting = defineAsyncComponent(() => import('./attribute-schemas.vue'));
+const WebhookSetting = defineAsyncComponent(() => import('./webhooks.vue'));
+const DomainSetting = defineAsyncComponent(() => import('./domains.vue'));
+const AuthHooksSetting = defineAsyncComponent(() => import('./auth-hooks.vue'));
 
 const typeTabList = [
   {
@@ -133,6 +138,41 @@ const typeTabList = [
     component: MessageSetting,
     layout: 'panel',
     permissions: ['core.configuration.get_configuration_by_group'],
+  },
+  {
+    name: '签名密钥',
+    key: 13,
+    component: CertificateSetting,
+    layout: 'form',
+    permissions: ['core.certificate.list_certificates'],
+  },
+  {
+    name: '自定义属性',
+    key: 14,
+    component: AttributeSchemaSetting,
+    layout: 'form',
+    permissions: ['core.attribute_schema.list_attribute_schemas'],
+  },
+  {
+    name: 'Webhook',
+    key: 15,
+    component: WebhookSetting,
+    layout: 'form',
+    permissions: ['core.webhook.list_webhooks'],
+  },
+  {
+    name: '域名路由',
+    key: 17,
+    component: DomainSetting,
+    layout: 'form',
+    permissions: ['core.domain.list_domains'],
+  },
+  {
+    name: '登录 Hook',
+    key: 19,
+    component: AuthHooksSetting,
+    layout: 'form',
+    permissions: ['core.auth_hook.list_auth_hooks'],
   },
 ] as const;
 

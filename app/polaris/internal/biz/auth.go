@@ -189,7 +189,10 @@ type AuthUsecase struct {
 	tarpit            *security.Tarpit  // Tarpit 延迟机制
 	authorizer        pkgAuthz.Authorizer
 	messageSender     MessageSender
+	webhookUC         *WebhookUsecase
+	authHookUC        *AuthHookUsecase
 	aesKey            string // AES 加密密钥
+	consoleURL        string // 控制台对外访问地址
 	logger            *slog.Logger
 }
 
@@ -214,6 +217,8 @@ func NewAuthUsecase(
 	tarpit *security.Tarpit,
 	authzSvc pkgAuthz.Service,
 	messageSender MessageSender,
+	webhookUC *WebhookUsecase,
+	authHookUC *AuthHookUsecase,
 	authConf *conf.Auth,
 	logger *slog.Logger,
 ) *AuthUsecase {
@@ -237,7 +242,10 @@ func NewAuthUsecase(
 		tarpit:            tarpit,
 		authorizer:        authzSvc,
 		messageSender:     messageSender,
+		webhookUC:         webhookUC,
+		authHookUC:        authHookUC,
 		aesKey:            authConf.AesKey,
+		consoleURL:        authConf.ConsoleURL,
 		logger:            logger,
 	}
 }
@@ -415,6 +423,18 @@ func (uc *AuthUsecase) loginWithAccountUC(ctx context.Context, req *LoginRequest
 	}
 	if account.Status == AccountStatusPending {
 		return nil, errors.Forbidden("ACCOUNT_PENDING_ACTIVATION", "账号尚未激活，请先查收激活邮件完成密码设置")
+	}
+
+	// 执行租户级 pre_login 同步 Hook（外部风控/准入校验）
+	if uc.authHookUC != nil {
+		if err := uc.authHookUC.ExecuteTrigger(ctx, account.TenantID, "pre_login", map[string]any{
+			"account_id": account.ID,
+			"username":   account.Username,
+			"identity":   req.Identity,
+			"ip_address": req.IPAddress,
+		}); err != nil {
+			return nil, err
+		}
 	}
 
 	state, err := uc.getLoginFlowState(ctx, req.SessionToken)

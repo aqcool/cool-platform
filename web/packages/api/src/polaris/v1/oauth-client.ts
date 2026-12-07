@@ -37,6 +37,10 @@ export interface OAuthClient {
   require_mfa?: boolean;
   allowed_audiences?: string[];
   post_logout_redirect_uris?: string[];
+  backchannel_logout_uri?: string;
+  backchannel_logout_session_required?: boolean;
+  claims_mapping?: string;
+  login_override?: string;
   custom_data?: string;
   access_policy?: string;
   description?: string;

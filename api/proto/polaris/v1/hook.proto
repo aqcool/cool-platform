@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+message AuthHookConfig {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string trigger = 4;
+  string url = 5;
+  int32 timeout_ms = 6;
+  string fail_policy = 7;
+  int32 priority = 8;
+  int32 status = 9;
+  bool has_secret = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message CreateAuthHookRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string trigger = 2 [(google.api.field_behavior) = REQUIRED];
+  string url = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 timeout_ms = 4;
+  string fail_policy = 5;
+  int32 priority = 6;
+}
+
+message CreateAuthHookResponse {
+  AuthHookConfig hook = 1;
+  string signing_secret = 2;
+}
+
+message UpdateAuthHookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string url = 3;
+  optional int32 timeout_ms = 4;
+  optional string fail_policy = 5;
+  optional int32 priority = 6;
+  optional int32 status = 7;
+}
+
+message DeleteAuthHookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListAuthHooksResponse {
+  repeated AuthHookConfig items = 1;
+}
+
+message TestAuthHookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message TestAuthHookResponse {
+  bool allowed = 1;
+  int32 http_status = 2;
+  string message = 3;
+  int64 latency_ms = 4;
+}
+
+service AuthHookService {
+  rpc ListAuthHooks(google.protobuf.Empty) returns (ListAuthHooksResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth-hooks"
+    };
+  }
+
+  rpc CreateAuthHook(CreateAuthHookRequest) returns (CreateAuthHookResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-hooks"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAuthHook(UpdateAuthHookRequest) returns (AuthHookConfig) {
+    option (google.api.http) = {
+      post: "/v1/auth-hooks/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteAuthHook(DeleteAuthHookRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/auth-hooks/{id}/delete"
+      body: "*"
+    };
+  }
+
+  rpc TestAuthHook(TestAuthHookRequest) returns (TestAuthHookResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-hooks/{id}/test"
+      body: "*"
+    };
+  }
+}

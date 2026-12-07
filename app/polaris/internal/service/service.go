@@ -20,4 +20,12 @@ var ProviderSet = wire.NewSet(
 	NewPermissionService,
 	NewAuditService,
 	NewAssetService,
+	NewCertificateService,
+	NewInvitationService,
+	NewAttributeSchemaService,
+	NewWebhookService,
+	NewSamlService,
+	NewDomainService,
+	NewDirectorySyncService,
+	NewAuthHookService,
 )

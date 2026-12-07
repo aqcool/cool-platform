@@ -581,6 +581,107 @@
       </div>
     </section>
 
+    <!-- 个人数据与账号注销 -->
+    <section class="space-y-3">
+      <h2 class="px-1 text-xs font-medium tracking-wider text-muted-foreground">
+        隐私与账号注销
+      </h2>
+      <div
+        class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
+      >
+        <div class="flex items-center justify-between gap-4 px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-medium text-foreground">导出个人数据</div>
+            <div class="mt-0.5 text-xs text-muted-foreground">
+              下载您的个人档案、登录会话与安全绑定数据副本（JSON 格式）
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            class="h-8 shrink-0 text-xs"
+            :disabled="exportingMyData"
+            @click="handleExportMyData"
+          >
+            <Download class="mr-1.5 h-3.5 w-3.5" />
+            {{ exportingMyData ? '导出中...' : '导出数据' }}
+          </Button>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-medium text-destructive">注销账号</div>
+            <div v-if="props.profile?.deletion_scheduled_at" class="mt-0.5 text-xs text-amber-600 dark:text-amber-400">
+              账号已进入 7 天注销冷静期，计划于 {{ formatDateTime(props.profile.deletion_scheduled_at) }} 永久注销，期间可随时撤销。
+            </div>
+            <div v-else class="mt-0.5 text-xs text-muted-foreground">
+              提交注销申请后将进入 7 天冷静期，冷静期结束后账号将被永久注销
+            </div>
+          </div>
+          <Button
+            v-if="props.profile?.deletion_scheduled_at"
+            variant="outline"
+            size="sm"
+            class="h-8 shrink-0 text-xs"
+            :disabled="cancellingDeletion"
+            @click="handleCancelDeletion"
+          >
+            {{ cancellingDeletion ? '撤销中...' : '撤销注销' }}
+          </Button>
+          <Button
+            v-else
+            variant="destructive"
+            size="sm"
+            class="h-8 shrink-0 text-xs"
+            @click="openDeletionDialog"
+          >
+            <UserX class="mr-1.5 h-3.5 w-3.5" />
+            申请注销
+          </Button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 申请注销账号对话框 -->
+    <Dialog v-model:open="showDeletionDialog">
+      <DialogContent class="sm:max-w-md">
+        <DialogHeader class="space-y-2">
+          <DialogTitle class="flex items-center gap-2 text-lg text-destructive">
+            <UserX class="h-5 w-5" />
+            申请注销账号（7 天冷静期）
+          </DialogTitle>
+          <DialogDescription>
+            请输入当前登录密码以确认注销申请。提交后有 7 天冷静期，您随时可以登录撤销。
+          </DialogDescription>
+        </DialogHeader>
+        <div class="space-y-3 py-2">
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-foreground">当前密码</label>
+            <Input
+              v-model="deletionPassword"
+              type="password"
+              autocomplete="current-password"
+              placeholder="请输入当前登录密码"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-foreground">注销原因（可选）</label>
+            <Input v-model="deletionReason" placeholder="如：不再使用该账号" />
+          </div>
+        </div>
+        <DialogFooter class="gap-2">
+          <Button variant="outline" @click="showDeletionDialog = false">取消</Button>
+          <Button
+            variant="destructive"
+            :disabled="requestingDeletion || !deletionPassword.trim()"
+            @click="handleRequestDeletion"
+          >
+            {{ requestingDeletion ? '提交中...' : '确认申请注销' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <!-- 修改密码对话框 -->
     <Dialog v-model:open="showPasswordModal">
       <DialogContent
@@ -1095,6 +1196,7 @@ import * as z from 'zod';
 import {
   AlertCircle,
   Check,
+  Download,
   Eye,
   EyeOff,
   FileKey2,
@@ -1109,6 +1211,7 @@ import {
   ScanFace,
   Smartphone,
   Trash2,
+  UserX,
 } from 'lucide-vue-next';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
@@ -1165,8 +1268,11 @@ import {
   updateWebAuthnCredential,
 } from '@cool/api/polaris/v1/webauthn';
 import {
+  cancelAccountDeletion,
   changePassword,
+  exportMyData,
   getPasswordPolicyStatus,
+  requestAccountDeletion,
   sendContactCode,
   verifyContact,
 } from '@cool/api/polaris/v1/account';
@@ -1194,6 +1300,73 @@ const showDisable2FADialog = ref(false);
 const showBackupCodesDialog = ref(false);
 const is2FAEnabled = ref(Boolean(props.profile?.totp_enabled));
 const regeneratingBackupCodes = ref(false);
+const exportingMyData = ref(false);
+const showDeletionDialog = ref(false);
+const deletionPassword = ref('');
+const deletionReason = ref('');
+const requestingDeletion = ref(false);
+const cancellingDeletion = ref(false);
+
+async function handleExportMyData() {
+  exportingMyData.value = true;
+  try {
+    const res = await exportMyData();
+    const blob = new Blob([res.json_content || '{}'], {
+      type: res.content_type || 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = res.filename || `my-data-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success('个人数据已导出');
+  } catch (err: any) {
+    toast.error(err?.message || '导出个人数据失败');
+  } finally {
+    exportingMyData.value = false;
+  }
+}
+
+function openDeletionDialog() {
+  deletionPassword.value = '';
+  deletionReason.value = '';
+  showDeletionDialog.value = true;
+}
+
+async function handleRequestDeletion() {
+  if (!deletionPassword.value.trim()) {
+    toast.error('请输入当前登录密码');
+    return;
+  }
+  requestingDeletion.value = true;
+  try {
+    const res = await requestAccountDeletion({
+      password: deletionPassword.value,
+      reason: deletionReason.value.trim() || undefined,
+    });
+    showDeletionDialog.value = false;
+    toast.success(`已提交注销申请，冷静期 ${res.cooldown_days || 7} 天`);
+    emit('refresh');
+  } catch (err: any) {
+    toast.error(err?.message || '提交注销申请失败');
+  } finally {
+    requestingDeletion.value = false;
+  }
+}
+
+async function handleCancelDeletion() {
+  cancellingDeletion.value = true;
+  try {
+    await cancelAccountDeletion();
+    toast.success('已撤销账号注销申请');
+    emit('refresh');
+  } catch (err: any) {
+    toast.error(err?.message || '撤销失败');
+  } finally {
+    cancellingDeletion.value = false;
+  }
+}
 
 watch(
   () => props.profile?.totp_enabled,

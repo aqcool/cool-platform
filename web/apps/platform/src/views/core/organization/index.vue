@@ -5,6 +5,8 @@ import { usePermission } from '@cool/shared/composables/usePermission';
 
 const UserView = defineAsyncComponent(() => import('../user/index.vue'));
 const GroupView = defineAsyncComponent(() => import('../group/index.vue'));
+const InvitationsTab = defineAsyncComponent(() => import('./InvitationsTab.vue'));
+const ScimSyncTab = defineAsyncComponent(() => import('../config/scim-sync.vue'));
 
 const route = useRoute();
 const router = useRouter();
@@ -20,6 +22,16 @@ const allTabs = [
     key: 'group',
     label: '用户组',
     permissions: ['core.group.list_groups'],
+  },
+  {
+    key: 'invitation',
+    label: '成员邀请',
+    permissions: ['core.invitation.list_invitations'],
+  },
+  {
+    key: 'scim',
+    label: 'SCIM 同步',
+    permissions: ['core.directory_sync.list_scim_tokens'],
   },
 ] as const;
 
@@ -99,5 +111,9 @@ watch(
 
     <UserView v-if="activeTab === 'member'" class="min-h-0 flex-1" />
     <GroupView v-else-if="activeTab === 'group'" class="min-h-0 flex-1" />
+    <InvitationsTab v-else-if="activeTab === 'invitation'" class="min-h-0 flex-1" />
+    <div v-else-if="activeTab === 'scim'" class="min-h-0 flex-1 overflow-y-auto pt-1 pb-6">
+      <ScimSyncTab />
+    </div>
   </div>
 </template>

@@ -55,8 +55,12 @@ type Account struct {
 	PrimaryGroupId int64   `protobuf:"varint,28,opt,name=primary_group_id,json=primaryGroupId,proto3" json:"primary_group_id,omitempty"`
 	// Whether the user must change password on next login.
 	MustChangePassword bool `protobuf:"varint,29,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Tenant-defined custom user attributes JSON object.
+	CustomAttributes string `protobuf:"bytes,30,opt,name=custom_attributes,json=customAttributes,proto3" json:"custom_attributes,omitempty"`
+	// Scheduled self-deletion timestamp (cool-down period).
+	DeletionScheduledAt *timestamppb.Timestamp `protobuf:"bytes,31,opt,name=deletion_scheduled_at,json=deletionScheduledAt,proto3" json:"deletion_scheduled_at,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Account) Reset() {
@@ -241,6 +245,20 @@ func (x *Account) GetMustChangePassword() bool {
 		return x.MustChangePassword
 	}
 	return false
+}
+
+func (x *Account) GetCustomAttributes() string {
+	if x != nil {
+		return x.CustomAttributes
+	}
+	return ""
+}
+
+func (x *Account) GetDeletionScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletionScheduledAt
+	}
+	return nil
 }
 
 type CreateAccountRequest struct {
@@ -1617,12 +1635,568 @@ func (x *ResetAccountMFARequest) GetAccountId() int64 {
 	return 0
 }
 
+type RequestAccountDeletionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Password      string                 `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestAccountDeletionRequest) Reset() {
+	*x = RequestAccountDeletionRequest{}
+	mi := &file_polaris_v1_account_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestAccountDeletionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestAccountDeletionRequest) ProtoMessage() {}
+
+func (x *RequestAccountDeletionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestAccountDeletionRequest.ProtoReflect.Descriptor instead.
+func (*RequestAccountDeletionRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *RequestAccountDeletionRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *RequestAccountDeletionRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type RequestAccountDeletionResponse struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	DeletionScheduledAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=deletion_scheduled_at,json=deletionScheduledAt,proto3" json:"deletion_scheduled_at,omitempty"`
+	CooldownDays        int32                  `protobuf:"varint,2,opt,name=cooldown_days,json=cooldownDays,proto3" json:"cooldown_days,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *RequestAccountDeletionResponse) Reset() {
+	*x = RequestAccountDeletionResponse{}
+	mi := &file_polaris_v1_account_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestAccountDeletionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestAccountDeletionResponse) ProtoMessage() {}
+
+func (x *RequestAccountDeletionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestAccountDeletionResponse.ProtoReflect.Descriptor instead.
+func (*RequestAccountDeletionResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *RequestAccountDeletionResponse) GetDeletionScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletionScheduledAt
+	}
+	return nil
+}
+
+func (x *RequestAccountDeletionResponse) GetCooldownDays() int32 {
+	if x != nil {
+		return x.CooldownDays
+	}
+	return 0
+}
+
+type ExportMyDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	JsonContent   string                 `protobuf:"bytes,3,opt,name=json_content,json=jsonContent,proto3" json:"json_content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportMyDataResponse) Reset() {
+	*x = ExportMyDataResponse{}
+	mi := &file_polaris_v1_account_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportMyDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportMyDataResponse) ProtoMessage() {}
+
+func (x *ExportMyDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportMyDataResponse.ProtoReflect.Descriptor instead.
+func (*ExportMyDataResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ExportMyDataResponse) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *ExportMyDataResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ExportMyDataResponse) GetJsonContent() string {
+	if x != nil {
+		return x.JsonContent
+	}
+	return ""
+}
+
+type BatchImportAccountRow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	RealName      string                 `protobuf:"bytes,2,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
+	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	Mobile        string                 `protobuf:"bytes,4,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	Password      string                 `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	RoleIds       []int64                `protobuf:"varint,6,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	GroupId       int64                  `protobuf:"varint,7,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchImportAccountRow) Reset() {
+	*x = BatchImportAccountRow{}
+	mi := &file_polaris_v1_account_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchImportAccountRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchImportAccountRow) ProtoMessage() {}
+
+func (x *BatchImportAccountRow) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchImportAccountRow.ProtoReflect.Descriptor instead.
+func (*BatchImportAccountRow) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *BatchImportAccountRow) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *BatchImportAccountRow) GetRealName() string {
+	if x != nil {
+		return x.RealName
+	}
+	return ""
+}
+
+func (x *BatchImportAccountRow) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *BatchImportAccountRow) GetMobile() string {
+	if x != nil {
+		return x.Mobile
+	}
+	return ""
+}
+
+func (x *BatchImportAccountRow) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *BatchImportAccountRow) GetRoleIds() []int64 {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
+}
+
+func (x *BatchImportAccountRow) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+type BatchImportAccountsRequest struct {
+	state              protoimpl.MessageState   `protogen:"open.v1"`
+	Rows               []*BatchImportAccountRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	SkipExisting       bool                     `protobuf:"varint,2,opt,name=skip_existing,json=skipExisting,proto3" json:"skip_existing,omitempty"`
+	MustChangePassword bool                     `protobuf:"varint,3,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *BatchImportAccountsRequest) Reset() {
+	*x = BatchImportAccountsRequest{}
+	mi := &file_polaris_v1_account_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchImportAccountsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchImportAccountsRequest) ProtoMessage() {}
+
+func (x *BatchImportAccountsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchImportAccountsRequest.ProtoReflect.Descriptor instead.
+func (*BatchImportAccountsRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *BatchImportAccountsRequest) GetRows() []*BatchImportAccountRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *BatchImportAccountsRequest) GetSkipExisting() bool {
+	if x != nil {
+		return x.SkipExisting
+	}
+	return false
+}
+
+func (x *BatchImportAccountsRequest) GetMustChangePassword() bool {
+	if x != nil {
+		return x.MustChangePassword
+	}
+	return false
+}
+
+type BatchImportAccountError struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RowIndex      int32                  `protobuf:"varint,1,opt,name=row_index,json=rowIndex,proto3" json:"row_index,omitempty"`
+	Username      string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
+	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchImportAccountError) Reset() {
+	*x = BatchImportAccountError{}
+	mi := &file_polaris_v1_account_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchImportAccountError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchImportAccountError) ProtoMessage() {}
+
+func (x *BatchImportAccountError) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchImportAccountError.ProtoReflect.Descriptor instead.
+func (*BatchImportAccountError) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *BatchImportAccountError) GetRowIndex() int32 {
+	if x != nil {
+		return x.RowIndex
+	}
+	return 0
+}
+
+func (x *BatchImportAccountError) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *BatchImportAccountError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type BatchImportAccountsResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	CreatedCount  int32                      `protobuf:"varint,1,opt,name=created_count,json=createdCount,proto3" json:"created_count,omitempty"`
+	SkippedCount  int32                      `protobuf:"varint,2,opt,name=skipped_count,json=skippedCount,proto3" json:"skipped_count,omitempty"`
+	Errors        []*BatchImportAccountError `protobuf:"bytes,3,rep,name=errors,proto3" json:"errors,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchImportAccountsResponse) Reset() {
+	*x = BatchImportAccountsResponse{}
+	mi := &file_polaris_v1_account_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchImportAccountsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchImportAccountsResponse) ProtoMessage() {}
+
+func (x *BatchImportAccountsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchImportAccountsResponse.ProtoReflect.Descriptor instead.
+func (*BatchImportAccountsResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *BatchImportAccountsResponse) GetCreatedCount() int32 {
+	if x != nil {
+		return x.CreatedCount
+	}
+	return 0
+}
+
+func (x *BatchImportAccountsResponse) GetSkippedCount() int32 {
+	if x != nil {
+		return x.SkippedCount
+	}
+	return 0
+}
+
+func (x *BatchImportAccountsResponse) GetErrors() []*BatchImportAccountError {
+	if x != nil {
+		return x.Errors
+	}
+	return nil
+}
+
+type ExportAccountsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	Status        int32                  `protobuf:"varint,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportAccountsRequest) Reset() {
+	*x = ExportAccountsRequest{}
+	mi := &file_polaris_v1_account_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportAccountsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportAccountsRequest) ProtoMessage() {}
+
+func (x *ExportAccountsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportAccountsRequest.ProtoReflect.Descriptor instead.
+func (*ExportAccountsRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ExportAccountsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *ExportAccountsRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+type ExportAccountsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	CsvContent    string                 `protobuf:"bytes,3,opt,name=csv_content,json=csvContent,proto3" json:"csv_content,omitempty"`
+	Total         int32                  `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportAccountsResponse) Reset() {
+	*x = ExportAccountsResponse{}
+	mi := &file_polaris_v1_account_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportAccountsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportAccountsResponse) ProtoMessage() {}
+
+func (x *ExportAccountsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_account_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportAccountsResponse.ProtoReflect.Descriptor instead.
+func (*ExportAccountsResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_account_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ExportAccountsResponse) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *ExportAccountsResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ExportAccountsResponse) GetCsvContent() string {
+	if x != nil {
+		return x.CsvContent
+	}
+	return ""
+}
+
+func (x *ExportAccountsResponse) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 var File_polaris_v1_account_proto protoreflect.FileDescriptor
 
 const file_polaris_v1_account_proto_rawDesc = "" +
 	"\n" +
 	"\x18polaris/v1/account.proto\x12\n" +
-	"polaris.v1\x1a\x15polaris/v1/role.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x06\n" +
+	"polaris.v1\x1a\x15polaris/v1/role.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\a\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x1b\n" +
@@ -1648,7 +2222,9 @@ const file_polaris_v1_account_proto_rawDesc = "" +
 	"\x0ephone_verified\x18\x1a \x01(\bR\rphoneVerified\x12\x1b\n" +
 	"\tgroup_ids\x18\x1b \x03(\x03R\bgroupIds\x12(\n" +
 	"\x10primary_group_id\x18\x1c \x01(\x03R\x0eprimaryGroupId\x120\n" +
-	"\x14must_change_password\x18\x1d \x01(\bR\x12mustChangePasswordJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x14must_change_password\x18\x1d \x01(\bR\x12mustChangePassword\x12+\n" +
+	"\x11custom_attributes\x18\x1e \x01(\tR\x10customAttributes\x12N\n" +
+	"\x15deletion_scheduled_at\x18\x1f \x01(\v2\x1a.google.protobuf.TimestampR\x13deletionScheduledAtJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\v\x10\fJ\x04\b\x16\x10\x17R\adept_idR\rpassword_hashR\x04saltR\x14password_reset_tokenR\x03sexR\bpost_ids\"\x91\x04\n" +
 	"\x14CreateAccountRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x1b\n" +
@@ -1759,7 +2335,46 @@ const file_polaris_v1_account_proto_rawDesc = "" +
 	"\x04code\x18\x03 \x01(\tB\x03\xe0A\x02R\x04code\"<\n" +
 	"\x16ResetAccountMFARequest\x12\"\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\taccountId2\xad\x10\n" +
+	"account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\taccountId\"S\n" +
+	"\x1dRequestAccountDeletionRequest\x12\x1a\n" +
+	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x95\x01\n" +
+	"\x1eRequestAccountDeletionResponse\x12N\n" +
+	"\x15deletion_scheduled_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x13deletionScheduledAt\x12#\n" +
+	"\rcooldown_days\x18\x02 \x01(\x05R\fcooldownDays\"x\n" +
+	"\x14ExportMyDataResponse\x12\x1a\n" +
+	"\bfilename\x18\x01 \x01(\tR\bfilename\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12!\n" +
+	"\fjson_content\x18\x03 \x01(\tR\vjsonContent\"\xd0\x01\n" +
+	"\x15BatchImportAccountRow\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x1b\n" +
+	"\treal_name\x18\x02 \x01(\tR\brealName\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12\x16\n" +
+	"\x06mobile\x18\x04 \x01(\tR\x06mobile\x12\x1a\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x19\n" +
+	"\brole_ids\x18\x06 \x03(\x03R\aroleIds\x12\x19\n" +
+	"\bgroup_id\x18\a \x01(\x03R\agroupId\"\xaa\x01\n" +
+	"\x1aBatchImportAccountsRequest\x125\n" +
+	"\x04rows\x18\x01 \x03(\v2!.polaris.v1.BatchImportAccountRowR\x04rows\x12#\n" +
+	"\rskip_existing\x18\x02 \x01(\bR\fskipExisting\x120\n" +
+	"\x14must_change_password\x18\x03 \x01(\bR\x12mustChangePassword\"l\n" +
+	"\x17BatchImportAccountError\x12\x1b\n" +
+	"\trow_index\x18\x01 \x01(\x05R\browIndex\x12\x1a\n" +
+	"\busername\x18\x02 \x01(\tR\busername\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"\xa4\x01\n" +
+	"\x1bBatchImportAccountsResponse\x12#\n" +
+	"\rcreated_count\x18\x01 \x01(\x05R\fcreatedCount\x12#\n" +
+	"\rskipped_count\x18\x02 \x01(\x05R\fskippedCount\x12;\n" +
+	"\x06errors\x18\x03 \x03(\v2#.polaris.v1.BatchImportAccountErrorR\x06errors\"I\n" +
+	"\x15ExportAccountsRequest\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\x05R\x06status\"\x8e\x01\n" +
+	"\x16ExportAccountsResponse\x12\x1a\n" +
+	"\bfilename\x18\x01 \x01(\tR\bfilename\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x1f\n" +
+	"\vcsv_content\x18\x03 \x01(\tR\n" +
+	"csvContent\x12\x14\n" +
+	"\x05total\x18\x04 \x01(\x05R\x05total2\xaa\x15\n" +
 	"\x0eAccountService\x12V\n" +
 	"\n" +
 	"GetProfile\x12\x16.google.protobuf.Empty\x1a\x13.polaris.v1.Account\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/account/profile\x12f\n" +
@@ -1781,7 +2396,12 @@ const file_polaris_v1_account_proto_rawDesc = "" +
 	"\rUnlockAccount\x12'.polaris.v1.UnlockAccountByAdminRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/account/unlock\x12~\n" +
 	"\x14ResetAccountPassword\x12'.polaris.v1.ResetAccountPasswordRequest\x1a\x16.google.protobuf.Empty\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/account/reset-password\x12{\n" +
 	"\x13ResendAccountInvite\x12&.polaris.v1.ResendAccountInviteRequest\x1a\x16.google.protobuf.Empty\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/account/resend-invite\x12o\n" +
-	"\x0fResetAccountMFA\x12\".polaris.v1.ResetAccountMFARequest\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/account/reset-mfaB\xa5\x01\n" +
+	"\x0fResetAccountMFA\x12\".polaris.v1.ResetAccountMFARequest\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/account/reset-mfa\x12\x8b\x01\n" +
+	"\x13BatchImportAccounts\x12&.polaris.v1.BatchImportAccountsRequest\x1a'.polaris.v1.BatchImportAccountsResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/account/batch-import\x12s\n" +
+	"\x0eExportAccounts\x12!.polaris.v1.ExportAccountsRequest\x1a\".polaris.v1.ExportAccountsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/account/export\x12\x98\x01\n" +
+	"\x16RequestAccountDeletion\x12).polaris.v1.RequestAccountDeletionRequest\x1a*.polaris.v1.RequestAccountDeletionResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/account/deletion/request\x12o\n" +
+	"\x15CancelAccountDeletion\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/account/deletion/cancel\x12l\n" +
+	"\fExportMyData\x12\x16.google.protobuf.Empty\x1a .polaris.v1.ExportMyDataResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/account/export-my-dataB\xa5\x01\n" +
 	"\x0ecom.polaris.v1B\fAccountProtoP\x01Z<github.com/aqcool/cool-platform/api/gen/polaris/v1;polarisv1\xa2\x02\x03PXX\xaa\x02\n" +
 	"Polaris.V1\xca\x02\n" +
 	"Polaris\\V1\xe2\x02\x16Polaris\\V1\\GPBMetadata\xea\x02\vPolaris::V1b\x06proto3"
@@ -1798,88 +2418,111 @@ func file_polaris_v1_account_proto_rawDescGZIP() []byte {
 	return file_polaris_v1_account_proto_rawDescData
 }
 
-var file_polaris_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_polaris_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_polaris_v1_account_proto_goTypes = []any{
-	(*Account)(nil),                     // 0: polaris.v1.Account
-	(*CreateAccountRequest)(nil),        // 1: polaris.v1.CreateAccountRequest
-	(*ListAccountsResponse)(nil),        // 2: polaris.v1.ListAccountsResponse
-	(*Contact)(nil),                     // 3: polaris.v1.Contact
-	(*ListContactsRequest)(nil),         // 4: polaris.v1.ListContactsRequest
-	(*ListContactsResponse)(nil),        // 5: polaris.v1.ListContactsResponse
-	(*RoleSummary)(nil),                 // 6: polaris.v1.RoleSummary
-	(*AccountAccess)(nil),               // 7: polaris.v1.AccountAccess
-	(*GetAccountRequest)(nil),           // 8: polaris.v1.GetAccountRequest
-	(*ListAccountsRequest)(nil),         // 9: polaris.v1.ListAccountsRequest
-	(*DeleteAccountRequest)(nil),        // 10: polaris.v1.DeleteAccountRequest
-	(*UnlockAccountByAdminRequest)(nil), // 11: polaris.v1.UnlockAccountByAdminRequest
-	(*ResetAccountPasswordRequest)(nil), // 12: polaris.v1.ResetAccountPasswordRequest
-	(*ResendAccountInviteRequest)(nil),  // 13: polaris.v1.ResendAccountInviteRequest
-	(*AssignRolesRequest)(nil),          // 14: polaris.v1.AssignRolesRequest
-	(*GetAccountRolesRequest)(nil),      // 15: polaris.v1.GetAccountRolesRequest
-	(*ChangePasswordRequest)(nil),       // 16: polaris.v1.ChangePasswordRequest
-	(*PasswordPolicyStatus)(nil),        // 17: polaris.v1.PasswordPolicyStatus
-	(*UpdateProfileRequest)(nil),        // 18: polaris.v1.UpdateProfileRequest
-	(*SendContactCodeRequest)(nil),      // 19: polaris.v1.SendContactCodeRequest
-	(*SendContactCodeResponse)(nil),     // 20: polaris.v1.SendContactCodeResponse
-	(*VerifyContactRequest)(nil),        // 21: polaris.v1.VerifyContactRequest
-	(*ResetAccountMFARequest)(nil),      // 22: polaris.v1.ResetAccountMFARequest
-	(*timestamppb.Timestamp)(nil),       // 23: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 24: google.protobuf.Empty
-	(*ListRolesResponse)(nil),           // 25: polaris.v1.ListRolesResponse
+	(*Account)(nil),                        // 0: polaris.v1.Account
+	(*CreateAccountRequest)(nil),           // 1: polaris.v1.CreateAccountRequest
+	(*ListAccountsResponse)(nil),           // 2: polaris.v1.ListAccountsResponse
+	(*Contact)(nil),                        // 3: polaris.v1.Contact
+	(*ListContactsRequest)(nil),            // 4: polaris.v1.ListContactsRequest
+	(*ListContactsResponse)(nil),           // 5: polaris.v1.ListContactsResponse
+	(*RoleSummary)(nil),                    // 6: polaris.v1.RoleSummary
+	(*AccountAccess)(nil),                  // 7: polaris.v1.AccountAccess
+	(*GetAccountRequest)(nil),              // 8: polaris.v1.GetAccountRequest
+	(*ListAccountsRequest)(nil),            // 9: polaris.v1.ListAccountsRequest
+	(*DeleteAccountRequest)(nil),           // 10: polaris.v1.DeleteAccountRequest
+	(*UnlockAccountByAdminRequest)(nil),    // 11: polaris.v1.UnlockAccountByAdminRequest
+	(*ResetAccountPasswordRequest)(nil),    // 12: polaris.v1.ResetAccountPasswordRequest
+	(*ResendAccountInviteRequest)(nil),     // 13: polaris.v1.ResendAccountInviteRequest
+	(*AssignRolesRequest)(nil),             // 14: polaris.v1.AssignRolesRequest
+	(*GetAccountRolesRequest)(nil),         // 15: polaris.v1.GetAccountRolesRequest
+	(*ChangePasswordRequest)(nil),          // 16: polaris.v1.ChangePasswordRequest
+	(*PasswordPolicyStatus)(nil),           // 17: polaris.v1.PasswordPolicyStatus
+	(*UpdateProfileRequest)(nil),           // 18: polaris.v1.UpdateProfileRequest
+	(*SendContactCodeRequest)(nil),         // 19: polaris.v1.SendContactCodeRequest
+	(*SendContactCodeResponse)(nil),        // 20: polaris.v1.SendContactCodeResponse
+	(*VerifyContactRequest)(nil),           // 21: polaris.v1.VerifyContactRequest
+	(*ResetAccountMFARequest)(nil),         // 22: polaris.v1.ResetAccountMFARequest
+	(*RequestAccountDeletionRequest)(nil),  // 23: polaris.v1.RequestAccountDeletionRequest
+	(*RequestAccountDeletionResponse)(nil), // 24: polaris.v1.RequestAccountDeletionResponse
+	(*ExportMyDataResponse)(nil),           // 25: polaris.v1.ExportMyDataResponse
+	(*BatchImportAccountRow)(nil),          // 26: polaris.v1.BatchImportAccountRow
+	(*BatchImportAccountsRequest)(nil),     // 27: polaris.v1.BatchImportAccountsRequest
+	(*BatchImportAccountError)(nil),        // 28: polaris.v1.BatchImportAccountError
+	(*BatchImportAccountsResponse)(nil),    // 29: polaris.v1.BatchImportAccountsResponse
+	(*ExportAccountsRequest)(nil),          // 30: polaris.v1.ExportAccountsRequest
+	(*ExportAccountsResponse)(nil),         // 31: polaris.v1.ExportAccountsResponse
+	(*timestamppb.Timestamp)(nil),          // 32: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                  // 33: google.protobuf.Empty
+	(*ListRolesResponse)(nil),              // 34: polaris.v1.ListRolesResponse
 }
 var file_polaris_v1_account_proto_depIdxs = []int32{
-	23, // 0: polaris.v1.Account.last_active_at:type_name -> google.protobuf.Timestamp
-	23, // 1: polaris.v1.Account.created_at:type_name -> google.protobuf.Timestamp
-	23, // 2: polaris.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 3: polaris.v1.Account.locked_until:type_name -> google.protobuf.Timestamp
-	0,  // 4: polaris.v1.ListAccountsResponse.items:type_name -> polaris.v1.Account
-	3,  // 5: polaris.v1.ListContactsResponse.items:type_name -> polaris.v1.Contact
-	6,  // 6: polaris.v1.AccountAccess.roles:type_name -> polaris.v1.RoleSummary
-	23, // 7: polaris.v1.PasswordPolicyStatus.changed_at:type_name -> google.protobuf.Timestamp
-	23, // 8: polaris.v1.PasswordPolicyStatus.expires_at:type_name -> google.protobuf.Timestamp
-	24, // 9: polaris.v1.AccountService.GetProfile:input_type -> google.protobuf.Empty
-	18, // 10: polaris.v1.AccountService.UpdateProfile:input_type -> polaris.v1.UpdateProfileRequest
-	19, // 11: polaris.v1.AccountService.SendContactCode:input_type -> polaris.v1.SendContactCodeRequest
-	21, // 12: polaris.v1.AccountService.VerifyContact:input_type -> polaris.v1.VerifyContactRequest
-	24, // 13: polaris.v1.AccountService.GetAccess:input_type -> google.protobuf.Empty
-	16, // 14: polaris.v1.AccountService.ChangePassword:input_type -> polaris.v1.ChangePasswordRequest
-	24, // 15: polaris.v1.AccountService.GetPasswordPolicyStatus:input_type -> google.protobuf.Empty
-	4,  // 16: polaris.v1.AccountService.ListContacts:input_type -> polaris.v1.ListContactsRequest
-	9,  // 17: polaris.v1.AccountService.ListAccounts:input_type -> polaris.v1.ListAccountsRequest
-	1,  // 18: polaris.v1.AccountService.CreateAccount:input_type -> polaris.v1.CreateAccountRequest
-	0,  // 19: polaris.v1.AccountService.UpdateAccount:input_type -> polaris.v1.Account
-	10, // 20: polaris.v1.AccountService.DeleteAccount:input_type -> polaris.v1.DeleteAccountRequest
-	8,  // 21: polaris.v1.AccountService.GetAccount:input_type -> polaris.v1.GetAccountRequest
-	14, // 22: polaris.v1.AccountService.AssignRoles:input_type -> polaris.v1.AssignRolesRequest
-	15, // 23: polaris.v1.AccountService.GetAccountRoles:input_type -> polaris.v1.GetAccountRolesRequest
-	11, // 24: polaris.v1.AccountService.UnlockAccount:input_type -> polaris.v1.UnlockAccountByAdminRequest
-	12, // 25: polaris.v1.AccountService.ResetAccountPassword:input_type -> polaris.v1.ResetAccountPasswordRequest
-	13, // 26: polaris.v1.AccountService.ResendAccountInvite:input_type -> polaris.v1.ResendAccountInviteRequest
-	22, // 27: polaris.v1.AccountService.ResetAccountMFA:input_type -> polaris.v1.ResetAccountMFARequest
-	0,  // 28: polaris.v1.AccountService.GetProfile:output_type -> polaris.v1.Account
-	0,  // 29: polaris.v1.AccountService.UpdateProfile:output_type -> polaris.v1.Account
-	20, // 30: polaris.v1.AccountService.SendContactCode:output_type -> polaris.v1.SendContactCodeResponse
-	0,  // 31: polaris.v1.AccountService.VerifyContact:output_type -> polaris.v1.Account
-	7,  // 32: polaris.v1.AccountService.GetAccess:output_type -> polaris.v1.AccountAccess
-	24, // 33: polaris.v1.AccountService.ChangePassword:output_type -> google.protobuf.Empty
-	17, // 34: polaris.v1.AccountService.GetPasswordPolicyStatus:output_type -> polaris.v1.PasswordPolicyStatus
-	5,  // 35: polaris.v1.AccountService.ListContacts:output_type -> polaris.v1.ListContactsResponse
-	2,  // 36: polaris.v1.AccountService.ListAccounts:output_type -> polaris.v1.ListAccountsResponse
-	0,  // 37: polaris.v1.AccountService.CreateAccount:output_type -> polaris.v1.Account
-	0,  // 38: polaris.v1.AccountService.UpdateAccount:output_type -> polaris.v1.Account
-	24, // 39: polaris.v1.AccountService.DeleteAccount:output_type -> google.protobuf.Empty
-	0,  // 40: polaris.v1.AccountService.GetAccount:output_type -> polaris.v1.Account
-	24, // 41: polaris.v1.AccountService.AssignRoles:output_type -> google.protobuf.Empty
-	25, // 42: polaris.v1.AccountService.GetAccountRoles:output_type -> polaris.v1.ListRolesResponse
-	24, // 43: polaris.v1.AccountService.UnlockAccount:output_type -> google.protobuf.Empty
-	24, // 44: polaris.v1.AccountService.ResetAccountPassword:output_type -> google.protobuf.Empty
-	24, // 45: polaris.v1.AccountService.ResendAccountInvite:output_type -> google.protobuf.Empty
-	24, // 46: polaris.v1.AccountService.ResetAccountMFA:output_type -> google.protobuf.Empty
-	28, // [28:47] is the sub-list for method output_type
-	9,  // [9:28] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	32, // 0: polaris.v1.Account.last_active_at:type_name -> google.protobuf.Timestamp
+	32, // 1: polaris.v1.Account.created_at:type_name -> google.protobuf.Timestamp
+	32, // 2: polaris.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
+	32, // 3: polaris.v1.Account.locked_until:type_name -> google.protobuf.Timestamp
+	32, // 4: polaris.v1.Account.deletion_scheduled_at:type_name -> google.protobuf.Timestamp
+	0,  // 5: polaris.v1.ListAccountsResponse.items:type_name -> polaris.v1.Account
+	3,  // 6: polaris.v1.ListContactsResponse.items:type_name -> polaris.v1.Contact
+	6,  // 7: polaris.v1.AccountAccess.roles:type_name -> polaris.v1.RoleSummary
+	32, // 8: polaris.v1.PasswordPolicyStatus.changed_at:type_name -> google.protobuf.Timestamp
+	32, // 9: polaris.v1.PasswordPolicyStatus.expires_at:type_name -> google.protobuf.Timestamp
+	32, // 10: polaris.v1.RequestAccountDeletionResponse.deletion_scheduled_at:type_name -> google.protobuf.Timestamp
+	26, // 11: polaris.v1.BatchImportAccountsRequest.rows:type_name -> polaris.v1.BatchImportAccountRow
+	28, // 12: polaris.v1.BatchImportAccountsResponse.errors:type_name -> polaris.v1.BatchImportAccountError
+	33, // 13: polaris.v1.AccountService.GetProfile:input_type -> google.protobuf.Empty
+	18, // 14: polaris.v1.AccountService.UpdateProfile:input_type -> polaris.v1.UpdateProfileRequest
+	19, // 15: polaris.v1.AccountService.SendContactCode:input_type -> polaris.v1.SendContactCodeRequest
+	21, // 16: polaris.v1.AccountService.VerifyContact:input_type -> polaris.v1.VerifyContactRequest
+	33, // 17: polaris.v1.AccountService.GetAccess:input_type -> google.protobuf.Empty
+	16, // 18: polaris.v1.AccountService.ChangePassword:input_type -> polaris.v1.ChangePasswordRequest
+	33, // 19: polaris.v1.AccountService.GetPasswordPolicyStatus:input_type -> google.protobuf.Empty
+	4,  // 20: polaris.v1.AccountService.ListContacts:input_type -> polaris.v1.ListContactsRequest
+	9,  // 21: polaris.v1.AccountService.ListAccounts:input_type -> polaris.v1.ListAccountsRequest
+	1,  // 22: polaris.v1.AccountService.CreateAccount:input_type -> polaris.v1.CreateAccountRequest
+	0,  // 23: polaris.v1.AccountService.UpdateAccount:input_type -> polaris.v1.Account
+	10, // 24: polaris.v1.AccountService.DeleteAccount:input_type -> polaris.v1.DeleteAccountRequest
+	8,  // 25: polaris.v1.AccountService.GetAccount:input_type -> polaris.v1.GetAccountRequest
+	14, // 26: polaris.v1.AccountService.AssignRoles:input_type -> polaris.v1.AssignRolesRequest
+	15, // 27: polaris.v1.AccountService.GetAccountRoles:input_type -> polaris.v1.GetAccountRolesRequest
+	11, // 28: polaris.v1.AccountService.UnlockAccount:input_type -> polaris.v1.UnlockAccountByAdminRequest
+	12, // 29: polaris.v1.AccountService.ResetAccountPassword:input_type -> polaris.v1.ResetAccountPasswordRequest
+	13, // 30: polaris.v1.AccountService.ResendAccountInvite:input_type -> polaris.v1.ResendAccountInviteRequest
+	22, // 31: polaris.v1.AccountService.ResetAccountMFA:input_type -> polaris.v1.ResetAccountMFARequest
+	27, // 32: polaris.v1.AccountService.BatchImportAccounts:input_type -> polaris.v1.BatchImportAccountsRequest
+	30, // 33: polaris.v1.AccountService.ExportAccounts:input_type -> polaris.v1.ExportAccountsRequest
+	23, // 34: polaris.v1.AccountService.RequestAccountDeletion:input_type -> polaris.v1.RequestAccountDeletionRequest
+	33, // 35: polaris.v1.AccountService.CancelAccountDeletion:input_type -> google.protobuf.Empty
+	33, // 36: polaris.v1.AccountService.ExportMyData:input_type -> google.protobuf.Empty
+	0,  // 37: polaris.v1.AccountService.GetProfile:output_type -> polaris.v1.Account
+	0,  // 38: polaris.v1.AccountService.UpdateProfile:output_type -> polaris.v1.Account
+	20, // 39: polaris.v1.AccountService.SendContactCode:output_type -> polaris.v1.SendContactCodeResponse
+	0,  // 40: polaris.v1.AccountService.VerifyContact:output_type -> polaris.v1.Account
+	7,  // 41: polaris.v1.AccountService.GetAccess:output_type -> polaris.v1.AccountAccess
+	33, // 42: polaris.v1.AccountService.ChangePassword:output_type -> google.protobuf.Empty
+	17, // 43: polaris.v1.AccountService.GetPasswordPolicyStatus:output_type -> polaris.v1.PasswordPolicyStatus
+	5,  // 44: polaris.v1.AccountService.ListContacts:output_type -> polaris.v1.ListContactsResponse
+	2,  // 45: polaris.v1.AccountService.ListAccounts:output_type -> polaris.v1.ListAccountsResponse
+	0,  // 46: polaris.v1.AccountService.CreateAccount:output_type -> polaris.v1.Account
+	0,  // 47: polaris.v1.AccountService.UpdateAccount:output_type -> polaris.v1.Account
+	33, // 48: polaris.v1.AccountService.DeleteAccount:output_type -> google.protobuf.Empty
+	0,  // 49: polaris.v1.AccountService.GetAccount:output_type -> polaris.v1.Account
+	33, // 50: polaris.v1.AccountService.AssignRoles:output_type -> google.protobuf.Empty
+	34, // 51: polaris.v1.AccountService.GetAccountRoles:output_type -> polaris.v1.ListRolesResponse
+	33, // 52: polaris.v1.AccountService.UnlockAccount:output_type -> google.protobuf.Empty
+	33, // 53: polaris.v1.AccountService.ResetAccountPassword:output_type -> google.protobuf.Empty
+	33, // 54: polaris.v1.AccountService.ResendAccountInvite:output_type -> google.protobuf.Empty
+	33, // 55: polaris.v1.AccountService.ResetAccountMFA:output_type -> google.protobuf.Empty
+	29, // 56: polaris.v1.AccountService.BatchImportAccounts:output_type -> polaris.v1.BatchImportAccountsResponse
+	31, // 57: polaris.v1.AccountService.ExportAccounts:output_type -> polaris.v1.ExportAccountsResponse
+	24, // 58: polaris.v1.AccountService.RequestAccountDeletion:output_type -> polaris.v1.RequestAccountDeletionResponse
+	33, // 59: polaris.v1.AccountService.CancelAccountDeletion:output_type -> google.protobuf.Empty
+	25, // 60: polaris.v1.AccountService.ExportMyData:output_type -> polaris.v1.ExportMyDataResponse
+	37, // [37:61] is the sub-list for method output_type
+	13, // [13:37] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_polaris_v1_account_proto_init() }
@@ -1895,7 +2538,7 @@ func file_polaris_v1_account_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_polaris_v1_account_proto_rawDesc), len(file_polaris_v1_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

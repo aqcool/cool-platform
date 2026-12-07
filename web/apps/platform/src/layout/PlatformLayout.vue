@@ -17,6 +17,30 @@ const router = useRouter();
 const userStore = useUserStore();
 const passwordPolicy = ref<PasswordPolicyStatus | null>(null);
 const reminderDismissed = ref(false);
+const impersonationInfo = ref<{
+  token: string;
+  targetUsername: string;
+  targetName: string;
+} | null>(null);
+
+function loadImpersonationBanner() {
+  try {
+    const raw = sessionStorage.getItem('polaris_impersonation_backup');
+    if (raw) {
+      impersonationInfo.value = JSON.parse(raw);
+    }
+  } catch {
+    impersonationInfo.value = null;
+  }
+}
+
+function exitImpersonation() {
+  if (!impersonationInfo.value?.token) return;
+  userStore.setToken(impersonationInfo.value.token);
+  sessionStorage.removeItem('polaris_impersonation_backup');
+  impersonationInfo.value = null;
+  window.location.href = '/core/user';
+}
 
 const platformIcon = createKubaiMenuIcon('layers');
 const mindcoreIcon = createKubaiMenuIcon('brain');
@@ -53,6 +77,7 @@ function openAccountSecurity() {
 }
 
 onMounted(async () => {
+  loadImpersonationBanner();
   try {
     if (localStorage.getItem(dismissStorageKey()) === todayStamp()) {
       reminderDismissed.value = true;
@@ -140,6 +165,26 @@ provide(APP_LAYOUT_CONFIG_KEY, layoutConfig);
 <template>
   <BaseLayout>
     <template #banner>
+      <div
+        v-if="impersonationInfo"
+        class="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200"
+      >
+        <div class="flex min-w-0 items-center gap-2">
+          <AlertTriangle class="size-4 shrink-0" />
+          <span class="truncate font-medium">
+            当前正处于管理员模拟登录视角：{{ impersonationInfo.targetName }} (@{{ impersonationInfo.targetUsername }})，所有操作均受审计追踪
+          </span>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          class="h-7 shrink-0 border-amber-500/40 bg-surface px-2.5 text-xs text-foreground"
+          @click="exitImpersonation"
+        >
+          退出模拟
+        </Button>
+      </div>
+
       <div
         v-if="showPasswordBanner"
         class="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs"

@@ -24,6 +24,7 @@ const OperationAuthServiceDisable2FA = "/polaris.v1.AuthService/Disable2FA"
 const OperationAuthServiceEnable2FA = "/polaris.v1.AuthService/Enable2FA"
 const OperationAuthServiceGenerateBackupCodes = "/polaris.v1.AuthService/GenerateBackupCodes"
 const OperationAuthServiceGetActivationInfo = "/polaris.v1.AuthService/GetActivationInfo"
+const OperationAuthServiceImpersonateAccount = "/polaris.v1.AuthService/ImpersonateAccount"
 const OperationAuthServiceListSessions = "/polaris.v1.AuthService/ListSessions"
 const OperationAuthServiceListTrustedDevices = "/polaris.v1.AuthService/ListTrustedDevices"
 const OperationAuthServiceLogin = "/polaris.v1.AuthService/Login"
@@ -35,12 +36,14 @@ const OperationAuthServiceRemoveTrustedDevice = "/polaris.v1.AuthService/RemoveT
 const OperationAuthServiceResetPassword = "/polaris.v1.AuthService/ResetPassword"
 const OperationAuthServiceRevokeSession = "/polaris.v1.AuthService/RevokeSession"
 const OperationAuthServiceSendEmailCode = "/polaris.v1.AuthService/SendEmailCode"
+const OperationAuthServiceSendMagicLink = "/polaris.v1.AuthService/SendMagicLink"
 const OperationAuthServiceSendRegisterCode = "/polaris.v1.AuthService/SendRegisterCode"
 const OperationAuthServiceSendResetCode = "/polaris.v1.AuthService/SendResetCode"
 const OperationAuthServiceSendSmsCode = "/polaris.v1.AuthService/SendSmsCode"
 const OperationAuthServiceSwitchTenant = "/polaris.v1.AuthService/SwitchTenant"
 const OperationAuthServiceVerify2FA = "/polaris.v1.AuthService/Verify2FA"
 const OperationAuthServiceVerifyAndEnable2FA = "/polaris.v1.AuthService/VerifyAndEnable2FA"
+const OperationAuthServiceVerifyMagicLink = "/polaris.v1.AuthService/VerifyMagicLink"
 
 type AuthServiceHTTPServer interface {
 	// ActivateAccount ActivateAccount 通过受邀链接设置密码并激活账号
@@ -55,6 +58,8 @@ type AuthServiceHTTPServer interface {
 	GenerateBackupCodes(context.Context, *emptypb.Empty) (*BackupCodesResponse, error)
 	// GetActivationInfo GetActivationInfo 查询受邀账号激活链接详情
 	GetActivationInfo(context.Context, *GetActivationInfoRequest) (*GetActivationInfoResponse, error)
+	// ImpersonateAccount ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+	ImpersonateAccount(context.Context, *ImpersonateAccountRequest) (*ImpersonateAccountResponse, error)
 	// ListSessions ListSessions 获取会话列表
 	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	// ListTrustedDevices ListTrustedDevices 获取信任设备列表
@@ -77,6 +82,8 @@ type AuthServiceHTTPServer interface {
 	RevokeSession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
 	// SendEmailCode SendEmailCode 发送邮箱验证码
 	SendEmailCode(context.Context, *SendEmailCodeRequest) (*SendEmailCodeResponse, error)
+	// SendMagicLink SendMagicLink 发送邮箱免密登录一次性链接
+	SendMagicLink(context.Context, *SendMagicLinkRequest) (*SendMagicLinkResponse, error)
 	// SendRegisterCode SendRegisterCode 发送注册验证码
 	SendRegisterCode(context.Context, *SendRegisterCodeRequest) (*emptypb.Empty, error)
 	// SendResetCode SendResetCode 发送重置密码验证码
@@ -89,6 +96,8 @@ type AuthServiceHTTPServer interface {
 	Verify2FA(context.Context, *Verify2FARequest) (*Verify2FAResponse, error)
 	// VerifyAndEnable2FA VerifyAndEnable2FA 验证TOTP验证码并启用2FA
 	VerifyAndEnable2FA(context.Context, *VerifyAndEnable2FARequest) (*VerifyAndEnable2FAResponse, error)
+	// VerifyMagicLink VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+	VerifyMagicLink(context.Context, *VerifyMagicLinkRequest) (*AuthLoginResponse, error)
 }
 
 func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
@@ -116,6 +125,9 @@ func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r.Handle("POST", "/v1/auth/2fa/verify", _AuthService_Verify2FA0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/2fa/disable", _AuthService_Disable2FA0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/2fa/backup-codes", _AuthService_GenerateBackupCodes0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/auth/impersonate", _AuthService_ImpersonateAccount0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/auth/magic-link/send", _AuthService_SendMagicLink0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/auth/magic-link/verify", _AuthService_VerifyMagicLink0_HTTP_Handler(srv))
 }
 
 func _AuthService_Login0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
@@ -555,6 +567,63 @@ func _AuthService_GenerateBackupCodes0_HTTP_Handler(srv AuthServiceHTTPServer) f
 	}
 }
 
+func _AuthService_ImpersonateAccount0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ImpersonateAccountRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceImpersonateAccount)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ImpersonateAccount(ctx, req.(*ImpersonateAccountRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ImpersonateAccountResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_SendMagicLink0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in SendMagicLinkRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceSendMagicLink)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SendMagicLink(ctx, req.(*SendMagicLinkRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*SendMagicLinkResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_VerifyMagicLink0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in VerifyMagicLinkRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceVerifyMagicLink)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.VerifyMagicLink(ctx, req.(*VerifyMagicLinkRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*AuthLoginResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 type AuthServiceHTTPClient interface {
 	// ActivateAccount ActivateAccount 通过受邀链接设置密码并激活账号
 	ActivateAccount(ctx context.Context, req *ActivateAccountRequest, opts ...http.CallOption) (rsp *AuthLoginResponse, err error)
@@ -568,6 +637,8 @@ type AuthServiceHTTPClient interface {
 	GenerateBackupCodes(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *BackupCodesResponse, err error)
 	// GetActivationInfo GetActivationInfo 查询受邀账号激活链接详情
 	GetActivationInfo(ctx context.Context, req *GetActivationInfoRequest, opts ...http.CallOption) (rsp *GetActivationInfoResponse, err error)
+	// ImpersonateAccount ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+	ImpersonateAccount(ctx context.Context, req *ImpersonateAccountRequest, opts ...http.CallOption) (rsp *ImpersonateAccountResponse, err error)
 	// ListSessions ListSessions 获取会话列表
 	ListSessions(ctx context.Context, req *ListSessionsRequest, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
 	// ListTrustedDevices ListTrustedDevices 获取信任设备列表
@@ -590,6 +661,8 @@ type AuthServiceHTTPClient interface {
 	RevokeSession(ctx context.Context, req *RevokeSessionRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SendEmailCode SendEmailCode 发送邮箱验证码
 	SendEmailCode(ctx context.Context, req *SendEmailCodeRequest, opts ...http.CallOption) (rsp *SendEmailCodeResponse, err error)
+	// SendMagicLink SendMagicLink 发送邮箱免密登录一次性链接
+	SendMagicLink(ctx context.Context, req *SendMagicLinkRequest, opts ...http.CallOption) (rsp *SendMagicLinkResponse, err error)
 	// SendRegisterCode SendRegisterCode 发送注册验证码
 	SendRegisterCode(ctx context.Context, req *SendRegisterCodeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	// SendResetCode SendResetCode 发送重置密码验证码
@@ -602,6 +675,8 @@ type AuthServiceHTTPClient interface {
 	Verify2FA(ctx context.Context, req *Verify2FARequest, opts ...http.CallOption) (rsp *Verify2FAResponse, err error)
 	// VerifyAndEnable2FA VerifyAndEnable2FA 验证TOTP验证码并启用2FA
 	VerifyAndEnable2FA(ctx context.Context, req *VerifyAndEnable2FARequest, opts ...http.CallOption) (rsp *VerifyAndEnable2FAResponse, err error)
+	// VerifyMagicLink VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+	VerifyMagicLink(ctx context.Context, req *VerifyMagicLinkRequest, opts ...http.CallOption) (rsp *AuthLoginResponse, err error)
 }
 
 type AuthServiceHTTPClientImpl struct {
@@ -713,6 +788,24 @@ func (c *AuthServiceHTTPClientImpl) GetActivationInfo(ctx context.Context, in *G
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ImpersonateAccount ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+func (c *AuthServiceHTTPClientImpl) ImpersonateAccount(ctx context.Context, in *ImpersonateAccountRequest, opts ...http.CallOption) (*ImpersonateAccountResponse, error) {
+	var out ImpersonateAccountResponse
+	pattern := "/v1/auth/impersonate"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceImpersonateAccount),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -915,6 +1008,24 @@ func (c *AuthServiceHTTPClientImpl) SendEmailCode(ctx context.Context, in *SendE
 	return &out, nil
 }
 
+// SendMagicLink SendMagicLink 发送邮箱免密登录一次性链接
+func (c *AuthServiceHTTPClientImpl) SendMagicLink(ctx context.Context, in *SendMagicLinkRequest, opts ...http.CallOption) (*SendMagicLinkResponse, error) {
+	var out SendMagicLinkResponse
+	pattern := "/v1/auth/magic-link/send"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceSendMagicLink),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // SendRegisterCode SendRegisterCode 发送注册验证码
 func (c *AuthServiceHTTPClientImpl) SendRegisterCode(ctx context.Context, in *SendRegisterCodeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
 	var out emptypb.Empty
@@ -1014,6 +1125,24 @@ func (c *AuthServiceHTTPClientImpl) VerifyAndEnable2FA(ctx context.Context, in *
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationAuthServiceVerifyAndEnable2FA),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// VerifyMagicLink VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+func (c *AuthServiceHTTPClientImpl) VerifyMagicLink(ctx context.Context, in *VerifyMagicLinkRequest, opts ...http.CallOption) (*AuthLoginResponse, error) {
+	var out AuthLoginResponse
+	pattern := "/v1/auth/magic-link/verify"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceVerifyMagicLink),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)

@@ -632,4 +632,57 @@ service AuthService {
       body: "*"
     };
   }
+
+  // ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+  rpc ImpersonateAccount(ImpersonateAccountRequest) returns (ImpersonateAccountResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/impersonate"
+      body: "*"
+    };
+  }
+
+  // SendMagicLink 发送邮箱免密登录一次性链接
+  rpc SendMagicLink(SendMagicLinkRequest) returns (SendMagicLinkResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/magic-link/send"
+      body: "*"
+    };
+  }
+
+  // VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+  rpc VerifyMagicLink(VerifyMagicLinkRequest) returns (AuthLoginResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/magic-link/verify"
+      body: "*"
+    };
+  }
+}
+
+message SendMagicLinkRequest {
+  string email = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SendMagicLinkResponse {
+  bool sent = 1;
+  int32 expire_minutes = 2;
+  reserved 3;
+  reserved "magic_url";
+}
+
+message VerifyMagicLinkRequest {
+  string token = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ImpersonateAccountRequest {
+  int64 target_account_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string reason = 2;
+  int32 ttl_minutes = 3;
+}
+
+message ImpersonateAccountResponse {
+  string access_token = 1;
+  int64 expires_in = 2;
+  int64 target_account_id = 3;
+  string target_username = 4;
+  int64 actor_account_id = 5;
 }

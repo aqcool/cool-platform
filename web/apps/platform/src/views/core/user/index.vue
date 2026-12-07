@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import {
+  Download,
   EllipsisVertical,
   Eye,
   KeyRound,
@@ -10,6 +11,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-vue-next';
 
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -18,11 +20,26 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { usePagination } from 'alova/client';
 import type { Account } from '@cool/api/types/polaris/v1/account';
-import { deleteAccount, listAccounts, resendAccountInvite, unlockAccount } from '@cool/api/polaris/v1/account';
+import {
+  batchImportAccounts,
+  deleteAccount,
+  exportAccounts,
+  listAccounts,
+  resendAccountInvite,
+  unlockAccount,
+} from '@cool/api/polaris/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@cool/ui/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +48,8 @@ import {
   DropdownMenuTrigger,
 } from '@cool/ui/components/ui/dropdown-menu';
 import { Input } from '@cool/ui/components/ui/input';
+import { Label } from '@cool/ui/components/ui/label';
+import { Switch } from '@cool/ui/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -330,6 +349,107 @@ async function handleBatchDelete() {
   refresh().then(pruneSelection);
 }
 
+const importOpen = ref(false);
+const importing = ref(false);
+const exporting = ref(false);
+const importCsvText = ref('');
+const importSkipExisting = ref(true);
+const importMustChangePassword = ref(true);
+const importResult = ref<{
+  created_count: number;
+  skipped_count: number;
+  errors?: Array<{ row_index: number; username: string; message: string }>;
+} | null>(null);
+
+function openImportDialog() {
+  importCsvText.value = '';
+  importSkipExisting.value = true;
+  importMustChangePassword.value = true;
+  importResult.value = null;
+  importOpen.value = true;
+}
+
+function handleCsvFileChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    importCsvText.value = String(reader.result || '');
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+function parseCsvRows(raw: string) {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+  const startIdx = lines[0].toLowerCase().startsWith('username') ? 1 : 0;
+  return lines
+    .slice(startIdx)
+    .map((line) => {
+      const cols = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+      return {
+        username: cols[0] || '',
+        real_name: cols[1] || undefined,
+        email: cols[2] || undefined,
+        mobile: cols[3] || undefined,
+        password: cols[4] || undefined,
+      };
+    })
+    .filter((r) => r.username);
+}
+
+async function handleBatchImport() {
+  const rows = parseCsvRows(importCsvText.value);
+  if (rows.length === 0) {
+    toast.error('请上传或粘贴至少一条包含 username 的 CSV 数据');
+    return;
+  }
+  importing.value = true;
+  try {
+    const res = await batchImportAccounts({
+      rows,
+      skip_existing: importSkipExisting.value,
+      must_change_password: importMustChangePassword.value,
+    });
+    importResult.value = res;
+    toast.success(`导入完成：新增 ${res.created_count} 人，跳过 ${res.skipped_count} 人`);
+    refresh();
+  } catch (error: any) {
+    toast.error(error?.message || '批量导入失败');
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function handleExportCsv() {
+  exporting.value = true;
+  try {
+    const res = await exportAccounts({
+      keyword: searchForm.keyword.trim() || undefined,
+      status: searchForm.status || undefined,
+    });
+    const blob = new Blob([res.csv_content || ''], {
+      type: res.content_type || 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = res.filename || `accounts-${Date.now()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success(`已导出 ${res.total ?? 0} 条账号记录`);
+  } catch (error: any) {
+    toast.error(error?.message || '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
 onMounted(() => {
   loadOptions();
 });
@@ -430,6 +550,20 @@ onMounted(() => {
           @click="handleBatchDelete"
         >
           批量删除 ({{ selectedIds.length }})
+        </Button>
+        <Button variant="outline" size="sm" class="h-8 text-xs" @click="openImportDialog">
+          <Upload class="mr-1.5 size-3.5" />
+          批量导入
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          class="h-8 text-xs"
+          :disabled="exporting"
+          @click="handleExportCsv"
+        >
+          <Download class="mr-1.5 size-3.5" />
+          {{ exporting ? '导出中...' : '导出 CSV' }}
         </Button>
         <Button size="sm" class="h-8 text-xs" @click="handleAdd">
           <Plus class="mr-1.5 size-3.5" />
@@ -675,6 +809,65 @@ onMounted(() => {
 
     <EditUser ref="editRef" @reload-table="reloadTable" />
     <ResetPasswordDialog ref="resetPasswordRef" @done="refresh" />
+
+    <Dialog :open="importOpen" @update:open="importOpen = $event">
+      <DialogContent class="sm:max-w-[540px]">
+        <DialogHeader>
+          <DialogTitle>批量导入账号（CSV）</DialogTitle>
+          <DialogDescription>
+            列顺序：username, real_name, email, mobile, password（首行表头可选）
+          </DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4 py-2">
+          <div class="flex items-center justify-between gap-2">
+            <Label class="text-xs">上传 CSV 文件或直接粘贴内容</Label>
+            <label class="cursor-pointer rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs hover:bg-muted">
+              选择 CSV 文件
+              <input type="file" accept=".csv,text/csv" class="hidden" @change="handleCsvFileChange" />
+            </label>
+          </div>
+          <textarea
+            v-model="importCsvText"
+            rows="6"
+            placeholder="username,real_name,email,mobile,password&#10;alice,张爱丽,alice@corp.com,13800138000,InitPass@2026"
+            class="w-full rounded-lg border border-input bg-background p-2.5 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <Label class="text-xs">跳过已存在用户名</Label>
+              <Switch
+                :model-value="importSkipExisting"
+                @update:model-value="(v) => (importSkipExisting = Boolean(v))"
+              />
+            </div>
+            <div class="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <Label class="text-xs">要求首次登录改密</Label>
+              <Switch
+                :model-value="importMustChangePassword"
+                @update:model-value="(v) => (importMustChangePassword = Boolean(v))"
+              />
+            </div>
+          </div>
+
+          <div v-if="importResult" class="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-xs">
+            <div class="font-medium text-foreground">
+              导入结果：成功 {{ importResult.created_count }} 条，跳过 {{ importResult.skipped_count }} 条，失败 {{ importResult.errors?.length || 0 }} 条
+            </div>
+            <div v-if="importResult.errors?.length" class="max-h-28 space-y-1 overflow-y-auto font-mono text-[11px] text-destructive">
+              <div v-for="(err, idx) in importResult.errors" :key="idx">
+                第 {{ err.row_index }} 行 ({{ err.username || '-' }}): {{ err.message }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="importOpen = false">关闭</Button>
+          <Button :disabled="importing" @click="handleBatchImport">
+            {{ importing ? '导入中...' : '开始导入' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </template>
   </div>
 </template>

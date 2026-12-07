@@ -264,7 +264,8 @@ func (r *twoFactorRepo) GenerateBackupCodes(count int) ([]string, error) {
 			return nil, err
 		}
 		// 转换为8位数字字符串
-		codes[i] = fmt.Sprintf("%08d", uint32(code[0])<<24|uint32(code[1])<<16|uint32(code[2])<<8|uint32(code[3]))
+		n := uint32(code[0])<<24 | uint32(code[1])<<16 | uint32(code[2])<<8 | uint32(code[3])
+		codes[i] = fmt.Sprintf("%08d", n%100000000)
 	}
 	return codes, nil
 }

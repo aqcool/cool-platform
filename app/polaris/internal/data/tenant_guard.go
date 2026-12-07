@@ -9,18 +9,27 @@ import (
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/adminevent"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/apikey"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/authhook"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/configuration"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/directorysynclog"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/loginsession"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauthclient"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauthprovider"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauthtoken"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/role"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/roleinclusion"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/samlapplication"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/scimtoken"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/sessionevent"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantdomain"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantinvitation"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/userattributeschema"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroup"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroupmember"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webauthncredential"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhook"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhookdelivery"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	pkgMiddleware "github.com/aqcool/cool-platform/pkg/middleware"
 	"github.com/go-kratos/kratos/v3/errors"
@@ -34,21 +43,30 @@ var ErrCrossTenantOperation = errors.Forbidden("CROSS_TENANT_OPERATION", "cross-
 // tenantScopedEntities 记录 Core 中所有包含 tenant_id 列的 ENT 实体类型。
 // 平台全局表（如 Tenant、Permission、PermissionGroup）不在此集合中，自动跳过租户拦截。
 var tenantScopedEntities = map[string]struct{}{
-	ent.TypeAccount:            {},
-	ent.TypeAdminEvent:         {},
-	ent.TypeApikey:             {},
-	ent.TypeCertificate:        {},
-	ent.TypeConfiguration:      {},
-	ent.TypeLoginSession:       {},
-	ent.TypeOAuthClient:        {},
-	ent.TypeOAuthProvider:      {},
-	ent.TypeOAuthToken:         {},
-	ent.TypeRole:               {},
-	ent.TypeRoleInclusion:      {},
-	ent.TypeSessionEvent:       {},
-	ent.TypeUserGroup:          {},
-	ent.TypeUserGroupMember:    {},
-	ent.TypeWebauthnCredential: {},
+	ent.TypeAccount:             {},
+	ent.TypeAdminEvent:          {},
+	ent.TypeApikey:              {},
+	ent.TypeAuthHook:            {},
+	ent.TypeCertificate:         {},
+	ent.TypeConfiguration:       {},
+	ent.TypeDirectorySyncLog:    {},
+	ent.TypeLoginSession:        {},
+	ent.TypeOAuthClient:         {},
+	ent.TypeOAuthProvider:       {},
+	ent.TypeOAuthToken:          {},
+	ent.TypeRole:                {},
+	ent.TypeRoleInclusion:       {},
+	ent.TypeSamlApplication:     {},
+	ent.TypeScimToken:           {},
+	ent.TypeSessionEvent:        {},
+	ent.TypeTenantDomain:        {},
+	ent.TypeTenantInvitation:    {},
+	ent.TypeUserAttributeSchema: {},
+	ent.TypeUserGroup:           {},
+	ent.TypeUserGroupMember:     {},
+	ent.TypeWebauthnCredential:  {},
+	ent.TypeWebhook:             {},
+	ent.TypeWebhookDelivery:     {},
 }
 
 type tenantWhereP interface {
@@ -157,10 +175,14 @@ func tenantQueryInterceptor() ent.Interceptor {
 			q.Where(adminevent.TenantIDEQ(tenantID))
 		case *ent.ApikeyQuery:
 			q.Where(apikey.TenantIDEQ(tenantID))
+		case *ent.AuthHookQuery:
+			q.Where(authhook.TenantIDEQ(tenantID))
 		case *ent.CertificateQuery:
 			q.Where(certificate.TenantIDEQ(tenantID))
 		case *ent.ConfigurationQuery:
 			q.Where(configuration.TenantIDEQ(tenantID))
+		case *ent.DirectorySyncLogQuery:
+			q.Where(directorysynclog.TenantIDEQ(tenantID))
 		case *ent.LoginSessionQuery:
 			q.Where(loginsession.TenantIDEQ(tenantID))
 		case *ent.OAuthClientQuery:
@@ -173,14 +195,28 @@ func tenantQueryInterceptor() ent.Interceptor {
 			q.Where(role.TenantIDEQ(tenantID))
 		case *ent.RoleInclusionQuery:
 			q.Where(roleinclusion.TenantIDEQ(tenantID))
+		case *ent.SamlApplicationQuery:
+			q.Where(samlapplication.TenantIDEQ(tenantID))
+		case *ent.ScimTokenQuery:
+			q.Where(scimtoken.TenantIDEQ(tenantID))
 		case *ent.SessionEventQuery:
 			q.Where(sessionevent.TenantIDEQ(tenantID))
+		case *ent.TenantDomainQuery:
+			q.Where(tenantdomain.TenantIDEQ(tenantID))
+		case *ent.TenantInvitationQuery:
+			q.Where(tenantinvitation.TenantIDEQ(tenantID))
+		case *ent.UserAttributeSchemaQuery:
+			q.Where(userattributeschema.TenantIDEQ(tenantID))
 		case *ent.UserGroupQuery:
 			q.Where(usergroup.TenantIDEQ(tenantID))
 		case *ent.UserGroupMemberQuery:
 			q.Where(usergroupmember.TenantIDEQ(tenantID))
 		case *ent.WebauthnCredentialQuery:
 			q.Where(webauthncredential.TenantIDEQ(tenantID))
+		case *ent.WebhookQuery:
+			q.Where(webhook.TenantIDEQ(tenantID))
+		case *ent.WebhookDeliveryQuery:
+			q.Where(webhookdelivery.TenantIDEQ(tenantID))
 		}
 		return nil
 	})

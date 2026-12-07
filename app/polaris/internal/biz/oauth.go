@@ -11,6 +11,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -27,6 +28,7 @@ import (
 	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/go-kratos/kratos/v3/transport"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -535,6 +537,45 @@ func (uc *OAuthClientUsecase) UpdateOAuthClient(ctx context.Context, req *v1.Upd
 	if req.UpdatePostLogoutRedirectUris || len(req.PostLogoutRedirectUris) > 0 {
 		merged.PostLogoutRedirectUris = cleanStringSlice(req.PostLogoutRedirectUris)
 	}
+	if req.BackchannelLogoutUri != nil {
+		bclURI := strings.TrimSpace(*req.BackchannelLogoutUri)
+		if bclURI != "" {
+			parsed, err := url.Parse(bclURI)
+			if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
+				return nil, errors.BadRequest("INVALID_ARGUMENT", "backchannel_logout_uri 必须是有效的 http/https 地址")
+			}
+		}
+		merged.BackchannelLogoutURI = bclURI
+	}
+	if req.BackchannelLogoutSessionRequired != nil {
+		merged.BackchannelLogoutSessionRequired = *req.BackchannelLogoutSessionRequired
+	}
+	if req.ClaimsMapping != nil {
+		raw := strings.TrimSpace(*req.ClaimsMapping)
+		if raw != "" && !json.Valid([]byte(raw)) {
+			return nil, errors.BadRequest("INVALID_ARGUMENT", "claims_mapping 必须是有效的 JSON")
+		}
+		merged.ClaimsMapping = raw
+	}
+	if req.LoginOverride != nil {
+		raw := strings.TrimSpace(*req.LoginOverride)
+		if raw != "" && !json.Valid([]byte(raw)) {
+			return nil, errors.BadRequest("INVALID_ARGUMENT", "login_override 必须是有效的 JSON")
+		}
+		merged.LoginOverride = raw
+	}
+	if req.RequireDpop != nil {
+		merged.RequireDpop = *req.RequireDpop
+	}
+	if req.RequirePar != nil {
+		merged.RequirePar = *req.RequirePar
+	}
+	if req.AllowTokenExchange != nil {
+		merged.AllowTokenExchange = *req.AllowTokenExchange
+	}
+	if req.UpdateAllowedExchangeTargets || len(req.AllowedExchangeTargets) > 0 {
+		merged.AllowedExchangeTargets = cleanStringSlice(req.AllowedExchangeTargets)
+	}
 	if req.UpdateAllowedAudiences || len(req.AllowedAudiences) > 0 {
 		merged.AllowedAudiences = cleanStringSlice(req.AllowedAudiences)
 	}
@@ -727,33 +768,41 @@ func (uc *OAuthClientUsecase) RegenerateClientSecret(ctx context.Context, req *v
 // 明文密钥仅在创建和重新生成时通过单独字段返回
 func convertOAuthClient(m *ent.OAuthClient) *v1.OAuthClient {
 	return &v1.OAuthClient{
-		Id:                     m.ID,
-		TenantId:               clientTenantID(m),
-		IsBuiltin:              isFirstPartyClient(m),
-		ClientId:               m.ClientID,
-		ClientSecret:           "", // 不返回密钥，安全考虑
-		Name:                   m.Name,
-		RedirectUris:           m.RedirectUris,
-		GrantTypes:             m.GrantTypes,
-		Scopes:                 m.Scopes,
-		IsConfidential:         m.IsConfidential,
-		IsThirdParty:           m.IsThirdParty,
-		TokenLifetime:          int32(m.TokenLifetime),
-		RefreshTokenLifetime:   int32(m.RefreshTokenLifetime),
-		RequirePkce:            m.RequirePkce,
-		CorsOrigins:            m.CorsOrigins,
-		IdTokenLifetime:        int32(m.IDTokenLifetime),
-		RequireMfa:             m.RequireMfa,
-		AllowedAudiences:       m.AllowedAudiences,
-		PostLogoutRedirectUris: m.PostLogoutRedirectUris,
-		CustomData:             m.CustomData,
-		AccessPolicy:           m.AccessPolicy,
-		Description:            m.Description,
-		LogoUrl:                m.LogoURL,
-		HomepageUrl:            m.HomepageURL,
-		Status:                 int32(m.Status),
-		CreatedAt:              timestamppb.New(m.CreatedAt),
-		UpdatedAt:              timestamppb.New(m.UpdatedAt),
+		Id:                               m.ID,
+		TenantId:                         clientTenantID(m),
+		IsBuiltin:                        isFirstPartyClient(m),
+		ClientId:                         m.ClientID,
+		ClientSecret:                     "", // 不返回密钥，安全考虑
+		Name:                             m.Name,
+		RedirectUris:                     m.RedirectUris,
+		GrantTypes:                       m.GrantTypes,
+		Scopes:                           m.Scopes,
+		IsConfidential:                   m.IsConfidential,
+		IsThirdParty:                     m.IsThirdParty,
+		TokenLifetime:                    int32(m.TokenLifetime),
+		RefreshTokenLifetime:             int32(m.RefreshTokenLifetime),
+		RequirePkce:                      m.RequirePkce,
+		CorsOrigins:                      m.CorsOrigins,
+		IdTokenLifetime:                  int32(m.IDTokenLifetime),
+		RequireMfa:                       m.RequireMfa,
+		AllowedAudiences:                 m.AllowedAudiences,
+		PostLogoutRedirectUris:           m.PostLogoutRedirectUris,
+		BackchannelLogoutUri:             m.BackchannelLogoutURI,
+		BackchannelLogoutSessionRequired: m.BackchannelLogoutSessionRequired,
+		CustomData:                       m.CustomData,
+		AccessPolicy:                     m.AccessPolicy,
+		ClaimsMapping:                    m.ClaimsMapping,
+		LoginOverride:                    m.LoginOverride,
+		RequireDpop:                      m.RequireDpop,
+		RequirePar:                       m.RequirePar,
+		AllowTokenExchange:               m.AllowTokenExchange,
+		AllowedExchangeTargets:           m.AllowedExchangeTargets,
+		Description:                      m.Description,
+		LogoUrl:                          m.LogoURL,
+		HomepageUrl:                      m.HomepageURL,
+		Status:                           int32(m.Status),
+		CreatedAt:                        timestamppb.New(m.CreatedAt),
+		UpdatedAt:                        timestamppb.New(m.UpdatedAt),
 	}
 }
 
@@ -980,6 +1029,7 @@ type OAuthAuthUsecase struct {
 	authz          AuthorizationService
 	tokens         *Tokens
 	revocations    TokenRevocationRepo
+	flowStore      LoginFlowStore
 	authConf       *conf.Auth
 	eventPublisher event.Publisher
 	log            *slog.Logger
@@ -997,6 +1047,7 @@ func NewOAuthAuthUsecase(
 	authz AuthorizationService,
 	tokens *Tokens,
 	revocations TokenRevocationRepo,
+	flowStore LoginFlowStore,
 	authConf *conf.Auth,
 	eventPublisher event.Publisher,
 	logger *slog.Logger,
@@ -1012,6 +1063,7 @@ func NewOAuthAuthUsecase(
 		authz:          authz,
 		tokens:         tokens,
 		revocations:    revocations,
+		flowStore:      flowStore,
 		authConf:       authConf,
 		eventPublisher: eventPublisher,
 		log:            logger,
@@ -1274,6 +1326,15 @@ func (uc *OAuthAuthUsecase) exchangeAuthorizationCode(ctx context.Context, code,
 	if userRevoked {
 		return nil, NewOAuthError(OAuthErrInvalidGrant, "授权码已因用户登出失效")
 	}
+	if authCode.SourceAccessJTI != "" {
+		revoked, revErr := uc.revocations.IsRevoked(ctx, authCode.SourceAccessJTI)
+		if revErr != nil {
+			return nil, NewOAuthError(OAuthErrServerError, "无法检查授权来源令牌状态")
+		}
+		if revoked {
+			return nil, NewOAuthError(OAuthErrInvalidGrant, "登录会话已失效")
+		}
+	}
 	if authCode.SourceSessionID > 0 && uc.sessionRepo != nil {
 		sess, sessErr := uc.sessionRepo.GetByID(middleware.SkipTenantScope(ctx), authCode.SourceSessionID)
 		if sessErr != nil || !IsSessionActive(sess) {
@@ -1288,7 +1349,8 @@ func (uc *OAuthAuthUsecase) exchangeAuthorizationCode(ctx context.Context, code,
 		}
 	}
 	actor := authn.Claims{UserID: authCode.UserID, TenantID: authCode.TenantID, IsSuper: authCode.IsSuper, TokenID: authCode.SourceAccessJTI}
-	pair, err := uc.issueAuthorizationGrant(ctx, client, actor, authCode.Scopes, authCode.CreatedAt)
+	// 授权码换票始终为目标应用签发独立令牌族，避免从控制台跳转到 MindCore 等第一方应用时把控制台自身的刷新令牌轮换吊销。
+	pair, err := uc.issueOAuthUser(ctx, client, actor, authCode.Scopes, authCode.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -3490,22 +3552,27 @@ func (uc *OIDCUsecase) GenerateIDToken(
 
 // DiscoveryDocument OIDC Discovery 文档
 type DiscoveryDocument struct {
-	Issuer                            string
-	AuthorizationEndpoint             string
-	TokenEndpoint                     string
-	UserInfoEndpoint                  string
-	EndSessionEndpoint                string
-	RevocationEndpoint                string
-	IntrospectionEndpoint             string
-	JWKSURI                           string
-	ResponseTypesSupported            []string
-	GrantTypesSupported               []string
-	SubjectTypesSupported             []string
-	IDTokenSigningAlgValuesSupported  []string
-	ScopesSupported                   []string
-	TokenEndpointAuthMethodsSupported []string
-	CodeChallengeMethodsSupported     []string
-	ClaimsSupported                   []string
+	Issuer                             string
+	AuthorizationEndpoint              string
+	TokenEndpoint                      string
+	UserInfoEndpoint                   string
+	EndSessionEndpoint                 string
+	RevocationEndpoint                 string
+	IntrospectionEndpoint              string
+	JWKSURI                            string
+	ResponseTypesSupported             []string
+	GrantTypesSupported                []string
+	SubjectTypesSupported              []string
+	IDTokenSigningAlgValuesSupported   []string
+	ScopesSupported                    []string
+	TokenEndpointAuthMethodsSupported  []string
+	CodeChallengeMethodsSupported      []string
+	ClaimsSupported                    []string
+	BackchannelLogoutSupported         bool
+	BackchannelLogoutSessionSupported  bool
+	PushedAuthorizationRequestEndpoint string
+	DeviceAuthorizationEndpoint        string
+	DPoPSigningAlgValuesSupported      []string
 }
 
 // GetDiscoveryDocument 获取 OIDC Discovery 文档
@@ -3524,7 +3591,7 @@ func (uc *OIDCUsecase) GetDiscoveryDocument() (*DiscoveryDocument, error) {
 		IntrospectionEndpoint:             issuer + "/oauth/introspect",
 		JWKSURI:                           issuer + "/.well-known/jwks.json",
 		ResponseTypesSupported:            []string{"code"},
-		GrantTypesSupported:               []string{"authorization_code", "refresh_token", "client_credentials"},
+		GrantTypesSupported:               []string{"authorization_code", "refresh_token", "client_credentials", GrantTypeTokenExchange, GrantTypeDeviceCode},
 		SubjectTypesSupported:             []string{"public"},
 		IDTokenSigningAlgValuesSupported:  []string{"RS256"},
 		ScopesSupported:                   []string{"openid", "profile", "email", "phone", "groups"},
@@ -3537,6 +3604,11 @@ func (uc *OIDCUsecase) GetDiscoveryDocument() (*DiscoveryDocument, error) {
 			"phone_number", "phone_number_verified",
 			"groups",
 		},
+		BackchannelLogoutSupported:         true,
+		BackchannelLogoutSessionSupported:  true,
+		PushedAuthorizationRequestEndpoint: issuer + "/oauth/par",
+		DeviceAuthorizationEndpoint:        issuer + "/oauth/device_authorization",
+		DPoPSigningAlgValuesSupported:      []string{"RS256", "ES256"},
 	}, nil
 }
 
@@ -3623,9 +3695,27 @@ type EndSessionResponse struct {
 // EndSession 处理 RP-Initiated Logout：吊销 IdP 浏览器会话及目标客户端活跃令牌，清除 Cookie，并校验登出回调白名单。
 func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (*EndSessionResponse, error) {
 	resp := &EndSessionResponse{}
-	var client *ent.OAuthClient
+	var (
+		client          *ent.OAuthClient
+		targetSessionID int64
+		notifyClientIDs []string
+	)
 
 	if strings.TrimSpace(req.SessionCookieToken) != "" && uc.sessionRepo != nil {
+		if sess, err := uc.sessionRepo.Get(middleware.SkipTenantScope(ctx), req.SessionCookieToken); err == nil && sess != nil {
+			targetSessionID = sess.ID
+			resp.UserID = sess.UserID
+		}
+	}
+
+	// 在吊销前先快照当前用户的活跃客户端，避免吊销后查不到需要通知的 Back-Channel Logout 目标。
+	if resp.UserID > 0 && uc.tokenRepo != nil {
+		if ids, err := uc.tokenRepo.ListActiveClientIDsByUser(middleware.SkipTenantScope(ctx), resp.UserID); err == nil {
+			notifyClientIDs = append(notifyClientIDs, ids...)
+		}
+	}
+
+	if targetSessionID > 0 && uc.sessionRepo != nil {
 		if sess, err := uc.sessionRepo.Get(middleware.SkipTenantScope(ctx), req.SessionCookieToken); err == nil && sess != nil {
 			_ = uc.sessionRepo.RevokeByID(middleware.SkipTenantScope(ctx), sess.ID)
 			if uc.revocations != nil {
@@ -3633,7 +3723,6 @@ func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (
 					_ = uc.revocations.RevokeFamily(ctx, familyID, sess.ExpiresAt)
 				}
 			}
-			resp.UserID = sess.UserID
 		}
 	}
 
@@ -3698,7 +3787,111 @@ func (uc *OIDCUsecase) EndSession(ctx context.Context, req *EndSessionRequest) (
 	}
 
 	ClearIdPSessionCookie(ctx)
+
+	// 异步触发 OIDC Back-Channel Logout 1.0 通知（使用吊销前快照 + 发起登出的客户端）
+	if resp.UserID > 0 {
+		if client != nil && client.ClientID != "" {
+			notifyClientIDs = append(notifyClientIDs, client.ClientID)
+		}
+		if len(notifyClientIDs) == 0 && uc.tokenRepo != nil {
+			if ids, err := uc.tokenRepo.ListActiveClientIDsByUser(middleware.SkipTenantScope(ctx), resp.UserID); err == nil {
+				notifyClientIDs = append(notifyClientIDs, ids...)
+			}
+		}
+		go uc.notifyBackChannelLogoutClients(context.Background(), resp.UserID, targetSessionID, cleanStringSlice(notifyClientIDs))
+	}
+
 	return resp, nil
+}
+
+// BackChannelLogoutClaims 符合 OIDC Back-Channel Logout 1.0 §2.4 规范的 logout_token 载荷。
+type BackChannelLogoutClaims struct {
+	Events map[string]struct{} `json:"events"`
+	SID    string              `json:"sid,omitempty"`
+	jwt.RegisteredClaims
+}
+
+const backChannelLogoutEventURI = "http://schemas.openid.net/event/backchannel-logout"
+
+// NotifyBackChannelLogout 向指定用户所有拥有活跃令牌且配置了 backchannel_logout_uri 的客户端异步推送 logout_token。
+func (uc *OIDCUsecase) NotifyBackChannelLogout(ctx context.Context, userID int64, sessionID int64) {
+	if uc == nil || uc.tokenRepo == nil || userID <= 0 {
+		return
+	}
+	clientIDs, err := uc.tokenRepo.ListActiveClientIDsByUser(middleware.SkipTenantScope(ctx), userID)
+	if err != nil || len(clientIDs) == 0 {
+		return
+	}
+	uc.notifyBackChannelLogoutClients(ctx, userID, sessionID, clientIDs)
+}
+
+func (uc *OIDCUsecase) notifyBackChannelLogoutClients(ctx context.Context, userID int64, sessionID int64, clientIDs []string) {
+	if uc == nil || uc.clientRepo == nil || uc.certRepo == nil || userID <= 0 || len(clientIDs) == 0 {
+		return
+	}
+	baseCtx := middleware.SkipTenantScope(ctx)
+
+	signingKey, err := uc.certRepo.GetOrCreateActiveKey(baseCtx, 0, KeyTypeOIDC)
+	if err != nil {
+		slog.Warn("Back-Channel Logout 获取签名密钥失败", "user_id", userID, "error", err)
+		return
+	}
+	rsaPriv, ok := signingKey.PrivateKey.(*rsa.PrivateKey)
+	if !ok {
+		return
+	}
+
+	httpClient := newSafeHTTPClient(5 * time.Second)
+	now := time.Now()
+	issuer := strings.TrimRight(uc.issuer, "/")
+
+	for _, cid := range clientIDs {
+		cli, err := uc.clientRepo.FindByClientID(baseCtx, cid)
+		if err != nil || cli == nil || cli.Status != 1 || strings.TrimSpace(cli.BackchannelLogoutURI) == "" {
+			continue
+		}
+		claims := BackChannelLogoutClaims{
+			Events: map[string]struct{}{backChannelLogoutEventURI: {}},
+			RegisteredClaims: jwt.RegisteredClaims{
+				Issuer:    issuer,
+				Subject:   strconv.FormatInt(userID, 10),
+				Audience:  jwt.ClaimStrings{cli.ClientID},
+				IssuedAt:  jwt.NewNumericDate(now),
+				ExpiresAt: jwt.NewNumericDate(now.Add(2 * time.Minute)),
+				ID:        uuid.NewString(),
+			},
+		}
+		if sessionID > 0 {
+			claims.SID = strconv.FormatInt(sessionID, 10)
+		} else if cli.BackchannelLogoutSessionRequired {
+			claims.SID = fmt.Sprintf("u:%d", userID)
+		}
+
+		tok := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+		tok.Header["kid"] = signingKey.KeyID
+		tok.Header["typ"] = "logout+jwt"
+		signed, err := tok.SignedString(rsaPriv)
+		if err != nil {
+			continue
+		}
+
+		form := url.Values{}
+		form.Set("logout_token", signed)
+		req, err := http.NewRequestWithContext(baseCtx, http.MethodPost, cli.BackchannelLogoutURI, strings.NewReader(form.Encode()))
+		if err != nil {
+			continue
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			slog.Warn("Back-Channel Logout 投递失败", "client_id", cli.ClientID, "uri", cli.BackchannelLogoutURI, "error", err)
+			continue
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			slog.Warn("Back-Channel Logout 对端返回非 2xx", "client_id", cli.ClientID, "status", resp.StatusCode)
+		}
+	}
 }
 
 func (uc *OIDCUsecase) verifyEndSessionIDToken(ctx context.Context, raw string) (*IDTokenClaims, *ent.OAuthClient, error) {
@@ -3756,22 +3949,27 @@ func (uc *OIDCUsecase) DiscoveryFromProto(ctx context.Context) (*v1.DiscoveryRes
 		return nil, ErrOIDCNotConfigured
 	}
 	return &v1.DiscoveryResponse{
-		Issuer:                            doc.Issuer,
-		AuthorizationEndpoint:             doc.AuthorizationEndpoint,
-		TokenEndpoint:                     doc.TokenEndpoint,
-		UserinfoEndpoint:                  doc.UserInfoEndpoint,
-		JwksUri:                           doc.JWKSURI,
-		ResponseTypesSupported:            doc.ResponseTypesSupported,
-		SubjectTypesSupported:             doc.SubjectTypesSupported,
-		IdTokenSigningAlgValuesSupported:  doc.IDTokenSigningAlgValuesSupported,
-		ScopesSupported:                   doc.ScopesSupported,
-		TokenEndpointAuthMethodsSupported: doc.TokenEndpointAuthMethodsSupported,
-		ClaimsSupported:                   doc.ClaimsSupported,
-		EndSessionEndpoint:                doc.EndSessionEndpoint,
-		RevocationEndpoint:                doc.RevocationEndpoint,
-		IntrospectionEndpoint:             doc.IntrospectionEndpoint,
-		GrantTypesSupported:               doc.GrantTypesSupported,
-		CodeChallengeMethodsSupported:     doc.CodeChallengeMethodsSupported,
+		Issuer:                             doc.Issuer,
+		AuthorizationEndpoint:              doc.AuthorizationEndpoint,
+		TokenEndpoint:                      doc.TokenEndpoint,
+		UserinfoEndpoint:                   doc.UserInfoEndpoint,
+		JwksUri:                            doc.JWKSURI,
+		ResponseTypesSupported:             doc.ResponseTypesSupported,
+		SubjectTypesSupported:              doc.SubjectTypesSupported,
+		IdTokenSigningAlgValuesSupported:   doc.IDTokenSigningAlgValuesSupported,
+		ScopesSupported:                    doc.ScopesSupported,
+		TokenEndpointAuthMethodsSupported:  doc.TokenEndpointAuthMethodsSupported,
+		ClaimsSupported:                    doc.ClaimsSupported,
+		EndSessionEndpoint:                 doc.EndSessionEndpoint,
+		RevocationEndpoint:                 doc.RevocationEndpoint,
+		IntrospectionEndpoint:              doc.IntrospectionEndpoint,
+		GrantTypesSupported:                doc.GrantTypesSupported,
+		CodeChallengeMethodsSupported:      doc.CodeChallengeMethodsSupported,
+		BackchannelLogoutSupported:         doc.BackchannelLogoutSupported,
+		BackchannelLogoutSessionSupported:  doc.BackchannelLogoutSessionSupported,
+		PushedAuthorizationRequestEndpoint: doc.PushedAuthorizationRequestEndpoint,
+		DeviceAuthorizationEndpoint:        doc.DeviceAuthorizationEndpoint,
+		DpopSigningAlgValuesSupported:      doc.DPoPSigningAlgValuesSupported,
 	}, nil
 }
 

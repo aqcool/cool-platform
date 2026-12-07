@@ -45,6 +45,16 @@ message DiscoveryResponse {
   repeated string grant_types_supported = 15;
   // 支持的 PKCE 算法
   repeated string code_challenge_methods_supported = 16;
+  // 是否支持 OIDC Back-Channel Logout
+  bool backchannel_logout_supported = 17;
+  // 是否支持 Back-Channel Logout 会话标识 (sid)
+  bool backchannel_logout_session_supported = 18;
+  // Pushed Authorization Request 端点 (RFC 9126)
+  string pushed_authorization_request_endpoint = 19;
+  // Device Authorization 端点 (RFC 8628)
+  string device_authorization_endpoint = 20;
+  // 支持的 DPoP 签名算法 (RFC 9449)
+  repeated string dpop_signing_alg_values_supported = 21;
 }
 
 // ==================== JWKS ====================

@@ -250,6 +250,17 @@ func (r *accountRepo) ActivatePendingAccount(ctx context.Context, userID int64, 
 	return err
 }
 
+// UpdateDeletionScheduledAt sets or clears the self-deletion cooldown expiration timestamp.
+func (r *accountRepo) UpdateDeletionScheduledAt(ctx context.Context, userID int64, scheduledAt *time.Time) error {
+	q := r.data.db.Account.UpdateOneID(userID)
+	if scheduledAt == nil {
+		q.ClearDeletionScheduledAt()
+	} else {
+		q.SetDeletionScheduledAt(*scheduledAt)
+	}
+	return q.Exec(ctx)
+}
+
 // UpdateLockedUntil sets or clears the account lockout expiration timestamp.
 func (r *accountRepo) UpdateLockedUntil(ctx context.Context, userID int64, lockedUntil *time.Time) error {
 	q := r.data.db.Account.UpdateOneID(userID)

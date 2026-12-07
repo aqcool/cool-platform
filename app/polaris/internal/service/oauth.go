@@ -182,18 +182,33 @@ func injectBasicAuthIfAbsent(r *http.Request, clientID, clientSecret string) {
 	r.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(creds)))
 }
 
-// AuthorizeHTTP 标准 OIDC 浏览器授权端点（浏览器请求走 302，携带 Bearer 且非 HTML 的一等 SPA 请求返回 JSON）。
+// AuthorizeHTTP 标准 OIDC 浏览器授权端点（支持 PAR request_uri、浏览器 302 与一等 SPA JSON）。
 func (s *OAuthService) AuthorizeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	req := &v1.AuthorizeRequest{
-		ClientId:            q.Get("client_id"),
-		RedirectUri:         q.Get("redirect_uri"),
-		ResponseType:        q.Get("response_type"),
-		Scope:               q.Get("scope"),
-		State:               q.Get("state"),
-		CodeChallenge:       q.Get("code_challenge"),
-		CodeChallengeMethod: q.Get("code_challenge_method"),
-		Nonce:               q.Get("nonce"),
+	var req *v1.AuthorizeRequest
+	if requestURI := strings.TrimSpace(q.Get("request_uri")); requestURI != "" {
+		resolved, err := s.authUsecase.ResolvePushedAuthorizationRequest(r.Context(), q.Get("client_id"), requestURI)
+		if err != nil {
+			writeOAuthError(w, err)
+			return
+		}
+		req = resolved
+	} else {
+		clientID := q.Get("client_id")
+		if requirePAR, _ := s.authUsecase.CheckClientRequirePAR(r.Context(), clientID); requirePAR {
+			writeOAuthError(w, biz.NewOAuthError(biz.OAuthErrInvalidRequest, "该客户端要求使用 PAR（request_uri）发起授权"))
+			return
+		}
+		req = &v1.AuthorizeRequest{
+			ClientId:            clientID,
+			RedirectUri:         q.Get("redirect_uri"),
+			ResponseType:        q.Get("response_type"),
+			Scope:               q.Get("scope"),
+			State:               q.Get("state"),
+			CodeChallenge:       q.Get("code_challenge"),
+			CodeChallengeMethod: q.Get("code_challenge_method"),
+			Nonce:               q.Get("nonce"),
+		}
 	}
 
 	claims, hasUser := authn.FromContext(r.Context())
@@ -232,6 +247,7 @@ func (s *OAuthService) TokenHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Pragma", "no-cache")
 
 	req := &v1.TokenRequest{}
+	var subjectToken, subjectTokenType, audience, deviceCode string
 	if isFormURLEncoded(r) {
 		if err := r.ParseForm(); err != nil {
 			writeOAuthError(w, biz.NewOAuthError(biz.OAuthErrInvalidRequest, "请求表单解析失败"))
@@ -245,11 +261,79 @@ func (s *OAuthService) TokenHTTP(w http.ResponseWriter, r *http.Request) {
 		req.CodeVerifier = r.FormValue("code_verifier")
 		req.RefreshToken = r.FormValue("refresh_token")
 		req.Scope = r.FormValue("scope")
+		subjectToken = r.FormValue("subject_token")
+		subjectTokenType = r.FormValue("subject_token_type")
+		audience = r.FormValue("audience")
+		deviceCode = r.FormValue("device_code")
 	} else {
-		if err := json.NewDecoder(r.Body).Decode(req); err != nil && !stderrors.Is(err, io.EOF) {
+		var body struct {
+			GrantType        string `json:"grant_type"`
+			Code             string `json:"code"`
+			ClientID         string `json:"client_id"`
+			ClientSecret     string `json:"client_secret"`
+			RedirectURI      string `json:"redirect_uri"`
+			CodeVerifier     string `json:"code_verifier"`
+			RefreshToken     string `json:"refresh_token"`
+			Scope            string `json:"scope"`
+			SubjectToken     string `json:"subject_token"`
+			SubjectTokenType string `json:"subject_token_type"`
+			Audience         string `json:"audience"`
+			DeviceCode       string `json:"device_code"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !stderrors.Is(err, io.EOF) {
 			writeOAuthError(w, biz.NewOAuthError(biz.OAuthErrInvalidRequest, "请求体 JSON 解析失败"))
 			return
 		}
+		req.GrantType = body.GrantType
+		req.Code = body.Code
+		req.ClientId = body.ClientID
+		req.ClientSecret = body.ClientSecret
+		req.RedirectUri = body.RedirectURI
+		req.CodeVerifier = body.CodeVerifier
+		req.RefreshToken = body.RefreshToken
+		req.Scope = body.Scope
+		subjectToken = body.SubjectToken
+		subjectTokenType = body.SubjectTokenType
+		audience = body.Audience
+		deviceCode = body.DeviceCode
+	}
+
+	// RFC 9449 DPoP 校验
+	dpopHeader := strings.TrimSpace(r.Header.Get("DPoP"))
+	if dpopHeader != "" || s.authUsecase.CheckClientRequireDPoP(r.Context(), req.ClientId) {
+		if _, err := biz.VerifyDPoPProof(dpopHeader, r.Method, ""); err != nil {
+			writeOAuthError(w, err)
+			return
+		}
+	}
+
+	// RFC 8693 Token Exchange
+	if req.GrantType == biz.GrantTypeTokenExchange {
+		exResp, err := s.authUsecase.ExchangeToken(r.Context(), &biz.TokenExchangeRequest{
+			ClientID:         req.ClientId,
+			ClientSecret:     req.ClientSecret,
+			SubjectToken:     subjectToken,
+			SubjectTokenType: subjectTokenType,
+			Audience:         audience,
+			Scope:            req.Scope,
+		})
+		if err != nil {
+			writeOAuthError(w, err)
+			return
+		}
+		writeOAuthJSON(w, http.StatusOK, exResp)
+		return
+	}
+
+	// RFC 8628 Device Code Polling
+	if req.GrantType == biz.GrantTypeDeviceCode {
+		devResp, err := s.authUsecase.PollDeviceToken(r.Context(), req.ClientId, deviceCode)
+		if err != nil {
+			writeOAuthError(w, err)
+			return
+		}
+		writeOAuthJSON(w, http.StatusOK, devResp)
+		return
 	}
 
 	resp, err := s.authUsecase.TokenFromProto(r.Context(), req)
@@ -273,6 +357,79 @@ func (s *OAuthService) TokenHTTP(w http.ResponseWriter, r *http.Request) {
 		payload["id_token"] = resp.IdToken
 	}
 	writeOAuthJSON(w, http.StatusOK, payload)
+}
+
+// PARHTTP 实现 RFC 9126 Pushed Authorization Requests 端点（POST /oauth/par）。
+func (s *OAuthService) PARHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if err := r.ParseForm(); err != nil {
+		writeOAuthError(w, biz.NewOAuthError(biz.OAuthErrInvalidRequest, "PAR 请求表单解析失败"))
+		return
+	}
+	clientID := r.FormValue("client_id")
+	clientSecret := r.FormValue("client_secret")
+	if u, p, ok := r.BasicAuth(); ok {
+		clientID, clientSecret = u, p
+	}
+	resp, err := s.authUsecase.PushAuthorizationRequest(r.Context(), clientID, clientSecret, &v1.AuthorizeRequest{
+		ClientId:            clientID,
+		RedirectUri:         r.FormValue("redirect_uri"),
+		ResponseType:        r.FormValue("response_type"),
+		Scope:               r.FormValue("scope"),
+		State:               r.FormValue("state"),
+		CodeChallenge:       r.FormValue("code_challenge"),
+		CodeChallengeMethod: r.FormValue("code_challenge_method"),
+		Nonce:               r.FormValue("nonce"),
+	})
+	if err != nil {
+		writeOAuthError(w, err)
+		return
+	}
+	writeOAuthJSON(w, http.StatusCreated, resp)
+}
+
+// DeviceAuthorizationHTTP 实现 RFC 8628 设备授权请求端点（POST /oauth/device_authorization）。
+func (s *OAuthService) DeviceAuthorizationHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	_ = r.ParseForm()
+	clientID := r.FormValue("client_id")
+	scope := r.FormValue("scope")
+	if clientID == "" {
+		var body struct {
+			ClientID string `json:"client_id"`
+			Scope    string `json:"scope"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		clientID, scope = body.ClientID, body.Scope
+	}
+	resp, err := s.authUsecase.CreateDeviceAuthorization(r.Context(), clientID, scope)
+	if err != nil {
+		writeOAuthError(w, err)
+		return
+	}
+	writeOAuthJSON(w, http.StatusOK, resp)
+}
+
+// DeviceApproveHTTP 处理已登录用户在 /auth/device 页面提交的确认/拒绝动作（POST /v1/oauth/device/approve）。
+func (s *OAuthService) DeviceApproveHTTP(w http.ResponseWriter, r *http.Request) {
+	claims, ok := authn.FromContext(r.Context())
+	if !ok || claims.UserID <= 0 {
+		writeOAuthError(w, authn.ErrUnauthorized)
+		return
+	}
+	var body struct {
+		UserCode string `json:"user_code"`
+		Approve  bool   `json:"approve"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.UserCode) == "" {
+		writeOAuthError(w, biz.NewOAuthError(biz.OAuthErrInvalidRequest, "缺少 user_code"))
+		return
+	}
+	if err := s.authUsecase.ApproveDeviceAuthorization(r.Context(), body.UserCode, claims.UserID, claims.TenantID, body.Approve); err != nil {
+		writeOAuthError(w, err)
+		return
+	}
+	writeOAuthJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // IntrospectHTTP 标准 RFC 7662 Token 内省端点（兼容 form-urlencoded / JSON 与 HTTP Basic / Post 客户端凭据）。

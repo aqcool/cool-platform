@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+message UserAttributeSchema {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string key = 3;
+  string label = 4;
+  string value_type = 5;
+  bool required = 6;
+  bool user_editable = 7;
+  string oidc_claim = 8;
+  repeated string enum_options = 9;
+  int32 sort = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message CreateAttributeSchemaRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string label = 2 [(google.api.field_behavior) = REQUIRED];
+  string value_type = 3;
+  bool required = 4;
+  bool user_editable = 5;
+  string oidc_claim = 6;
+  repeated string enum_options = 7;
+  int32 sort = 8;
+}
+
+message UpdateAttributeSchemaRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string label = 2;
+  string value_type = 3;
+  optional bool required = 4;
+  optional bool user_editable = 5;
+  optional string oidc_claim = 6;
+  repeated string enum_options = 7;
+  bool update_enum_options = 8;
+  optional int32 sort = 9;
+}
+
+message DeleteAttributeSchemaRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListAttributeSchemasResponse {
+  repeated UserAttributeSchema items = 1;
+}
+
+service AttributeSchemaService {
+  rpc ListAttributeSchemas(google.protobuf.Empty) returns (ListAttributeSchemasResponse) {
+    option (google.api.http) = {
+      get: "/v1/attribute-schemas"
+    };
+  }
+
+  rpc CreateAttributeSchema(CreateAttributeSchemaRequest) returns (UserAttributeSchema) {
+    option (google.api.http) = {
+      post: "/v1/attribute-schemas"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAttributeSchema(UpdateAttributeSchemaRequest) returns (UserAttributeSchema) {
+    option (google.api.http) = {
+      post: "/v1/attribute-schemas/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteAttributeSchema(DeleteAttributeSchemaRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/attribute-schemas/{id}/delete"
+      body: "*"
+    };
+  }
+}

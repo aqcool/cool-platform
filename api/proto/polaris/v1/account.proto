@@ -45,6 +45,10 @@ message Account {
   int64 primary_group_id = 28;
   // Whether the user must change password on next login.
   bool must_change_password = 29;
+  // Tenant-defined custom user attributes JSON object.
+  string custom_attributes = 30;
+  // Scheduled self-deletion timestamp (cool-down period).
+  google.protobuf.Timestamp deletion_scheduled_at = 31;
 }
 
 message CreateAccountRequest {
@@ -316,4 +320,93 @@ service AccountService {
       body: "*"
     };
   }
+
+  rpc BatchImportAccounts(BatchImportAccountsRequest) returns (BatchImportAccountsResponse) {
+    option (google.api.http) = {
+      post: "/v1/account/batch-import"
+      body: "*"
+    };
+  }
+
+  rpc ExportAccounts(ExportAccountsRequest) returns (ExportAccountsResponse) {
+    option (google.api.http) = {
+      get: "/v1/account/export"
+    };
+  }
+
+  rpc RequestAccountDeletion(RequestAccountDeletionRequest) returns (RequestAccountDeletionResponse) {
+    option (google.api.http) = {
+      post: "/v1/account/deletion/request"
+      body: "*"
+    };
+  }
+
+  rpc CancelAccountDeletion(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/account/deletion/cancel"
+      body: "*"
+    };
+  }
+
+  rpc ExportMyData(google.protobuf.Empty) returns (ExportMyDataResponse) {
+    option (google.api.http) = {
+      get: "/v1/account/export-my-data"
+    };
+  }
+}
+
+message RequestAccountDeletionRequest {
+  string password = 1;
+  string reason = 2;
+}
+
+message RequestAccountDeletionResponse {
+  google.protobuf.Timestamp deletion_scheduled_at = 1;
+  int32 cooldown_days = 2;
+}
+
+message ExportMyDataResponse {
+  string filename = 1;
+  string content_type = 2;
+  string json_content = 3;
+}
+
+message BatchImportAccountRow {
+  string username = 1;
+  string real_name = 2;
+  string email = 3;
+  string mobile = 4;
+  string password = 5;
+  repeated int64 role_ids = 6;
+  int64 group_id = 7;
+}
+
+message BatchImportAccountsRequest {
+  repeated BatchImportAccountRow rows = 1;
+  bool skip_existing = 2;
+  bool must_change_password = 3;
+}
+
+message BatchImportAccountError {
+  int32 row_index = 1;
+  string username = 2;
+  string message = 3;
+}
+
+message BatchImportAccountsResponse {
+  int32 created_count = 1;
+  int32 skipped_count = 2;
+  repeated BatchImportAccountError errors = 3;
+}
+
+message ExportAccountsRequest {
+  string keyword = 1;
+  int32 status = 2;
+}
+
+message ExportAccountsResponse {
+  string filename = 1;
+  string content_type = 2;
+  string csv_content = 3;
+  int32 total = 4;
 }

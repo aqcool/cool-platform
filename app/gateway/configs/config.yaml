@@ -33,6 +33,16 @@ endpoints:
       - target: localhost:8300
     middlewares: []
 
+  - path: /saml/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
+  - path: /scim/v2/*
+    backend:
+      - target: localhost:8300
+    middlewares: []
+
   # === 身份与权限服务（平台基础 API，挂在根路径 /v1/*，原样转发）===
   - path: /v1/*
     backend:

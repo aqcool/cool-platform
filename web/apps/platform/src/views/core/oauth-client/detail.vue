@@ -138,6 +138,8 @@ const form = reactive({
   homepage_url: '',
   redirect_uris: [''] as string[],
   post_logout_redirect_uris: [''] as string[],
+  backchannel_logout_uri: '',
+  backchannel_logout_session_required: false,
   custom_data: '',
   grant_types: [] as string[],
   require_pkce: false,
@@ -219,6 +221,8 @@ function hydrateForm(record: OAuthClient) {
   form.post_logout_redirect_uris = record.post_logout_redirect_uris?.length
     ? [...record.post_logout_redirect_uris]
     : [''];
+  form.backchannel_logout_uri = record.backchannel_logout_uri || '';
+  form.backchannel_logout_session_required = Boolean(record.backchannel_logout_session_required);
   form.custom_data = formatJsonObjectText(record.custom_data);
   form.grant_types = [...(record.grant_types || [])];
   form.require_pkce = Boolean(record.require_pkce);
@@ -239,6 +243,8 @@ function snapshotForm() {
     homepage_url: form.homepage_url,
     redirect_uris: form.redirect_uris.map((u) => u.trim()).filter(Boolean),
     post_logout_redirect_uris: form.post_logout_redirect_uris.map((u) => u.trim()).filter(Boolean),
+    backchannel_logout_uri: form.backchannel_logout_uri.trim(),
+    backchannel_logout_session_required: form.backchannel_logout_session_required,
     custom_data: form.custom_data.trim(),
     grant_types: [...form.grant_types],
     require_pkce: form.require_pkce,
@@ -433,6 +439,8 @@ async function handleAutoSave() {
       update_redirect_uris: true,
       post_logout_redirect_uris: postLogoutRedirectUris,
       update_post_logout_redirect_uris: true,
+      backchannel_logout_uri: form.backchannel_logout_uri.trim(),
+      backchannel_logout_session_required: form.backchannel_logout_session_required,
       custom_data: jsonCheck.normalized ? JSON.stringify(JSON.parse(jsonCheck.normalized)) : '',
       grant_types: [...form.grant_types],
       require_pkce: form.require_pkce,
@@ -768,6 +776,35 @@ onMounted(async () => {
                     <PlusCircle class="h-3.5 w-3.5" />
                     新增
                   </button>
+                </div>
+              </div>
+
+              <!-- Back-Channel Logout -->
+              <div class="grid grid-cols-1 gap-2 md:grid-cols-[180px_1fr] md:items-start">
+                <div class="md:pt-2">
+                  <Label>Back-Channel 登出 URI</Label>
+                </div>
+                <div class="space-y-2.5">
+                  <Input
+                    v-model="form.backchannel_logout_uri"
+                    :disabled="isReadOnly"
+                    placeholder="https://your.app.com/v1/auth/backchannel-logout"
+                    class="font-mono text-xs"
+                    @blur="handleAutoSave"
+                  />
+                  <label class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Switch
+                      :model-value="form.backchannel_logout_session_required"
+                      :disabled="isReadOnly"
+                      @update:model-value="
+                        (v) => {
+                          form.backchannel_logout_session_required = Boolean(v);
+                          handleAutoSave();
+                        }
+                      "
+                    />
+                    <span>登出令牌要求携带会话 ID（sid）</span>
+                  </label>
                 </div>
               </div>
 

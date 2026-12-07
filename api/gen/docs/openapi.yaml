@@ -200,6 +200,24 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.AccountAccess'
+    /v1/account/batch-import:
+        post:
+            tags:
+                - AccountService
+            operationId: AccountService_BatchImportAccounts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.BatchImportAccountsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.BatchImportAccountsResponse'
     /v1/account/change-password:
         post:
             tags:
@@ -312,6 +330,37 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/account/deletion/cancel:
+        post:
+            tags:
+                - AccountService
+            operationId: AccountService_CancelAccountDeletion
+            requestBody:
+                content:
+                    application/json: {}
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/account/deletion/request:
+        post:
+            tags:
+                - AccountService
+            operationId: AccountService_RequestAccountDeletion
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.RequestAccountDeletionRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.RequestAccountDeletionResponse'
     /v1/account/detail:
         get:
             tags:
@@ -329,6 +378,40 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.Account'
+    /v1/account/export:
+        get:
+            tags:
+                - AccountService
+            operationId: AccountService_ExportAccounts
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ExportAccountsResponse'
+    /v1/account/export-my-data:
+        get:
+            tags:
+                - AccountService
+            operationId: AccountService_ExportMyData
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ExportMyDataResponse'
     /v1/account/list:
         get:
             tags:
@@ -1024,6 +1107,80 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/mindcore.v1.ListArtifactVersionsResponse'
+    /v1/attribute-schemas:
+        get:
+            tags:
+                - AttributeSchemaService
+            operationId: AttributeSchemaService_ListAttributeSchemas
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListAttributeSchemasResponse'
+        post:
+            tags:
+                - AttributeSchemaService
+            operationId: AttributeSchemaService_CreateAttributeSchema
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateAttributeSchemaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.UserAttributeSchema'
+    /v1/attribute-schemas/{id}:
+        post:
+            tags:
+                - AttributeSchemaService
+            operationId: AttributeSchemaService_UpdateAttributeSchema
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.UpdateAttributeSchemaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.UserAttributeSchema'
+    /v1/attribute-schemas/{id}/delete:
+        post:
+            tags:
+                - AttributeSchemaService
+            operationId: AttributeSchemaService_DeleteAttributeSchema
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.DeleteAttributeSchemaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /v1/audit/logs:
         get:
             tags:
@@ -1160,6 +1317,104 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.AuditLogEntry'
+    /v1/auth-hooks:
+        get:
+            tags:
+                - AuthHookService
+            operationId: AuthHookService_ListAuthHooks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListAuthHooksResponse'
+        post:
+            tags:
+                - AuthHookService
+            operationId: AuthHookService_CreateAuthHook
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateAuthHookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.CreateAuthHookResponse'
+    /v1/auth-hooks/{id}:
+        post:
+            tags:
+                - AuthHookService
+            operationId: AuthHookService_UpdateAuthHook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.UpdateAuthHookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.AuthHookConfig'
+    /v1/auth-hooks/{id}/delete:
+        post:
+            tags:
+                - AuthHookService
+            operationId: AuthHookService_DeleteAuthHook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.DeleteAuthHookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/auth-hooks/{id}/test:
+        post:
+            tags:
+                - AuthHookService
+            operationId: AuthHookService_TestAuthHook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.TestAuthHookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.TestAuthHookResponse'
     /v1/auth/2fa/backup-codes:
         post:
             tags:
@@ -1307,6 +1562,25 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.CheckIdentityResponse'
+    /v1/auth/impersonate:
+        post:
+            tags:
+                - AuthService
+            description: ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+            operationId: AuthService_ImpersonateAccount
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.ImpersonateAccountRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ImpersonateAccountResponse'
     /v1/auth/login:
         post:
             tags:
@@ -1354,6 +1628,44 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/auth/magic-link/send:
+        post:
+            tags:
+                - AuthService
+            description: SendMagicLink 发送邮箱免密登录一次性链接
+            operationId: AuthService_SendMagicLink
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.SendMagicLinkRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.SendMagicLinkResponse'
+    /v1/auth/magic-link/verify:
+        post:
+            tags:
+                - AuthService
+            description: VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+            operationId: AuthService_VerifyMagicLink
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.VerifyMagicLinkRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.AuthLoginResponse'
     /v1/auth/refresh:
         post:
             tags:
@@ -1626,6 +1938,62 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.VerifyCaptchaResponse'
+    /v1/certificates:
+        get:
+            tags:
+                - CertificateService
+            operationId: CertificateService_ListCertificates
+            parameters:
+                - name: type
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListCertificatesResponse'
+    /v1/certificates/rotate:
+        post:
+            tags:
+                - CertificateService
+            operationId: CertificateService_RotateCertificate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.RotateCertificateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.RotateCertificateResponse'
+    /v1/certificates/{id}/revoke:
+        post:
+            tags:
+                - CertificateService
+            operationId: CertificateService_RevokeCertificate
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.RevokeCertificateRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /v1/configuration/batch-update:
         post:
             tags:
@@ -2070,6 +2438,149 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/mindcore.v1.ListDatabaseRecordsResponse'
+    /v1/directory-sync/logs:
+        get:
+            tags:
+                - DirectorySyncService
+            operationId: DirectorySyncService_ListDirectorySyncLogs
+            parameters:
+                - name: providerId
+                  in: query
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListDirectorySyncLogsResponse'
+    /v1/directory-sync/trigger:
+        post:
+            tags:
+                - DirectorySyncService
+            operationId: DirectorySyncService_TriggerDirectorySync
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.TriggerDirectorySyncRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.DirectorySyncLogItem'
+    /v1/domains:
+        get:
+            tags:
+                - DomainService
+            operationId: DomainService_ListDomains
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListDomainsResponse'
+        post:
+            tags:
+                - DomainService
+            operationId: DomainService_CreateDomain
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateDomainRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.TenantDomain'
+    /v1/domains/{id}/bind-provider:
+        post:
+            tags:
+                - DomainService
+            operationId: DomainService_BindDomainProvider
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.BindDomainProviderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.TenantDomain'
+    /v1/domains/{id}/delete:
+        post:
+            tags:
+                - DomainService
+            operationId: DomainService_DeleteDomain
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.DeleteDomainRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/domains/{id}/verify:
+        post:
+            tags:
+                - DomainService
+            operationId: DomainService_VerifyDomain
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.VerifyDomainRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.VerifyDomainResponse'
     /v1/evaluation/case/add:
         post:
             tags:
@@ -2991,6 +3502,93 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/mindcore.v1.GetIntegrationUsageTrendResponse'
+    /v1/invitations:
+        get:
+            tags:
+                - InvitationService
+            operationId: InvitationService_ListInvitations
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: status
+                  in: query
+                  schema:
+                    type: string
+                - name: email
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListInvitationsResponse'
+        post:
+            tags:
+                - InvitationService
+            operationId: InvitationService_CreateInvitation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateInvitationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.CreateInvitationResponse'
+    /v1/invitations/accept:
+        post:
+            tags:
+                - InvitationService
+            operationId: InvitationService_AcceptInvitation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.AcceptInvitationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.AcceptInvitationResponse'
+    /v1/invitations/{id}/revoke:
+        post:
+            tags:
+                - InvitationService
+            operationId: InvitationService_RevokeInvitation
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.RevokeInvitationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /v1/knowledge/chunk/create:
         post:
             tags:
@@ -4449,6 +5047,42 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.PublicLoginConfig'
+    /v1/public/hrd/resolve:
+        post:
+            tags:
+                - DomainService
+            operationId: DomainService_ResolveHomeRealm
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.ResolveHomeRealmRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ResolveHomeRealmResponse'
+    /v1/public/invitations/{token}:
+        get:
+            tags:
+                - InvitationService
+            operationId: InvitationService_GetInvitationInfo
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.GetInvitationInfoResponse'
     /v1/role/create:
         post:
             tags:
@@ -4674,6 +5308,142 @@ paths:
                   in: query
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/saml/apps:
+        get:
+            tags:
+                - SamlService
+            operationId: SamlService_ListSamlApps
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListSamlAppsResponse'
+        post:
+            tags:
+                - SamlService
+            operationId: SamlService_CreateSamlApp
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateSamlAppRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.SamlApplication'
+    /v1/saml/apps/{id}:
+        post:
+            tags:
+                - SamlService
+            operationId: SamlService_UpdateSamlApp
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.UpdateSamlAppRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.SamlApplication'
+    /v1/saml/apps/{id}/delete:
+        post:
+            tags:
+                - SamlService
+            operationId: SamlService_DeleteSamlApp
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.DeleteSamlAppRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/saml/idp-metadata:
+        get:
+            tags:
+                - SamlService
+            operationId: SamlService_GetSamlIdpMetadata
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.SamlIdpMetadataResponse'
+    /v1/scim/tokens:
+        get:
+            tags:
+                - DirectorySyncService
+            operationId: DirectorySyncService_ListScimTokens
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListScimTokensResponse'
+        post:
+            tags:
+                - DirectorySyncService
+            operationId: DirectorySyncService_CreateScimToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateScimTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.CreateScimTokenResponse'
+    /v1/scim/tokens/{id}/revoke:
+        post:
+            tags:
+                - DirectorySyncService
+            operationId: DirectorySyncService_RevokeScimToken
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.RevokeScimTokenRequest'
+                required: true
             responses:
                 "200":
                     description: OK
@@ -5338,6 +6108,156 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.StartRegistrationResponse'
+    /v1/webhook-deliveries/{id}/replay:
+        post:
+            tags:
+                - WebhookService
+            operationId: WebhookService_ReplayWebhookDelivery
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.ReplayWebhookDeliveryRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.WebhookDeliveryRecord'
+    /v1/webhooks:
+        get:
+            tags:
+                - WebhookService
+            operationId: WebhookService_ListWebhooks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListWebhooksResponse'
+        post:
+            tags:
+                - WebhookService
+            operationId: WebhookService_CreateWebhook
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.CreateWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.CreateWebhookResponse'
+    /v1/webhooks/{id}:
+        post:
+            tags:
+                - WebhookService
+            operationId: WebhookService_UpdateWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.UpdateWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.WebhookConfig'
+    /v1/webhooks/{id}/delete:
+        post:
+            tags:
+                - WebhookService
+            operationId: WebhookService_DeleteWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.DeleteWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /v1/webhooks/{id}/test:
+        post:
+            tags:
+                - WebhookService
+            operationId: WebhookService_TestWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/polaris.v1.TestWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.WebhookDeliveryRecord'
+    /v1/webhooks/{webhookId}/deliveries:
+        get:
+            tags:
+                - WebhookService
+            operationId: WebhookService_ListWebhookDeliveries
+            parameters:
+                - name: webhookId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/polaris.v1.ListWebhookDeliveriesResponse'
     /v1/workflow/cancel-run:
         post:
             tags:
@@ -9444,6 +10364,22 @@ components:
                     readOnly: true
                     type: string
                     format: date-time
+        polaris.v1.AcceptInvitationRequest:
+            required:
+                - token
+            type: object
+            properties:
+                token:
+                    type: string
+        polaris.v1.AcceptInvitationResponse:
+            type: object
+            properties:
+                tenantId:
+                    type: string
+                tenantName:
+                    type: string
+                tenantSlug:
+                    type: string
         polaris.v1.Account:
             type: object
             properties:
@@ -9507,6 +10443,13 @@ components:
                 mustChangePassword:
                     type: boolean
                     description: Whether the user must change password on next login.
+                customAttributes:
+                    type: string
+                    description: Tenant-defined custom user attributes JSON object.
+                deletionScheduledAt:
+                    type: string
+                    description: Scheduled self-deletion timestamp (cool-down period).
+                    format: date-time
         polaris.v1.AccountAccess:
             type: object
             properties:
@@ -9590,6 +10533,38 @@ components:
                     type: object
                     description: 完整的日志记录（JSON）
             description: AuditLogEntry 单条审计日志详情
+        polaris.v1.AuthHookConfig:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                trigger:
+                    type: string
+                url:
+                    type: string
+                timeoutMs:
+                    type: integer
+                    format: int32
+                failPolicy:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                hasSecret:
+                    type: boolean
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
         polaris.v1.AuthLoginRequest:
             required:
                 - identity
@@ -9731,6 +10706,59 @@ components:
                         type: string
                     description: 备用码列表
             description: BackupCodesResponse 备用码响应
+        polaris.v1.BatchImportAccountError:
+            type: object
+            properties:
+                rowIndex:
+                    type: integer
+                    format: int32
+                username:
+                    type: string
+                message:
+                    type: string
+        polaris.v1.BatchImportAccountRow:
+            type: object
+            properties:
+                username:
+                    type: string
+                realName:
+                    type: string
+                email:
+                    type: string
+                mobile:
+                    type: string
+                password:
+                    type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+                groupId:
+                    type: string
+        polaris.v1.BatchImportAccountsRequest:
+            type: object
+            properties:
+                rows:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.BatchImportAccountRow'
+                skipExisting:
+                    type: boolean
+                mustChangePassword:
+                    type: boolean
+        polaris.v1.BatchImportAccountsResponse:
+            type: object
+            properties:
+                createdCount:
+                    type: integer
+                    format: int32
+                skippedCount:
+                    type: integer
+                    format: int32
+                errors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.BatchImportAccountError'
         polaris.v1.BatchUpdateConfigurationsRequest:
             type: object
             properties:
@@ -9738,6 +10766,15 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/polaris.v1.Configuration'
+        polaris.v1.BindDomainProviderRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                providerId:
+                    type: string
         polaris.v1.BindOAuthRequest:
             required:
                 - provider
@@ -10004,6 +11041,100 @@ components:
                     type: boolean
                 sendInvite:
                     type: boolean
+        polaris.v1.CreateAttributeSchemaRequest:
+            required:
+                - key
+                - label
+            type: object
+            properties:
+                key:
+                    type: string
+                label:
+                    type: string
+                valueType:
+                    type: string
+                required:
+                    type: boolean
+                userEditable:
+                    type: boolean
+                oidcClaim:
+                    type: string
+                enumOptions:
+                    type: array
+                    items:
+                        type: string
+                sort:
+                    type: integer
+                    format: int32
+        polaris.v1.CreateAuthHookRequest:
+            required:
+                - name
+                - trigger
+                - url
+            type: object
+            properties:
+                name:
+                    type: string
+                trigger:
+                    type: string
+                url:
+                    type: string
+                timeoutMs:
+                    type: integer
+                    format: int32
+                failPolicy:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+        polaris.v1.CreateAuthHookResponse:
+            type: object
+            properties:
+                hook:
+                    $ref: '#/components/schemas/polaris.v1.AuthHookConfig'
+                signingSecret:
+                    type: string
+        polaris.v1.CreateDomainRequest:
+            required:
+                - domain
+            type: object
+            properties:
+                domain:
+                    type: string
+                providerId:
+                    type: string
+        polaris.v1.CreateInvitationRequest:
+            type: object
+            properties:
+                email:
+                    type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+                groupIds:
+                    type: array
+                    items:
+                        type: string
+                maxUses:
+                    type: integer
+                    format: int32
+                expireHours:
+                    type: integer
+                    format: int32
+                note:
+                    type: string
+                sendEmail:
+                    type: boolean
+        polaris.v1.CreateInvitationResponse:
+            type: object
+            properties:
+                invitation:
+                    $ref: '#/components/schemas/polaris.v1.TenantInvitation'
+                inviteToken:
+                    type: string
+                inviteUrl:
+                    type: string
         polaris.v1.CreateOAuthClientRequest:
             required:
                 - name
@@ -10139,6 +11270,56 @@ components:
                     format: int32
                 appId:
                     type: string
+        polaris.v1.CreateSamlAppRequest:
+            required:
+                - name
+                - entityId
+                - acsUrl
+            type: object
+            properties:
+                name:
+                    type: string
+                entityId:
+                    type: string
+                acsUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                nameIdFormat:
+                    type: string
+                spCertificate:
+                    type: string
+                signAssertion:
+                    type: boolean
+                signResponse:
+                    type: boolean
+                attributeMapping:
+                    type: object
+                    additionalProperties:
+                        type: string
+        polaris.v1.CreateScimTokenRequest:
+            required:
+                - name
+            type: object
+            properties:
+                name:
+                    type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                expireDays:
+                    type: integer
+                    format: int32
+        polaris.v1.CreateScimTokenResponse:
+            type: object
+            properties:
+                token:
+                    $ref: '#/components/schemas/polaris.v1.ScimTokenItem'
+                rawToken:
+                    type: string
+                scimBaseUrl:
+                    type: string
         polaris.v1.CreateTenantRequest:
             required:
                 - name
@@ -10160,6 +11341,37 @@ components:
                 expireAt:
                     type: string
                     format: date-time
+        polaris.v1.CreateWebhookRequest:
+            required:
+                - name
+                - url
+            type: object
+            properties:
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                headers:
+                    type: object
+                    additionalProperties:
+                        type: string
+                retryMax:
+                    type: integer
+                    format: int32
+                timeoutMs:
+                    type: integer
+                    format: int32
+        polaris.v1.CreateWebhookResponse:
+            type: object
+            properties:
+                webhook:
+                    $ref: '#/components/schemas/polaris.v1.WebhookConfig'
+                signingSecret:
+                    type: string
         polaris.v1.Credential:
             type: object
             properties:
@@ -10192,6 +11404,13 @@ components:
             properties:
                 id:
                     type: string
+        polaris.v1.DeleteAttributeSchemaRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.DeleteAuditLogsRequest:
             required:
                 - logType
@@ -10209,6 +11428,13 @@ components:
                     type: string
                     description: 删除结束时间（Unix 纳秒）
             description: DeleteAuditLogsRequest 删除审计日志
+        polaris.v1.DeleteAuthHookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.DeleteConfigurationRequest:
             required:
                 - key
@@ -10217,6 +11443,13 @@ components:
                 key:
                     type: string
         polaris.v1.DeleteCredentialRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.DeleteDomainRequest:
+            required:
+                - id
             type: object
             properties:
                 id:
@@ -10265,6 +11498,13 @@ components:
             properties:
                 id:
                     type: string
+        polaris.v1.DeleteSamlAppRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.DeleteTenantRequest:
             required:
                 - id
@@ -10272,6 +11512,44 @@ components:
             properties:
                 id:
                     type: string
+        polaris.v1.DeleteWebhookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.DirectorySyncLogItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                providerId:
+                    type: string
+                trigger:
+                    type: string
+                status:
+                    type: string
+                usersCreated:
+                    type: integer
+                    format: int32
+                usersUpdated:
+                    type: integer
+                    format: int32
+                usersDisabled:
+                    type: integer
+                    format: int32
+                groupsSynced:
+                    type: integer
+                    format: int32
+                errorSummary:
+                    type: string
+                startedAt:
+                    type: string
+                    format: date-time
+                finishedAt:
+                    type: string
+                    format: date-time
         polaris.v1.Disable2FARequest:
             required:
                 - code
@@ -10348,6 +11626,23 @@ components:
                     items:
                         type: string
                     description: 支持的 PKCE 算法
+                backchannelLogoutSupported:
+                    type: boolean
+                    description: 是否支持 OIDC Back-Channel Logout
+                backchannelLogoutSessionSupported:
+                    type: boolean
+                    description: 是否支持 Back-Channel Logout 会话标识 (sid)
+                pushedAuthorizationRequestEndpoint:
+                    type: string
+                    description: Pushed Authorization Request 端点 (RFC 9126)
+                deviceAuthorizationEndpoint:
+                    type: string
+                    description: Device Authorization 端点 (RFC 8628)
+                dpopSigningAlgValuesSupported:
+                    type: array
+                    items:
+                        type: string
+                    description: 支持的 DPoP 签名算法 (RFC 9449)
             description: DiscoveryResponse OIDC Discovery 文档 (RFC 8414)
         polaris.v1.Enable2FARequest:
             required:
@@ -10381,6 +11676,27 @@ components:
                     type: boolean
                     description: 是否已登出（redirect_url 为空时此字段为 true）
             description: EndSessionResponse RP-Initiated Logout 响应
+        polaris.v1.ExportAccountsResponse:
+            type: object
+            properties:
+                filename:
+                    type: string
+                contentType:
+                    type: string
+                csvContent:
+                    type: string
+                total:
+                    type: integer
+                    format: int32
+        polaris.v1.ExportMyDataResponse:
+            type: object
+            properties:
+                filename:
+                    type: string
+                contentType:
+                    type: string
+                jsonContent:
+                    type: string
         polaris.v1.FinishAuthenticationRequest:
             type: object
             properties:
@@ -10479,6 +11795,26 @@ components:
                     type: array
                     items:
                         type: string
+        polaris.v1.GetInvitationInfoResponse:
+            type: object
+            properties:
+                tenantName:
+                    type: string
+                tenantSlug:
+                    type: string
+                tenantLogo:
+                    type: string
+                email:
+                    type: string
+                invitedByName:
+                    type: string
+                status:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+                requiresRegistration:
+                    type: boolean
         polaris.v1.GetRolePermissionsResponse:
             type: object
             properties:
@@ -10529,6 +11865,31 @@ components:
                     format: date-time
                 isPrimary:
                     type: boolean
+        polaris.v1.ImpersonateAccountRequest:
+            required:
+                - targetAccountId
+            type: object
+            properties:
+                targetAccountId:
+                    type: string
+                reason:
+                    type: string
+                ttlMinutes:
+                    type: integer
+                    format: int32
+        polaris.v1.ImpersonateAccountResponse:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                expiresIn:
+                    type: string
+                targetAccountId:
+                    type: string
+                targetUsername:
+                    type: string
+                actorAccountId:
+                    type: string
         polaris.v1.IntrospectRequest:
             required:
                 - token
@@ -10657,6 +12018,13 @@ components:
                 total:
                     type: integer
                     format: int32
+        polaris.v1.ListAttributeSchemasResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.UserAttributeSchema'
         polaris.v1.ListAuditLogsResponse:
             type: object
             properties:
@@ -10670,6 +12038,13 @@ components:
                     description: 总数
                     format: int32
             description: ListAuditLogsResponse 审计日志列表响应
+        polaris.v1.ListAuthHooksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.AuthHookConfig'
         polaris.v1.ListBindingsResponse:
             type: object
             properties:
@@ -10684,6 +12059,13 @@ components:
                         $ref: '#/components/schemas/polaris.v1.OAuthBinding'
                     description: 绑定信息（key 为提供商名称）
             description: ListBindingsResponse 绑定列表响应
+        polaris.v1.ListCertificatesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.SigningCertificate'
         polaris.v1.ListContactsResponse:
             type: object
             properties:
@@ -10701,6 +12083,23 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/polaris.v1.Credential'
+        polaris.v1.ListDirectorySyncLogsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.DirectorySyncLogItem'
+                total:
+                    type: integer
+                    format: int32
+        polaris.v1.ListDomainsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.TenantDomain'
         polaris.v1.ListGroupMembersResponse:
             type: object
             properties:
@@ -10718,6 +12117,16 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/polaris.v1.UserGroup'
+                total:
+                    type: integer
+                    format: int32
+        polaris.v1.ListInvitationsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.TenantInvitation'
                 total:
                     type: integer
                     format: int32
@@ -10783,6 +12192,22 @@ components:
                 total:
                     type: integer
                     format: int32
+        polaris.v1.ListSamlAppsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.SamlApplication'
+        polaris.v1.ListScimTokensResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.ScimTokenItem'
+                scimBaseUrl:
+                    type: string
         polaris.v1.ListSessionsResponse:
             type: object
             properties:
@@ -10815,6 +12240,23 @@ components:
                         $ref: '#/components/schemas/polaris.v1.TrustedDevice'
                     description: 设备列表
             description: ListTrustedDevicesResponse 信任设备列表响应
+        polaris.v1.ListWebhookDeliveriesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.WebhookDeliveryRecord'
+                total:
+                    type: integer
+                    format: int32
+        polaris.v1.ListWebhooksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/polaris.v1.WebhookConfig'
         polaris.v1.LoginSession:
             type: object
             properties:
@@ -11030,6 +12472,32 @@ components:
                 isBuiltin:
                     type: boolean
                     description: 是否平台内置第一方应用
+                backchannelLogoutUri:
+                    type: string
+                    description: OIDC Back-Channel Logout 接收地址
+                backchannelLogoutSessionRequired:
+                    type: boolean
+                    description: Back-Channel Logout 令牌是否必须包含 sid
+                claimsMapping:
+                    type: string
+                    description: 自定义 OIDC Claims 映射规则（JSON 数组）
+                loginOverride:
+                    type: string
+                    description: 应用级登录方式与品牌主题覆写（JSON 对象）
+                requireDpop:
+                    type: boolean
+                    description: 是否强制 DPoP 持有者证明（RFC 9449）
+                requirePar:
+                    type: boolean
+                    description: 是否强制 PAR 推送授权请求（RFC 9126）
+                allowTokenExchange:
+                    type: boolean
+                    description: 是否允许 OAuth2 Token Exchange（RFC 8693）
+                allowedExchangeTargets:
+                    type: array
+                    items:
+                        type: string
+                    description: 允许 Token Exchange 的目标受众/客户端白名单
             description: OAuthClient OAuth 客户端
         polaris.v1.OAuthConsentDecision:
             required:
@@ -11467,6 +12935,29 @@ components:
                     type: string
                     description: 必填。设备 ID
             description: RemoveTrustedDeviceRequest 移除信任设备请求
+        polaris.v1.ReplayWebhookDeliveryRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.RequestAccountDeletionRequest:
+            type: object
+            properties:
+                password:
+                    type: string
+                reason:
+                    type: string
+        polaris.v1.RequestAccountDeletionResponse:
+            type: object
+            properties:
+                deletionScheduledAt:
+                    type: string
+                    format: date-time
+                cooldownDays:
+                    type: integer
+                    format: int32
         polaris.v1.ResendAccountInviteRequest:
             required:
                 - accountId
@@ -11511,6 +13002,42 @@ components:
                     type: string
                     description: 必填。新密码
             description: ResetPasswordRequest 重置密码请求
+        polaris.v1.ResolveHomeRealmRequest:
+            required:
+                - email
+            type: object
+            properties:
+                email:
+                    type: string
+        polaris.v1.ResolveHomeRealmResponse:
+            type: object
+            properties:
+                matched:
+                    type: boolean
+                domain:
+                    type: string
+                providerId:
+                    type: string
+                providerName:
+                    type: string
+                providerDisplayName:
+                    type: string
+                providerType:
+                    type: string
+        polaris.v1.RevokeCertificateRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.RevokeInvitationRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.RevokeOAuthAuthorizationRequest:
             required:
                 - clientId
@@ -11533,6 +13060,13 @@ components:
                     type: string
                     description: 可选。Token 类型提示 (access_token/refresh_token)
             description: RevokeRequest Token 吊销请求 (RFC 7009)
+        polaris.v1.RevokeScimTokenRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.RevokeSessionRequest:
             required:
                 - sessionId
@@ -11594,6 +13128,97 @@ components:
                     type: string
                 code:
                     type: string
+        polaris.v1.RotateCertificateRequest:
+            type: object
+            properties:
+                type:
+                    type: string
+                algorithm:
+                    type: string
+                gracePeriodHours:
+                    type: integer
+                    format: int32
+        polaris.v1.RotateCertificateResponse:
+            type: object
+            properties:
+                certificate:
+                    $ref: '#/components/schemas/polaris.v1.SigningCertificate'
+        polaris.v1.SamlApplication:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                entityId:
+                    type: string
+                acsUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                nameIdFormat:
+                    type: string
+                spCertificate:
+                    type: string
+                signAssertion:
+                    type: boolean
+                signResponse:
+                    type: boolean
+                attributeMapping:
+                    type: object
+                    additionalProperties:
+                        type: string
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        polaris.v1.SamlIdpMetadataResponse:
+            type: object
+            properties:
+                entityId:
+                    type: string
+                ssoUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                certificatePem:
+                    type: string
+                metadataXml:
+                    type: string
+        polaris.v1.ScimTokenItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                tokenPrefix:
+                    type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                status:
+                    type: integer
+                    format: int32
+                expiresAt:
+                    type: string
+                    format: date-time
+                lastUsedAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
         polaris.v1.SendContactCodeRequest:
             required:
                 - channel
@@ -11643,6 +13268,21 @@ components:
                     type: string
                     description: 脱敏邮箱
             description: SendEmailCodeResponse 发送邮箱验证码响应
+        polaris.v1.SendMagicLinkRequest:
+            required:
+                - email
+            type: object
+            properties:
+                email:
+                    type: string
+        polaris.v1.SendMagicLinkResponse:
+            type: object
+            properties:
+                sent:
+                    type: boolean
+                expireMinutes:
+                    type: integer
+                    format: int32
         polaris.v1.SendRegisterCodeRequest:
             required:
                 - identity
@@ -11732,6 +13372,41 @@ components:
                     type: array
                     items:
                         type: string
+        polaris.v1.SigningCertificate:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                type:
+                    type: string
+                algorithm:
+                    type: string
+                keyId:
+                    type: string
+                publicKey:
+                    type: string
+                sequence:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                isActive:
+                    type: boolean
+                isPrimary:
+                    type: boolean
+                createdAt:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+                revokedAt:
+                    type: string
+                    format: date-time
+            description: SigningCertificate 签名密钥视图（绝不返回私钥）
         polaris.v1.StartAuthenticationRequest:
             type: object
             properties:
@@ -11801,6 +13476,86 @@ components:
                 updatedAt:
                     type: string
                     format: date-time
+        polaris.v1.TenantDomain:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                domain:
+                    type: string
+                verificationToken:
+                    type: string
+                verified:
+                    type: boolean
+                verifiedAt:
+                    type: string
+                    format: date-time
+                providerId:
+                    type: string
+                providerName:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+        polaris.v1.TenantInvitation:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                email:
+                    type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+                groupIds:
+                    type: array
+                    items:
+                        type: string
+                invitedBy:
+                    type: string
+                invitedByName:
+                    type: string
+                maxUses:
+                    type: integer
+                    format: int32
+                usedCount:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                note:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+            description: TenantInvitation 租户成员邀请记录
+        polaris.v1.TestAuthHookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.TestAuthHookResponse:
+            type: object
+            properties:
+                allowed:
+                    type: boolean
+                httpStatus:
+                    type: integer
+                    format: int32
+                message:
+                    type: string
+                latencyMs:
+                    type: string
         polaris.v1.TestEmailConfigRequest:
             required:
                 - to
@@ -11856,6 +13611,13 @@ components:
                     type: object
                     additionalProperties:
                         type: string
+        polaris.v1.TestWebhookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         polaris.v1.TokenRequest:
             required:
                 - grantType
@@ -11908,6 +13670,13 @@ components:
                 idToken:
                     type: string
             description: TokenResponse Token 响应
+        polaris.v1.TriggerDirectorySyncRequest:
+            required:
+                - providerId
+            type: object
+            properties:
+                providerId:
+                    type: string
         polaris.v1.TrustedDevice:
             type: object
             properties:
@@ -11974,6 +13743,54 @@ components:
                     type: integer
                     format: int32
             description: UpdateAPIKeyRequest 更新API密钥请求
+        polaris.v1.UpdateAttributeSchemaRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                label:
+                    type: string
+                valueType:
+                    type: string
+                required:
+                    type: boolean
+                userEditable:
+                    type: boolean
+                oidcClaim:
+                    type: string
+                enumOptions:
+                    type: array
+                    items:
+                        type: string
+                updateEnumOptions:
+                    type: boolean
+                sort:
+                    type: integer
+                    format: int32
+        polaris.v1.UpdateAuthHookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                url:
+                    type: string
+                timeoutMs:
+                    type: integer
+                    format: int32
+                failPolicy:
+                    type: string
+                priority:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
         polaris.v1.UpdateCredentialRequest:
             type: object
             properties:
@@ -12077,6 +13894,30 @@ components:
                     type: boolean
                 updateDescription:
                     type: boolean
+                backchannelLogoutUri:
+                    type: string
+                    description: OIDC Back-Channel Logout 接收地址
+                backchannelLogoutSessionRequired:
+                    type: boolean
+                    description: Back-Channel Logout 令牌是否必须包含 sid
+                claimsMapping:
+                    type: string
+                    description: 自定义 OIDC Claims 映射规则（JSON 数组）
+                loginOverride:
+                    type: string
+                    description: 应用级登录方式与品牌主题覆写（JSON 对象）
+                requireDpop:
+                    type: boolean
+                requirePar:
+                    type: boolean
+                allowTokenExchange:
+                    type: boolean
+                allowedExchangeTargets:
+                    type: array
+                    items:
+                        type: string
+                updateAllowedExchangeTargets:
+                    type: boolean
             description: UpdateOAuthClientRequest 更新 OAuth 客户端请求
         polaris.v1.UpdateOAuthClientResponse:
             type: object
@@ -12170,6 +14011,38 @@ components:
                     type: string
                 remark:
                     type: string
+        polaris.v1.UpdateSamlAppRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                entityId:
+                    type: string
+                acsUrl:
+                    type: string
+                sloUrl:
+                    type: string
+                nameIdFormat:
+                    type: string
+                spCertificate:
+                    type: string
+                signAssertion:
+                    type: boolean
+                signResponse:
+                    type: boolean
+                attributeMapping:
+                    type: object
+                    additionalProperties:
+                        type: string
+                updateAttributeMapping:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
         polaris.v1.UpdateTenantRequest:
             required:
                 - id
@@ -12201,6 +14074,70 @@ components:
                     type: integer
                     description: 'Required. The status of the tenant. 1: normal, 2: suspended, 3: deleted.'
                     format: int32
+        polaris.v1.UpdateWebhookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                updateEvents:
+                    type: boolean
+                headers:
+                    type: object
+                    additionalProperties:
+                        type: string
+                updateHeaders:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
+                retryMax:
+                    type: integer
+                    format: int32
+                timeoutMs:
+                    type: integer
+                    format: int32
+        polaris.v1.UserAttributeSchema:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                key:
+                    type: string
+                label:
+                    type: string
+                valueType:
+                    type: string
+                required:
+                    type: boolean
+                userEditable:
+                    type: boolean
+                oidcClaim:
+                    type: string
+                enumOptions:
+                    type: array
+                    items:
+                        type: string
+                sort:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
         polaris.v1.UserGroup:
             type: object
             properties:
@@ -12387,28 +14324,122 @@ components:
                 code:
                     type: string
                     description: 必填。6 位数字验证码
+        polaris.v1.VerifyDomainRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+        polaris.v1.VerifyDomainResponse:
+            type: object
+            properties:
+                domain:
+                    $ref: '#/components/schemas/polaris.v1.TenantDomain'
+                verified:
+                    type: boolean
+                message:
+                    type: string
+        polaris.v1.VerifyMagicLinkRequest:
+            required:
+                - token
+            type: object
+            properties:
+                token:
+                    type: string
+        polaris.v1.WebhookConfig:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                headers:
+                    type: object
+                    additionalProperties:
+                        type: string
+                status:
+                    type: integer
+                    format: int32
+                retryMax:
+                    type: integer
+                    format: int32
+                timeoutMs:
+                    type: integer
+                    format: int32
+                hasSecret:
+                    type: boolean
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        polaris.v1.WebhookDeliveryRecord:
+            type: object
+            properties:
+                id:
+                    type: string
+                webhookId:
+                    type: string
+                eventId:
+                    type: string
+                eventType:
+                    type: string
+                payload:
+                    type: string
+                status:
+                    type: string
+                httpStatus:
+                    type: integer
+                    format: int32
+                responseBody:
+                    type: string
+                attemptCount:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
 tags:
     - name: APIKeyService
       description: APIKeyService API密钥服务
     - name: AccountService
     - name: AgentService
     - name: ArtifactService
+    - name: AttributeSchemaService
     - name: AuditService
       description: |-
         AuditService 审计日志服务
          统一查询和管理 IAM 双流审计事件：
          - admin_event: IAM 管理变更事件（admin_events）
          - login_log: 用户安全与认证事件（session_events）
+    - name: AuthHookService
     - name: AuthService
       description: AuthService 认证服务
     - name: CaptchaService
       description: CaptchaService 验证码服务
+    - name: CertificateService
     - name: ConfigurationService
     - name: DatabaseService
+    - name: DirectorySyncService
+    - name: DomainService
     - name: EvaluationService
     - name: FavoriteService
     - name: GroupService
     - name: IntegrationService
+    - name: InvitationService
     - name: KnowledgeService
     - name: OAuthClientService
       description: OAuthClientService OAuth 客户端服务
@@ -12421,9 +14452,11 @@ tags:
     - name: Plugin
     - name: PromptTemplateService
     - name: RoleService
+    - name: SamlService
     - name: SessionService
     - name: SkillService
     - name: TenantService
     - name: WebAuthNService
       description: WebAuthNService 提供标准 Passkey（FIDO2 / WebAuthN）注册、登录验证与凭证管理能力。
+    - name: WebhookService
     - name: WorkflowService

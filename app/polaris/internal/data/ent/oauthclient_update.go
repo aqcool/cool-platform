@@ -339,6 +339,40 @@ func (_u *OAuthClientUpdate) ClearPostLogoutRedirectUris() *OAuthClientUpdate {
 	return _u
 }
 
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (_u *OAuthClientUpdate) SetBackchannelLogoutURI(v string) *OAuthClientUpdate {
+	_u.mutation.SetBackchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutURI sets the "backchannel_logout_uri" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableBackchannelLogoutURI(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetBackchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearBackchannelLogoutURI clears the value of the "backchannel_logout_uri" field.
+func (_u *OAuthClientUpdate) ClearBackchannelLogoutURI() *OAuthClientUpdate {
+	_u.mutation.ClearBackchannelLogoutURI()
+	return _u
+}
+
+// SetBackchannelLogoutSessionRequired sets the "backchannel_logout_session_required" field.
+func (_u *OAuthClientUpdate) SetBackchannelLogoutSessionRequired(v bool) *OAuthClientUpdate {
+	_u.mutation.SetBackchannelLogoutSessionRequired(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutSessionRequired sets the "backchannel_logout_session_required" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableBackchannelLogoutSessionRequired(v *bool) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetBackchannelLogoutSessionRequired(*v)
+	}
+	return _u
+}
+
 // SetCustomData sets the "custom_data" field.
 func (_u *OAuthClientUpdate) SetCustomData(v string) *OAuthClientUpdate {
 	_u.mutation.SetCustomData(v)
@@ -376,6 +410,106 @@ func (_u *OAuthClientUpdate) SetNillableAccessPolicy(v *string) *OAuthClientUpda
 // ClearAccessPolicy clears the value of the "access_policy" field.
 func (_u *OAuthClientUpdate) ClearAccessPolicy() *OAuthClientUpdate {
 	_u.mutation.ClearAccessPolicy()
+	return _u
+}
+
+// SetClaimsMapping sets the "claims_mapping" field.
+func (_u *OAuthClientUpdate) SetClaimsMapping(v string) *OAuthClientUpdate {
+	_u.mutation.SetClaimsMapping(v)
+	return _u
+}
+
+// SetNillableClaimsMapping sets the "claims_mapping" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableClaimsMapping(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetClaimsMapping(*v)
+	}
+	return _u
+}
+
+// ClearClaimsMapping clears the value of the "claims_mapping" field.
+func (_u *OAuthClientUpdate) ClearClaimsMapping() *OAuthClientUpdate {
+	_u.mutation.ClearClaimsMapping()
+	return _u
+}
+
+// SetLoginOverride sets the "login_override" field.
+func (_u *OAuthClientUpdate) SetLoginOverride(v string) *OAuthClientUpdate {
+	_u.mutation.SetLoginOverride(v)
+	return _u
+}
+
+// SetNillableLoginOverride sets the "login_override" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableLoginOverride(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetLoginOverride(*v)
+	}
+	return _u
+}
+
+// ClearLoginOverride clears the value of the "login_override" field.
+func (_u *OAuthClientUpdate) ClearLoginOverride() *OAuthClientUpdate {
+	_u.mutation.ClearLoginOverride()
+	return _u
+}
+
+// SetRequireDpop sets the "require_dpop" field.
+func (_u *OAuthClientUpdate) SetRequireDpop(v bool) *OAuthClientUpdate {
+	_u.mutation.SetRequireDpop(v)
+	return _u
+}
+
+// SetNillableRequireDpop sets the "require_dpop" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableRequireDpop(v *bool) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetRequireDpop(*v)
+	}
+	return _u
+}
+
+// SetRequirePar sets the "require_par" field.
+func (_u *OAuthClientUpdate) SetRequirePar(v bool) *OAuthClientUpdate {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableRequirePar(v *bool) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetRequirePar(*v)
+	}
+	return _u
+}
+
+// SetAllowTokenExchange sets the "allow_token_exchange" field.
+func (_u *OAuthClientUpdate) SetAllowTokenExchange(v bool) *OAuthClientUpdate {
+	_u.mutation.SetAllowTokenExchange(v)
+	return _u
+}
+
+// SetNillableAllowTokenExchange sets the "allow_token_exchange" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableAllowTokenExchange(v *bool) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetAllowTokenExchange(*v)
+	}
+	return _u
+}
+
+// SetAllowedExchangeTargets sets the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdate) SetAllowedExchangeTargets(v []string) *OAuthClientUpdate {
+	_u.mutation.SetAllowedExchangeTargets(v)
+	return _u
+}
+
+// AppendAllowedExchangeTargets appends value to the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdate) AppendAllowedExchangeTargets(v []string) *OAuthClientUpdate {
+	_u.mutation.AppendAllowedExchangeTargets(v)
+	return _u
+}
+
+// ClearAllowedExchangeTargets clears the value of the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdate) ClearAllowedExchangeTargets() *OAuthClientUpdate {
+	_u.mutation.ClearAllowedExchangeTargets()
 	return _u
 }
 
@@ -522,6 +656,11 @@ func (_u *OAuthClientUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := oauthclient.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "OAuthClient.name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		if err := oauthclient.BackchannelLogoutURIValidator(v); err != nil {
+			return &ValidationError{Name: "backchannel_logout_uri", err: fmt.Errorf(`ent: validator failed for field "OAuthClient.backchannel_logout_uri": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Description(); ok {
@@ -671,6 +810,15 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.PostLogoutRedirectUrisCleared() {
 		_spec.ClearField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		_spec.SetField(oauthclient.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.BackchannelLogoutURICleared() {
+		_spec.ClearField(oauthclient.FieldBackchannelLogoutURI, field.TypeString)
+	}
+	if value, ok := _u.mutation.BackchannelLogoutSessionRequired(); ok {
+		_spec.SetField(oauthclient.FieldBackchannelLogoutSessionRequired, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CustomData(); ok {
 		_spec.SetField(oauthclient.FieldCustomData, field.TypeString, value)
 	}
@@ -682,6 +830,38 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.AccessPolicyCleared() {
 		_spec.ClearField(oauthclient.FieldAccessPolicy, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClaimsMapping(); ok {
+		_spec.SetField(oauthclient.FieldClaimsMapping, field.TypeString, value)
+	}
+	if _u.mutation.ClaimsMappingCleared() {
+		_spec.ClearField(oauthclient.FieldClaimsMapping, field.TypeString)
+	}
+	if value, ok := _u.mutation.LoginOverride(); ok {
+		_spec.SetField(oauthclient.FieldLoginOverride, field.TypeString, value)
+	}
+	if _u.mutation.LoginOverrideCleared() {
+		_spec.ClearField(oauthclient.FieldLoginOverride, field.TypeString)
+	}
+	if value, ok := _u.mutation.RequireDpop(); ok {
+		_spec.SetField(oauthclient.FieldRequireDpop, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(oauthclient.FieldRequirePar, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowTokenExchange(); ok {
+		_spec.SetField(oauthclient.FieldAllowTokenExchange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowedExchangeTargets(); ok {
+		_spec.SetField(oauthclient.FieldAllowedExchangeTargets, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedExchangeTargets(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthclient.FieldAllowedExchangeTargets, value)
+		})
+	}
+	if _u.mutation.AllowedExchangeTargetsCleared() {
+		_spec.ClearField(oauthclient.FieldAllowedExchangeTargets, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(oauthclient.FieldDescription, field.TypeString, value)
@@ -1040,6 +1220,40 @@ func (_u *OAuthClientUpdateOne) ClearPostLogoutRedirectUris() *OAuthClientUpdate
 	return _u
 }
 
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (_u *OAuthClientUpdateOne) SetBackchannelLogoutURI(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetBackchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutURI sets the "backchannel_logout_uri" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableBackchannelLogoutURI(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetBackchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearBackchannelLogoutURI clears the value of the "backchannel_logout_uri" field.
+func (_u *OAuthClientUpdateOne) ClearBackchannelLogoutURI() *OAuthClientUpdateOne {
+	_u.mutation.ClearBackchannelLogoutURI()
+	return _u
+}
+
+// SetBackchannelLogoutSessionRequired sets the "backchannel_logout_session_required" field.
+func (_u *OAuthClientUpdateOne) SetBackchannelLogoutSessionRequired(v bool) *OAuthClientUpdateOne {
+	_u.mutation.SetBackchannelLogoutSessionRequired(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutSessionRequired sets the "backchannel_logout_session_required" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableBackchannelLogoutSessionRequired(v *bool) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetBackchannelLogoutSessionRequired(*v)
+	}
+	return _u
+}
+
 // SetCustomData sets the "custom_data" field.
 func (_u *OAuthClientUpdateOne) SetCustomData(v string) *OAuthClientUpdateOne {
 	_u.mutation.SetCustomData(v)
@@ -1077,6 +1291,106 @@ func (_u *OAuthClientUpdateOne) SetNillableAccessPolicy(v *string) *OAuthClientU
 // ClearAccessPolicy clears the value of the "access_policy" field.
 func (_u *OAuthClientUpdateOne) ClearAccessPolicy() *OAuthClientUpdateOne {
 	_u.mutation.ClearAccessPolicy()
+	return _u
+}
+
+// SetClaimsMapping sets the "claims_mapping" field.
+func (_u *OAuthClientUpdateOne) SetClaimsMapping(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetClaimsMapping(v)
+	return _u
+}
+
+// SetNillableClaimsMapping sets the "claims_mapping" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableClaimsMapping(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetClaimsMapping(*v)
+	}
+	return _u
+}
+
+// ClearClaimsMapping clears the value of the "claims_mapping" field.
+func (_u *OAuthClientUpdateOne) ClearClaimsMapping() *OAuthClientUpdateOne {
+	_u.mutation.ClearClaimsMapping()
+	return _u
+}
+
+// SetLoginOverride sets the "login_override" field.
+func (_u *OAuthClientUpdateOne) SetLoginOverride(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetLoginOverride(v)
+	return _u
+}
+
+// SetNillableLoginOverride sets the "login_override" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableLoginOverride(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetLoginOverride(*v)
+	}
+	return _u
+}
+
+// ClearLoginOverride clears the value of the "login_override" field.
+func (_u *OAuthClientUpdateOne) ClearLoginOverride() *OAuthClientUpdateOne {
+	_u.mutation.ClearLoginOverride()
+	return _u
+}
+
+// SetRequireDpop sets the "require_dpop" field.
+func (_u *OAuthClientUpdateOne) SetRequireDpop(v bool) *OAuthClientUpdateOne {
+	_u.mutation.SetRequireDpop(v)
+	return _u
+}
+
+// SetNillableRequireDpop sets the "require_dpop" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableRequireDpop(v *bool) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetRequireDpop(*v)
+	}
+	return _u
+}
+
+// SetRequirePar sets the "require_par" field.
+func (_u *OAuthClientUpdateOne) SetRequirePar(v bool) *OAuthClientUpdateOne {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableRequirePar(v *bool) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetRequirePar(*v)
+	}
+	return _u
+}
+
+// SetAllowTokenExchange sets the "allow_token_exchange" field.
+func (_u *OAuthClientUpdateOne) SetAllowTokenExchange(v bool) *OAuthClientUpdateOne {
+	_u.mutation.SetAllowTokenExchange(v)
+	return _u
+}
+
+// SetNillableAllowTokenExchange sets the "allow_token_exchange" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableAllowTokenExchange(v *bool) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetAllowTokenExchange(*v)
+	}
+	return _u
+}
+
+// SetAllowedExchangeTargets sets the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdateOne) SetAllowedExchangeTargets(v []string) *OAuthClientUpdateOne {
+	_u.mutation.SetAllowedExchangeTargets(v)
+	return _u
+}
+
+// AppendAllowedExchangeTargets appends value to the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdateOne) AppendAllowedExchangeTargets(v []string) *OAuthClientUpdateOne {
+	_u.mutation.AppendAllowedExchangeTargets(v)
+	return _u
+}
+
+// ClearAllowedExchangeTargets clears the value of the "allowed_exchange_targets" field.
+func (_u *OAuthClientUpdateOne) ClearAllowedExchangeTargets() *OAuthClientUpdateOne {
+	_u.mutation.ClearAllowedExchangeTargets()
 	return _u
 }
 
@@ -1236,6 +1550,11 @@ func (_u *OAuthClientUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := oauthclient.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "OAuthClient.name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		if err := oauthclient.BackchannelLogoutURIValidator(v); err != nil {
+			return &ValidationError{Name: "backchannel_logout_uri", err: fmt.Errorf(`ent: validator failed for field "OAuthClient.backchannel_logout_uri": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Description(); ok {
@@ -1402,6 +1721,15 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	if _u.mutation.PostLogoutRedirectUrisCleared() {
 		_spec.ClearField(oauthclient.FieldPostLogoutRedirectUris, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		_spec.SetField(oauthclient.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.BackchannelLogoutURICleared() {
+		_spec.ClearField(oauthclient.FieldBackchannelLogoutURI, field.TypeString)
+	}
+	if value, ok := _u.mutation.BackchannelLogoutSessionRequired(); ok {
+		_spec.SetField(oauthclient.FieldBackchannelLogoutSessionRequired, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CustomData(); ok {
 		_spec.SetField(oauthclient.FieldCustomData, field.TypeString, value)
 	}
@@ -1413,6 +1741,38 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	}
 	if _u.mutation.AccessPolicyCleared() {
 		_spec.ClearField(oauthclient.FieldAccessPolicy, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClaimsMapping(); ok {
+		_spec.SetField(oauthclient.FieldClaimsMapping, field.TypeString, value)
+	}
+	if _u.mutation.ClaimsMappingCleared() {
+		_spec.ClearField(oauthclient.FieldClaimsMapping, field.TypeString)
+	}
+	if value, ok := _u.mutation.LoginOverride(); ok {
+		_spec.SetField(oauthclient.FieldLoginOverride, field.TypeString, value)
+	}
+	if _u.mutation.LoginOverrideCleared() {
+		_spec.ClearField(oauthclient.FieldLoginOverride, field.TypeString)
+	}
+	if value, ok := _u.mutation.RequireDpop(); ok {
+		_spec.SetField(oauthclient.FieldRequireDpop, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(oauthclient.FieldRequirePar, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowTokenExchange(); ok {
+		_spec.SetField(oauthclient.FieldAllowTokenExchange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowedExchangeTargets(); ok {
+		_spec.SetField(oauthclient.FieldAllowedExchangeTargets, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedExchangeTargets(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthclient.FieldAllowedExchangeTargets, value)
+		})
+	}
+	if _u.mutation.AllowedExchangeTargetsCleared() {
+		_spec.ClearField(oauthclient.FieldAllowedExchangeTargets, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(oauthclient.FieldDescription, field.TypeString, value)

@@ -31,6 +31,9 @@ var (
 		{Name: "mfa_enabled", Type: field.TypeBool, Default: false},
 		{Name: "mfa_enforced", Type: field.TypeBool, Default: false},
 		{Name: "must_change_password", Type: field.TypeBool, Default: false},
+		{Name: "custom_attributes", Type: field.TypeJSON, Nullable: true},
+		{Name: "deletion_scheduled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "external_id", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "remark", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeInt, Default: 1},
 		{Name: "created_at", Type: field.TypeTime},
@@ -67,12 +70,12 @@ var (
 			{
 				Name:    "account_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[21]},
+				Columns: []*schema.Column{AccountColumns[24]},
 			},
 			{
 				Name:    "account_tenant_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountColumns[1], AccountColumns[21]},
+				Columns: []*schema.Column{AccountColumns[1], AccountColumns[24]},
 			},
 		},
 	}
@@ -175,6 +178,39 @@ var (
 				Name:    "apikey_tenant_id_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{ApikeyColumns[1], ApikeyColumns[10]},
+			},
+		},
+	}
+	// AuthHooksColumns holds the columns for the "auth_hooks" table.
+	AuthHooksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "trigger", Type: field.TypeString, Size: 64},
+		{Name: "url", Type: field.TypeString, Size: 512},
+		{Name: "secret", Type: field.TypeString, Size: 512},
+		{Name: "timeout_ms", Type: field.TypeInt, Default: 2000},
+		{Name: "fail_policy", Type: field.TypeString, Size: 16, Default: "open"},
+		{Name: "priority", Type: field.TypeInt, Default: 100},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// AuthHooksTable holds the schema information for the "auth_hooks" table.
+	AuthHooksTable = &schema.Table{
+		Name:       "auth_hooks",
+		Columns:    AuthHooksColumns,
+		PrimaryKey: []*schema.Column{AuthHooksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "authhook_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuthHooksColumns[1]},
+			},
+			{
+				Name:    "authhook_tenant_id_trigger_status",
+				Unique:  false,
+				Columns: []*schema.Column{AuthHooksColumns[1], AuthHooksColumns[3], AuthHooksColumns[9]},
 			},
 		},
 	}
@@ -308,6 +344,39 @@ var (
 			},
 		},
 	}
+	// DirectorySyncLogsColumns holds the columns for the "directory_sync_logs" table.
+	DirectorySyncLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "provider_id", Type: field.TypeInt64, Default: 0},
+		{Name: "trigger", Type: field.TypeString, Size: 32, Default: "manual"},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "success"},
+		{Name: "users_created", Type: field.TypeInt, Default: 0},
+		{Name: "users_updated", Type: field.TypeInt, Default: 0},
+		{Name: "users_disabled", Type: field.TypeInt, Default: 0},
+		{Name: "groups_synced", Type: field.TypeInt, Default: 0},
+		{Name: "error_summary", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+	}
+	// DirectorySyncLogsTable holds the schema information for the "directory_sync_logs" table.
+	DirectorySyncLogsTable = &schema.Table{
+		Name:       "directory_sync_logs",
+		Columns:    DirectorySyncLogsColumns,
+		PrimaryKey: []*schema.Column{DirectorySyncLogsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "directorysynclog_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{DirectorySyncLogsColumns[1]},
+			},
+			{
+				Name:    "directorysynclog_provider_id_started_at",
+				Unique:  false,
+				Columns: []*schema.Column{DirectorySyncLogsColumns[2], DirectorySyncLogsColumns[10]},
+			},
+		},
+	}
 	// LoginSessionColumns holds the columns for the "login_session" table.
 	LoginSessionColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -385,8 +454,16 @@ var (
 		{Name: "require_mfa", Type: field.TypeBool, Default: false},
 		{Name: "allowed_audiences", Type: field.TypeJSON, Nullable: true},
 		{Name: "post_logout_redirect_uris", Type: field.TypeJSON, Nullable: true},
+		{Name: "backchannel_logout_uri", Type: field.TypeString, Nullable: true, Size: 512, Default: ""},
+		{Name: "backchannel_logout_session_required", Type: field.TypeBool, Default: false},
 		{Name: "custom_data", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "access_policy", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "claims_mapping", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "login_override", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "require_dpop", Type: field.TypeBool, Default: false},
+		{Name: "require_par", Type: field.TypeBool, Default: false},
+		{Name: "allow_token_exchange", Type: field.TypeBool, Default: false},
+		{Name: "allowed_exchange_targets", Type: field.TypeJSON, Nullable: true},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, Default: ""},
 		{Name: "logo_url", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
 		{Name: "homepage_url", Type: field.TypeString, Nullable: true, Size: 255, Default: ""},
@@ -413,7 +490,7 @@ var (
 			{
 				Name:    "oauthclient_status",
 				Unique:  false,
-				Columns: []*schema.Column{OauthClientColumns[24]},
+				Columns: []*schema.Column{OauthClientColumns[32]},
 			},
 		},
 	}
@@ -768,6 +845,74 @@ var (
 			},
 		},
 	}
+	// SamlApplicationsColumns holds the columns for the "saml_applications" table.
+	SamlApplicationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "entity_id", Type: field.TypeString, Size: 255},
+		{Name: "acs_url", Type: field.TypeString, Size: 512},
+		{Name: "slo_url", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "name_id_format", Type: field.TypeString, Size: 255, Default: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"},
+		{Name: "sp_certificate", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "sign_assertion", Type: field.TypeBool, Default: true},
+		{Name: "sign_response", Type: field.TypeBool, Default: true},
+		{Name: "attribute_mapping", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SamlApplicationsTable holds the schema information for the "saml_applications" table.
+	SamlApplicationsTable = &schema.Table{
+		Name:       "saml_applications",
+		Columns:    SamlApplicationsColumns,
+		PrimaryKey: []*schema.Column{SamlApplicationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "samlapplication_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{SamlApplicationsColumns[1]},
+			},
+			{
+				Name:    "samlapplication_tenant_id_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{SamlApplicationsColumns[1], SamlApplicationsColumns[3]},
+			},
+		},
+	}
+	// ScimTokensColumns holds the columns for the "scim_tokens" table.
+	ScimTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "token_prefix", Type: field.TypeString, Size: 24},
+		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// ScimTokensTable holds the schema information for the "scim_tokens" table.
+	ScimTokensTable = &schema.Table{
+		Name:       "scim_tokens",
+		Columns:    ScimTokensColumns,
+		PrimaryKey: []*schema.Column{ScimTokensColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "scimtoken_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{ScimTokensColumns[1]},
+			},
+			{
+				Name:    "scimtoken_token_hash",
+				Unique:  true,
+				Columns: []*schema.Column{ScimTokensColumns[4]},
+			},
+		},
+	}
 	// SessionEventsColumns holds the columns for the "session_events" table.
 	SessionEventsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -869,6 +1014,86 @@ var (
 			},
 		},
 	}
+	// TenantDomainsColumns holds the columns for the "tenant_domains" table.
+	TenantDomainsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "domain", Type: field.TypeString, Unique: true, Size: 255},
+		{Name: "verification_token", Type: field.TypeString, Size: 128},
+		{Name: "verified", Type: field.TypeBool, Default: false},
+		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "provider_id", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// TenantDomainsTable holds the schema information for the "tenant_domains" table.
+	TenantDomainsTable = &schema.Table{
+		Name:       "tenant_domains",
+		Columns:    TenantDomainsColumns,
+		PrimaryKey: []*schema.Column{TenantDomainsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "tenantdomain_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{TenantDomainsColumns[1]},
+			},
+			{
+				Name:    "tenantdomain_domain",
+				Unique:  true,
+				Columns: []*schema.Column{TenantDomainsColumns[2]},
+			},
+		},
+	}
+	// TenantInvitationsColumns holds the columns for the "tenant_invitations" table.
+	TenantInvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "email", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "role_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "group_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "invited_by", Type: field.TypeInt64},
+		{Name: "max_uses", Type: field.TypeInt, Default: 1},
+		{Name: "used_count", Type: field.TypeInt, Default: 0},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending"},
+		{Name: "note", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// TenantInvitationsTable holds the schema information for the "tenant_invitations" table.
+	TenantInvitationsTable = &schema.Table{
+		Name:       "tenant_invitations",
+		Columns:    TenantInvitationsColumns,
+		PrimaryKey: []*schema.Column{TenantInvitationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "tenantinvitation_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{TenantInvitationsColumns[1]},
+			},
+			{
+				Name:    "tenantinvitation_token_hash",
+				Unique:  true,
+				Columns: []*schema.Column{TenantInvitationsColumns[2]},
+			},
+			{
+				Name:    "tenantinvitation_tenant_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{TenantInvitationsColumns[1], TenantInvitationsColumns[10]},
+			},
+			{
+				Name:    "tenantinvitation_tenant_id_email",
+				Unique:  false,
+				Columns: []*schema.Column{TenantInvitationsColumns[1], TenantInvitationsColumns[3]},
+			},
+			{
+				Name:    "tenantinvitation_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{TenantInvitationsColumns[9]},
+			},
+		},
+	}
 	// TwoFactorConfigColumns holds the columns for the "two_factor_config" table.
 	TwoFactorConfigColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -891,6 +1116,39 @@ var (
 				Name:    "twofactorconfig_user_id",
 				Unique:  true,
 				Columns: []*schema.Column{TwoFactorConfigColumns[1]},
+			},
+		},
+	}
+	// UserAttributeSchemasColumns holds the columns for the "user_attribute_schemas" table.
+	UserAttributeSchemasColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "key", Type: field.TypeString, Size: 64},
+		{Name: "label", Type: field.TypeString, Size: 100},
+		{Name: "value_type", Type: field.TypeString, Size: 32, Default: "string"},
+		{Name: "required", Type: field.TypeBool, Default: false},
+		{Name: "user_editable", Type: field.TypeBool, Default: true},
+		{Name: "oidc_claim", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "enum_options", Type: field.TypeJSON, Nullable: true},
+		{Name: "sort", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// UserAttributeSchemasTable holds the schema information for the "user_attribute_schemas" table.
+	UserAttributeSchemasTable = &schema.Table{
+		Name:       "user_attribute_schemas",
+		Columns:    UserAttributeSchemasColumns,
+		PrimaryKey: []*schema.Column{UserAttributeSchemasColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "userattributeschema_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserAttributeSchemasColumns[1]},
+			},
+			{
+				Name:    "userattributeschema_tenant_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{UserAttributeSchemasColumns[1], UserAttributeSchemasColumns[2]},
 			},
 		},
 	}
@@ -1021,14 +1279,88 @@ var (
 			},
 		},
 	}
+	// WebhooksColumns holds the columns for the "webhooks" table.
+	WebhooksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "url", Type: field.TypeString, Size: 512},
+		{Name: "secret", Type: field.TypeString, Size: 512},
+		{Name: "events", Type: field.TypeJSON, Nullable: true},
+		{Name: "headers", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeInt, Default: 1},
+		{Name: "retry_max", Type: field.TypeInt, Default: 3},
+		{Name: "timeout_ms", Type: field.TypeInt, Default: 5000},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// WebhooksTable holds the schema information for the "webhooks" table.
+	WebhooksTable = &schema.Table{
+		Name:       "webhooks",
+		Columns:    WebhooksColumns,
+		PrimaryKey: []*schema.Column{WebhooksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhook_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[1]},
+			},
+			{
+				Name:    "webhook_tenant_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[1], WebhooksColumns[7]},
+			},
+		},
+	}
+	// WebhookDeliveriesColumns holds the columns for the "webhook_deliveries" table.
+	WebhookDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "tenant_id", Type: field.TypeInt64},
+		{Name: "webhook_id", Type: field.TypeInt64},
+		{Name: "event_id", Type: field.TypeString, Size: 64},
+		{Name: "event_type", Type: field.TypeString, Size: 100},
+		{Name: "payload", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending"},
+		{Name: "http_status", Type: field.TypeInt, Default: 0},
+		{Name: "response_body", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "attempt_count", Type: field.TypeInt, Default: 0},
+		{Name: "next_retry_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// WebhookDeliveriesTable holds the schema information for the "webhook_deliveries" table.
+	WebhookDeliveriesTable = &schema.Table{
+		Name:       "webhook_deliveries",
+		Columns:    WebhookDeliveriesColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveriesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhookdelivery_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[1]},
+			},
+			{
+				Name:    "webhookdelivery_webhook_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[2], WebhookDeliveriesColumns[11]},
+			},
+			{
+				Name:    "webhookdelivery_status_next_retry_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[6], WebhookDeliveriesColumns[10]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AccountTable,
 		AdminEventsTable,
 		ApikeyTable,
+		AuthHooksTable,
 		CertificatesTable,
 		ConfigurationTable,
 		DeviceTrustTable,
+		DirectorySyncLogsTable,
 		LoginSessionTable,
 		OauthClientTable,
 		OauthConsentTable,
@@ -1039,12 +1371,19 @@ var (
 		PermissionGroupTable,
 		RoleTable,
 		RoleInclusionTable,
+		SamlApplicationsTable,
+		ScimTokensTable,
 		SessionEventsTable,
 		TenantTable,
+		TenantDomainsTable,
+		TenantInvitationsTable,
 		TwoFactorConfigTable,
+		UserAttributeSchemasTable,
 		UserGroupTable,
 		UserGroupMemberTable,
 		WebauthnCredentialsTable,
+		WebhooksTable,
+		WebhookDeliveriesTable,
 	}
 )
 
@@ -1058,6 +1397,9 @@ func init() {
 	ApikeyTable.Annotation = &entsql.Annotation{
 		Table: "apikey",
 	}
+	AuthHooksTable.Annotation = &entsql.Annotation{
+		Table: "auth_hooks",
+	}
 	CertificatesTable.Annotation = &entsql.Annotation{
 		Table: "certificates",
 	}
@@ -1066,6 +1408,9 @@ func init() {
 	}
 	DeviceTrustTable.Annotation = &entsql.Annotation{
 		Table: "device_trust",
+	}
+	DirectorySyncLogsTable.Annotation = &entsql.Annotation{
+		Table: "directory_sync_logs",
 	}
 	LoginSessionTable.Annotation = &entsql.Annotation{
 		Table: "login_session",
@@ -1098,14 +1443,29 @@ func init() {
 	RoleInclusionTable.Annotation = &entsql.Annotation{
 		Table: "role_inclusion",
 	}
+	SamlApplicationsTable.Annotation = &entsql.Annotation{
+		Table: "saml_applications",
+	}
+	ScimTokensTable.Annotation = &entsql.Annotation{
+		Table: "scim_tokens",
+	}
 	SessionEventsTable.Annotation = &entsql.Annotation{
 		Table: "session_events",
 	}
 	TenantTable.Annotation = &entsql.Annotation{
 		Table: "tenant",
 	}
+	TenantDomainsTable.Annotation = &entsql.Annotation{
+		Table: "tenant_domains",
+	}
+	TenantInvitationsTable.Annotation = &entsql.Annotation{
+		Table: "tenant_invitations",
+	}
 	TwoFactorConfigTable.Annotation = &entsql.Annotation{
 		Table: "two_factor_config",
+	}
+	UserAttributeSchemasTable.Annotation = &entsql.Annotation{
+		Table: "user_attribute_schemas",
 	}
 	UserGroupTable.Annotation = &entsql.Annotation{
 		Table: "user_group",
@@ -1115,5 +1475,11 @@ func init() {
 	}
 	WebauthnCredentialsTable.Annotation = &entsql.Annotation{
 		Table: "webauthn_credentials",
+	}
+	WebhooksTable.Annotation = &entsql.Annotation{
+		Table: "webhooks",
+	}
+	WebhookDeliveriesTable.Annotation = &entsql.Annotation{
+		Table: "webhook_deliveries",
 	}
 }

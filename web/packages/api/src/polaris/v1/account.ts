@@ -220,3 +220,59 @@ export function resendAccountInvite(accountId: ApiIdInput) {
 export function resetAccountMFA(accountId: ApiIdInput) {
   return polarisAlova.Post<void>('/v1/account/reset-mfa', { account_id: accountId });
 }
+
+/**
+ * 批量导入账号
+ * POST /v1/account/batch-import
+ */
+export function batchImportAccounts(data: {
+  rows: Array<{
+    username: string;
+    real_name?: string;
+    email?: string;
+    mobile?: string;
+    password?: string;
+    role_ids?: ApiIdInput[];
+    group_id?: ApiIdInput;
+  }>;
+  skip_existing?: boolean;
+  must_change_password?: boolean;
+}) {
+  return polarisAlova.Post<{
+    created_count: number;
+    skipped_count: number;
+    errors?: Array<{ row_index: number; username: string; message: string }>;
+  }>('/v1/account/batch-import', data);
+}
+
+/**
+ * 导出账号 CSV
+ * GET /v1/account/export
+ */
+export function exportAccounts(params?: { keyword?: string; status?: number }) {
+  return polarisAlova.Get<{
+    filename: string;
+    content_type: string;
+    csv_content: string;
+    total: number;
+  }>('/v1/account/export', { params });
+}
+
+export function requestAccountDeletion(data?: { password?: string; reason?: string }) {
+  return polarisAlova.Post<{ deletion_scheduled_at: string; cooldown_days: number }>(
+    '/v1/account/deletion/request',
+    data ?? {}
+  );
+}
+
+export function cancelAccountDeletion() {
+  return polarisAlova.Post<void>('/v1/account/deletion/cancel', {});
+}
+
+export function exportMyData() {
+  return polarisAlova.Get<{
+    filename: string;
+    content_type: string;
+    json_content: string;
+  }>('/v1/account/export-my-data');
+}

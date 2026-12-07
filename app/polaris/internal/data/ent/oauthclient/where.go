@@ -114,6 +114,16 @@ func RequireMfa(v bool) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldRequireMfa, v))
 }
 
+// BackchannelLogoutURI applies equality check predicate on the "backchannel_logout_uri" field. It's identical to BackchannelLogoutURIEQ.
+func BackchannelLogoutURI(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutSessionRequired applies equality check predicate on the "backchannel_logout_session_required" field. It's identical to BackchannelLogoutSessionRequiredEQ.
+func BackchannelLogoutSessionRequired(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldBackchannelLogoutSessionRequired, v))
+}
+
 // CustomData applies equality check predicate on the "custom_data" field. It's identical to CustomDataEQ.
 func CustomData(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldCustomData, v))
@@ -122,6 +132,31 @@ func CustomData(v string) predicate.OAuthClient {
 // AccessPolicy applies equality check predicate on the "access_policy" field. It's identical to AccessPolicyEQ.
 func AccessPolicy(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldAccessPolicy, v))
+}
+
+// ClaimsMapping applies equality check predicate on the "claims_mapping" field. It's identical to ClaimsMappingEQ.
+func ClaimsMapping(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldClaimsMapping, v))
+}
+
+// LoginOverride applies equality check predicate on the "login_override" field. It's identical to LoginOverrideEQ.
+func LoginOverride(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldLoginOverride, v))
+}
+
+// RequireDpop applies equality check predicate on the "require_dpop" field. It's identical to RequireDpopEQ.
+func RequireDpop(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldRequireDpop, v))
+}
+
+// RequirePar applies equality check predicate on the "require_par" field. It's identical to RequireParEQ.
+func RequirePar(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldRequirePar, v))
+}
+
+// AllowTokenExchange applies equality check predicate on the "allow_token_exchange" field. It's identical to AllowTokenExchangeEQ.
+func AllowTokenExchange(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldAllowTokenExchange, v))
 }
 
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
@@ -629,6 +664,91 @@ func PostLogoutRedirectUrisNotNil() predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldNotNull(FieldPostLogoutRedirectUris))
 }
 
+// BackchannelLogoutURIEQ applies the EQ predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURINEQ applies the NEQ predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIIn applies the In predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldBackchannelLogoutURI, vs...))
+}
+
+// BackchannelLogoutURINotIn applies the NotIn predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldBackchannelLogoutURI, vs...))
+}
+
+// BackchannelLogoutURIGT applies the GT predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIGTE applies the GTE predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURILT applies the LT predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURILT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURILTE applies the LTE predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURILTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIContains applies the Contains predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIHasPrefix applies the HasPrefix predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIHasSuffix applies the HasSuffix predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIIsNil applies the IsNil predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldBackchannelLogoutURI))
+}
+
+// BackchannelLogoutURINotNil applies the NotNil predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldBackchannelLogoutURI))
+}
+
+// BackchannelLogoutURIEqualFold applies the EqualFold predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIContainsFold applies the ContainsFold predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutSessionRequiredEQ applies the EQ predicate on the "backchannel_logout_session_required" field.
+func BackchannelLogoutSessionRequiredEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldBackchannelLogoutSessionRequired, v))
+}
+
+// BackchannelLogoutSessionRequiredNEQ applies the NEQ predicate on the "backchannel_logout_session_required" field.
+func BackchannelLogoutSessionRequiredNEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldBackchannelLogoutSessionRequired, v))
+}
+
 // CustomDataEQ applies the EQ predicate on the "custom_data" field.
 func CustomDataEQ(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldCustomData, v))
@@ -777,6 +897,196 @@ func AccessPolicyEqualFold(v string) predicate.OAuthClient {
 // AccessPolicyContainsFold applies the ContainsFold predicate on the "access_policy" field.
 func AccessPolicyContainsFold(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldContainsFold(FieldAccessPolicy, v))
+}
+
+// ClaimsMappingEQ applies the EQ predicate on the "claims_mapping" field.
+func ClaimsMappingEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingNEQ applies the NEQ predicate on the "claims_mapping" field.
+func ClaimsMappingNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingIn applies the In predicate on the "claims_mapping" field.
+func ClaimsMappingIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldClaimsMapping, vs...))
+}
+
+// ClaimsMappingNotIn applies the NotIn predicate on the "claims_mapping" field.
+func ClaimsMappingNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldClaimsMapping, vs...))
+}
+
+// ClaimsMappingGT applies the GT predicate on the "claims_mapping" field.
+func ClaimsMappingGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingGTE applies the GTE predicate on the "claims_mapping" field.
+func ClaimsMappingGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingLT applies the LT predicate on the "claims_mapping" field.
+func ClaimsMappingLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingLTE applies the LTE predicate on the "claims_mapping" field.
+func ClaimsMappingLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingContains applies the Contains predicate on the "claims_mapping" field.
+func ClaimsMappingContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingHasPrefix applies the HasPrefix predicate on the "claims_mapping" field.
+func ClaimsMappingHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingHasSuffix applies the HasSuffix predicate on the "claims_mapping" field.
+func ClaimsMappingHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingIsNil applies the IsNil predicate on the "claims_mapping" field.
+func ClaimsMappingIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldClaimsMapping))
+}
+
+// ClaimsMappingNotNil applies the NotNil predicate on the "claims_mapping" field.
+func ClaimsMappingNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldClaimsMapping))
+}
+
+// ClaimsMappingEqualFold applies the EqualFold predicate on the "claims_mapping" field.
+func ClaimsMappingEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldClaimsMapping, v))
+}
+
+// ClaimsMappingContainsFold applies the ContainsFold predicate on the "claims_mapping" field.
+func ClaimsMappingContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldClaimsMapping, v))
+}
+
+// LoginOverrideEQ applies the EQ predicate on the "login_override" field.
+func LoginOverrideEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldLoginOverride, v))
+}
+
+// LoginOverrideNEQ applies the NEQ predicate on the "login_override" field.
+func LoginOverrideNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldLoginOverride, v))
+}
+
+// LoginOverrideIn applies the In predicate on the "login_override" field.
+func LoginOverrideIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldLoginOverride, vs...))
+}
+
+// LoginOverrideNotIn applies the NotIn predicate on the "login_override" field.
+func LoginOverrideNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldLoginOverride, vs...))
+}
+
+// LoginOverrideGT applies the GT predicate on the "login_override" field.
+func LoginOverrideGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldLoginOverride, v))
+}
+
+// LoginOverrideGTE applies the GTE predicate on the "login_override" field.
+func LoginOverrideGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldLoginOverride, v))
+}
+
+// LoginOverrideLT applies the LT predicate on the "login_override" field.
+func LoginOverrideLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldLoginOverride, v))
+}
+
+// LoginOverrideLTE applies the LTE predicate on the "login_override" field.
+func LoginOverrideLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldLoginOverride, v))
+}
+
+// LoginOverrideContains applies the Contains predicate on the "login_override" field.
+func LoginOverrideContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldLoginOverride, v))
+}
+
+// LoginOverrideHasPrefix applies the HasPrefix predicate on the "login_override" field.
+func LoginOverrideHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldLoginOverride, v))
+}
+
+// LoginOverrideHasSuffix applies the HasSuffix predicate on the "login_override" field.
+func LoginOverrideHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldLoginOverride, v))
+}
+
+// LoginOverrideIsNil applies the IsNil predicate on the "login_override" field.
+func LoginOverrideIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldLoginOverride))
+}
+
+// LoginOverrideNotNil applies the NotNil predicate on the "login_override" field.
+func LoginOverrideNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldLoginOverride))
+}
+
+// LoginOverrideEqualFold applies the EqualFold predicate on the "login_override" field.
+func LoginOverrideEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldLoginOverride, v))
+}
+
+// LoginOverrideContainsFold applies the ContainsFold predicate on the "login_override" field.
+func LoginOverrideContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldLoginOverride, v))
+}
+
+// RequireDpopEQ applies the EQ predicate on the "require_dpop" field.
+func RequireDpopEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldRequireDpop, v))
+}
+
+// RequireDpopNEQ applies the NEQ predicate on the "require_dpop" field.
+func RequireDpopNEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldRequireDpop, v))
+}
+
+// RequireParEQ applies the EQ predicate on the "require_par" field.
+func RequireParEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldRequirePar, v))
+}
+
+// RequireParNEQ applies the NEQ predicate on the "require_par" field.
+func RequireParNEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldRequirePar, v))
+}
+
+// AllowTokenExchangeEQ applies the EQ predicate on the "allow_token_exchange" field.
+func AllowTokenExchangeEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldAllowTokenExchange, v))
+}
+
+// AllowTokenExchangeNEQ applies the NEQ predicate on the "allow_token_exchange" field.
+func AllowTokenExchangeNEQ(v bool) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldAllowTokenExchange, v))
+}
+
+// AllowedExchangeTargetsIsNil applies the IsNil predicate on the "allowed_exchange_targets" field.
+func AllowedExchangeTargetsIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldAllowedExchangeTargets))
+}
+
+// AllowedExchangeTargetsNotNil applies the NotNil predicate on the "allowed_exchange_targets" field.
+func AllowedExchangeTargetsNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldAllowedExchangeTargets))
 }
 
 // DescriptionEQ applies the EQ predicate on the "description" field.

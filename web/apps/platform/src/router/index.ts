@@ -47,6 +47,36 @@ export const AuthActivateRoute: RouteRecordRaw = {
   },
 };
 
+export const AuthInviteRoute: RouteRecordRaw = {
+  path: '/auth/invite',
+  name: 'AuthInvite',
+  component: () => import('@/views/auth/invite.vue'),
+  meta: {
+    title: '接受邀请',
+    ignoreAuth: true,
+  },
+};
+
+export const AuthMagicLinkRoute: RouteRecordRaw = {
+  path: '/auth/magic-link',
+  name: 'AuthMagicLink',
+  component: () => import('@/views/auth/magic-link.vue'),
+  meta: {
+    title: '免密登录',
+    ignoreAuth: true,
+  },
+};
+
+export const AuthDeviceRoute: RouteRecordRaw = {
+  path: '/auth/device',
+  name: 'AuthDevice',
+  component: () => import('@/views/auth/device.vue'),
+  meta: {
+    title: '设备授权确认',
+    ignoreAuth: true,
+  },
+};
+
 export const OAuthAuthorizeRoute: RouteRecordRaw = {
   path: '/oauth/authorize',
   name: 'OAuthAuthorize',
@@ -107,6 +137,9 @@ const routes: RouteRecordRaw[] = [
   LoginRoute,
   AuthCallbackRoute,
   AuthActivateRoute,
+  AuthInviteRoute,
+  AuthMagicLinkRoute,
+  AuthDeviceRoute,
   { ...AuthCallbackRoute, name: 'ConsoleCallback', path: platformOidcClient.callbackPath },
   OAuthAuthorizeRoute,
   RootRoute,

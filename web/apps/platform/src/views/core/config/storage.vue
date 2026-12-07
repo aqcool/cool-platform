@@ -19,9 +19,9 @@
         <!-- S3 对象存储 -->
         <section class="rounded-xl border border-[var(--hairline)] bg-surface">
           <div class="border-b border-[var(--hairline)] px-6 py-4">
-            <h2 class="text-sm font-semibold text-foreground">S3 对象存储</h2>
+            <h2 class="text-sm font-semibold text-foreground">对象存储（S3）</h2>
             <p class="mt-0.5 text-xs text-muted-foreground">
-              用于持久化保存租户头像、站点 Logo 与登录页品牌图片；未配置 S3 时自动回退本地存储
+              用于存放用户头像、品牌 Logo 等图片资源，未配置时默认存储在本地。
             </p>
           </div>
 
@@ -61,7 +61,7 @@
                 <Input
                   v-model="formValue.access_key"
                   type="password"
-                  placeholder="已配置时显示 ********，保持不变即保留原密钥；输入新值可覆盖"
+                  placeholder="请输入 AccessKey ID（留空保持不变）"
                   @blur="triggerAutoSave"
                 />
               </div>
@@ -73,7 +73,7 @@
                 <Input
                   v-model="formValue.secret_key"
                   type="password"
-                  placeholder="已配置时显示 ********，保持不变即保留原密钥；输入新值可覆盖"
+                  placeholder="请输入 AccessKey Secret（留空保持不变）"
                   @blur="triggerAutoSave"
                 />
               </div>

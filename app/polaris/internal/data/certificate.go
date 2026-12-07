@@ -285,10 +285,137 @@ func (r *CertificateRepo) GetByKeyID(ctx context.Context, keyID string) (*biz.Si
 	return r.entToKey(po, nil, nil)
 }
 
-// Revoke 撤销证书
-func (r *CertificateRepo) Revoke(ctx context.Context, id int64) error {
+// ListKeys 列出全部证书（包含活跃与已撤销），按序列号倒序排列。
+func (r *CertificateRepo) ListKeys(ctx context.Context, tenantID int64, keyType biz.KeyType) ([]*biz.SigningKey, error) {
+	q := r.data.db.Certificate.Query().Where(certificate.TenantIDEQ(tenantID))
+	if keyType != "" {
+		q = q.Where(certificate.TypeEQ(string(keyType)))
+	}
+	pos, err := q.Order(ent.Desc(certificate.FieldSequence), ent.Desc(certificate.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	keys := make([]*biz.SigningKey, 0, len(pos))
+	for _, po := range pos {
+		k, err := r.entToKey(po, nil, nil)
+		if err != nil {
+			r.logger.Warn("解析历史证书失败", "kid", po.KeyID, "error", err)
+			continue
+		}
+		keys = append(keys, k)
+	}
+	return keys, nil
+}
+
+// RotateKey 轮换指定类型的签名密钥：签发更高 sequence 的新活跃密钥；若 gracePeriod <= 0 则立即撤销旧活跃密钥，
+// 若 gracePeriod > 0 则保留旧密钥在 JWKS 中继续用于验签直至管理员手动撤销或自然过期。
+func (r *CertificateRepo) RotateKey(ctx context.Context, tenantID int64, keyType biz.KeyType, alg biz.Algorithm, gracePeriod time.Duration) (*biz.SigningKey, error) {
+	if alg == "" {
+		alg = biz.AlgorithmRS256
+	}
+	if keyType == "" {
+		keyType = biz.KeyTypeJWT
+	}
+
+	var (
+		privateKey any
+		publicKey  any
+		err        error
+	)
+	switch alg {
+	case biz.AlgorithmRS256, biz.AlgorithmRS384, biz.AlgorithmRS512:
+		privateKey, publicKey, err = generateRSAKey(2048)
+	case biz.AlgorithmES256:
+		privateKey, publicKey, err = generateECDSAKey(256)
+	case biz.AlgorithmES384:
+		privateKey, publicKey, err = generateECDSAKey(384)
+	case biz.AlgorithmES512:
+		privateKey, publicKey, err = generateECDSAKey(512)
+	default:
+		return nil, errors.BadRequest("INVALID_ALGORITHM", "不支持的签名算法")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("生成新签名密钥失败: %w", err)
+	}
+
+	keyID, err := generateKeyID()
+	if err != nil {
+		return nil, err
+	}
+
+	// 计算严格递增的 sequence，确保新密钥成为主签名密钥
 	now := time.Now()
-	_, err := r.data.db.Certificate.UpdateOneID(id).
+	nextSeq := int32(now.Unix())
+	existingActive, err := r.data.db.Certificate.Query().
+		Where(
+			certificate.TenantIDEQ(tenantID),
+			certificate.TypeEQ(string(keyType)),
+			certificate.IsActiveEQ(true),
+			certificate.StatusEQ(1),
+		).
+		Order(ent.Desc(certificate.FieldSequence)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, old := range existingActive {
+		if old.Sequence >= nextSeq {
+			nextSeq = old.Sequence + 1
+		}
+	}
+
+	newKey, err := r.Create(ctx, &biz.SigningKey{
+		TenantID:   tenantID,
+		Type:       keyType,
+		Algorithm:  alg,
+		KeyID:      keyID,
+		PrivateKey: privateKey,
+		PublicKey:  publicKey,
+		Sequence:   nextSeq,
+		CreatedAt:  now,
+		Status:     1,
+		IsActive:   true,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if gracePeriod <= 0 {
+		for _, old := range existingActive {
+			_ = r.Revoke(ctx, old.ID)
+		}
+	}
+
+	return newKey, nil
+}
+
+// Revoke 撤销证书（禁止撤销该类型唯一剩余的活跃密钥）
+func (r *CertificateRepo) Revoke(ctx context.Context, id int64) error {
+	target, err := r.data.db.Certificate.Get(ctx, id)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return errors.NotFound("CERTIFICATE_NOT_FOUND", "证书不存在")
+		}
+		return err
+	}
+	if target.IsActive && target.Status == 1 {
+		activeCount, err := r.data.db.Certificate.Query().
+			Where(
+				certificate.TenantIDEQ(target.TenantID),
+				certificate.TypeEQ(target.Type),
+				certificate.IsActiveEQ(true),
+				certificate.StatusEQ(1),
+			).
+			Count(ctx)
+		if err != nil {
+			return err
+		}
+		if activeCount <= 1 {
+			return errors.BadRequest("CANNOT_REVOKE_LAST_ACTIVE_KEY", "不能撤销该类型唯一剩余的活跃密钥，请先执行轮换")
+		}
+	}
+	now := time.Now()
+	_, err = r.data.db.Certificate.UpdateOneID(id).
 		SetIsActive(false).
 		SetStatus(0).
 		SetRevokedAt(now).
@@ -315,17 +442,18 @@ func (r *CertificateRepo) DeleteExpiredKeys(ctx context.Context) (int, error) {
 // entToKey 将 ent 实体转换为 Key 模型
 func (r *CertificateRepo) entToKey(po *ent.Certificate, privateKey, publicKey interface{}) (*biz.SigningKey, error) {
 	k := &biz.SigningKey{
-		ID:        po.ID,
-		TenantID:  po.TenantID,
-		Type:      biz.KeyType(po.Type),
-		Algorithm: biz.Algorithm(po.Algorithm),
-		KeyID:     po.KeyID,
-		Sequence:  po.Sequence,
-		CreatedAt: po.CreatedAt,
-		ExpiresAt: po.ExpiresAt,
-		RevokedAt: po.RevokedAt,
-		Status:    po.Status,
-		IsActive:  po.IsActive,
+		ID:           po.ID,
+		TenantID:     po.TenantID,
+		Type:         biz.KeyType(po.Type),
+		Algorithm:    biz.Algorithm(po.Algorithm),
+		KeyID:        po.KeyID,
+		PublicKeyPEM: po.PublicKey,
+		Sequence:     po.Sequence,
+		CreatedAt:    po.CreatedAt,
+		ExpiresAt:    po.ExpiresAt,
+		RevokedAt:    po.RevokedAt,
+		Status:       po.Status,
+		IsActive:     po.IsActive,
 	}
 
 	if privateKey != nil && publicKey != nil {

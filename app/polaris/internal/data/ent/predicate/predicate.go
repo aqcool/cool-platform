@@ -15,6 +15,9 @@ type AdminEvent func(*sql.Selector)
 // Apikey is the predicate function for apikey builders.
 type Apikey func(*sql.Selector)
 
+// AuthHook is the predicate function for authhook builders.
+type AuthHook func(*sql.Selector)
+
 // Certificate is the predicate function for certificate builders.
 type Certificate func(*sql.Selector)
 
@@ -23,6 +26,9 @@ type Configuration func(*sql.Selector)
 
 // DeviceTrust is the predicate function for devicetrust builders.
 type DeviceTrust func(*sql.Selector)
+
+// DirectorySyncLog is the predicate function for directorysynclog builders.
+type DirectorySyncLog func(*sql.Selector)
 
 // LoginSession is the predicate function for loginsession builders.
 type LoginSession func(*sql.Selector)
@@ -54,14 +60,29 @@ type Role func(*sql.Selector)
 // RoleInclusion is the predicate function for roleinclusion builders.
 type RoleInclusion func(*sql.Selector)
 
+// SamlApplication is the predicate function for samlapplication builders.
+type SamlApplication func(*sql.Selector)
+
+// ScimToken is the predicate function for scimtoken builders.
+type ScimToken func(*sql.Selector)
+
 // SessionEvent is the predicate function for sessionevent builders.
 type SessionEvent func(*sql.Selector)
 
 // Tenant is the predicate function for tenant builders.
 type Tenant func(*sql.Selector)
 
+// TenantDomain is the predicate function for tenantdomain builders.
+type TenantDomain func(*sql.Selector)
+
+// TenantInvitation is the predicate function for tenantinvitation builders.
+type TenantInvitation func(*sql.Selector)
+
 // TwoFactorConfig is the predicate function for twofactorconfig builders.
 type TwoFactorConfig func(*sql.Selector)
+
+// UserAttributeSchema is the predicate function for userattributeschema builders.
+type UserAttributeSchema func(*sql.Selector)
 
 // UserGroup is the predicate function for usergroup builders.
 type UserGroup func(*sql.Selector)
@@ -71,3 +92,9 @@ type UserGroupMember func(*sql.Selector)
 
 // WebauthnCredential is the predicate function for webauthncredential builders.
 type WebauthnCredential func(*sql.Selector)
+
+// Webhook is the predicate function for webhook builders.
+type Webhook func(*sql.Selector)
+
+// WebhookDelivery is the predicate function for webhookdelivery builders.
+type WebhookDelivery func(*sql.Selector)

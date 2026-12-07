@@ -44,6 +44,14 @@ func NewHTTPServer(
 	permission *service.PermissionService,
 	audit *service.AuditService,
 	asset *service.AssetService,
+	certificate *service.CertificateService,
+	invitation *service.InvitationService,
+	attributeSchema *service.AttributeSchemaService,
+	webhook *service.WebhookService,
+	saml *service.SamlService,
+	domain *service.DomainService,
+	directorySync *service.DirectorySyncService,
+	authHook *service.AuthHookService,
 ) (*http.Server, error) {
 	pkgEncoding.RegisterProtoJSONCodec()
 
@@ -87,10 +95,27 @@ func NewHTTPServer(
 	// 标准 OAuth 2.0 / OIDC HTTP 协议端点（先于自动生成的 JSON 路由注册，处理浏览器 302、IdP Cookie 与 form-urlencoded）。
 	manual.Handle(stdhttp.MethodGet, "/oauth/authorize", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/Authorize", oauthService.AuthorizeHTTP))
 	manual.Handle(stdhttp.MethodPost, "/oauth/token", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/Token", oauthService.TokenHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/par", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/PAR", oauthService.PARHTTP))
+	manual.Handle(stdhttp.MethodPost, "/oauth/device_authorization", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/DeviceAuthorization", oauthService.DeviceAuthorizationHTTP))
+	manual.Handle(stdhttp.MethodPost, "/v1/oauth/device/approve", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/DeviceApprove", oauthService.DeviceApproveHTTP))
 	manual.Handle(stdhttp.MethodPost, "/oauth/introspect", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/Introspect", oauthService.IntrospectHTTP))
 	manual.Handle(stdhttp.MethodPost, "/oauth/revoke", middlewareAwareHTTPHandler("/polaris.v1.OAuthService/Revoke", oauthService.RevokeHTTP))
 	manual.Handle(stdhttp.MethodGet, "/oauth/logout", middlewareAwareHTTPHandler("/polaris.v1.OIDCService/EndSession", oidcService.EndSessionHTTP))
 	manual.Handle(stdhttp.MethodPost, "/oauth/logout", middlewareAwareHTTPHandler("/polaris.v1.OIDCService/EndSession", oidcService.EndSessionHTTP))
+
+	// SAML 2.0 (IdP + SP) 与 SCIM 2.0 标准协议端点
+	manual.Handle(stdhttp.MethodGet, "/saml/metadata", middlewareAwareHTTPHandler("/polaris.v1.SamlService/GetSamlIdpMetadata", saml.MetadataHTTP))
+	manual.Handle(stdhttp.MethodGet, "/saml/sso", middlewareAwareHTTPHandler("/polaris.v1.SamlService/SSO", saml.SSOHTTP))
+	manual.Handle(stdhttp.MethodPost, "/saml/sso", middlewareAwareHTTPHandler("/polaris.v1.SamlService/SSO", saml.SSOHTTP))
+	manual.Handle(stdhttp.MethodGet, "/saml/sp/{provider}/metadata", middlewareAwareHTTPHandler("/polaris.v1.SamlService/SpMetadata", saml.SpMetadataHTTP))
+	manual.Handle(stdhttp.MethodGet, "/scim/v2/ServiceProviderConfig", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimConfig", directorySync.ScimServiceProviderConfigHTTP))
+	manual.Handle(stdhttp.MethodGet, "/scim/v2/Users", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUsers", directorySync.ScimUsersHTTP))
+	manual.Handle(stdhttp.MethodPost, "/scim/v2/Users", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUsers", directorySync.ScimUsersHTTP))
+	manual.Handle(stdhttp.MethodGet, "/scim/v2/Users/{id}", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUserByID", directorySync.ScimUserByIDHTTP))
+	manual.Handle(stdhttp.MethodPatch, "/scim/v2/Users/{id}", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUserByID", directorySync.ScimUserByIDHTTP))
+	manual.Handle(stdhttp.MethodPut, "/scim/v2/Users/{id}", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUserByID", directorySync.ScimUserByIDHTTP))
+	manual.Handle(stdhttp.MethodDelete, "/scim/v2/Users/{id}", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimUserByID", directorySync.ScimUserByIDHTTP))
+	manual.Handle(stdhttp.MethodGet, "/scim/v2/Groups", middlewareAwareHTTPHandler("/polaris.v1.DirectorySyncService/ScimGroups", directorySync.ScimGroupsHTTP))
 
 	// 注册 gRPC-HTTP 服务
 	v1.RegisterAccountServiceHTTPServer(srv, account)
@@ -107,6 +132,14 @@ func NewHTTPServer(
 	v1.RegisterPermissionServiceHTTPServer(srv, permission)
 	v1.RegisterOIDCServiceHTTPServer(srv, oidcService)
 	v1.RegisterAuditServiceHTTPServer(srv, audit)
+	v1.RegisterCertificateServiceHTTPServer(srv, certificate)
+	v1.RegisterInvitationServiceHTTPServer(srv, invitation)
+	v1.RegisterAttributeSchemaServiceHTTPServer(srv, attributeSchema)
+	v1.RegisterWebhookServiceHTTPServer(srv, webhook)
+	v1.RegisterSamlServiceHTTPServer(srv, saml)
+	v1.RegisterDomainServiceHTTPServer(srv, domain)
+	v1.RegisterDirectorySyncServiceHTTPServer(srv, directorySync)
+	v1.RegisterAuthHookServiceHTTPServer(srv, authHook)
 
 	return srv, nil
 }

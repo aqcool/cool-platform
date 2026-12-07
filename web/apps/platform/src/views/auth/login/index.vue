@@ -73,6 +73,7 @@
             :loading="state.loading"
             :has-passkey="state.mfaMethods.includes('webauthn')"
             :passkey-only="state.mfaMethods.length === 1 && state.mfaMethods[0] === 'webauthn'"
+            :allow-backup="allowBackupCode"
             :brand-button-style="brandButtonStyle"
             @submit="action2FALogin"
             @passkey="actionPasskey2FA"
@@ -234,6 +235,12 @@ const props = withDefaults(
 const userStore = useUserStore()
 
 const canRegister = computed(() => (userStore.loginConfig?.register_enable ?? 1) === 1)
+
+const allowBackupCode = computed(() => {
+  const methods = userStore.loginConfig?.mfa_methods
+  if (!Array.isArray(methods) || methods.length === 0) return true
+  return methods.includes('backup_code')
+})
 
 const forgotPasswordMethods = computed<string[]>(() => {
   const list = userStore.loginConfig?.forgot_password_methods

@@ -80,9 +80,25 @@ type OAuthClient struct {
 	// 应用级访问授权策略（JSON 对象）
 	AccessPolicy string `protobuf:"bytes,27,opt,name=access_policy,json=accessPolicy,proto3" json:"access_policy,omitempty"`
 	// 是否平台内置第一方应用
-	IsBuiltin     bool `protobuf:"varint,29,opt,name=is_builtin,json=isBuiltin,proto3" json:"is_builtin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IsBuiltin bool `protobuf:"varint,29,opt,name=is_builtin,json=isBuiltin,proto3" json:"is_builtin,omitempty"`
+	// OIDC Back-Channel Logout 接收地址
+	BackchannelLogoutUri string `protobuf:"bytes,30,opt,name=backchannel_logout_uri,json=backchannelLogoutUri,proto3" json:"backchannel_logout_uri,omitempty"`
+	// Back-Channel Logout 令牌是否必须包含 sid
+	BackchannelLogoutSessionRequired bool `protobuf:"varint,31,opt,name=backchannel_logout_session_required,json=backchannelLogoutSessionRequired,proto3" json:"backchannel_logout_session_required,omitempty"`
+	// 自定义 OIDC Claims 映射规则（JSON 数组）
+	ClaimsMapping string `protobuf:"bytes,32,opt,name=claims_mapping,json=claimsMapping,proto3" json:"claims_mapping,omitempty"`
+	// 应用级登录方式与品牌主题覆写（JSON 对象）
+	LoginOverride string `protobuf:"bytes,33,opt,name=login_override,json=loginOverride,proto3" json:"login_override,omitempty"`
+	// 是否强制 DPoP 持有者证明（RFC 9449）
+	RequireDpop bool `protobuf:"varint,34,opt,name=require_dpop,json=requireDpop,proto3" json:"require_dpop,omitempty"`
+	// 是否强制 PAR 推送授权请求（RFC 9126）
+	RequirePar bool `protobuf:"varint,35,opt,name=require_par,json=requirePar,proto3" json:"require_par,omitempty"`
+	// 是否允许 OAuth2 Token Exchange（RFC 8693）
+	AllowTokenExchange bool `protobuf:"varint,36,opt,name=allow_token_exchange,json=allowTokenExchange,proto3" json:"allow_token_exchange,omitempty"`
+	// 允许 Token Exchange 的目标受众/客户端白名单
+	AllowedExchangeTargets []string `protobuf:"bytes,37,rep,name=allowed_exchange_targets,json=allowedExchangeTargets,proto3" json:"allowed_exchange_targets,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *OAuthClient) Reset() {
@@ -302,6 +318,62 @@ func (x *OAuthClient) GetIsBuiltin() bool {
 		return x.IsBuiltin
 	}
 	return false
+}
+
+func (x *OAuthClient) GetBackchannelLogoutUri() string {
+	if x != nil {
+		return x.BackchannelLogoutUri
+	}
+	return ""
+}
+
+func (x *OAuthClient) GetBackchannelLogoutSessionRequired() bool {
+	if x != nil {
+		return x.BackchannelLogoutSessionRequired
+	}
+	return false
+}
+
+func (x *OAuthClient) GetClaimsMapping() string {
+	if x != nil {
+		return x.ClaimsMapping
+	}
+	return ""
+}
+
+func (x *OAuthClient) GetLoginOverride() string {
+	if x != nil {
+		return x.LoginOverride
+	}
+	return ""
+}
+
+func (x *OAuthClient) GetRequireDpop() bool {
+	if x != nil {
+		return x.RequireDpop
+	}
+	return false
+}
+
+func (x *OAuthClient) GetRequirePar() bool {
+	if x != nil {
+		return x.RequirePar
+	}
+	return false
+}
+
+func (x *OAuthClient) GetAllowTokenExchange() bool {
+	if x != nil {
+		return x.AllowTokenExchange
+	}
+	return false
+}
+
+func (x *OAuthClient) GetAllowedExchangeTargets() []string {
+	if x != nil {
+		return x.AllowedExchangeTargets
+	}
+	return nil
 }
 
 // CreateOAuthClientRequest 创建 OAuth 客户端请求
@@ -726,6 +798,19 @@ type UpdateOAuthClientRequest struct {
 	UpdateAllowedAudiences       bool `protobuf:"varint,25,opt,name=update_allowed_audiences,json=updateAllowedAudiences,proto3" json:"update_allowed_audiences,omitempty"`
 	UpdateHomepageUrl            bool `protobuf:"varint,26,opt,name=update_homepage_url,json=updateHomepageUrl,proto3" json:"update_homepage_url,omitempty"`
 	UpdateDescription            bool `protobuf:"varint,27,opt,name=update_description,json=updateDescription,proto3" json:"update_description,omitempty"`
+	// OIDC Back-Channel Logout 接收地址
+	BackchannelLogoutUri *string `protobuf:"bytes,28,opt,name=backchannel_logout_uri,json=backchannelLogoutUri,proto3,oneof" json:"backchannel_logout_uri,omitempty"`
+	// Back-Channel Logout 令牌是否必须包含 sid
+	BackchannelLogoutSessionRequired *bool `protobuf:"varint,29,opt,name=backchannel_logout_session_required,json=backchannelLogoutSessionRequired,proto3,oneof" json:"backchannel_logout_session_required,omitempty"`
+	// 自定义 OIDC Claims 映射规则（JSON 数组）
+	ClaimsMapping *string `protobuf:"bytes,30,opt,name=claims_mapping,json=claimsMapping,proto3,oneof" json:"claims_mapping,omitempty"`
+	// 应用级登录方式与品牌主题覆写（JSON 对象）
+	LoginOverride                *string  `protobuf:"bytes,31,opt,name=login_override,json=loginOverride,proto3,oneof" json:"login_override,omitempty"`
+	RequireDpop                  *bool    `protobuf:"varint,32,opt,name=require_dpop,json=requireDpop,proto3,oneof" json:"require_dpop,omitempty"`
+	RequirePar                   *bool    `protobuf:"varint,33,opt,name=require_par,json=requirePar,proto3,oneof" json:"require_par,omitempty"`
+	AllowTokenExchange           *bool    `protobuf:"varint,34,opt,name=allow_token_exchange,json=allowTokenExchange,proto3,oneof" json:"allow_token_exchange,omitempty"`
+	AllowedExchangeTargets       []string `protobuf:"bytes,35,rep,name=allowed_exchange_targets,json=allowedExchangeTargets,proto3" json:"allowed_exchange_targets,omitempty"`
+	UpdateAllowedExchangeTargets bool     `protobuf:"varint,36,opt,name=update_allowed_exchange_targets,json=updateAllowedExchangeTargets,proto3" json:"update_allowed_exchange_targets,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
 }
@@ -935,6 +1020,69 @@ func (x *UpdateOAuthClientRequest) GetUpdateDescription() bool {
 	return false
 }
 
+func (x *UpdateOAuthClientRequest) GetBackchannelLogoutUri() string {
+	if x != nil && x.BackchannelLogoutUri != nil {
+		return *x.BackchannelLogoutUri
+	}
+	return ""
+}
+
+func (x *UpdateOAuthClientRequest) GetBackchannelLogoutSessionRequired() bool {
+	if x != nil && x.BackchannelLogoutSessionRequired != nil {
+		return *x.BackchannelLogoutSessionRequired
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetClaimsMapping() string {
+	if x != nil && x.ClaimsMapping != nil {
+		return *x.ClaimsMapping
+	}
+	return ""
+}
+
+func (x *UpdateOAuthClientRequest) GetLoginOverride() string {
+	if x != nil && x.LoginOverride != nil {
+		return *x.LoginOverride
+	}
+	return ""
+}
+
+func (x *UpdateOAuthClientRequest) GetRequireDpop() bool {
+	if x != nil && x.RequireDpop != nil {
+		return *x.RequireDpop
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetRequirePar() bool {
+	if x != nil && x.RequirePar != nil {
+		return *x.RequirePar
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetAllowTokenExchange() bool {
+	if x != nil && x.AllowTokenExchange != nil {
+		return *x.AllowTokenExchange
+	}
+	return false
+}
+
+func (x *UpdateOAuthClientRequest) GetAllowedExchangeTargets() []string {
+	if x != nil {
+		return x.AllowedExchangeTargets
+	}
+	return nil
+}
+
+func (x *UpdateOAuthClientRequest) GetUpdateAllowedExchangeTargets() bool {
+	if x != nil {
+		return x.UpdateAllowedExchangeTargets
+	}
+	return false
+}
+
 // UpdateOAuthClientResponse 更新 OAuth 客户端响应
 type UpdateOAuthClientResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1124,7 +1272,7 @@ var File_polaris_v1_oauth_client_proto protoreflect.FileDescriptor
 const file_polaris_v1_oauth_client_proto_rawDesc = "" +
 	"\n" +
 	"\x1dpolaris/v1/oauth_client.proto\x12\n" +
-	"polaris.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x93\b\n" +
+	"polaris.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x96\v\n" +
 	"\vOAuthClient\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x1b\n" +
@@ -1159,7 +1307,16 @@ const file_polaris_v1_oauth_client_proto_rawDesc = "" +
 	"customData\x12#\n" +
 	"\raccess_policy\x18\x1b \x01(\tR\faccessPolicy\x12\x1d\n" +
 	"\n" +
-	"is_builtin\x18\x1d \x01(\bR\tisBuiltinJ\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dR\flogin_configR\x0fsecurity_config\"\xba\x03\n" +
+	"is_builtin\x18\x1d \x01(\bR\tisBuiltin\x124\n" +
+	"\x16backchannel_logout_uri\x18\x1e \x01(\tR\x14backchannelLogoutUri\x12M\n" +
+	"#backchannel_logout_session_required\x18\x1f \x01(\bR backchannelLogoutSessionRequired\x12%\n" +
+	"\x0eclaims_mapping\x18  \x01(\tR\rclaimsMapping\x12%\n" +
+	"\x0elogin_override\x18! \x01(\tR\rloginOverride\x12!\n" +
+	"\frequire_dpop\x18\" \x01(\bR\vrequireDpop\x12\x1f\n" +
+	"\vrequire_par\x18# \x01(\bR\n" +
+	"requirePar\x120\n" +
+	"\x14allow_token_exchange\x18$ \x01(\bR\x12allowTokenExchange\x128\n" +
+	"\x18allowed_exchange_targets\x18% \x03(\tR\x16allowedExchangeTargetsJ\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dR\flogin_configR\x0fsecurity_config\"\xba\x03\n" +
 	"\x18CreateOAuthClientRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12#\n" +
@@ -1188,7 +1345,7 @@ const file_polaris_v1_oauth_client_proto_rawDesc = "" +
 	"\x0f_is_third_party\"_\n" +
 	"\x18ListOAuthClientsResponse\x12-\n" +
 	"\x05items\x18\x01 \x03(\v2\x17.polaris.v1.OAuthClientR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\x97\t\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xa7\x0e\n" +
 	"\x18UpdateOAuthClientRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
@@ -1218,12 +1375,30 @@ const file_polaris_v1_oauth_client_proto_rawDesc = "" +
 	" update_post_logout_redirect_uris\x18\x18 \x01(\bR\x1cupdatePostLogoutRedirectUris\x128\n" +
 	"\x18update_allowed_audiences\x18\x19 \x01(\bR\x16updateAllowedAudiences\x12.\n" +
 	"\x13update_homepage_url\x18\x1a \x01(\bR\x11updateHomepageUrl\x12-\n" +
-	"\x12update_description\x18\x1b \x01(\bR\x11updateDescriptionB\x0f\n" +
+	"\x12update_description\x18\x1b \x01(\bR\x11updateDescription\x129\n" +
+	"\x16backchannel_logout_uri\x18\x1c \x01(\tH\x05R\x14backchannelLogoutUri\x88\x01\x01\x12R\n" +
+	"#backchannel_logout_session_required\x18\x1d \x01(\bH\x06R backchannelLogoutSessionRequired\x88\x01\x01\x12*\n" +
+	"\x0eclaims_mapping\x18\x1e \x01(\tH\aR\rclaimsMapping\x88\x01\x01\x12*\n" +
+	"\x0elogin_override\x18\x1f \x01(\tH\bR\rloginOverride\x88\x01\x01\x12&\n" +
+	"\frequire_dpop\x18  \x01(\bH\tR\vrequireDpop\x88\x01\x01\x12$\n" +
+	"\vrequire_par\x18! \x01(\bH\n" +
+	"R\n" +
+	"requirePar\x88\x01\x01\x125\n" +
+	"\x14allow_token_exchange\x18\" \x01(\bH\vR\x12allowTokenExchange\x88\x01\x01\x128\n" +
+	"\x18allowed_exchange_targets\x18# \x03(\tR\x16allowedExchangeTargets\x12E\n" +
+	"\x1fupdate_allowed_exchange_targets\x18$ \x01(\bR\x1cupdateAllowedExchangeTargetsB\x0f\n" +
 	"\r_require_pkceB\x14\n" +
 	"\x12_id_token_lifetimeB\x0e\n" +
 	"\f_require_mfaB\x0e\n" +
 	"\f_custom_dataB\x10\n" +
-	"\x0e_access_policyJ\x04\b\x13\x10\x14J\x04\b\x15\x10\x16R\flogin_configR\x0fsecurity_config\"L\n" +
+	"\x0e_access_policyB\x19\n" +
+	"\x17_backchannel_logout_uriB&\n" +
+	"$_backchannel_logout_session_requiredB\x11\n" +
+	"\x0f_claims_mappingB\x11\n" +
+	"\x0f_login_overrideB\x0f\n" +
+	"\r_require_dpopB\x0e\n" +
+	"\f_require_parB\x17\n" +
+	"\x15_allow_token_exchangeJ\x04\b\x13\x10\x14J\x04\b\x15\x10\x16R\flogin_configR\x0fsecurity_config\"L\n" +
 	"\x19UpdateOAuthClientResponse\x12/\n" +
 	"\x06client\x18\x01 \x01(\v2\x17.polaris.v1.OAuthClientR\x06client\"/\n" +
 	"\x18DeleteOAuthClientRequest\x12\x13\n" +

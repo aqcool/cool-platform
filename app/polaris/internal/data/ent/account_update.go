@@ -337,6 +337,52 @@ func (_u *AccountUpdate) SetNillableMustChangePassword(v *bool) *AccountUpdate {
 	return _u
 }
 
+// SetCustomAttributes sets the "custom_attributes" field.
+func (_u *AccountUpdate) SetCustomAttributes(v map[string]interface{}) *AccountUpdate {
+	_u.mutation.SetCustomAttributes(v)
+	return _u
+}
+
+// ClearCustomAttributes clears the value of the "custom_attributes" field.
+func (_u *AccountUpdate) ClearCustomAttributes() *AccountUpdate {
+	_u.mutation.ClearCustomAttributes()
+	return _u
+}
+
+// SetDeletionScheduledAt sets the "deletion_scheduled_at" field.
+func (_u *AccountUpdate) SetDeletionScheduledAt(v time.Time) *AccountUpdate {
+	_u.mutation.SetDeletionScheduledAt(v)
+	return _u
+}
+
+// SetNillableDeletionScheduledAt sets the "deletion_scheduled_at" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableDeletionScheduledAt(v *time.Time) *AccountUpdate {
+	if v != nil {
+		_u.SetDeletionScheduledAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletionScheduledAt clears the value of the "deletion_scheduled_at" field.
+func (_u *AccountUpdate) ClearDeletionScheduledAt() *AccountUpdate {
+	_u.mutation.ClearDeletionScheduledAt()
+	return _u
+}
+
+// SetExternalID sets the "external_id" field.
+func (_u *AccountUpdate) SetExternalID(v string) *AccountUpdate {
+	_u.mutation.SetExternalID(v)
+	return _u
+}
+
+// SetNillableExternalID sets the "external_id" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableExternalID(v *string) *AccountUpdate {
+	if v != nil {
+		_u.SetExternalID(*v)
+	}
+	return _u
+}
+
 // SetRemark sets the "remark" field.
 func (_u *AccountUpdate) SetRemark(v string) *AccountUpdate {
 	_u.mutation.SetRemark(v)
@@ -454,6 +500,11 @@ func (_u *AccountUpdate) check() error {
 			return &ValidationError{Name: "last_login_ip", err: fmt.Errorf(`ent: validator failed for field "Account.last_login_ip": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ExternalID(); ok {
+		if err := account.ExternalIDValidator(v); err != nil {
+			return &ValidationError{Name: "external_id", err: fmt.Errorf(`ent: validator failed for field "Account.external_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -551,6 +602,21 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.MustChangePassword(); ok {
 		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.CustomAttributes(); ok {
+		_spec.SetField(account.FieldCustomAttributes, field.TypeJSON, value)
+	}
+	if _u.mutation.CustomAttributesCleared() {
+		_spec.ClearField(account.FieldCustomAttributes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.DeletionScheduledAt(); ok {
+		_spec.SetField(account.FieldDeletionScheduledAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletionScheduledAtCleared() {
+		_spec.ClearField(account.FieldDeletionScheduledAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExternalID(); ok {
+		_spec.SetField(account.FieldExternalID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)
@@ -898,6 +964,52 @@ func (_u *AccountUpdateOne) SetNillableMustChangePassword(v *bool) *AccountUpdat
 	return _u
 }
 
+// SetCustomAttributes sets the "custom_attributes" field.
+func (_u *AccountUpdateOne) SetCustomAttributes(v map[string]interface{}) *AccountUpdateOne {
+	_u.mutation.SetCustomAttributes(v)
+	return _u
+}
+
+// ClearCustomAttributes clears the value of the "custom_attributes" field.
+func (_u *AccountUpdateOne) ClearCustomAttributes() *AccountUpdateOne {
+	_u.mutation.ClearCustomAttributes()
+	return _u
+}
+
+// SetDeletionScheduledAt sets the "deletion_scheduled_at" field.
+func (_u *AccountUpdateOne) SetDeletionScheduledAt(v time.Time) *AccountUpdateOne {
+	_u.mutation.SetDeletionScheduledAt(v)
+	return _u
+}
+
+// SetNillableDeletionScheduledAt sets the "deletion_scheduled_at" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableDeletionScheduledAt(v *time.Time) *AccountUpdateOne {
+	if v != nil {
+		_u.SetDeletionScheduledAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletionScheduledAt clears the value of the "deletion_scheduled_at" field.
+func (_u *AccountUpdateOne) ClearDeletionScheduledAt() *AccountUpdateOne {
+	_u.mutation.ClearDeletionScheduledAt()
+	return _u
+}
+
+// SetExternalID sets the "external_id" field.
+func (_u *AccountUpdateOne) SetExternalID(v string) *AccountUpdateOne {
+	_u.mutation.SetExternalID(v)
+	return _u
+}
+
+// SetNillableExternalID sets the "external_id" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableExternalID(v *string) *AccountUpdateOne {
+	if v != nil {
+		_u.SetExternalID(*v)
+	}
+	return _u
+}
+
 // SetRemark sets the "remark" field.
 func (_u *AccountUpdateOne) SetRemark(v string) *AccountUpdateOne {
 	_u.mutation.SetRemark(v)
@@ -1028,6 +1140,11 @@ func (_u *AccountUpdateOne) check() error {
 			return &ValidationError{Name: "last_login_ip", err: fmt.Errorf(`ent: validator failed for field "Account.last_login_ip": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ExternalID(); ok {
+		if err := account.ExternalIDValidator(v); err != nil {
+			return &ValidationError{Name: "external_id", err: fmt.Errorf(`ent: validator failed for field "Account.external_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1142,6 +1259,21 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if value, ok := _u.mutation.MustChangePassword(); ok {
 		_spec.SetField(account.FieldMustChangePassword, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.CustomAttributes(); ok {
+		_spec.SetField(account.FieldCustomAttributes, field.TypeJSON, value)
+	}
+	if _u.mutation.CustomAttributesCleared() {
+		_spec.ClearField(account.FieldCustomAttributes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.DeletionScheduledAt(); ok {
+		_spec.SetField(account.FieldDeletionScheduledAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletionScheduledAtCleared() {
+		_spec.ClearField(account.FieldDeletionScheduledAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ExternalID(); ok {
+		_spec.SetField(account.FieldExternalID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(account.FieldRemark, field.TypeString, value)

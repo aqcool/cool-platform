@@ -18,12 +18,16 @@ type Tx struct {
 	AdminEvent *AdminEventClient
 	// Apikey is the client for interacting with the Apikey builders.
 	Apikey *ApikeyClient
+	// AuthHook is the client for interacting with the AuthHook builders.
+	AuthHook *AuthHookClient
 	// Certificate is the client for interacting with the Certificate builders.
 	Certificate *CertificateClient
 	// Configuration is the client for interacting with the Configuration builders.
 	Configuration *ConfigurationClient
 	// DeviceTrust is the client for interacting with the DeviceTrust builders.
 	DeviceTrust *DeviceTrustClient
+	// DirectorySyncLog is the client for interacting with the DirectorySyncLog builders.
+	DirectorySyncLog *DirectorySyncLogClient
 	// LoginSession is the client for interacting with the LoginSession builders.
 	LoginSession *LoginSessionClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
@@ -44,18 +48,32 @@ type Tx struct {
 	Role *RoleClient
 	// RoleInclusion is the client for interacting with the RoleInclusion builders.
 	RoleInclusion *RoleInclusionClient
+	// SamlApplication is the client for interacting with the SamlApplication builders.
+	SamlApplication *SamlApplicationClient
+	// ScimToken is the client for interacting with the ScimToken builders.
+	ScimToken *ScimTokenClient
 	// SessionEvent is the client for interacting with the SessionEvent builders.
 	SessionEvent *SessionEventClient
 	// Tenant is the client for interacting with the Tenant builders.
 	Tenant *TenantClient
+	// TenantDomain is the client for interacting with the TenantDomain builders.
+	TenantDomain *TenantDomainClient
+	// TenantInvitation is the client for interacting with the TenantInvitation builders.
+	TenantInvitation *TenantInvitationClient
 	// TwoFactorConfig is the client for interacting with the TwoFactorConfig builders.
 	TwoFactorConfig *TwoFactorConfigClient
+	// UserAttributeSchema is the client for interacting with the UserAttributeSchema builders.
+	UserAttributeSchema *UserAttributeSchemaClient
 	// UserGroup is the client for interacting with the UserGroup builders.
 	UserGroup *UserGroupClient
 	// UserGroupMember is the client for interacting with the UserGroupMember builders.
 	UserGroupMember *UserGroupMemberClient
 	// WebauthnCredential is the client for interacting with the WebauthnCredential builders.
 	WebauthnCredential *WebauthnCredentialClient
+	// Webhook is the client for interacting with the Webhook builders.
+	Webhook *WebhookClient
+	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
+	WebhookDelivery *WebhookDeliveryClient
 
 	// lazily loaded.
 	client     *Client
@@ -190,9 +208,11 @@ func (tx *Tx) init() {
 	tx.Account = NewAccountClient(tx.config)
 	tx.AdminEvent = NewAdminEventClient(tx.config)
 	tx.Apikey = NewApikeyClient(tx.config)
+	tx.AuthHook = NewAuthHookClient(tx.config)
 	tx.Certificate = NewCertificateClient(tx.config)
 	tx.Configuration = NewConfigurationClient(tx.config)
 	tx.DeviceTrust = NewDeviceTrustClient(tx.config)
+	tx.DirectorySyncLog = NewDirectorySyncLogClient(tx.config)
 	tx.LoginSession = NewLoginSessionClient(tx.config)
 	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.OAuthConsent = NewOAuthConsentClient(tx.config)
@@ -203,12 +223,19 @@ func (tx *Tx) init() {
 	tx.PermissionGroup = NewPermissionGroupClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
 	tx.RoleInclusion = NewRoleInclusionClient(tx.config)
+	tx.SamlApplication = NewSamlApplicationClient(tx.config)
+	tx.ScimToken = NewScimTokenClient(tx.config)
 	tx.SessionEvent = NewSessionEventClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
+	tx.TenantDomain = NewTenantDomainClient(tx.config)
+	tx.TenantInvitation = NewTenantInvitationClient(tx.config)
 	tx.TwoFactorConfig = NewTwoFactorConfigClient(tx.config)
+	tx.UserAttributeSchema = NewUserAttributeSchemaClient(tx.config)
 	tx.UserGroup = NewUserGroupClient(tx.config)
 	tx.UserGroupMember = NewUserGroupMemberClient(tx.config)
 	tx.WebauthnCredential = NewWebauthnCredentialClient(tx.config)
+	tx.Webhook = NewWebhookClient(tx.config)
+	tx.WebhookDelivery = NewWebhookDeliveryClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

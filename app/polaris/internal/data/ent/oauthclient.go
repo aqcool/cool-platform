@@ -55,10 +55,26 @@ type OAuthClient struct {
 	AllowedAudiences []string `json:"allowed_audiences,omitempty"`
 	// 登出后回调地址白名单
 	PostLogoutRedirectUris []string `json:"post_logout_redirect_uris,omitempty"`
+	// OIDC Back-Channel Logout 接收地址
+	BackchannelLogoutURI string `json:"backchannel_logout_uri,omitempty"`
+	// Back-Channel Logout 令牌是否必须包含 sid
+	BackchannelLogoutSessionRequired bool `json:"backchannel_logout_session_required,omitempty"`
 	// 应用自定义扩展数据(JSON)
 	CustomData string `json:"custom_data,omitempty"`
 	// 应用级访问授权策略(JSON)
 	AccessPolicy string `json:"access_policy,omitempty"`
+	// 自定义 OIDC Claims 映射规则(JSON)
+	ClaimsMapping string `json:"claims_mapping,omitempty"`
+	// 应用级登录方式与品牌主题覆写(JSON)
+	LoginOverride string `json:"login_override,omitempty"`
+	// 是否强制 DPoP 持有者证明（RFC 9449）
+	RequireDpop bool `json:"require_dpop,omitempty"`
+	// 是否强制 PAR 推送授权请求（RFC 9126）
+	RequirePar bool `json:"require_par,omitempty"`
+	// 是否允许 OAuth2 Token Exchange（RFC 8693）
+	AllowTokenExchange bool `json:"allow_token_exchange,omitempty"`
+	// 允许 Token Exchange 的目标受众/客户端白名单
+	AllowedExchangeTargets []string `json:"allowed_exchange_targets,omitempty"`
 	// 应用描述
 	Description string `json:"description,omitempty"`
 	// 应用Logo
@@ -79,13 +95,13 @@ func (*OAuthClient) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauthclient.FieldRedirectUris, oauthclient.FieldGrantTypes, oauthclient.FieldScopes, oauthclient.FieldCorsOrigins, oauthclient.FieldAllowedAudiences, oauthclient.FieldPostLogoutRedirectUris:
+		case oauthclient.FieldRedirectUris, oauthclient.FieldGrantTypes, oauthclient.FieldScopes, oauthclient.FieldCorsOrigins, oauthclient.FieldAllowedAudiences, oauthclient.FieldPostLogoutRedirectUris, oauthclient.FieldAllowedExchangeTargets:
 			values[i] = new([]byte)
-		case oauthclient.FieldIsBuiltin, oauthclient.FieldIsConfidential, oauthclient.FieldIsThirdParty, oauthclient.FieldRequirePkce, oauthclient.FieldRequireMfa:
+		case oauthclient.FieldIsBuiltin, oauthclient.FieldIsConfidential, oauthclient.FieldIsThirdParty, oauthclient.FieldRequirePkce, oauthclient.FieldRequireMfa, oauthclient.FieldBackchannelLogoutSessionRequired, oauthclient.FieldRequireDpop, oauthclient.FieldRequirePar, oauthclient.FieldAllowTokenExchange:
 			values[i] = new(sql.NullBool)
 		case oauthclient.FieldID, oauthclient.FieldTenantID, oauthclient.FieldTokenLifetime, oauthclient.FieldRefreshTokenLifetime, oauthclient.FieldIDTokenLifetime, oauthclient.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case oauthclient.FieldClientID, oauthclient.FieldClientSecret, oauthclient.FieldName, oauthclient.FieldCustomData, oauthclient.FieldAccessPolicy, oauthclient.FieldDescription, oauthclient.FieldLogoURL, oauthclient.FieldHomepageURL:
+		case oauthclient.FieldClientID, oauthclient.FieldClientSecret, oauthclient.FieldName, oauthclient.FieldBackchannelLogoutURI, oauthclient.FieldCustomData, oauthclient.FieldAccessPolicy, oauthclient.FieldClaimsMapping, oauthclient.FieldLoginOverride, oauthclient.FieldDescription, oauthclient.FieldLogoURL, oauthclient.FieldHomepageURL:
 			values[i] = new(sql.NullString)
 		case oauthclient.FieldCreatedAt, oauthclient.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -231,6 +247,18 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field post_logout_redirect_uris: %w", err)
 				}
 			}
+		case oauthclient.FieldBackchannelLogoutURI:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field backchannel_logout_uri", values[i])
+			} else if value.Valid {
+				_m.BackchannelLogoutURI = value.String
+			}
+		case oauthclient.FieldBackchannelLogoutSessionRequired:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field backchannel_logout_session_required", values[i])
+			} else if value.Valid {
+				_m.BackchannelLogoutSessionRequired = value.Bool
+			}
 		case oauthclient.FieldCustomData:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field custom_data", values[i])
@@ -242,6 +270,44 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field access_policy", values[i])
 			} else if value.Valid {
 				_m.AccessPolicy = value.String
+			}
+		case oauthclient.FieldClaimsMapping:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field claims_mapping", values[i])
+			} else if value.Valid {
+				_m.ClaimsMapping = value.String
+			}
+		case oauthclient.FieldLoginOverride:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field login_override", values[i])
+			} else if value.Valid {
+				_m.LoginOverride = value.String
+			}
+		case oauthclient.FieldRequireDpop:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_dpop", values[i])
+			} else if value.Valid {
+				_m.RequireDpop = value.Bool
+			}
+		case oauthclient.FieldRequirePar:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_par", values[i])
+			} else if value.Valid {
+				_m.RequirePar = value.Bool
+			}
+		case oauthclient.FieldAllowTokenExchange:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_token_exchange", values[i])
+			} else if value.Valid {
+				_m.AllowTokenExchange = value.Bool
+			}
+		case oauthclient.FieldAllowedExchangeTargets:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field allowed_exchange_targets", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AllowedExchangeTargets); err != nil {
+					return fmt.Errorf("unmarshal field allowed_exchange_targets: %w", err)
+				}
 			}
 		case oauthclient.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -370,11 +436,35 @@ func (_m *OAuthClient) String() string {
 	builder.WriteString("post_logout_redirect_uris=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PostLogoutRedirectUris))
 	builder.WriteString(", ")
+	builder.WriteString("backchannel_logout_uri=")
+	builder.WriteString(_m.BackchannelLogoutURI)
+	builder.WriteString(", ")
+	builder.WriteString("backchannel_logout_session_required=")
+	builder.WriteString(fmt.Sprintf("%v", _m.BackchannelLogoutSessionRequired))
+	builder.WriteString(", ")
 	builder.WriteString("custom_data=")
 	builder.WriteString(_m.CustomData)
 	builder.WriteString(", ")
 	builder.WriteString("access_policy=")
 	builder.WriteString(_m.AccessPolicy)
+	builder.WriteString(", ")
+	builder.WriteString("claims_mapping=")
+	builder.WriteString(_m.ClaimsMapping)
+	builder.WriteString(", ")
+	builder.WriteString("login_override=")
+	builder.WriteString(_m.LoginOverride)
+	builder.WriteString(", ")
+	builder.WriteString("require_dpop=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequireDpop))
+	builder.WriteString(", ")
+	builder.WriteString("require_par=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequirePar))
+	builder.WriteString(", ")
+	builder.WriteString("allow_token_exchange=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowTokenExchange))
+	builder.WriteString(", ")
+	builder.WriteString("allowed_exchange_targets=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowedExchangeTargets))
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

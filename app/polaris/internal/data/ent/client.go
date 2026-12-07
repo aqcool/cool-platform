@@ -18,9 +18,11 @@ import (
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/adminevent"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/apikey"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/authhook"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/configuration"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/devicetrust"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/directorysynclog"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/loginsession"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauth"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauthclient"
@@ -31,12 +33,19 @@ import (
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/permissiongroup"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/role"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/roleinclusion"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/samlapplication"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/scimtoken"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/sessionevent"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenant"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantdomain"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantinvitation"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/twofactorconfig"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/userattributeschema"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroup"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroupmember"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webauthncredential"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhook"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhookdelivery"
 )
 
 // Client is the client that holds all ent builders.
@@ -50,12 +59,16 @@ type Client struct {
 	AdminEvent *AdminEventClient
 	// Apikey is the client for interacting with the Apikey builders.
 	Apikey *ApikeyClient
+	// AuthHook is the client for interacting with the AuthHook builders.
+	AuthHook *AuthHookClient
 	// Certificate is the client for interacting with the Certificate builders.
 	Certificate *CertificateClient
 	// Configuration is the client for interacting with the Configuration builders.
 	Configuration *ConfigurationClient
 	// DeviceTrust is the client for interacting with the DeviceTrust builders.
 	DeviceTrust *DeviceTrustClient
+	// DirectorySyncLog is the client for interacting with the DirectorySyncLog builders.
+	DirectorySyncLog *DirectorySyncLogClient
 	// LoginSession is the client for interacting with the LoginSession builders.
 	LoginSession *LoginSessionClient
 	// OAuthClient is the client for interacting with the OAuthClient builders.
@@ -76,18 +89,32 @@ type Client struct {
 	Role *RoleClient
 	// RoleInclusion is the client for interacting with the RoleInclusion builders.
 	RoleInclusion *RoleInclusionClient
+	// SamlApplication is the client for interacting with the SamlApplication builders.
+	SamlApplication *SamlApplicationClient
+	// ScimToken is the client for interacting with the ScimToken builders.
+	ScimToken *ScimTokenClient
 	// SessionEvent is the client for interacting with the SessionEvent builders.
 	SessionEvent *SessionEventClient
 	// Tenant is the client for interacting with the Tenant builders.
 	Tenant *TenantClient
+	// TenantDomain is the client for interacting with the TenantDomain builders.
+	TenantDomain *TenantDomainClient
+	// TenantInvitation is the client for interacting with the TenantInvitation builders.
+	TenantInvitation *TenantInvitationClient
 	// TwoFactorConfig is the client for interacting with the TwoFactorConfig builders.
 	TwoFactorConfig *TwoFactorConfigClient
+	// UserAttributeSchema is the client for interacting with the UserAttributeSchema builders.
+	UserAttributeSchema *UserAttributeSchemaClient
 	// UserGroup is the client for interacting with the UserGroup builders.
 	UserGroup *UserGroupClient
 	// UserGroupMember is the client for interacting with the UserGroupMember builders.
 	UserGroupMember *UserGroupMemberClient
 	// WebauthnCredential is the client for interacting with the WebauthnCredential builders.
 	WebauthnCredential *WebauthnCredentialClient
+	// Webhook is the client for interacting with the Webhook builders.
+	Webhook *WebhookClient
+	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
+	WebhookDelivery *WebhookDeliveryClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -102,9 +129,11 @@ func (c *Client) init() {
 	c.Account = NewAccountClient(c.config)
 	c.AdminEvent = NewAdminEventClient(c.config)
 	c.Apikey = NewApikeyClient(c.config)
+	c.AuthHook = NewAuthHookClient(c.config)
 	c.Certificate = NewCertificateClient(c.config)
 	c.Configuration = NewConfigurationClient(c.config)
 	c.DeviceTrust = NewDeviceTrustClient(c.config)
+	c.DirectorySyncLog = NewDirectorySyncLogClient(c.config)
 	c.LoginSession = NewLoginSessionClient(c.config)
 	c.OAuthClient = NewOAuthClientClient(c.config)
 	c.OAuthConsent = NewOAuthConsentClient(c.config)
@@ -115,12 +144,19 @@ func (c *Client) init() {
 	c.PermissionGroup = NewPermissionGroupClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RoleInclusion = NewRoleInclusionClient(c.config)
+	c.SamlApplication = NewSamlApplicationClient(c.config)
+	c.ScimToken = NewScimTokenClient(c.config)
 	c.SessionEvent = NewSessionEventClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
+	c.TenantDomain = NewTenantDomainClient(c.config)
+	c.TenantInvitation = NewTenantInvitationClient(c.config)
 	c.TwoFactorConfig = NewTwoFactorConfigClient(c.config)
+	c.UserAttributeSchema = NewUserAttributeSchemaClient(c.config)
 	c.UserGroup = NewUserGroupClient(c.config)
 	c.UserGroupMember = NewUserGroupMemberClient(c.config)
 	c.WebauthnCredential = NewWebauthnCredentialClient(c.config)
+	c.Webhook = NewWebhookClient(c.config)
+	c.WebhookDelivery = NewWebhookDeliveryClient(c.config)
 }
 
 type (
@@ -211,30 +247,39 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		Account:            NewAccountClient(cfg),
-		AdminEvent:         NewAdminEventClient(cfg),
-		Apikey:             NewApikeyClient(cfg),
-		Certificate:        NewCertificateClient(cfg),
-		Configuration:      NewConfigurationClient(cfg),
-		DeviceTrust:        NewDeviceTrustClient(cfg),
-		LoginSession:       NewLoginSessionClient(cfg),
-		OAuthClient:        NewOAuthClientClient(cfg),
-		OAuthConsent:       NewOAuthConsentClient(cfg),
-		OAuthProvider:      NewOAuthProviderClient(cfg),
-		OAuthToken:         NewOAuthTokenClient(cfg),
-		Oauth:              NewOauthClient(cfg),
-		Permission:         NewPermissionClient(cfg),
-		PermissionGroup:    NewPermissionGroupClient(cfg),
-		Role:               NewRoleClient(cfg),
-		RoleInclusion:      NewRoleInclusionClient(cfg),
-		SessionEvent:       NewSessionEventClient(cfg),
-		Tenant:             NewTenantClient(cfg),
-		TwoFactorConfig:    NewTwoFactorConfigClient(cfg),
-		UserGroup:          NewUserGroupClient(cfg),
-		UserGroupMember:    NewUserGroupMemberClient(cfg),
-		WebauthnCredential: NewWebauthnCredentialClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		Account:             NewAccountClient(cfg),
+		AdminEvent:          NewAdminEventClient(cfg),
+		Apikey:              NewApikeyClient(cfg),
+		AuthHook:            NewAuthHookClient(cfg),
+		Certificate:         NewCertificateClient(cfg),
+		Configuration:       NewConfigurationClient(cfg),
+		DeviceTrust:         NewDeviceTrustClient(cfg),
+		DirectorySyncLog:    NewDirectorySyncLogClient(cfg),
+		LoginSession:        NewLoginSessionClient(cfg),
+		OAuthClient:         NewOAuthClientClient(cfg),
+		OAuthConsent:        NewOAuthConsentClient(cfg),
+		OAuthProvider:       NewOAuthProviderClient(cfg),
+		OAuthToken:          NewOAuthTokenClient(cfg),
+		Oauth:               NewOauthClient(cfg),
+		Permission:          NewPermissionClient(cfg),
+		PermissionGroup:     NewPermissionGroupClient(cfg),
+		Role:                NewRoleClient(cfg),
+		RoleInclusion:       NewRoleInclusionClient(cfg),
+		SamlApplication:     NewSamlApplicationClient(cfg),
+		ScimToken:           NewScimTokenClient(cfg),
+		SessionEvent:        NewSessionEventClient(cfg),
+		Tenant:              NewTenantClient(cfg),
+		TenantDomain:        NewTenantDomainClient(cfg),
+		TenantInvitation:    NewTenantInvitationClient(cfg),
+		TwoFactorConfig:     NewTwoFactorConfigClient(cfg),
+		UserAttributeSchema: NewUserAttributeSchemaClient(cfg),
+		UserGroup:           NewUserGroupClient(cfg),
+		UserGroupMember:     NewUserGroupMemberClient(cfg),
+		WebauthnCredential:  NewWebauthnCredentialClient(cfg),
+		Webhook:             NewWebhookClient(cfg),
+		WebhookDelivery:     NewWebhookDeliveryClient(cfg),
 	}, nil
 }
 
@@ -252,30 +297,39 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		Account:            NewAccountClient(cfg),
-		AdminEvent:         NewAdminEventClient(cfg),
-		Apikey:             NewApikeyClient(cfg),
-		Certificate:        NewCertificateClient(cfg),
-		Configuration:      NewConfigurationClient(cfg),
-		DeviceTrust:        NewDeviceTrustClient(cfg),
-		LoginSession:       NewLoginSessionClient(cfg),
-		OAuthClient:        NewOAuthClientClient(cfg),
-		OAuthConsent:       NewOAuthConsentClient(cfg),
-		OAuthProvider:      NewOAuthProviderClient(cfg),
-		OAuthToken:         NewOAuthTokenClient(cfg),
-		Oauth:              NewOauthClient(cfg),
-		Permission:         NewPermissionClient(cfg),
-		PermissionGroup:    NewPermissionGroupClient(cfg),
-		Role:               NewRoleClient(cfg),
-		RoleInclusion:      NewRoleInclusionClient(cfg),
-		SessionEvent:       NewSessionEventClient(cfg),
-		Tenant:             NewTenantClient(cfg),
-		TwoFactorConfig:    NewTwoFactorConfigClient(cfg),
-		UserGroup:          NewUserGroupClient(cfg),
-		UserGroupMember:    NewUserGroupMemberClient(cfg),
-		WebauthnCredential: NewWebauthnCredentialClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		Account:             NewAccountClient(cfg),
+		AdminEvent:          NewAdminEventClient(cfg),
+		Apikey:              NewApikeyClient(cfg),
+		AuthHook:            NewAuthHookClient(cfg),
+		Certificate:         NewCertificateClient(cfg),
+		Configuration:       NewConfigurationClient(cfg),
+		DeviceTrust:         NewDeviceTrustClient(cfg),
+		DirectorySyncLog:    NewDirectorySyncLogClient(cfg),
+		LoginSession:        NewLoginSessionClient(cfg),
+		OAuthClient:         NewOAuthClientClient(cfg),
+		OAuthConsent:        NewOAuthConsentClient(cfg),
+		OAuthProvider:       NewOAuthProviderClient(cfg),
+		OAuthToken:          NewOAuthTokenClient(cfg),
+		Oauth:               NewOauthClient(cfg),
+		Permission:          NewPermissionClient(cfg),
+		PermissionGroup:     NewPermissionGroupClient(cfg),
+		Role:                NewRoleClient(cfg),
+		RoleInclusion:       NewRoleInclusionClient(cfg),
+		SamlApplication:     NewSamlApplicationClient(cfg),
+		ScimToken:           NewScimTokenClient(cfg),
+		SessionEvent:        NewSessionEventClient(cfg),
+		Tenant:              NewTenantClient(cfg),
+		TenantDomain:        NewTenantDomainClient(cfg),
+		TenantInvitation:    NewTenantInvitationClient(cfg),
+		TwoFactorConfig:     NewTwoFactorConfigClient(cfg),
+		UserAttributeSchema: NewUserAttributeSchemaClient(cfg),
+		UserGroup:           NewUserGroupClient(cfg),
+		UserGroupMember:     NewUserGroupMemberClient(cfg),
+		WebauthnCredential:  NewWebauthnCredentialClient(cfg),
+		Webhook:             NewWebhookClient(cfg),
+		WebhookDelivery:     NewWebhookDeliveryClient(cfg),
 	}, nil
 }
 
@@ -305,11 +359,13 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Account, c.AdminEvent, c.Apikey, c.Certificate, c.Configuration,
-		c.DeviceTrust, c.LoginSession, c.OAuthClient, c.OAuthConsent, c.OAuthProvider,
-		c.OAuthToken, c.Oauth, c.Permission, c.PermissionGroup, c.Role,
-		c.RoleInclusion, c.SessionEvent, c.Tenant, c.TwoFactorConfig, c.UserGroup,
-		c.UserGroupMember, c.WebauthnCredential,
+		c.Account, c.AdminEvent, c.Apikey, c.AuthHook, c.Certificate, c.Configuration,
+		c.DeviceTrust, c.DirectorySyncLog, c.LoginSession, c.OAuthClient,
+		c.OAuthConsent, c.OAuthProvider, c.OAuthToken, c.Oauth, c.Permission,
+		c.PermissionGroup, c.Role, c.RoleInclusion, c.SamlApplication, c.ScimToken,
+		c.SessionEvent, c.Tenant, c.TenantDomain, c.TenantInvitation,
+		c.TwoFactorConfig, c.UserAttributeSchema, c.UserGroup, c.UserGroupMember,
+		c.WebauthnCredential, c.Webhook, c.WebhookDelivery,
 	} {
 		n.Use(hooks...)
 	}
@@ -319,11 +375,13 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Account, c.AdminEvent, c.Apikey, c.Certificate, c.Configuration,
-		c.DeviceTrust, c.LoginSession, c.OAuthClient, c.OAuthConsent, c.OAuthProvider,
-		c.OAuthToken, c.Oauth, c.Permission, c.PermissionGroup, c.Role,
-		c.RoleInclusion, c.SessionEvent, c.Tenant, c.TwoFactorConfig, c.UserGroup,
-		c.UserGroupMember, c.WebauthnCredential,
+		c.Account, c.AdminEvent, c.Apikey, c.AuthHook, c.Certificate, c.Configuration,
+		c.DeviceTrust, c.DirectorySyncLog, c.LoginSession, c.OAuthClient,
+		c.OAuthConsent, c.OAuthProvider, c.OAuthToken, c.Oauth, c.Permission,
+		c.PermissionGroup, c.Role, c.RoleInclusion, c.SamlApplication, c.ScimToken,
+		c.SessionEvent, c.Tenant, c.TenantDomain, c.TenantInvitation,
+		c.TwoFactorConfig, c.UserAttributeSchema, c.UserGroup, c.UserGroupMember,
+		c.WebauthnCredential, c.Webhook, c.WebhookDelivery,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -338,12 +396,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AdminEvent.mutate(ctx, m)
 	case *ApikeyMutation:
 		return c.Apikey.mutate(ctx, m)
+	case *AuthHookMutation:
+		return c.AuthHook.mutate(ctx, m)
 	case *CertificateMutation:
 		return c.Certificate.mutate(ctx, m)
 	case *ConfigurationMutation:
 		return c.Configuration.mutate(ctx, m)
 	case *DeviceTrustMutation:
 		return c.DeviceTrust.mutate(ctx, m)
+	case *DirectorySyncLogMutation:
+		return c.DirectorySyncLog.mutate(ctx, m)
 	case *LoginSessionMutation:
 		return c.LoginSession.mutate(ctx, m)
 	case *OAuthClientMutation:
@@ -364,18 +426,32 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Role.mutate(ctx, m)
 	case *RoleInclusionMutation:
 		return c.RoleInclusion.mutate(ctx, m)
+	case *SamlApplicationMutation:
+		return c.SamlApplication.mutate(ctx, m)
+	case *ScimTokenMutation:
+		return c.ScimToken.mutate(ctx, m)
 	case *SessionEventMutation:
 		return c.SessionEvent.mutate(ctx, m)
 	case *TenantMutation:
 		return c.Tenant.mutate(ctx, m)
+	case *TenantDomainMutation:
+		return c.TenantDomain.mutate(ctx, m)
+	case *TenantInvitationMutation:
+		return c.TenantInvitation.mutate(ctx, m)
 	case *TwoFactorConfigMutation:
 		return c.TwoFactorConfig.mutate(ctx, m)
+	case *UserAttributeSchemaMutation:
+		return c.UserAttributeSchema.mutate(ctx, m)
 	case *UserGroupMutation:
 		return c.UserGroup.mutate(ctx, m)
 	case *UserGroupMemberMutation:
 		return c.UserGroupMember.mutate(ctx, m)
 	case *WebauthnCredentialMutation:
 		return c.WebauthnCredential.mutate(ctx, m)
+	case *WebhookMutation:
+		return c.Webhook.mutate(ctx, m)
+	case *WebhookDeliveryMutation:
+		return c.WebhookDelivery.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -780,6 +856,139 @@ func (c *ApikeyClient) mutate(ctx context.Context, m *ApikeyMutation) (Value, er
 	}
 }
 
+// AuthHookClient is a client for the AuthHook schema.
+type AuthHookClient struct {
+	config
+}
+
+// NewAuthHookClient returns a client for the AuthHook from the given config.
+func NewAuthHookClient(c config) *AuthHookClient {
+	return &AuthHookClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `authhook.Hooks(f(g(h())))`.
+func (c *AuthHookClient) Use(hooks ...Hook) {
+	c.hooks.AuthHook = append(c.hooks.AuthHook, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `authhook.Intercept(f(g(h())))`.
+func (c *AuthHookClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AuthHook = append(c.inters.AuthHook, interceptors...)
+}
+
+// Create returns a builder for creating a AuthHook entity.
+func (c *AuthHookClient) Create() *AuthHookCreate {
+	mutation := newAuthHookMutation(c.config, OpCreate)
+	return &AuthHookCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AuthHook entities.
+func (c *AuthHookClient) CreateBulk(builders ...*AuthHookCreate) *AuthHookCreateBulk {
+	return &AuthHookCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AuthHookClient) MapCreateBulk(slice any, setFunc func(*AuthHookCreate, int)) *AuthHookCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AuthHookCreateBulk{err: fmt.Errorf("calling to AuthHookClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AuthHookCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AuthHookCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AuthHook.
+func (c *AuthHookClient) Update() *AuthHookUpdate {
+	mutation := newAuthHookMutation(c.config, OpUpdate)
+	return &AuthHookUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AuthHookClient) UpdateOne(_m *AuthHook) *AuthHookUpdateOne {
+	mutation := newAuthHookMutation(c.config, OpUpdateOne, withAuthHook(_m))
+	return &AuthHookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AuthHookClient) UpdateOneID(id int64) *AuthHookUpdateOne {
+	mutation := newAuthHookMutation(c.config, OpUpdateOne, withAuthHookID(id))
+	return &AuthHookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AuthHook.
+func (c *AuthHookClient) Delete() *AuthHookDelete {
+	mutation := newAuthHookMutation(c.config, OpDelete)
+	return &AuthHookDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AuthHookClient) DeleteOne(_m *AuthHook) *AuthHookDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AuthHookClient) DeleteOneID(id int64) *AuthHookDeleteOne {
+	builder := c.Delete().Where(authhook.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AuthHookDeleteOne{builder}
+}
+
+// Query returns a query builder for AuthHook.
+func (c *AuthHookClient) Query() *AuthHookQuery {
+	return &AuthHookQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAuthHook},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AuthHook entity by its id.
+func (c *AuthHookClient) Get(ctx context.Context, id int64) (*AuthHook, error) {
+	return c.Query().Where(authhook.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AuthHookClient) GetX(ctx context.Context, id int64) *AuthHook {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AuthHookClient) Hooks() []Hook {
+	return c.hooks.AuthHook
+}
+
+// Interceptors returns the client interceptors.
+func (c *AuthHookClient) Interceptors() []Interceptor {
+	return c.inters.AuthHook
+}
+
+func (c *AuthHookClient) mutate(ctx context.Context, m *AuthHookMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AuthHookCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AuthHookUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AuthHookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AuthHookDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AuthHook mutation op: %q", m.Op())
+	}
+}
+
 // CertificateClient is a client for the Certificate schema.
 type CertificateClient struct {
 	config
@@ -1176,6 +1385,139 @@ func (c *DeviceTrustClient) mutate(ctx context.Context, m *DeviceTrustMutation) 
 		return (&DeviceTrustDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DeviceTrust mutation op: %q", m.Op())
+	}
+}
+
+// DirectorySyncLogClient is a client for the DirectorySyncLog schema.
+type DirectorySyncLogClient struct {
+	config
+}
+
+// NewDirectorySyncLogClient returns a client for the DirectorySyncLog from the given config.
+func NewDirectorySyncLogClient(c config) *DirectorySyncLogClient {
+	return &DirectorySyncLogClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `directorysynclog.Hooks(f(g(h())))`.
+func (c *DirectorySyncLogClient) Use(hooks ...Hook) {
+	c.hooks.DirectorySyncLog = append(c.hooks.DirectorySyncLog, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `directorysynclog.Intercept(f(g(h())))`.
+func (c *DirectorySyncLogClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DirectorySyncLog = append(c.inters.DirectorySyncLog, interceptors...)
+}
+
+// Create returns a builder for creating a DirectorySyncLog entity.
+func (c *DirectorySyncLogClient) Create() *DirectorySyncLogCreate {
+	mutation := newDirectorySyncLogMutation(c.config, OpCreate)
+	return &DirectorySyncLogCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DirectorySyncLog entities.
+func (c *DirectorySyncLogClient) CreateBulk(builders ...*DirectorySyncLogCreate) *DirectorySyncLogCreateBulk {
+	return &DirectorySyncLogCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DirectorySyncLogClient) MapCreateBulk(slice any, setFunc func(*DirectorySyncLogCreate, int)) *DirectorySyncLogCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DirectorySyncLogCreateBulk{err: fmt.Errorf("calling to DirectorySyncLogClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DirectorySyncLogCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DirectorySyncLogCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DirectorySyncLog.
+func (c *DirectorySyncLogClient) Update() *DirectorySyncLogUpdate {
+	mutation := newDirectorySyncLogMutation(c.config, OpUpdate)
+	return &DirectorySyncLogUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DirectorySyncLogClient) UpdateOne(_m *DirectorySyncLog) *DirectorySyncLogUpdateOne {
+	mutation := newDirectorySyncLogMutation(c.config, OpUpdateOne, withDirectorySyncLog(_m))
+	return &DirectorySyncLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DirectorySyncLogClient) UpdateOneID(id int64) *DirectorySyncLogUpdateOne {
+	mutation := newDirectorySyncLogMutation(c.config, OpUpdateOne, withDirectorySyncLogID(id))
+	return &DirectorySyncLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DirectorySyncLog.
+func (c *DirectorySyncLogClient) Delete() *DirectorySyncLogDelete {
+	mutation := newDirectorySyncLogMutation(c.config, OpDelete)
+	return &DirectorySyncLogDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DirectorySyncLogClient) DeleteOne(_m *DirectorySyncLog) *DirectorySyncLogDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DirectorySyncLogClient) DeleteOneID(id int64) *DirectorySyncLogDeleteOne {
+	builder := c.Delete().Where(directorysynclog.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DirectorySyncLogDeleteOne{builder}
+}
+
+// Query returns a query builder for DirectorySyncLog.
+func (c *DirectorySyncLogClient) Query() *DirectorySyncLogQuery {
+	return &DirectorySyncLogQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDirectorySyncLog},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DirectorySyncLog entity by its id.
+func (c *DirectorySyncLogClient) Get(ctx context.Context, id int64) (*DirectorySyncLog, error) {
+	return c.Query().Where(directorysynclog.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DirectorySyncLogClient) GetX(ctx context.Context, id int64) *DirectorySyncLog {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DirectorySyncLogClient) Hooks() []Hook {
+	return c.hooks.DirectorySyncLog
+}
+
+// Interceptors returns the client interceptors.
+func (c *DirectorySyncLogClient) Interceptors() []Interceptor {
+	return c.inters.DirectorySyncLog
+}
+
+func (c *DirectorySyncLogClient) mutate(ctx context.Context, m *DirectorySyncLogMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DirectorySyncLogCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DirectorySyncLogUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DirectorySyncLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DirectorySyncLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DirectorySyncLog mutation op: %q", m.Op())
 	}
 }
 
@@ -2541,6 +2883,272 @@ func (c *RoleInclusionClient) mutate(ctx context.Context, m *RoleInclusionMutati
 	}
 }
 
+// SamlApplicationClient is a client for the SamlApplication schema.
+type SamlApplicationClient struct {
+	config
+}
+
+// NewSamlApplicationClient returns a client for the SamlApplication from the given config.
+func NewSamlApplicationClient(c config) *SamlApplicationClient {
+	return &SamlApplicationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `samlapplication.Hooks(f(g(h())))`.
+func (c *SamlApplicationClient) Use(hooks ...Hook) {
+	c.hooks.SamlApplication = append(c.hooks.SamlApplication, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `samlapplication.Intercept(f(g(h())))`.
+func (c *SamlApplicationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SamlApplication = append(c.inters.SamlApplication, interceptors...)
+}
+
+// Create returns a builder for creating a SamlApplication entity.
+func (c *SamlApplicationClient) Create() *SamlApplicationCreate {
+	mutation := newSamlApplicationMutation(c.config, OpCreate)
+	return &SamlApplicationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SamlApplication entities.
+func (c *SamlApplicationClient) CreateBulk(builders ...*SamlApplicationCreate) *SamlApplicationCreateBulk {
+	return &SamlApplicationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SamlApplicationClient) MapCreateBulk(slice any, setFunc func(*SamlApplicationCreate, int)) *SamlApplicationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SamlApplicationCreateBulk{err: fmt.Errorf("calling to SamlApplicationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SamlApplicationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SamlApplicationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SamlApplication.
+func (c *SamlApplicationClient) Update() *SamlApplicationUpdate {
+	mutation := newSamlApplicationMutation(c.config, OpUpdate)
+	return &SamlApplicationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SamlApplicationClient) UpdateOne(_m *SamlApplication) *SamlApplicationUpdateOne {
+	mutation := newSamlApplicationMutation(c.config, OpUpdateOne, withSamlApplication(_m))
+	return &SamlApplicationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SamlApplicationClient) UpdateOneID(id int64) *SamlApplicationUpdateOne {
+	mutation := newSamlApplicationMutation(c.config, OpUpdateOne, withSamlApplicationID(id))
+	return &SamlApplicationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SamlApplication.
+func (c *SamlApplicationClient) Delete() *SamlApplicationDelete {
+	mutation := newSamlApplicationMutation(c.config, OpDelete)
+	return &SamlApplicationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SamlApplicationClient) DeleteOne(_m *SamlApplication) *SamlApplicationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SamlApplicationClient) DeleteOneID(id int64) *SamlApplicationDeleteOne {
+	builder := c.Delete().Where(samlapplication.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SamlApplicationDeleteOne{builder}
+}
+
+// Query returns a query builder for SamlApplication.
+func (c *SamlApplicationClient) Query() *SamlApplicationQuery {
+	return &SamlApplicationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSamlApplication},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SamlApplication entity by its id.
+func (c *SamlApplicationClient) Get(ctx context.Context, id int64) (*SamlApplication, error) {
+	return c.Query().Where(samlapplication.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SamlApplicationClient) GetX(ctx context.Context, id int64) *SamlApplication {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SamlApplicationClient) Hooks() []Hook {
+	return c.hooks.SamlApplication
+}
+
+// Interceptors returns the client interceptors.
+func (c *SamlApplicationClient) Interceptors() []Interceptor {
+	return c.inters.SamlApplication
+}
+
+func (c *SamlApplicationClient) mutate(ctx context.Context, m *SamlApplicationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SamlApplicationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SamlApplicationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SamlApplicationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SamlApplicationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SamlApplication mutation op: %q", m.Op())
+	}
+}
+
+// ScimTokenClient is a client for the ScimToken schema.
+type ScimTokenClient struct {
+	config
+}
+
+// NewScimTokenClient returns a client for the ScimToken from the given config.
+func NewScimTokenClient(c config) *ScimTokenClient {
+	return &ScimTokenClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `scimtoken.Hooks(f(g(h())))`.
+func (c *ScimTokenClient) Use(hooks ...Hook) {
+	c.hooks.ScimToken = append(c.hooks.ScimToken, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `scimtoken.Intercept(f(g(h())))`.
+func (c *ScimTokenClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ScimToken = append(c.inters.ScimToken, interceptors...)
+}
+
+// Create returns a builder for creating a ScimToken entity.
+func (c *ScimTokenClient) Create() *ScimTokenCreate {
+	mutation := newScimTokenMutation(c.config, OpCreate)
+	return &ScimTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ScimToken entities.
+func (c *ScimTokenClient) CreateBulk(builders ...*ScimTokenCreate) *ScimTokenCreateBulk {
+	return &ScimTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ScimTokenClient) MapCreateBulk(slice any, setFunc func(*ScimTokenCreate, int)) *ScimTokenCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ScimTokenCreateBulk{err: fmt.Errorf("calling to ScimTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ScimTokenCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ScimTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ScimToken.
+func (c *ScimTokenClient) Update() *ScimTokenUpdate {
+	mutation := newScimTokenMutation(c.config, OpUpdate)
+	return &ScimTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ScimTokenClient) UpdateOne(_m *ScimToken) *ScimTokenUpdateOne {
+	mutation := newScimTokenMutation(c.config, OpUpdateOne, withScimToken(_m))
+	return &ScimTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ScimTokenClient) UpdateOneID(id int64) *ScimTokenUpdateOne {
+	mutation := newScimTokenMutation(c.config, OpUpdateOne, withScimTokenID(id))
+	return &ScimTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ScimToken.
+func (c *ScimTokenClient) Delete() *ScimTokenDelete {
+	mutation := newScimTokenMutation(c.config, OpDelete)
+	return &ScimTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ScimTokenClient) DeleteOne(_m *ScimToken) *ScimTokenDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ScimTokenClient) DeleteOneID(id int64) *ScimTokenDeleteOne {
+	builder := c.Delete().Where(scimtoken.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ScimTokenDeleteOne{builder}
+}
+
+// Query returns a query builder for ScimToken.
+func (c *ScimTokenClient) Query() *ScimTokenQuery {
+	return &ScimTokenQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeScimToken},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ScimToken entity by its id.
+func (c *ScimTokenClient) Get(ctx context.Context, id int64) (*ScimToken, error) {
+	return c.Query().Where(scimtoken.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ScimTokenClient) GetX(ctx context.Context, id int64) *ScimToken {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ScimTokenClient) Hooks() []Hook {
+	return c.hooks.ScimToken
+}
+
+// Interceptors returns the client interceptors.
+func (c *ScimTokenClient) Interceptors() []Interceptor {
+	return c.inters.ScimToken
+}
+
+func (c *ScimTokenClient) mutate(ctx context.Context, m *ScimTokenMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ScimTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ScimTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ScimTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ScimTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ScimToken mutation op: %q", m.Op())
+	}
+}
+
 // SessionEventClient is a client for the SessionEvent schema.
 type SessionEventClient struct {
 	config
@@ -2807,6 +3415,272 @@ func (c *TenantClient) mutate(ctx context.Context, m *TenantMutation) (Value, er
 	}
 }
 
+// TenantDomainClient is a client for the TenantDomain schema.
+type TenantDomainClient struct {
+	config
+}
+
+// NewTenantDomainClient returns a client for the TenantDomain from the given config.
+func NewTenantDomainClient(c config) *TenantDomainClient {
+	return &TenantDomainClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `tenantdomain.Hooks(f(g(h())))`.
+func (c *TenantDomainClient) Use(hooks ...Hook) {
+	c.hooks.TenantDomain = append(c.hooks.TenantDomain, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `tenantdomain.Intercept(f(g(h())))`.
+func (c *TenantDomainClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TenantDomain = append(c.inters.TenantDomain, interceptors...)
+}
+
+// Create returns a builder for creating a TenantDomain entity.
+func (c *TenantDomainClient) Create() *TenantDomainCreate {
+	mutation := newTenantDomainMutation(c.config, OpCreate)
+	return &TenantDomainCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TenantDomain entities.
+func (c *TenantDomainClient) CreateBulk(builders ...*TenantDomainCreate) *TenantDomainCreateBulk {
+	return &TenantDomainCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TenantDomainClient) MapCreateBulk(slice any, setFunc func(*TenantDomainCreate, int)) *TenantDomainCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TenantDomainCreateBulk{err: fmt.Errorf("calling to TenantDomainClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TenantDomainCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TenantDomainCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TenantDomain.
+func (c *TenantDomainClient) Update() *TenantDomainUpdate {
+	mutation := newTenantDomainMutation(c.config, OpUpdate)
+	return &TenantDomainUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TenantDomainClient) UpdateOne(_m *TenantDomain) *TenantDomainUpdateOne {
+	mutation := newTenantDomainMutation(c.config, OpUpdateOne, withTenantDomain(_m))
+	return &TenantDomainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TenantDomainClient) UpdateOneID(id int64) *TenantDomainUpdateOne {
+	mutation := newTenantDomainMutation(c.config, OpUpdateOne, withTenantDomainID(id))
+	return &TenantDomainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TenantDomain.
+func (c *TenantDomainClient) Delete() *TenantDomainDelete {
+	mutation := newTenantDomainMutation(c.config, OpDelete)
+	return &TenantDomainDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TenantDomainClient) DeleteOne(_m *TenantDomain) *TenantDomainDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TenantDomainClient) DeleteOneID(id int64) *TenantDomainDeleteOne {
+	builder := c.Delete().Where(tenantdomain.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TenantDomainDeleteOne{builder}
+}
+
+// Query returns a query builder for TenantDomain.
+func (c *TenantDomainClient) Query() *TenantDomainQuery {
+	return &TenantDomainQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTenantDomain},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TenantDomain entity by its id.
+func (c *TenantDomainClient) Get(ctx context.Context, id int64) (*TenantDomain, error) {
+	return c.Query().Where(tenantdomain.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TenantDomainClient) GetX(ctx context.Context, id int64) *TenantDomain {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *TenantDomainClient) Hooks() []Hook {
+	return c.hooks.TenantDomain
+}
+
+// Interceptors returns the client interceptors.
+func (c *TenantDomainClient) Interceptors() []Interceptor {
+	return c.inters.TenantDomain
+}
+
+func (c *TenantDomainClient) mutate(ctx context.Context, m *TenantDomainMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TenantDomainCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TenantDomainUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TenantDomainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TenantDomainDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TenantDomain mutation op: %q", m.Op())
+	}
+}
+
+// TenantInvitationClient is a client for the TenantInvitation schema.
+type TenantInvitationClient struct {
+	config
+}
+
+// NewTenantInvitationClient returns a client for the TenantInvitation from the given config.
+func NewTenantInvitationClient(c config) *TenantInvitationClient {
+	return &TenantInvitationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `tenantinvitation.Hooks(f(g(h())))`.
+func (c *TenantInvitationClient) Use(hooks ...Hook) {
+	c.hooks.TenantInvitation = append(c.hooks.TenantInvitation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `tenantinvitation.Intercept(f(g(h())))`.
+func (c *TenantInvitationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TenantInvitation = append(c.inters.TenantInvitation, interceptors...)
+}
+
+// Create returns a builder for creating a TenantInvitation entity.
+func (c *TenantInvitationClient) Create() *TenantInvitationCreate {
+	mutation := newTenantInvitationMutation(c.config, OpCreate)
+	return &TenantInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TenantInvitation entities.
+func (c *TenantInvitationClient) CreateBulk(builders ...*TenantInvitationCreate) *TenantInvitationCreateBulk {
+	return &TenantInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TenantInvitationClient) MapCreateBulk(slice any, setFunc func(*TenantInvitationCreate, int)) *TenantInvitationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TenantInvitationCreateBulk{err: fmt.Errorf("calling to TenantInvitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TenantInvitationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TenantInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TenantInvitation.
+func (c *TenantInvitationClient) Update() *TenantInvitationUpdate {
+	mutation := newTenantInvitationMutation(c.config, OpUpdate)
+	return &TenantInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TenantInvitationClient) UpdateOne(_m *TenantInvitation) *TenantInvitationUpdateOne {
+	mutation := newTenantInvitationMutation(c.config, OpUpdateOne, withTenantInvitation(_m))
+	return &TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TenantInvitationClient) UpdateOneID(id int64) *TenantInvitationUpdateOne {
+	mutation := newTenantInvitationMutation(c.config, OpUpdateOne, withTenantInvitationID(id))
+	return &TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TenantInvitation.
+func (c *TenantInvitationClient) Delete() *TenantInvitationDelete {
+	mutation := newTenantInvitationMutation(c.config, OpDelete)
+	return &TenantInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TenantInvitationClient) DeleteOne(_m *TenantInvitation) *TenantInvitationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TenantInvitationClient) DeleteOneID(id int64) *TenantInvitationDeleteOne {
+	builder := c.Delete().Where(tenantinvitation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TenantInvitationDeleteOne{builder}
+}
+
+// Query returns a query builder for TenantInvitation.
+func (c *TenantInvitationClient) Query() *TenantInvitationQuery {
+	return &TenantInvitationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTenantInvitation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TenantInvitation entity by its id.
+func (c *TenantInvitationClient) Get(ctx context.Context, id int64) (*TenantInvitation, error) {
+	return c.Query().Where(tenantinvitation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TenantInvitationClient) GetX(ctx context.Context, id int64) *TenantInvitation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *TenantInvitationClient) Hooks() []Hook {
+	return c.hooks.TenantInvitation
+}
+
+// Interceptors returns the client interceptors.
+func (c *TenantInvitationClient) Interceptors() []Interceptor {
+	return c.inters.TenantInvitation
+}
+
+func (c *TenantInvitationClient) mutate(ctx context.Context, m *TenantInvitationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TenantInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TenantInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TenantInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TenantInvitation mutation op: %q", m.Op())
+	}
+}
+
 // TwoFactorConfigClient is a client for the TwoFactorConfig schema.
 type TwoFactorConfigClient struct {
 	config
@@ -2937,6 +3811,139 @@ func (c *TwoFactorConfigClient) mutate(ctx context.Context, m *TwoFactorConfigMu
 		return (&TwoFactorConfigDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown TwoFactorConfig mutation op: %q", m.Op())
+	}
+}
+
+// UserAttributeSchemaClient is a client for the UserAttributeSchema schema.
+type UserAttributeSchemaClient struct {
+	config
+}
+
+// NewUserAttributeSchemaClient returns a client for the UserAttributeSchema from the given config.
+func NewUserAttributeSchemaClient(c config) *UserAttributeSchemaClient {
+	return &UserAttributeSchemaClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userattributeschema.Hooks(f(g(h())))`.
+func (c *UserAttributeSchemaClient) Use(hooks ...Hook) {
+	c.hooks.UserAttributeSchema = append(c.hooks.UserAttributeSchema, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userattributeschema.Intercept(f(g(h())))`.
+func (c *UserAttributeSchemaClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserAttributeSchema = append(c.inters.UserAttributeSchema, interceptors...)
+}
+
+// Create returns a builder for creating a UserAttributeSchema entity.
+func (c *UserAttributeSchemaClient) Create() *UserAttributeSchemaCreate {
+	mutation := newUserAttributeSchemaMutation(c.config, OpCreate)
+	return &UserAttributeSchemaCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserAttributeSchema entities.
+func (c *UserAttributeSchemaClient) CreateBulk(builders ...*UserAttributeSchemaCreate) *UserAttributeSchemaCreateBulk {
+	return &UserAttributeSchemaCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserAttributeSchemaClient) MapCreateBulk(slice any, setFunc func(*UserAttributeSchemaCreate, int)) *UserAttributeSchemaCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserAttributeSchemaCreateBulk{err: fmt.Errorf("calling to UserAttributeSchemaClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserAttributeSchemaCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserAttributeSchemaCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserAttributeSchema.
+func (c *UserAttributeSchemaClient) Update() *UserAttributeSchemaUpdate {
+	mutation := newUserAttributeSchemaMutation(c.config, OpUpdate)
+	return &UserAttributeSchemaUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserAttributeSchemaClient) UpdateOne(_m *UserAttributeSchema) *UserAttributeSchemaUpdateOne {
+	mutation := newUserAttributeSchemaMutation(c.config, OpUpdateOne, withUserAttributeSchema(_m))
+	return &UserAttributeSchemaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserAttributeSchemaClient) UpdateOneID(id int64) *UserAttributeSchemaUpdateOne {
+	mutation := newUserAttributeSchemaMutation(c.config, OpUpdateOne, withUserAttributeSchemaID(id))
+	return &UserAttributeSchemaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserAttributeSchema.
+func (c *UserAttributeSchemaClient) Delete() *UserAttributeSchemaDelete {
+	mutation := newUserAttributeSchemaMutation(c.config, OpDelete)
+	return &UserAttributeSchemaDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserAttributeSchemaClient) DeleteOne(_m *UserAttributeSchema) *UserAttributeSchemaDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserAttributeSchemaClient) DeleteOneID(id int64) *UserAttributeSchemaDeleteOne {
+	builder := c.Delete().Where(userattributeschema.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserAttributeSchemaDeleteOne{builder}
+}
+
+// Query returns a query builder for UserAttributeSchema.
+func (c *UserAttributeSchemaClient) Query() *UserAttributeSchemaQuery {
+	return &UserAttributeSchemaQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserAttributeSchema},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserAttributeSchema entity by its id.
+func (c *UserAttributeSchemaClient) Get(ctx context.Context, id int64) (*UserAttributeSchema, error) {
+	return c.Query().Where(userattributeschema.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserAttributeSchemaClient) GetX(ctx context.Context, id int64) *UserAttributeSchema {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *UserAttributeSchemaClient) Hooks() []Hook {
+	return c.hooks.UserAttributeSchema
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserAttributeSchemaClient) Interceptors() []Interceptor {
+	return c.inters.UserAttributeSchema
+}
+
+func (c *UserAttributeSchemaClient) mutate(ctx context.Context, m *UserAttributeSchemaMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserAttributeSchemaCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserAttributeSchemaUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserAttributeSchemaUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserAttributeSchemaDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UserAttributeSchema mutation op: %q", m.Op())
 	}
 }
 
@@ -3339,19 +4346,288 @@ func (c *WebauthnCredentialClient) mutate(ctx context.Context, m *WebauthnCreden
 	}
 }
 
+// WebhookClient is a client for the Webhook schema.
+type WebhookClient struct {
+	config
+}
+
+// NewWebhookClient returns a client for the Webhook from the given config.
+func NewWebhookClient(c config) *WebhookClient {
+	return &WebhookClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `webhook.Hooks(f(g(h())))`.
+func (c *WebhookClient) Use(hooks ...Hook) {
+	c.hooks.Webhook = append(c.hooks.Webhook, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `webhook.Intercept(f(g(h())))`.
+func (c *WebhookClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Webhook = append(c.inters.Webhook, interceptors...)
+}
+
+// Create returns a builder for creating a Webhook entity.
+func (c *WebhookClient) Create() *WebhookCreate {
+	mutation := newWebhookMutation(c.config, OpCreate)
+	return &WebhookCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Webhook entities.
+func (c *WebhookClient) CreateBulk(builders ...*WebhookCreate) *WebhookCreateBulk {
+	return &WebhookCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WebhookClient) MapCreateBulk(slice any, setFunc func(*WebhookCreate, int)) *WebhookCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WebhookCreateBulk{err: fmt.Errorf("calling to WebhookClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WebhookCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WebhookCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Webhook.
+func (c *WebhookClient) Update() *WebhookUpdate {
+	mutation := newWebhookMutation(c.config, OpUpdate)
+	return &WebhookUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WebhookClient) UpdateOne(_m *Webhook) *WebhookUpdateOne {
+	mutation := newWebhookMutation(c.config, OpUpdateOne, withWebhook(_m))
+	return &WebhookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WebhookClient) UpdateOneID(id int64) *WebhookUpdateOne {
+	mutation := newWebhookMutation(c.config, OpUpdateOne, withWebhookID(id))
+	return &WebhookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Webhook.
+func (c *WebhookClient) Delete() *WebhookDelete {
+	mutation := newWebhookMutation(c.config, OpDelete)
+	return &WebhookDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WebhookClient) DeleteOne(_m *Webhook) *WebhookDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WebhookClient) DeleteOneID(id int64) *WebhookDeleteOne {
+	builder := c.Delete().Where(webhook.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WebhookDeleteOne{builder}
+}
+
+// Query returns a query builder for Webhook.
+func (c *WebhookClient) Query() *WebhookQuery {
+	return &WebhookQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWebhook},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Webhook entity by its id.
+func (c *WebhookClient) Get(ctx context.Context, id int64) (*Webhook, error) {
+	return c.Query().Where(webhook.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WebhookClient) GetX(ctx context.Context, id int64) *Webhook {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *WebhookClient) Hooks() []Hook {
+	return c.hooks.Webhook
+}
+
+// Interceptors returns the client interceptors.
+func (c *WebhookClient) Interceptors() []Interceptor {
+	return c.inters.Webhook
+}
+
+func (c *WebhookClient) mutate(ctx context.Context, m *WebhookMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WebhookCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WebhookUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WebhookUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WebhookDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Webhook mutation op: %q", m.Op())
+	}
+}
+
+// WebhookDeliveryClient is a client for the WebhookDelivery schema.
+type WebhookDeliveryClient struct {
+	config
+}
+
+// NewWebhookDeliveryClient returns a client for the WebhookDelivery from the given config.
+func NewWebhookDeliveryClient(c config) *WebhookDeliveryClient {
+	return &WebhookDeliveryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `webhookdelivery.Hooks(f(g(h())))`.
+func (c *WebhookDeliveryClient) Use(hooks ...Hook) {
+	c.hooks.WebhookDelivery = append(c.hooks.WebhookDelivery, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `webhookdelivery.Intercept(f(g(h())))`.
+func (c *WebhookDeliveryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WebhookDelivery = append(c.inters.WebhookDelivery, interceptors...)
+}
+
+// Create returns a builder for creating a WebhookDelivery entity.
+func (c *WebhookDeliveryClient) Create() *WebhookDeliveryCreate {
+	mutation := newWebhookDeliveryMutation(c.config, OpCreate)
+	return &WebhookDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WebhookDelivery entities.
+func (c *WebhookDeliveryClient) CreateBulk(builders ...*WebhookDeliveryCreate) *WebhookDeliveryCreateBulk {
+	return &WebhookDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WebhookDeliveryClient) MapCreateBulk(slice any, setFunc func(*WebhookDeliveryCreate, int)) *WebhookDeliveryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WebhookDeliveryCreateBulk{err: fmt.Errorf("calling to WebhookDeliveryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WebhookDeliveryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WebhookDeliveryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WebhookDelivery.
+func (c *WebhookDeliveryClient) Update() *WebhookDeliveryUpdate {
+	mutation := newWebhookDeliveryMutation(c.config, OpUpdate)
+	return &WebhookDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WebhookDeliveryClient) UpdateOne(_m *WebhookDelivery) *WebhookDeliveryUpdateOne {
+	mutation := newWebhookDeliveryMutation(c.config, OpUpdateOne, withWebhookDelivery(_m))
+	return &WebhookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WebhookDeliveryClient) UpdateOneID(id int64) *WebhookDeliveryUpdateOne {
+	mutation := newWebhookDeliveryMutation(c.config, OpUpdateOne, withWebhookDeliveryID(id))
+	return &WebhookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WebhookDelivery.
+func (c *WebhookDeliveryClient) Delete() *WebhookDeliveryDelete {
+	mutation := newWebhookDeliveryMutation(c.config, OpDelete)
+	return &WebhookDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WebhookDeliveryClient) DeleteOne(_m *WebhookDelivery) *WebhookDeliveryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WebhookDeliveryClient) DeleteOneID(id int64) *WebhookDeliveryDeleteOne {
+	builder := c.Delete().Where(webhookdelivery.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WebhookDeliveryDeleteOne{builder}
+}
+
+// Query returns a query builder for WebhookDelivery.
+func (c *WebhookDeliveryClient) Query() *WebhookDeliveryQuery {
+	return &WebhookDeliveryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWebhookDelivery},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WebhookDelivery entity by its id.
+func (c *WebhookDeliveryClient) Get(ctx context.Context, id int64) (*WebhookDelivery, error) {
+	return c.Query().Where(webhookdelivery.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WebhookDeliveryClient) GetX(ctx context.Context, id int64) *WebhookDelivery {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *WebhookDeliveryClient) Hooks() []Hook {
+	return c.hooks.WebhookDelivery
+}
+
+// Interceptors returns the client interceptors.
+func (c *WebhookDeliveryClient) Interceptors() []Interceptor {
+	return c.inters.WebhookDelivery
+}
+
+func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WebhookDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WebhookDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WebhookDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WebhookDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown WebhookDelivery mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Account, AdminEvent, Apikey, Certificate, Configuration, DeviceTrust,
-		LoginSession, OAuthClient, OAuthConsent, OAuthProvider, OAuthToken, Oauth,
-		Permission, PermissionGroup, Role, RoleInclusion, SessionEvent, Tenant,
-		TwoFactorConfig, UserGroup, UserGroupMember, WebauthnCredential []ent.Hook
+		Account, AdminEvent, Apikey, AuthHook, Certificate, Configuration, DeviceTrust,
+		DirectorySyncLog, LoginSession, OAuthClient, OAuthConsent, OAuthProvider,
+		OAuthToken, Oauth, Permission, PermissionGroup, Role, RoleInclusion,
+		SamlApplication, ScimToken, SessionEvent, Tenant, TenantDomain,
+		TenantInvitation, TwoFactorConfig, UserAttributeSchema, UserGroup,
+		UserGroupMember, WebauthnCredential, Webhook, WebhookDelivery []ent.Hook
 	}
 	inters struct {
-		Account, AdminEvent, Apikey, Certificate, Configuration, DeviceTrust,
-		LoginSession, OAuthClient, OAuthConsent, OAuthProvider, OAuthToken, Oauth,
-		Permission, PermissionGroup, Role, RoleInclusion, SessionEvent, Tenant,
-		TwoFactorConfig, UserGroup, UserGroupMember,
-		WebauthnCredential []ent.Interceptor
+		Account, AdminEvent, Apikey, AuthHook, Certificate, Configuration, DeviceTrust,
+		DirectorySyncLog, LoginSession, OAuthClient, OAuthConsent, OAuthProvider,
+		OAuthToken, Oauth, Permission, PermissionGroup, Role, RoleInclusion,
+		SamlApplication, ScimToken, SessionEvent, Tenant, TenantDomain,
+		TenantInvitation, TwoFactorConfig, UserAttributeSchema, UserGroup,
+		UserGroupMember, WebauthnCredential, Webhook, WebhookDelivery []ent.Interceptor
 	}
 )

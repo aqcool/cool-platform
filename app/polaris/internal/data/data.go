@@ -68,6 +68,13 @@ var ProviderSet = wire.NewSet(
 	NewDeviceTrustQuery,
 	NewMessageSender,
 	NewAssetStore,
+	NewInvitationRepo,
+	NewAttributeSchemaRepo,
+	NewWebhookRepo,
+	NewSamlRepo,
+	NewDomainRepo,
+	NewDirectorySyncRepo,
+	NewAuthHookRepo,
 	AuthProviderSet,
 )
 

@@ -27,7 +27,76 @@ export {
   assignRoles,
   getAccountRoles,
   unlockAccount,
+  batchImportAccounts,
+  exportAccounts,
+  requestAccountDeletion,
+  cancelAccountDeletion,
+  exportMyData,
 } from './account';
+
+export {
+  listAttributeSchemas,
+  createAttributeSchema,
+  updateAttributeSchema,
+  deleteAttributeSchema,
+} from './attribute-schema';
+
+export {
+  listWebhooks,
+  createWebhook,
+  updateWebhook,
+  deleteWebhook,
+  listWebhookDeliveries,
+  replayWebhookDelivery,
+  testWebhook,
+} from './webhook';
+
+export {
+  listSamlApps,
+  createSamlApp,
+  updateSamlApp,
+  deleteSamlApp,
+  getSamlIdpMetadata,
+} from './saml';
+
+export {
+  listDomains,
+  createDomain,
+  verifyDomain,
+  bindDomainProvider,
+  deleteDomain,
+  resolveHomeRealm,
+} from './domain';
+
+export {
+  listScimTokens,
+  createScimToken,
+  revokeScimToken,
+  triggerDirectorySync,
+  listDirectorySyncLogs,
+} from './directory-sync';
+
+export {
+  listAuthHooks,
+  createAuthHook,
+  updateAuthHook,
+  deleteAuthHook,
+  testAuthHook,
+} from './auth-hook';
+
+export {
+  createInvitation,
+  listInvitations,
+  revokeInvitation,
+  getInvitationInfo,
+  acceptInvitation,
+} from './invitation';
+
+export {
+  listCertificates,
+  rotateCertificate,
+  revokeCertificate,
+} from './certificate';
 
 export {
   // auth

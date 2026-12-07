@@ -165,6 +165,33 @@ func (a *oauthTokenRepoAdapter) DeleteExpired(ctx context.Context) (int, error) 
 		Exec(ctx)
 }
 
+// ListActiveClientIDsByUser 查询指定用户当前拥有活跃令牌的所有 OAuth 客户端 ID（去重）。
+func (a *oauthTokenRepoAdapter) ListActiveClientIDsByUser(ctx context.Context, userID int64) ([]string, error) {
+	pos, err := a.db.OAuthToken.Query().
+		Where(
+			oauthtoken.UserIDEQ(userID),
+			oauthtoken.StatusEQ("active"),
+		).
+		Select(oauthtoken.FieldClientID).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]struct{}, len(pos))
+	ids := make([]string, 0, len(pos))
+	for _, po := range pos {
+		if po.ClientID == "" {
+			continue
+		}
+		if _, ok := seen[po.ClientID]; ok {
+			continue
+		}
+		seen[po.ClientID] = struct{}{}
+		ids = append(ids, po.ClientID)
+	}
+	return ids, nil
+}
+
 // ListActiveByUserAndClient 查询指定用户在指定客户端下的全部活跃 OAuth 令牌。
 func (a *oauthTokenRepoAdapter) ListActiveByUserAndClient(ctx context.Context, userID int64, clientID string) ([]*biz.OAuthToken, error) {
 	pos, err := a.db.OAuthToken.Query().

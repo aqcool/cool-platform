@@ -80,7 +80,7 @@
         </Button>
       </template>
 
-      <div class="text-center">
+      <div v-if="allowBackup" class="text-center">
         <button
           class="text-sm text-primary hover:text-primary/80 font-medium hover:underline transition-colors"
           @click="useBackupMode = true"
@@ -142,12 +142,18 @@ import { Input } from '@cool/ui/components/ui/input';
 import { PinInput, PinInputSlot } from '@cool/ui/components/ui/pin-input';
 import { Fingerprint, Loader2, Shield } from 'lucide-vue-next';
 
-defineProps<{
-  loading: boolean;
-  hasPasskey?: boolean;
-  passkeyOnly?: boolean;
-  brandButtonStyle?: Record<string, string>;
-}>();
+withDefaults(
+  defineProps<{
+    loading: boolean;
+    hasPasskey?: boolean;
+    passkeyOnly?: boolean;
+    allowBackup?: boolean;
+    brandButtonStyle?: Record<string, string>;
+  }>(),
+  {
+    allowBackup: true,
+  }
+);
 
 const twoFACodeModel = defineModel<string[]>('twoFACode', { required: true });
 const backupCodeModel = defineModel<string>('backupCode', { required: true });

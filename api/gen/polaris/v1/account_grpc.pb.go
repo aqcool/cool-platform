@@ -39,6 +39,11 @@ const (
 	AccountService_ResetAccountPassword_FullMethodName    = "/polaris.v1.AccountService/ResetAccountPassword"
 	AccountService_ResendAccountInvite_FullMethodName     = "/polaris.v1.AccountService/ResendAccountInvite"
 	AccountService_ResetAccountMFA_FullMethodName         = "/polaris.v1.AccountService/ResetAccountMFA"
+	AccountService_BatchImportAccounts_FullMethodName     = "/polaris.v1.AccountService/BatchImportAccounts"
+	AccountService_ExportAccounts_FullMethodName          = "/polaris.v1.AccountService/ExportAccounts"
+	AccountService_RequestAccountDeletion_FullMethodName  = "/polaris.v1.AccountService/RequestAccountDeletion"
+	AccountService_CancelAccountDeletion_FullMethodName   = "/polaris.v1.AccountService/CancelAccountDeletion"
+	AccountService_ExportMyData_FullMethodName            = "/polaris.v1.AccountService/ExportMyData"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -65,6 +70,11 @@ type AccountServiceClient interface {
 	ResetAccountPassword(ctx context.Context, in *ResetAccountPasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ResendAccountInvite(ctx context.Context, in *ResendAccountInviteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ResetAccountMFA(ctx context.Context, in *ResetAccountMFARequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	BatchImportAccounts(ctx context.Context, in *BatchImportAccountsRequest, opts ...grpc.CallOption) (*BatchImportAccountsResponse, error)
+	ExportAccounts(ctx context.Context, in *ExportAccountsRequest, opts ...grpc.CallOption) (*ExportAccountsResponse, error)
+	RequestAccountDeletion(ctx context.Context, in *RequestAccountDeletionRequest, opts ...grpc.CallOption) (*RequestAccountDeletionResponse, error)
+	CancelAccountDeletion(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ExportMyData(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ExportMyDataResponse, error)
 }
 
 type accountServiceClient struct {
@@ -265,6 +275,56 @@ func (c *accountServiceClient) ResetAccountMFA(ctx context.Context, in *ResetAcc
 	return out, nil
 }
 
+func (c *accountServiceClient) BatchImportAccounts(ctx context.Context, in *BatchImportAccountsRequest, opts ...grpc.CallOption) (*BatchImportAccountsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchImportAccountsResponse)
+	err := c.cc.Invoke(ctx, AccountService_BatchImportAccounts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ExportAccounts(ctx context.Context, in *ExportAccountsRequest, opts ...grpc.CallOption) (*ExportAccountsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportAccountsResponse)
+	err := c.cc.Invoke(ctx, AccountService_ExportAccounts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) RequestAccountDeletion(ctx context.Context, in *RequestAccountDeletionRequest, opts ...grpc.CallOption) (*RequestAccountDeletionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestAccountDeletionResponse)
+	err := c.cc.Invoke(ctx, AccountService_RequestAccountDeletion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) CancelAccountDeletion(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, AccountService_CancelAccountDeletion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ExportMyData(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ExportMyDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportMyDataResponse)
+	err := c.cc.Invoke(ctx, AccountService_ExportMyData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -289,6 +349,11 @@ type AccountServiceServer interface {
 	ResetAccountPassword(context.Context, *ResetAccountPasswordRequest) (*emptypb.Empty, error)
 	ResendAccountInvite(context.Context, *ResendAccountInviteRequest) (*emptypb.Empty, error)
 	ResetAccountMFA(context.Context, *ResetAccountMFARequest) (*emptypb.Empty, error)
+	BatchImportAccounts(context.Context, *BatchImportAccountsRequest) (*BatchImportAccountsResponse, error)
+	ExportAccounts(context.Context, *ExportAccountsRequest) (*ExportAccountsResponse, error)
+	RequestAccountDeletion(context.Context, *RequestAccountDeletionRequest) (*RequestAccountDeletionResponse, error)
+	CancelAccountDeletion(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
+	ExportMyData(context.Context, *emptypb.Empty) (*ExportMyDataResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -355,6 +420,21 @@ func (UnimplementedAccountServiceServer) ResendAccountInvite(context.Context, *R
 }
 func (UnimplementedAccountServiceServer) ResetAccountMFA(context.Context, *ResetAccountMFARequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResetAccountMFA not implemented")
+}
+func (UnimplementedAccountServiceServer) BatchImportAccounts(context.Context, *BatchImportAccountsRequest) (*BatchImportAccountsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchImportAccounts not implemented")
+}
+func (UnimplementedAccountServiceServer) ExportAccounts(context.Context, *ExportAccountsRequest) (*ExportAccountsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportAccounts not implemented")
+}
+func (UnimplementedAccountServiceServer) RequestAccountDeletion(context.Context, *RequestAccountDeletionRequest) (*RequestAccountDeletionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RequestAccountDeletion not implemented")
+}
+func (UnimplementedAccountServiceServer) CancelAccountDeletion(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelAccountDeletion not implemented")
+}
+func (UnimplementedAccountServiceServer) ExportMyData(context.Context, *emptypb.Empty) (*ExportMyDataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportMyData not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -719,6 +799,96 @@ func _AccountService_ResetAccountMFA_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_BatchImportAccounts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchImportAccountsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).BatchImportAccounts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_BatchImportAccounts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).BatchImportAccounts(ctx, req.(*BatchImportAccountsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ExportAccounts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExportAccountsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ExportAccounts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ExportAccounts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ExportAccounts(ctx, req.(*ExportAccountsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_RequestAccountDeletion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestAccountDeletionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).RequestAccountDeletion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_RequestAccountDeletion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).RequestAccountDeletion(ctx, req.(*RequestAccountDeletionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_CancelAccountDeletion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).CancelAccountDeletion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_CancelAccountDeletion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).CancelAccountDeletion(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ExportMyData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ExportMyData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ExportMyData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ExportMyData(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -801,6 +971,26 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResetAccountMFA",
 			Handler:    _AccountService_ResetAccountMFA_Handler,
+		},
+		{
+			MethodName: "BatchImportAccounts",
+			Handler:    _AccountService_BatchImportAccounts_Handler,
+		},
+		{
+			MethodName: "ExportAccounts",
+			Handler:    _AccountService_ExportAccounts_Handler,
+		},
+		{
+			MethodName: "RequestAccountDeletion",
+			Handler:    _AccountService_RequestAccountDeletion_Handler,
+		},
+		{
+			MethodName: "CancelAccountDeletion",
+			Handler:    _AccountService_CancelAccountDeletion_Handler,
+		},
+		{
+			MethodName: "ExportMyData",
+			Handler:    _AccountService_ExportMyData_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+message WebhookConfig {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string url = 4;
+  repeated string events = 5;
+  map<string, string> headers = 6;
+  int32 status = 7;
+  int32 retry_max = 8;
+  int32 timeout_ms = 9;
+  bool has_secret = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message CreateWebhookRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string url = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated string events = 3;
+  map<string, string> headers = 4;
+  int32 retry_max = 5;
+  int32 timeout_ms = 6;
+}
+
+message CreateWebhookResponse {
+  WebhookConfig webhook = 1;
+  string signing_secret = 2;
+}
+
+message UpdateWebhookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string url = 3;
+  repeated string events = 4;
+  bool update_events = 5;
+  map<string, string> headers = 6;
+  bool update_headers = 7;
+  optional int32 status = 8;
+  optional int32 retry_max = 9;
+  optional int32 timeout_ms = 10;
+}
+
+message DeleteWebhookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListWebhooksResponse {
+  repeated WebhookConfig items = 1;
+}
+
+message WebhookDeliveryRecord {
+  int64 id = 1;
+  int64 webhook_id = 2;
+  string event_id = 3;
+  string event_type = 4;
+  string payload = 5;
+  string status = 6;
+  int32 http_status = 7;
+  string response_body = 8;
+  int32 attempt_count = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message ListWebhookDeliveriesRequest {
+  int64 webhook_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListWebhookDeliveriesResponse {
+  repeated WebhookDeliveryRecord items = 1;
+  int32 total = 2;
+}
+
+message ReplayWebhookDeliveryRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message TestWebhookRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+service WebhookService {
+  rpc ListWebhooks(google.protobuf.Empty) returns (ListWebhooksResponse) {
+    option (google.api.http) = {
+      get: "/v1/webhooks"
+    };
+  }
+
+  rpc CreateWebhook(CreateWebhookRequest) returns (CreateWebhookResponse) {
+    option (google.api.http) = {
+      post: "/v1/webhooks"
+      body: "*"
+    };
+  }
+
+  rpc UpdateWebhook(UpdateWebhookRequest) returns (WebhookConfig) {
+    option (google.api.http) = {
+      post: "/v1/webhooks/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteWebhook(DeleteWebhookRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/webhooks/{id}/delete"
+      body: "*"
+    };
+  }
+
+  rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse) {
+    option (google.api.http) = {
+      get: "/v1/webhooks/{webhook_id}/deliveries"
+    };
+  }
+
+  rpc ReplayWebhookDelivery(ReplayWebhookDeliveryRequest) returns (WebhookDeliveryRecord) {
+    option (google.api.http) = {
+      post: "/v1/webhook-deliveries/{id}/replay"
+      body: "*"
+    };
+  }
+
+  rpc TestWebhook(TestWebhookRequest) returns (WebhookDeliveryRecord) {
+    option (google.api.http) = {
+      post: "/v1/webhooks/{id}/test"
+      body: "*"
+    };
+  }
+}

@@ -15,9 +15,11 @@ import (
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/account"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/adminevent"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/apikey"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/authhook"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/certificate"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/configuration"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/devicetrust"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/directorysynclog"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/loginsession"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauth"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/oauthclient"
@@ -28,12 +30,19 @@ import (
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/permissiongroup"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/role"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/roleinclusion"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/samlapplication"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/scimtoken"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/sessionevent"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenant"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantdomain"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/tenantinvitation"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/twofactorconfig"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/userattributeschema"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroup"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/usergroupmember"
 	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webauthncredential"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhook"
+	"github.com/aqcool/cool-platform/app/polaris/internal/data/ent/webhookdelivery"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -94,28 +103,37 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			account.Table:            account.ValidColumn,
-			adminevent.Table:         adminevent.ValidColumn,
-			apikey.Table:             apikey.ValidColumn,
-			certificate.Table:        certificate.ValidColumn,
-			configuration.Table:      configuration.ValidColumn,
-			devicetrust.Table:        devicetrust.ValidColumn,
-			loginsession.Table:       loginsession.ValidColumn,
-			oauthclient.Table:        oauthclient.ValidColumn,
-			oauthconsent.Table:       oauthconsent.ValidColumn,
-			oauthprovider.Table:      oauthprovider.ValidColumn,
-			oauthtoken.Table:         oauthtoken.ValidColumn,
-			oauth.Table:              oauth.ValidColumn,
-			permission.Table:         permission.ValidColumn,
-			permissiongroup.Table:    permissiongroup.ValidColumn,
-			role.Table:               role.ValidColumn,
-			roleinclusion.Table:      roleinclusion.ValidColumn,
-			sessionevent.Table:       sessionevent.ValidColumn,
-			tenant.Table:             tenant.ValidColumn,
-			twofactorconfig.Table:    twofactorconfig.ValidColumn,
-			usergroup.Table:          usergroup.ValidColumn,
-			usergroupmember.Table:    usergroupmember.ValidColumn,
-			webauthncredential.Table: webauthncredential.ValidColumn,
+			account.Table:             account.ValidColumn,
+			adminevent.Table:          adminevent.ValidColumn,
+			apikey.Table:              apikey.ValidColumn,
+			authhook.Table:            authhook.ValidColumn,
+			certificate.Table:         certificate.ValidColumn,
+			configuration.Table:       configuration.ValidColumn,
+			devicetrust.Table:         devicetrust.ValidColumn,
+			directorysynclog.Table:    directorysynclog.ValidColumn,
+			loginsession.Table:        loginsession.ValidColumn,
+			oauthclient.Table:         oauthclient.ValidColumn,
+			oauthconsent.Table:        oauthconsent.ValidColumn,
+			oauthprovider.Table:       oauthprovider.ValidColumn,
+			oauthtoken.Table:          oauthtoken.ValidColumn,
+			oauth.Table:               oauth.ValidColumn,
+			permission.Table:          permission.ValidColumn,
+			permissiongroup.Table:     permissiongroup.ValidColumn,
+			role.Table:                role.ValidColumn,
+			roleinclusion.Table:       roleinclusion.ValidColumn,
+			samlapplication.Table:     samlapplication.ValidColumn,
+			scimtoken.Table:           scimtoken.ValidColumn,
+			sessionevent.Table:        sessionevent.ValidColumn,
+			tenant.Table:              tenant.ValidColumn,
+			tenantdomain.Table:        tenantdomain.ValidColumn,
+			tenantinvitation.Table:    tenantinvitation.ValidColumn,
+			twofactorconfig.Table:     twofactorconfig.ValidColumn,
+			userattributeschema.Table: userattributeschema.ValidColumn,
+			usergroup.Table:           usergroup.ValidColumn,
+			usergroupmember.Table:     usergroupmember.ValidColumn,
+			webauthncredential.Table:  webauthncredential.ValidColumn,
+			webhook.Table:             webhook.ValidColumn,
+			webhookdelivery.Table:     webhookdelivery.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

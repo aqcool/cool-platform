@@ -43,6 +43,9 @@ const (
 	AuthService_Verify2FA_FullMethodName           = "/polaris.v1.AuthService/Verify2FA"
 	AuthService_Disable2FA_FullMethodName          = "/polaris.v1.AuthService/Disable2FA"
 	AuthService_GenerateBackupCodes_FullMethodName = "/polaris.v1.AuthService/GenerateBackupCodes"
+	AuthService_ImpersonateAccount_FullMethodName  = "/polaris.v1.AuthService/ImpersonateAccount"
+	AuthService_SendMagicLink_FullMethodName       = "/polaris.v1.AuthService/SendMagicLink"
+	AuthService_VerifyMagicLink_FullMethodName     = "/polaris.v1.AuthService/VerifyMagicLink"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -97,6 +100,12 @@ type AuthServiceClient interface {
 	Disable2FA(ctx context.Context, in *Disable2FARequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GenerateBackupCodes 生成备用码
 	GenerateBackupCodes(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*BackupCodesResponse, error)
+	// ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+	ImpersonateAccount(ctx context.Context, in *ImpersonateAccountRequest, opts ...grpc.CallOption) (*ImpersonateAccountResponse, error)
+	// SendMagicLink 发送邮箱免密登录一次性链接
+	SendMagicLink(ctx context.Context, in *SendMagicLinkRequest, opts ...grpc.CallOption) (*SendMagicLinkResponse, error)
+	// VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+	VerifyMagicLink(ctx context.Context, in *VerifyMagicLinkRequest, opts ...grpc.CallOption) (*AuthLoginResponse, error)
 }
 
 type authServiceClient struct {
@@ -337,6 +346,36 @@ func (c *authServiceClient) GenerateBackupCodes(ctx context.Context, in *emptypb
 	return out, nil
 }
 
+func (c *authServiceClient) ImpersonateAccount(ctx context.Context, in *ImpersonateAccountRequest, opts ...grpc.CallOption) (*ImpersonateAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImpersonateAccountResponse)
+	err := c.cc.Invoke(ctx, AuthService_ImpersonateAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) SendMagicLink(ctx context.Context, in *SendMagicLinkRequest, opts ...grpc.CallOption) (*SendMagicLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendMagicLinkResponse)
+	err := c.cc.Invoke(ctx, AuthService_SendMagicLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) VerifyMagicLink(ctx context.Context, in *VerifyMagicLinkRequest, opts ...grpc.CallOption) (*AuthLoginResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuthLoginResponse)
+	err := c.cc.Invoke(ctx, AuthService_VerifyMagicLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -389,6 +428,12 @@ type AuthServiceServer interface {
 	Disable2FA(context.Context, *Disable2FARequest) (*emptypb.Empty, error)
 	// GenerateBackupCodes 生成备用码
 	GenerateBackupCodes(context.Context, *emptypb.Empty) (*BackupCodesResponse, error)
+	// ImpersonateAccount 管理员身份模拟（签发带 act Claim 的受限短期 Token 并记录高危审计）
+	ImpersonateAccount(context.Context, *ImpersonateAccountRequest) (*ImpersonateAccountResponse, error)
+	// SendMagicLink 发送邮箱免密登录一次性链接
+	SendMagicLink(context.Context, *SendMagicLinkRequest) (*SendMagicLinkResponse, error)
+	// VerifyMagicLink 校验邮箱免密登录令牌并签发会话
+	VerifyMagicLink(context.Context, *VerifyMagicLinkRequest) (*AuthLoginResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -467,6 +512,15 @@ func (UnimplementedAuthServiceServer) Disable2FA(context.Context, *Disable2FAReq
 }
 func (UnimplementedAuthServiceServer) GenerateBackupCodes(context.Context, *emptypb.Empty) (*BackupCodesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GenerateBackupCodes not implemented")
+}
+func (UnimplementedAuthServiceServer) ImpersonateAccount(context.Context, *ImpersonateAccountRequest) (*ImpersonateAccountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImpersonateAccount not implemented")
+}
+func (UnimplementedAuthServiceServer) SendMagicLink(context.Context, *SendMagicLinkRequest) (*SendMagicLinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendMagicLink not implemented")
+}
+func (UnimplementedAuthServiceServer) VerifyMagicLink(context.Context, *VerifyMagicLinkRequest) (*AuthLoginResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyMagicLink not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -903,6 +957,60 @@ func _AuthService_GenerateBackupCodes_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_ImpersonateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ImpersonateAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ImpersonateAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ImpersonateAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ImpersonateAccount(ctx, req.(*ImpersonateAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_SendMagicLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendMagicLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).SendMagicLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_SendMagicLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).SendMagicLink(ctx, req.(*SendMagicLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_VerifyMagicLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyMagicLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).VerifyMagicLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_VerifyMagicLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).VerifyMagicLink(ctx, req.(*VerifyMagicLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1001,6 +1109,18 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GenerateBackupCodes",
 			Handler:    _AuthService_GenerateBackupCodes_Handler,
+		},
+		{
+			MethodName: "ImpersonateAccount",
+			Handler:    _AuthService_ImpersonateAccount_Handler,
+		},
+		{
+			MethodName: "SendMagicLink",
+			Handler:    _AuthService_SendMagicLink_Handler,
+		},
+		{
+			MethodName: "VerifyMagicLink",
+			Handler:    _AuthService_VerifyMagicLink_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

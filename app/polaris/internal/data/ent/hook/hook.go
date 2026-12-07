@@ -45,6 +45,18 @@ func (f ApikeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApikeyMutation", m)
 }
 
+// The AuthHookFunc type is an adapter to allow the use of ordinary
+// function as AuthHook mutator.
+type AuthHookFunc func(context.Context, *ent.AuthHookMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AuthHookFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AuthHookMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuthHookMutation", m)
+}
+
 // The CertificateFunc type is an adapter to allow the use of ordinary
 // function as Certificate mutator.
 type CertificateFunc func(context.Context, *ent.CertificateMutation) (ent.Value, error)
@@ -79,6 +91,18 @@ func (f DeviceTrustFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DeviceTrustMutation", m)
+}
+
+// The DirectorySyncLogFunc type is an adapter to allow the use of ordinary
+// function as DirectorySyncLog mutator.
+type DirectorySyncLogFunc func(context.Context, *ent.DirectorySyncLogMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DirectorySyncLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DirectorySyncLogMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DirectorySyncLogMutation", m)
 }
 
 // The LoginSessionFunc type is an adapter to allow the use of ordinary
@@ -201,6 +225,30 @@ func (f RoleInclusionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RoleInclusionMutation", m)
 }
 
+// The SamlApplicationFunc type is an adapter to allow the use of ordinary
+// function as SamlApplication mutator.
+type SamlApplicationFunc func(context.Context, *ent.SamlApplicationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SamlApplicationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SamlApplicationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SamlApplicationMutation", m)
+}
+
+// The ScimTokenFunc type is an adapter to allow the use of ordinary
+// function as ScimToken mutator.
+type ScimTokenFunc func(context.Context, *ent.ScimTokenMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ScimTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ScimTokenMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ScimTokenMutation", m)
+}
+
 // The SessionEventFunc type is an adapter to allow the use of ordinary
 // function as SessionEvent mutator.
 type SessionEventFunc func(context.Context, *ent.SessionEventMutation) (ent.Value, error)
@@ -225,6 +273,30 @@ func (f TenantFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TenantMutation", m)
 }
 
+// The TenantDomainFunc type is an adapter to allow the use of ordinary
+// function as TenantDomain mutator.
+type TenantDomainFunc func(context.Context, *ent.TenantDomainMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TenantDomainFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TenantDomainMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TenantDomainMutation", m)
+}
+
+// The TenantInvitationFunc type is an adapter to allow the use of ordinary
+// function as TenantInvitation mutator.
+type TenantInvitationFunc func(context.Context, *ent.TenantInvitationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TenantInvitationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TenantInvitationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TenantInvitationMutation", m)
+}
+
 // The TwoFactorConfigFunc type is an adapter to allow the use of ordinary
 // function as TwoFactorConfig mutator.
 type TwoFactorConfigFunc func(context.Context, *ent.TwoFactorConfigMutation) (ent.Value, error)
@@ -235,6 +307,18 @@ func (f TwoFactorConfigFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TwoFactorConfigMutation", m)
+}
+
+// The UserAttributeSchemaFunc type is an adapter to allow the use of ordinary
+// function as UserAttributeSchema mutator.
+type UserAttributeSchemaFunc func(context.Context, *ent.UserAttributeSchemaMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UserAttributeSchemaFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UserAttributeSchemaMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserAttributeSchemaMutation", m)
 }
 
 // The UserGroupFunc type is an adapter to allow the use of ordinary
@@ -271,6 +355,30 @@ func (f WebauthnCredentialFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebauthnCredentialMutation", m)
+}
+
+// The WebhookFunc type is an adapter to allow the use of ordinary
+// function as Webhook mutator.
+type WebhookFunc func(context.Context, *ent.WebhookMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WebhookFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WebhookMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebhookMutation", m)
+}
+
+// The WebhookDeliveryFunc type is an adapter to allow the use of ordinary
+// function as WebhookDelivery mutator.
+type WebhookDeliveryFunc func(context.Context, *ent.WebhookDeliveryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WebhookDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WebhookDeliveryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebhookDeliveryMutation", m)
 }
 
 // Condition is a hook condition function.

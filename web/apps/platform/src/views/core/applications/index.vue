@@ -8,6 +8,7 @@ import { usePermission } from '@cool/shared/composables/usePermission';
 
 const OAuthClientView = defineAsyncComponent(() => import('../oauth-client/index.vue'));
 const ApiKeyView = defineAsyncComponent(() => import('../apikey/index.vue'));
+const SamlAppsView = defineAsyncComponent(() => import('../config/saml-apps.vue'));
 
 const route = useRoute();
 const router = useRouter();
@@ -38,6 +39,13 @@ const allTabs = [
     isThirdParty: false,
     permissions: ['core.apikey.list_api_keys'],
   },
+  {
+    key: 'saml',
+    label: 'SAML 应用',
+    component: SamlAppsView,
+    isThirdParty: false,
+    permissions: ['core.saml.list_saml_apps'],
+  },
 ] as const;
 
 const visibleTabs = computed(() =>
@@ -63,11 +71,13 @@ const isAppTab = computed(
 const primaryActionLabel = computed(() => {
   if (activeTab.value === 'apikey') return '创建密钥';
   if (activeTab.value === 'third-party') return '创建第三方应用';
+  if (activeTab.value === 'saml') return '新建 SAML 应用';
   return '创建应用';
 });
 const searchPlaceholder = computed(() => {
   if (activeTab.value === 'apikey') return '搜索密钥名称';
   if (activeTab.value === 'third-party') return '搜索第三方应用名称';
+  if (activeTab.value === 'saml') return '搜索 SAML 应用名称或 EntityID';
   return '搜索应用名称';
 });
 const activeTabProps = computed(() => {

@@ -19,9 +19,13 @@ var _ = new(context.Context)
 const _ = http.SupportPackageIsVersion3
 
 const OperationAccountServiceAssignRoles = "/polaris.v1.AccountService/AssignRoles"
+const OperationAccountServiceBatchImportAccounts = "/polaris.v1.AccountService/BatchImportAccounts"
+const OperationAccountServiceCancelAccountDeletion = "/polaris.v1.AccountService/CancelAccountDeletion"
 const OperationAccountServiceChangePassword = "/polaris.v1.AccountService/ChangePassword"
 const OperationAccountServiceCreateAccount = "/polaris.v1.AccountService/CreateAccount"
 const OperationAccountServiceDeleteAccount = "/polaris.v1.AccountService/DeleteAccount"
+const OperationAccountServiceExportAccounts = "/polaris.v1.AccountService/ExportAccounts"
+const OperationAccountServiceExportMyData = "/polaris.v1.AccountService/ExportMyData"
 const OperationAccountServiceGetAccess = "/polaris.v1.AccountService/GetAccess"
 const OperationAccountServiceGetAccount = "/polaris.v1.AccountService/GetAccount"
 const OperationAccountServiceGetAccountRoles = "/polaris.v1.AccountService/GetAccountRoles"
@@ -29,6 +33,7 @@ const OperationAccountServiceGetPasswordPolicyStatus = "/polaris.v1.AccountServi
 const OperationAccountServiceGetProfile = "/polaris.v1.AccountService/GetProfile"
 const OperationAccountServiceListAccounts = "/polaris.v1.AccountService/ListAccounts"
 const OperationAccountServiceListContacts = "/polaris.v1.AccountService/ListContacts"
+const OperationAccountServiceRequestAccountDeletion = "/polaris.v1.AccountService/RequestAccountDeletion"
 const OperationAccountServiceResendAccountInvite = "/polaris.v1.AccountService/ResendAccountInvite"
 const OperationAccountServiceResetAccountMFA = "/polaris.v1.AccountService/ResetAccountMFA"
 const OperationAccountServiceResetAccountPassword = "/polaris.v1.AccountService/ResetAccountPassword"
@@ -40,9 +45,13 @@ const OperationAccountServiceVerifyContact = "/polaris.v1.AccountService/VerifyC
 
 type AccountServiceHTTPServer interface {
 	AssignRoles(context.Context, *AssignRolesRequest) (*emptypb.Empty, error)
+	BatchImportAccounts(context.Context, *BatchImportAccountsRequest) (*BatchImportAccountsResponse, error)
+	CancelAccountDeletion(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	ChangePassword(context.Context, *ChangePasswordRequest) (*emptypb.Empty, error)
 	CreateAccount(context.Context, *CreateAccountRequest) (*Account, error)
 	DeleteAccount(context.Context, *DeleteAccountRequest) (*emptypb.Empty, error)
+	ExportAccounts(context.Context, *ExportAccountsRequest) (*ExportAccountsResponse, error)
+	ExportMyData(context.Context, *emptypb.Empty) (*ExportMyDataResponse, error)
 	GetAccess(context.Context, *emptypb.Empty) (*AccountAccess, error)
 	GetAccount(context.Context, *GetAccountRequest) (*Account, error)
 	GetAccountRoles(context.Context, *GetAccountRolesRequest) (*ListRolesResponse, error)
@@ -51,6 +60,7 @@ type AccountServiceHTTPServer interface {
 	ListAccounts(context.Context, *ListAccountsRequest) (*ListAccountsResponse, error)
 	// ListContacts ListContacts 列出当前租户下启用状态的联系人公开资料（已登录用户可访问，供 IM/协作选人）。
 	ListContacts(context.Context, *ListContactsRequest) (*ListContactsResponse, error)
+	RequestAccountDeletion(context.Context, *RequestAccountDeletionRequest) (*RequestAccountDeletionResponse, error)
 	ResendAccountInvite(context.Context, *ResendAccountInviteRequest) (*emptypb.Empty, error)
 	ResetAccountMFA(context.Context, *ResetAccountMFARequest) (*emptypb.Empty, error)
 	ResetAccountPassword(context.Context, *ResetAccountPasswordRequest) (*emptypb.Empty, error)
@@ -82,6 +92,11 @@ func RegisterAccountServiceHTTPServer(s *http.Server, srv AccountServiceHTTPServ
 	r.Handle("POST", "/v1/account/reset-password", _AccountService_ResetAccountPassword0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/account/resend-invite", _AccountService_ResendAccountInvite0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/account/reset-mfa", _AccountService_ResetAccountMFA0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/batch-import", _AccountService_BatchImportAccounts0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/account/export", _AccountService_ExportAccounts0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/deletion/request", _AccountService_RequestAccountDeletion0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/account/deletion/cancel", _AccountService_CancelAccountDeletion0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/account/export-my-data", _AccountService_ExportMyData0_HTTP_Handler(srv))
 }
 
 func _AccountService_GetProfile0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
@@ -445,11 +460,110 @@ func _AccountService_ResetAccountMFA0_HTTP_Handler(srv AccountServiceHTTPServer)
 	}
 }
 
+func _AccountService_BatchImportAccounts0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in BatchImportAccountsRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceBatchImportAccounts)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.BatchImportAccounts(ctx, req.(*BatchImportAccountsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*BatchImportAccountsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_ExportAccounts0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ExportAccountsRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceExportAccounts)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ExportAccounts(ctx, req.(*ExportAccountsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ExportAccountsResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_RequestAccountDeletion0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in RequestAccountDeletionRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceRequestAccountDeletion)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.RequestAccountDeletion(ctx, req.(*RequestAccountDeletionRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*RequestAccountDeletionResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_CancelAccountDeletion0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceCancelAccountDeletion)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CancelAccountDeletion(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AccountService_ExportMyData0_HTTP_Handler(srv AccountServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in emptypb.Empty
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAccountServiceExportMyData)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ExportMyData(ctx, req.(*emptypb.Empty))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ExportMyDataResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 type AccountServiceHTTPClient interface {
 	AssignRoles(ctx context.Context, req *AssignRolesRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	BatchImportAccounts(ctx context.Context, req *BatchImportAccountsRequest, opts ...http.CallOption) (rsp *BatchImportAccountsResponse, err error)
+	CancelAccountDeletion(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	ChangePassword(ctx context.Context, req *ChangePasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	CreateAccount(ctx context.Context, req *CreateAccountRequest, opts ...http.CallOption) (rsp *Account, err error)
 	DeleteAccount(ctx context.Context, req *DeleteAccountRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	ExportAccounts(ctx context.Context, req *ExportAccountsRequest, opts ...http.CallOption) (rsp *ExportAccountsResponse, err error)
+	ExportMyData(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *ExportMyDataResponse, err error)
 	GetAccess(ctx context.Context, req *emptypb.Empty, opts ...http.CallOption) (rsp *AccountAccess, err error)
 	GetAccount(ctx context.Context, req *GetAccountRequest, opts ...http.CallOption) (rsp *Account, err error)
 	GetAccountRoles(ctx context.Context, req *GetAccountRolesRequest, opts ...http.CallOption) (rsp *ListRolesResponse, err error)
@@ -458,6 +572,7 @@ type AccountServiceHTTPClient interface {
 	ListAccounts(ctx context.Context, req *ListAccountsRequest, opts ...http.CallOption) (rsp *ListAccountsResponse, err error)
 	// ListContacts ListContacts 列出当前租户下启用状态的联系人公开资料（已登录用户可访问，供 IM/协作选人）。
 	ListContacts(ctx context.Context, req *ListContactsRequest, opts ...http.CallOption) (rsp *ListContactsResponse, err error)
+	RequestAccountDeletion(ctx context.Context, req *RequestAccountDeletionRequest, opts ...http.CallOption) (rsp *RequestAccountDeletionResponse, err error)
 	ResendAccountInvite(ctx context.Context, req *ResendAccountInviteRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	ResetAccountMFA(ctx context.Context, req *ResetAccountMFARequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
 	ResetAccountPassword(ctx context.Context, req *ResetAccountPasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
@@ -484,6 +599,40 @@ func (c *AccountServiceHTTPClientImpl) AssignRoles(ctx context.Context, in *Assi
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationAccountServiceAssignRoles),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) BatchImportAccounts(ctx context.Context, in *BatchImportAccountsRequest, opts ...http.CallOption) (*BatchImportAccountsResponse, error) {
+	var out BatchImportAccountsResponse
+	pattern := "/v1/account/batch-import"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceBatchImportAccounts),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) CancelAccountDeletion(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/account/deletion/cancel"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceCancelAccountDeletion),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
@@ -538,6 +687,38 @@ func (c *AccountServiceHTTPClientImpl) DeleteAccount(ctx context.Context, in *De
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) ExportAccounts(ctx context.Context, in *ExportAccountsRequest, opts ...http.CallOption) (*ExportAccountsResponse, error) {
+	var out ExportAccountsResponse
+	pattern := "/v1/account/export"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAccountServiceExportAccounts),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) ExportMyData(ctx context.Context, in *emptypb.Empty, opts ...http.CallOption) (*ExportMyDataResponse, error) {
+	var out ExportMyDataResponse
+	pattern := "/v1/account/export-my-data"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAccountServiceExportMyData),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -651,6 +832,23 @@ func (c *AccountServiceHTTPClientImpl) ListContacts(ctx context.Context, in *Lis
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AccountServiceHTTPClientImpl) RequestAccountDeletion(ctx context.Context, in *RequestAccountDeletionRequest, opts ...http.CallOption) (*RequestAccountDeletionResponse, error) {
+	var out RequestAccountDeletionResponse
+	pattern := "/v1/account/deletion/request"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAccountServiceRequestAccountDeletion),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

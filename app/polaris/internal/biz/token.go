@@ -10,6 +10,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/aqcool/cool-platform/app/polaris/internal/conf"
@@ -44,19 +45,20 @@ type Algorithm string
 
 // SigningKey 是 Core 持久化的签名密钥领域模型。PEM 编解码与生成由 Data 负责。
 type SigningKey struct {
-	ID         int64
-	TenantID   int64
-	Type       KeyType
-	Algorithm  Algorithm
-	KeyID      string
-	PrivateKey any
-	PublicKey  any
-	Sequence   int32
-	CreatedAt  time.Time
-	ExpiresAt  *time.Time
-	RevokedAt  *time.Time
-	Status     int32
-	IsActive   bool
+	ID           int64
+	TenantID     int64
+	Type         KeyType
+	Algorithm    Algorithm
+	KeyID        string
+	PrivateKey   any
+	PublicKey    any
+	PublicKeyPEM string
+	Sequence     int32
+	CreatedAt    time.Time
+	ExpiresAt    *time.Time
+	RevokedAt    *time.Time
+	Status       int32
+	IsActive     bool
 }
 
 type JWK struct {
@@ -79,6 +81,9 @@ type CertificateRepo interface {
 	GetOrCreateActiveKey(context.Context, int64, KeyType) (*SigningKey, error)
 	GetAllActiveKeys(context.Context, int64, KeyType) ([]*SigningKey, error)
 	GetJWKS(context.Context, int64, KeyType) (*JWKS, error)
+	ListKeys(context.Context, int64, KeyType) ([]*SigningKey, error)
+	RotateKey(context.Context, int64, KeyType, Algorithm, time.Duration) (*SigningKey, error)
+	Revoke(context.Context, int64) error
 }
 
 // TokenRevocationRepo 是 Biz 对 Redis 吊销状态的唯一写入边界。Gateway 仅复用相同 key 契约读取。
@@ -163,6 +168,7 @@ type OAuthTokenRepo interface {
 	Revoke(context.Context, string, string) error
 	RevokeByFamily(context.Context, string, string) error
 	ListActiveByUserAndClient(context.Context, int64, string) ([]*OAuthToken, error)
+	ListActiveClientIDsByUser(context.Context, int64) ([]string, error)
 	RevokeByUserAndClient(context.Context, int64, string, string) error
 	UpdateRotation(context.Context, string, string) error
 	DeleteExpired(context.Context) (int, error)
@@ -176,11 +182,14 @@ type TokenClaims struct {
 	Scope      string `json:"scp,omitempty"`
 	ClientID   string `json:"cid,omitempty"`
 	FamilyMode string `json:"fam,omitempty"`
+	ActSub     int64  `json:"act,omitempty"`
 	jwt.RegisteredClaims
 }
 
 // Tokens 是 Core 唯一的 JWT 签发与解析组件。
 type Tokens struct {
+	mu         sync.RWMutex
+	repo       CertificateRepo
 	privateKey *rsa.PrivateKey
 	publicKeys map[string]*rsa.PublicKey
 	keyID      string
@@ -234,6 +243,7 @@ func NewTokens(repo CertificateRepo, cfg *conf.Auth) (*Tokens, error) {
 		issuer = "kratos"
 	}
 	return &Tokens{
+		repo:       repo,
 		privateKey: privateKey,
 		publicKeys: publicKeys,
 		keyID:      key.KeyID,
@@ -244,8 +254,72 @@ func NewTokens(repo CertificateRepo, cfg *conf.Auth) (*Tokens, error) {
 	}, nil
 }
 
+// Reload 从证书仓库重新加载当前活跃 JWT 签名私钥与全部有效验签公钥，实现密钥轮换零重启热切换。
+func (t *Tokens) Reload(ctx context.Context) error {
+	if t == nil || t.repo == nil {
+		return nil
+	}
+	key, err := t.repo.GetOrCreateActiveKey(ctx, 0, KeyTypeJWT)
+	if err != nil {
+		return fmt.Errorf("重新加载 JWT 签名密钥: %w", err)
+	}
+	privateKey, err := validateJWTSigningKey(key)
+	if err != nil {
+		return err
+	}
+	keys, err := t.repo.GetAllActiveKeys(ctx, 0, KeyTypeJWT)
+	if err != nil {
+		return fmt.Errorf("重新加载 JWT 验证密钥: %w", err)
+	}
+	publicKeys := make(map[string]*rsa.PublicKey, len(keys))
+	for _, candidate := range keys {
+		publicKey, err := validateJWTVerificationKey(candidate)
+		if err != nil {
+			return err
+		}
+		publicKeys[candidate.KeyID] = publicKey
+	}
+	if _, ok := publicKeys[key.KeyID]; !ok {
+		return fmt.Errorf("当前 JWT 签名密钥不在有效验证密钥集合中")
+	}
+	t.mu.Lock()
+	t.privateKey = privateKey
+	t.publicKeys = publicKeys
+	t.keyID = key.KeyID
+	t.mu.Unlock()
+	return nil
+}
+
 func (t *Tokens) IssueUser(userID, tenantID int64, isSuper bool) (*TokenPair, error) {
 	return t.issueUser(userID, tenantID, isSuper, "", "", t.accessTTL, t.refreshTTL, true)
+}
+
+// IssueImpersonation 签发管理员身份模拟专用受限短期 Access Token（无 Refresh Token、不可升权、带 act 操作者标识）。
+func (t *Tokens) IssueImpersonation(actorID, targetUserID, targetTenantID int64, ttl time.Duration) (*TokenPair, error) {
+	if ttl <= 0 || ttl > 30*time.Minute {
+		ttl = 15 * time.Minute
+	}
+	now := time.Now()
+	jti := uuid.NewString()
+	expiresAt := now.Add(ttl)
+	access, err := t.sign(TokenClaims{
+		UserID:           targetUserID,
+		TenantID:         targetTenantID,
+		IsSuper:          false,
+		Type:             TokenTypeAccess,
+		FamilyMode:       TokenFamilyNone,
+		ActSub:           actorID,
+		RegisteredClaims: t.registered(jti, fmt.Sprintf("%d", targetUserID), now, expiresAt),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &TokenPair{
+		AccessToken: access,
+		AccessJTI:   jti,
+		IssuedAt:    now,
+		ExpiresAt:   expiresAt,
+	}, nil
 }
 
 func (t *Tokens) IssueOAuthUser(userID, tenantID int64, isSuper bool, scopes []string, clientID string, accessTTL, refreshTTL time.Duration) (*TokenPair, error) {
@@ -339,9 +413,13 @@ func (t *Tokens) registered(jti, subject string, issuedAt, expiresAt time.Time) 
 }
 
 func (t *Tokens) sign(claims TokenClaims) (string, error) {
+	t.mu.RLock()
+	keyID := t.keyID
+	privateKey := t.privateKey
+	t.mu.RUnlock()
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	token.Header["kid"] = t.keyID
-	return token.SignedString(t.privateKey)
+	token.Header["kid"] = keyID
+	return token.SignedString(privateKey)
 }
 
 func (t *Tokens) Parse(raw string) (*TokenClaims, error) {
@@ -354,7 +432,9 @@ func (t *Tokens) Parse(raw string) (*TokenClaims, error) {
 		if !ok || kid == "" {
 			return nil, ErrInvalidToken
 		}
+		t.mu.RLock()
 		publicKey, ok := t.publicKeys[kid]
+		t.mu.RUnlock()
 		if !ok {
 			return nil, ErrInvalidToken
 		}

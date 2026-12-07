@@ -49,10 +49,26 @@ const (
 	FieldAllowedAudiences = "allowed_audiences"
 	// FieldPostLogoutRedirectUris holds the string denoting the post_logout_redirect_uris field in the database.
 	FieldPostLogoutRedirectUris = "post_logout_redirect_uris"
+	// FieldBackchannelLogoutURI holds the string denoting the backchannel_logout_uri field in the database.
+	FieldBackchannelLogoutURI = "backchannel_logout_uri"
+	// FieldBackchannelLogoutSessionRequired holds the string denoting the backchannel_logout_session_required field in the database.
+	FieldBackchannelLogoutSessionRequired = "backchannel_logout_session_required"
 	// FieldCustomData holds the string denoting the custom_data field in the database.
 	FieldCustomData = "custom_data"
 	// FieldAccessPolicy holds the string denoting the access_policy field in the database.
 	FieldAccessPolicy = "access_policy"
+	// FieldClaimsMapping holds the string denoting the claims_mapping field in the database.
+	FieldClaimsMapping = "claims_mapping"
+	// FieldLoginOverride holds the string denoting the login_override field in the database.
+	FieldLoginOverride = "login_override"
+	// FieldRequireDpop holds the string denoting the require_dpop field in the database.
+	FieldRequireDpop = "require_dpop"
+	// FieldRequirePar holds the string denoting the require_par field in the database.
+	FieldRequirePar = "require_par"
+	// FieldAllowTokenExchange holds the string denoting the allow_token_exchange field in the database.
+	FieldAllowTokenExchange = "allow_token_exchange"
+	// FieldAllowedExchangeTargets holds the string denoting the allowed_exchange_targets field in the database.
+	FieldAllowedExchangeTargets = "allowed_exchange_targets"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldLogoURL holds the string denoting the logo_url field in the database.
@@ -90,8 +106,16 @@ var Columns = []string{
 	FieldRequireMfa,
 	FieldAllowedAudiences,
 	FieldPostLogoutRedirectUris,
+	FieldBackchannelLogoutURI,
+	FieldBackchannelLogoutSessionRequired,
 	FieldCustomData,
 	FieldAccessPolicy,
+	FieldClaimsMapping,
+	FieldLoginOverride,
+	FieldRequireDpop,
+	FieldRequirePar,
+	FieldAllowTokenExchange,
+	FieldAllowedExchangeTargets,
 	FieldDescription,
 	FieldLogoURL,
 	FieldHomepageURL,
@@ -133,6 +157,18 @@ var (
 	DefaultIDTokenLifetime int
 	// DefaultRequireMfa holds the default value on creation for the "require_mfa" field.
 	DefaultRequireMfa bool
+	// DefaultBackchannelLogoutURI holds the default value on creation for the "backchannel_logout_uri" field.
+	DefaultBackchannelLogoutURI string
+	// BackchannelLogoutURIValidator is a validator for the "backchannel_logout_uri" field. It is called by the builders before save.
+	BackchannelLogoutURIValidator func(string) error
+	// DefaultBackchannelLogoutSessionRequired holds the default value on creation for the "backchannel_logout_session_required" field.
+	DefaultBackchannelLogoutSessionRequired bool
+	// DefaultRequireDpop holds the default value on creation for the "require_dpop" field.
+	DefaultRequireDpop bool
+	// DefaultRequirePar holds the default value on creation for the "require_par" field.
+	DefaultRequirePar bool
+	// DefaultAllowTokenExchange holds the default value on creation for the "allow_token_exchange" field.
+	DefaultAllowTokenExchange bool
 	// DefaultDescription holds the default value on creation for the "description" field.
 	DefaultDescription string
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
@@ -223,6 +259,16 @@ func ByRequireMfa(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequireMfa, opts...).ToFunc()
 }
 
+// ByBackchannelLogoutURI orders the results by the backchannel_logout_uri field.
+func ByBackchannelLogoutURI(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBackchannelLogoutURI, opts...).ToFunc()
+}
+
+// ByBackchannelLogoutSessionRequired orders the results by the backchannel_logout_session_required field.
+func ByBackchannelLogoutSessionRequired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBackchannelLogoutSessionRequired, opts...).ToFunc()
+}
+
 // ByCustomData orders the results by the custom_data field.
 func ByCustomData(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCustomData, opts...).ToFunc()
@@ -231,6 +277,31 @@ func ByCustomData(opts ...sql.OrderTermOption) OrderOption {
 // ByAccessPolicy orders the results by the access_policy field.
 func ByAccessPolicy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAccessPolicy, opts...).ToFunc()
+}
+
+// ByClaimsMapping orders the results by the claims_mapping field.
+func ByClaimsMapping(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClaimsMapping, opts...).ToFunc()
+}
+
+// ByLoginOverride orders the results by the login_override field.
+func ByLoginOverride(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLoginOverride, opts...).ToFunc()
+}
+
+// ByRequireDpop orders the results by the require_dpop field.
+func ByRequireDpop(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequireDpop, opts...).ToFunc()
+}
+
+// ByRequirePar orders the results by the require_par field.
+func ByRequirePar(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequirePar, opts...).ToFunc()
+}
+
+// ByAllowTokenExchange orders the results by the allow_token_exchange field.
+func ByAllowTokenExchange(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowTokenExchange, opts...).ToFunc()
 }
 
 // ByDescription orders the results by the description field.

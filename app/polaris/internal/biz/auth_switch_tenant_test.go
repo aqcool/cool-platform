@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"testing"
+	"time"
 
 	v1 "github.com/aqcool/cool-platform/api/gen/polaris/v1"
 	"github.com/aqcool/cool-platform/app/polaris/internal/conf"
@@ -25,6 +26,15 @@ func (s *stubCertRepo) GetAllActiveKeys(context.Context, int64, KeyType) ([]*Sig
 }
 func (s *stubCertRepo) GetJWKS(context.Context, int64, KeyType) (*JWKS, error) {
 	return &JWKS{}, nil
+}
+func (s *stubCertRepo) ListKeys(context.Context, int64, KeyType) ([]*SigningKey, error) {
+	return []*SigningKey{s.key}, nil
+}
+func (s *stubCertRepo) RotateKey(context.Context, int64, KeyType, Algorithm, time.Duration) (*SigningKey, error) {
+	return s.key, nil
+}
+func (s *stubCertRepo) Revoke(context.Context, int64) error {
+	return nil
 }
 
 type stubTenantResolver struct {

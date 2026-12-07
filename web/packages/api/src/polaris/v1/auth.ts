@@ -371,3 +371,21 @@ export function listOAuthBindings() {
 export function unbindOAuthProvider(provider: string) {
   return polarisAlova.Delete<void>(`/v1/oauth/bindings/${provider}`);
 }
+
+/**
+ * 管理员身份模拟（签发带 act 的短期受限 Token）
+ * POST /v1/auth/impersonate
+ */
+export function impersonateAccount(data: {
+  target_account_id: ApiIdInput;
+  reason?: string;
+  ttl_minutes?: number;
+}) {
+  return polarisAlova.Post<{
+    access_token: string;
+    expires_in: number;
+    target_account_id: string | number;
+    target_username: string;
+    actor_account_id: string | number;
+  }>('/v1/auth/impersonate', data);
+}

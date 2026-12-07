@@ -2680,6 +2680,282 @@ func (x *BackupCodesResponse) GetBackupCodes() []string {
 	return nil
 }
 
+type SendMagicLinkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMagicLinkRequest) Reset() {
+	*x = SendMagicLinkRequest{}
+	mi := &file_polaris_v1_auth_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMagicLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMagicLinkRequest) ProtoMessage() {}
+
+func (x *SendMagicLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_auth_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMagicLinkRequest.ProtoReflect.Descriptor instead.
+func (*SendMagicLinkRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_auth_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *SendMagicLinkRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type SendMagicLinkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sent          bool                   `protobuf:"varint,1,opt,name=sent,proto3" json:"sent,omitempty"`
+	ExpireMinutes int32                  `protobuf:"varint,2,opt,name=expire_minutes,json=expireMinutes,proto3" json:"expire_minutes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMagicLinkResponse) Reset() {
+	*x = SendMagicLinkResponse{}
+	mi := &file_polaris_v1_auth_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMagicLinkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMagicLinkResponse) ProtoMessage() {}
+
+func (x *SendMagicLinkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_auth_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMagicLinkResponse.ProtoReflect.Descriptor instead.
+func (*SendMagicLinkResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_auth_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *SendMagicLinkResponse) GetSent() bool {
+	if x != nil {
+		return x.Sent
+	}
+	return false
+}
+
+func (x *SendMagicLinkResponse) GetExpireMinutes() int32 {
+	if x != nil {
+		return x.ExpireMinutes
+	}
+	return 0
+}
+
+type VerifyMagicLinkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyMagicLinkRequest) Reset() {
+	*x = VerifyMagicLinkRequest{}
+	mi := &file_polaris_v1_auth_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyMagicLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyMagicLinkRequest) ProtoMessage() {}
+
+func (x *VerifyMagicLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_auth_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyMagicLinkRequest.ProtoReflect.Descriptor instead.
+func (*VerifyMagicLinkRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_auth_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *VerifyMagicLinkRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type ImpersonateAccountRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TargetAccountId int64                  `protobuf:"varint,1,opt,name=target_account_id,json=targetAccountId,proto3" json:"target_account_id,omitempty"`
+	Reason          string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	TtlMinutes      int32                  `protobuf:"varint,3,opt,name=ttl_minutes,json=ttlMinutes,proto3" json:"ttl_minutes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ImpersonateAccountRequest) Reset() {
+	*x = ImpersonateAccountRequest{}
+	mi := &file_polaris_v1_auth_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImpersonateAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImpersonateAccountRequest) ProtoMessage() {}
+
+func (x *ImpersonateAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_auth_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImpersonateAccountRequest.ProtoReflect.Descriptor instead.
+func (*ImpersonateAccountRequest) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_auth_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ImpersonateAccountRequest) GetTargetAccountId() int64 {
+	if x != nil {
+		return x.TargetAccountId
+	}
+	return 0
+}
+
+func (x *ImpersonateAccountRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ImpersonateAccountRequest) GetTtlMinutes() int32 {
+	if x != nil {
+		return x.TtlMinutes
+	}
+	return 0
+}
+
+type ImpersonateAccountResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken     string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	ExpiresIn       int64                  `protobuf:"varint,2,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	TargetAccountId int64                  `protobuf:"varint,3,opt,name=target_account_id,json=targetAccountId,proto3" json:"target_account_id,omitempty"`
+	TargetUsername  string                 `protobuf:"bytes,4,opt,name=target_username,json=targetUsername,proto3" json:"target_username,omitempty"`
+	ActorAccountId  int64                  `protobuf:"varint,5,opt,name=actor_account_id,json=actorAccountId,proto3" json:"actor_account_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ImpersonateAccountResponse) Reset() {
+	*x = ImpersonateAccountResponse{}
+	mi := &file_polaris_v1_auth_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImpersonateAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImpersonateAccountResponse) ProtoMessage() {}
+
+func (x *ImpersonateAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_polaris_v1_auth_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImpersonateAccountResponse.ProtoReflect.Descriptor instead.
+func (*ImpersonateAccountResponse) Descriptor() ([]byte, []int) {
+	return file_polaris_v1_auth_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ImpersonateAccountResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *ImpersonateAccountResponse) GetExpiresIn() int64 {
+	if x != nil {
+		return x.ExpiresIn
+	}
+	return 0
+}
+
+func (x *ImpersonateAccountResponse) GetTargetAccountId() int64 {
+	if x != nil {
+		return x.TargetAccountId
+	}
+	return 0
+}
+
+func (x *ImpersonateAccountResponse) GetTargetUsername() string {
+	if x != nil {
+		return x.TargetUsername
+	}
+	return ""
+}
+
+func (x *ImpersonateAccountResponse) GetActorAccountId() int64 {
+	if x != nil {
+		return x.ActorAccountId
+	}
+	return 0
+}
+
 var File_polaris_v1_auth_proto protoreflect.FileDescriptor
 
 const file_polaris_v1_auth_proto_rawDesc = "" +
@@ -2890,7 +3166,26 @@ const file_polaris_v1_auth_proto_rawDesc = "" +
 	"\x11Disable2FARequest\x12\x17\n" +
 	"\x04code\x18\x01 \x01(\tB\x03\xe0A\x02R\x04code\"8\n" +
 	"\x13BackupCodesResponse\x12!\n" +
-	"\fbackup_codes\x18\x01 \x03(\tR\vbackupCodes*9\n" +
+	"\fbackup_codes\x18\x01 \x03(\tR\vbackupCodes\"1\n" +
+	"\x14SendMagicLinkRequest\x12\x19\n" +
+	"\x05email\x18\x01 \x01(\tB\x03\xe0A\x02R\x05email\"c\n" +
+	"\x15SendMagicLinkResponse\x12\x12\n" +
+	"\x04sent\x18\x01 \x01(\bR\x04sent\x12%\n" +
+	"\x0eexpire_minutes\x18\x02 \x01(\x05R\rexpireMinutesJ\x04\b\x03\x10\x04R\tmagic_url\"3\n" +
+	"\x16VerifyMagicLinkRequest\x12\x19\n" +
+	"\x05token\x18\x01 \x01(\tB\x03\xe0A\x02R\x05token\"\x85\x01\n" +
+	"\x19ImpersonateAccountRequest\x12/\n" +
+	"\x11target_account_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x0ftargetAccountId\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x1f\n" +
+	"\vttl_minutes\x18\x03 \x01(\x05R\n" +
+	"ttlMinutes\"\xdd\x01\n" +
+	"\x1aImpersonateAccountResponse\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x02 \x01(\x03R\texpiresIn\x12*\n" +
+	"\x11target_account_id\x18\x03 \x01(\x03R\x0ftargetAccountId\x12'\n" +
+	"\x0ftarget_username\x18\x04 \x01(\tR\x0etargetUsername\x12(\n" +
+	"\x10actor_account_id\x18\x05 \x01(\x03R\x0eactorAccountId*9\n" +
 	"\tRiskLevel\x12\f\n" +
 	"\bRISK_LOW\x10\x00\x12\x0f\n" +
 	"\vRISK_MEDIUM\x10\x01\x12\r\n" +
@@ -2908,7 +3203,7 @@ const file_polaris_v1_auth_proto_rawDesc = "" +
 	"\x1aVERIFICATION_CODE_TYPE_SMS\x10\x01\x12 \n" +
 	"\x1cVERIFICATION_CODE_TYPE_EMAIL\x10\x02\x12\x1f\n" +
 	"\x1bVERIFICATION_CODE_TYPE_TOTP\x10\x03\x12&\n" +
-	"\"VERIFICATION_CODE_TYPE_BACKUP_CODE\x10\x042\xbe\x14\n" +
+	"\"VERIFICATION_CODE_TYPE_BACKUP_CODE\x10\x042\xbd\x17\n" +
 	"\vAuthService\x12_\n" +
 	"\x05Login\x12\x1c.polaris.v1.AuthLoginRequest\x1a\x1d.polaris.v1.AuthLoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12T\n" +
 	"\x06Logout\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/auth/logout\x12[\n" +
@@ -2933,7 +3228,10 @@ const file_polaris_v1_auth_proto_rawDesc = "" +
 	"\tVerify2FA\x12\x1c.polaris.v1.Verify2FARequest\x1a\x1d.polaris.v1.Verify2FAResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/auth/2fa/verify\x12d\n" +
 	"\n" +
 	"Disable2FA\x12\x1d.polaris.v1.Disable2FARequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/auth/2fa/disable\x12t\n" +
-	"\x13GenerateBackupCodes\x12\x16.google.protobuf.Empty\x1a\x1f.polaris.v1.BackupCodesResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/auth/2fa/backup-codesB\xa2\x01\n" +
+	"\x13GenerateBackupCodes\x12\x16.google.protobuf.Empty\x1a\x1f.polaris.v1.BackupCodesResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/auth/2fa/backup-codes\x12\x84\x01\n" +
+	"\x12ImpersonateAccount\x12%.polaris.v1.ImpersonateAccountRequest\x1a&.polaris.v1.ImpersonateAccountResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/auth/impersonate\x12y\n" +
+	"\rSendMagicLink\x12 .polaris.v1.SendMagicLinkRequest\x1a!.polaris.v1.SendMagicLinkResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/auth/magic-link/send\x12{\n" +
+	"\x0fVerifyMagicLink\x12\".polaris.v1.VerifyMagicLinkRequest\x1a\x1d.polaris.v1.AuthLoginResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/auth/magic-link/verifyB\xa2\x01\n" +
 	"\x0ecom.polaris.v1B\tAuthProtoP\x01Z<github.com/aqcool/cool-platform/api/gen/polaris/v1;polarisv1\xa2\x02\x03PXX\xaa\x02\n" +
 	"Polaris.V1\xca\x02\n" +
 	"Polaris\\V1\xe2\x02\x16Polaris\\V1\\GPBMetadata\xea\x02\vPolaris::V1b\x06proto3"
@@ -2951,7 +3249,7 @@ func file_polaris_v1_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_polaris_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_polaris_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_polaris_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_polaris_v1_auth_proto_goTypes = []any{
 	(RiskLevel)(0),                     // 0: polaris.v1.RiskLevel
 	(VerificationStep)(0),              // 1: polaris.v1.VerificationStep
@@ -2990,14 +3288,19 @@ var file_polaris_v1_auth_proto_goTypes = []any{
 	(*VerifyAndEnable2FAResponse)(nil), // 34: polaris.v1.VerifyAndEnable2FAResponse
 	(*Disable2FARequest)(nil),          // 35: polaris.v1.Disable2FARequest
 	(*BackupCodesResponse)(nil),        // 36: polaris.v1.BackupCodesResponse
-	(*timestamppb.Timestamp)(nil),      // 37: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 38: google.protobuf.Empty
+	(*SendMagicLinkRequest)(nil),       // 37: polaris.v1.SendMagicLinkRequest
+	(*SendMagicLinkResponse)(nil),      // 38: polaris.v1.SendMagicLinkResponse
+	(*VerifyMagicLinkRequest)(nil),     // 39: polaris.v1.VerifyMagicLinkRequest
+	(*ImpersonateAccountRequest)(nil),  // 40: polaris.v1.ImpersonateAccountRequest
+	(*ImpersonateAccountResponse)(nil), // 41: polaris.v1.ImpersonateAccountResponse
+	(*timestamppb.Timestamp)(nil),      // 42: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),              // 43: google.protobuf.Empty
 }
 var file_polaris_v1_auth_proto_depIdxs = []int32{
-	37, // 0: polaris.v1.LoginSession.last_active_at:type_name -> google.protobuf.Timestamp
-	37, // 1: polaris.v1.LoginSession.expires_at:type_name -> google.protobuf.Timestamp
-	37, // 2: polaris.v1.LoginSession.created_at:type_name -> google.protobuf.Timestamp
-	37, // 3: polaris.v1.LoginSession.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 0: polaris.v1.LoginSession.last_active_at:type_name -> google.protobuf.Timestamp
+	42, // 1: polaris.v1.LoginSession.expires_at:type_name -> google.protobuf.Timestamp
+	42, // 2: polaris.v1.LoginSession.created_at:type_name -> google.protobuf.Timestamp
+	42, // 3: polaris.v1.LoginSession.updated_at:type_name -> google.protobuf.Timestamp
 	3,  // 4: polaris.v1.ListSessionsResponse.items:type_name -> polaris.v1.LoginSession
 	2,  // 5: polaris.v1.AuthLoginRequest.verification_code_type:type_name -> polaris.v1.VerificationCodeType
 	1,  // 6: polaris.v1.AuthLoginResponse.next_step:type_name -> polaris.v1.VerificationStep
@@ -3005,12 +3308,12 @@ var file_polaris_v1_auth_proto_depIdxs = []int32{
 	2,  // 8: polaris.v1.SendSmsCodeResponse.code_type:type_name -> polaris.v1.VerificationCodeType
 	2,  // 9: polaris.v1.SendEmailCodeResponse.code_type:type_name -> polaris.v1.VerificationCodeType
 	2,  // 10: polaris.v1.RegisterRequest.code_type:type_name -> polaris.v1.VerificationCodeType
-	37, // 11: polaris.v1.TrustedDevice.last_used_at:type_name -> google.protobuf.Timestamp
-	37, // 12: polaris.v1.TrustedDevice.expires_at:type_name -> google.protobuf.Timestamp
+	42, // 11: polaris.v1.TrustedDevice.last_used_at:type_name -> google.protobuf.Timestamp
+	42, // 12: polaris.v1.TrustedDevice.expires_at:type_name -> google.protobuf.Timestamp
 	26, // 13: polaris.v1.ListTrustedDevicesResponse.devices:type_name -> polaris.v1.TrustedDevice
 	5,  // 14: polaris.v1.AuthService.Login:input_type -> polaris.v1.AuthLoginRequest
-	38, // 15: polaris.v1.AuthService.Logout:input_type -> google.protobuf.Empty
-	38, // 16: polaris.v1.AuthService.LogoutAll:input_type -> google.protobuf.Empty
+	43, // 15: polaris.v1.AuthService.Logout:input_type -> google.protobuf.Empty
+	43, // 16: polaris.v1.AuthService.LogoutAll:input_type -> google.protobuf.Empty
 	7,  // 17: polaris.v1.AuthService.RefreshToken:input_type -> polaris.v1.RefreshTokenRequest
 	9,  // 18: polaris.v1.AuthService.SwitchTenant:input_type -> polaris.v1.SwitchTenantRequest
 	10, // 19: polaris.v1.AuthService.ListSessions:input_type -> polaris.v1.ListSessionsRequest
@@ -3024,38 +3327,44 @@ var file_polaris_v1_auth_proto_depIdxs = []int32{
 	22, // 27: polaris.v1.AuthService.ActivateAccount:input_type -> polaris.v1.ActivateAccountRequest
 	23, // 28: polaris.v1.AuthService.Register:input_type -> polaris.v1.RegisterRequest
 	25, // 29: polaris.v1.AuthService.SendRegisterCode:input_type -> polaris.v1.SendRegisterCodeRequest
-	38, // 30: polaris.v1.AuthService.ListTrustedDevices:input_type -> google.protobuf.Empty
+	43, // 30: polaris.v1.AuthService.ListTrustedDevices:input_type -> google.protobuf.Empty
 	28, // 31: polaris.v1.AuthService.RemoveTrustedDevice:input_type -> polaris.v1.RemoveTrustedDeviceRequest
 	29, // 32: polaris.v1.AuthService.Enable2FA:input_type -> polaris.v1.Enable2FARequest
 	33, // 33: polaris.v1.AuthService.VerifyAndEnable2FA:input_type -> polaris.v1.VerifyAndEnable2FARequest
 	31, // 34: polaris.v1.AuthService.Verify2FA:input_type -> polaris.v1.Verify2FARequest
 	35, // 35: polaris.v1.AuthService.Disable2FA:input_type -> polaris.v1.Disable2FARequest
-	38, // 36: polaris.v1.AuthService.GenerateBackupCodes:input_type -> google.protobuf.Empty
-	6,  // 37: polaris.v1.AuthService.Login:output_type -> polaris.v1.AuthLoginResponse
-	38, // 38: polaris.v1.AuthService.Logout:output_type -> google.protobuf.Empty
-	38, // 39: polaris.v1.AuthService.LogoutAll:output_type -> google.protobuf.Empty
-	8,  // 40: polaris.v1.AuthService.RefreshToken:output_type -> polaris.v1.RefreshTokenResponse
-	8,  // 41: polaris.v1.AuthService.SwitchTenant:output_type -> polaris.v1.RefreshTokenResponse
-	4,  // 42: polaris.v1.AuthService.ListSessions:output_type -> polaris.v1.ListSessionsResponse
-	38, // 43: polaris.v1.AuthService.RevokeSession:output_type -> google.protobuf.Empty
-	13, // 44: polaris.v1.AuthService.CheckIdentity:output_type -> polaris.v1.CheckIdentityResponse
-	15, // 45: polaris.v1.AuthService.SendSmsCode:output_type -> polaris.v1.SendSmsCodeResponse
-	17, // 46: polaris.v1.AuthService.SendEmailCode:output_type -> polaris.v1.SendEmailCodeResponse
-	38, // 47: polaris.v1.AuthService.ResetPassword:output_type -> google.protobuf.Empty
-	38, // 48: polaris.v1.AuthService.SendResetCode:output_type -> google.protobuf.Empty
-	21, // 49: polaris.v1.AuthService.GetActivationInfo:output_type -> polaris.v1.GetActivationInfoResponse
-	6,  // 50: polaris.v1.AuthService.ActivateAccount:output_type -> polaris.v1.AuthLoginResponse
-	24, // 51: polaris.v1.AuthService.Register:output_type -> polaris.v1.RegisterResponse
-	38, // 52: polaris.v1.AuthService.SendRegisterCode:output_type -> google.protobuf.Empty
-	27, // 53: polaris.v1.AuthService.ListTrustedDevices:output_type -> polaris.v1.ListTrustedDevicesResponse
-	38, // 54: polaris.v1.AuthService.RemoveTrustedDevice:output_type -> google.protobuf.Empty
-	30, // 55: polaris.v1.AuthService.Enable2FA:output_type -> polaris.v1.Enable2FAResponse
-	34, // 56: polaris.v1.AuthService.VerifyAndEnable2FA:output_type -> polaris.v1.VerifyAndEnable2FAResponse
-	32, // 57: polaris.v1.AuthService.Verify2FA:output_type -> polaris.v1.Verify2FAResponse
-	38, // 58: polaris.v1.AuthService.Disable2FA:output_type -> google.protobuf.Empty
-	36, // 59: polaris.v1.AuthService.GenerateBackupCodes:output_type -> polaris.v1.BackupCodesResponse
-	37, // [37:60] is the sub-list for method output_type
-	14, // [14:37] is the sub-list for method input_type
+	43, // 36: polaris.v1.AuthService.GenerateBackupCodes:input_type -> google.protobuf.Empty
+	40, // 37: polaris.v1.AuthService.ImpersonateAccount:input_type -> polaris.v1.ImpersonateAccountRequest
+	37, // 38: polaris.v1.AuthService.SendMagicLink:input_type -> polaris.v1.SendMagicLinkRequest
+	39, // 39: polaris.v1.AuthService.VerifyMagicLink:input_type -> polaris.v1.VerifyMagicLinkRequest
+	6,  // 40: polaris.v1.AuthService.Login:output_type -> polaris.v1.AuthLoginResponse
+	43, // 41: polaris.v1.AuthService.Logout:output_type -> google.protobuf.Empty
+	43, // 42: polaris.v1.AuthService.LogoutAll:output_type -> google.protobuf.Empty
+	8,  // 43: polaris.v1.AuthService.RefreshToken:output_type -> polaris.v1.RefreshTokenResponse
+	8,  // 44: polaris.v1.AuthService.SwitchTenant:output_type -> polaris.v1.RefreshTokenResponse
+	4,  // 45: polaris.v1.AuthService.ListSessions:output_type -> polaris.v1.ListSessionsResponse
+	43, // 46: polaris.v1.AuthService.RevokeSession:output_type -> google.protobuf.Empty
+	13, // 47: polaris.v1.AuthService.CheckIdentity:output_type -> polaris.v1.CheckIdentityResponse
+	15, // 48: polaris.v1.AuthService.SendSmsCode:output_type -> polaris.v1.SendSmsCodeResponse
+	17, // 49: polaris.v1.AuthService.SendEmailCode:output_type -> polaris.v1.SendEmailCodeResponse
+	43, // 50: polaris.v1.AuthService.ResetPassword:output_type -> google.protobuf.Empty
+	43, // 51: polaris.v1.AuthService.SendResetCode:output_type -> google.protobuf.Empty
+	21, // 52: polaris.v1.AuthService.GetActivationInfo:output_type -> polaris.v1.GetActivationInfoResponse
+	6,  // 53: polaris.v1.AuthService.ActivateAccount:output_type -> polaris.v1.AuthLoginResponse
+	24, // 54: polaris.v1.AuthService.Register:output_type -> polaris.v1.RegisterResponse
+	43, // 55: polaris.v1.AuthService.SendRegisterCode:output_type -> google.protobuf.Empty
+	27, // 56: polaris.v1.AuthService.ListTrustedDevices:output_type -> polaris.v1.ListTrustedDevicesResponse
+	43, // 57: polaris.v1.AuthService.RemoveTrustedDevice:output_type -> google.protobuf.Empty
+	30, // 58: polaris.v1.AuthService.Enable2FA:output_type -> polaris.v1.Enable2FAResponse
+	34, // 59: polaris.v1.AuthService.VerifyAndEnable2FA:output_type -> polaris.v1.VerifyAndEnable2FAResponse
+	32, // 60: polaris.v1.AuthService.Verify2FA:output_type -> polaris.v1.Verify2FAResponse
+	43, // 61: polaris.v1.AuthService.Disable2FA:output_type -> google.protobuf.Empty
+	36, // 62: polaris.v1.AuthService.GenerateBackupCodes:output_type -> polaris.v1.BackupCodesResponse
+	41, // 63: polaris.v1.AuthService.ImpersonateAccount:output_type -> polaris.v1.ImpersonateAccountResponse
+	38, // 64: polaris.v1.AuthService.SendMagicLink:output_type -> polaris.v1.SendMagicLinkResponse
+	6,  // 65: polaris.v1.AuthService.VerifyMagicLink:output_type -> polaris.v1.AuthLoginResponse
+	40, // [40:66] is the sub-list for method output_type
+	14, // [14:40] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -3078,7 +3387,7 @@ func file_polaris_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_polaris_v1_auth_proto_rawDesc), len(file_polaris_v1_auth_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   34,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

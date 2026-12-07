@@ -46,8 +46,16 @@ func (r *oAuthClientRepo) Create(ctx context.Context, client *ent.OAuthClient) (
 		SetRequireMfa(client.RequireMfa).
 		SetAllowedAudiences(client.AllowedAudiences).
 		SetPostLogoutRedirectUris(client.PostLogoutRedirectUris).
+		SetBackchannelLogoutURI(client.BackchannelLogoutURI).
+		SetBackchannelLogoutSessionRequired(client.BackchannelLogoutSessionRequired).
 		SetCustomData(client.CustomData).
 		SetAccessPolicy(client.AccessPolicy).
+		SetClaimsMapping(client.ClaimsMapping).
+		SetLoginOverride(client.LoginOverride).
+		SetRequireDpop(client.RequireDpop).
+		SetRequirePar(client.RequirePar).
+		SetAllowTokenExchange(client.AllowTokenExchange).
+		SetAllowedExchangeTargets(client.AllowedExchangeTargets).
 		SetDescription(client.Description).
 		SetLogoURL(client.LogoURL).
 		SetHomepageURL(client.HomepageURL).
@@ -90,8 +98,16 @@ func (r *oAuthClientRepo) Update(ctx context.Context, client *ent.OAuthClient) (
 		SetRequireMfa(client.RequireMfa).
 		SetAllowedAudiences(client.AllowedAudiences).
 		SetPostLogoutRedirectUris(client.PostLogoutRedirectUris).
+		SetBackchannelLogoutURI(client.BackchannelLogoutURI).
+		SetBackchannelLogoutSessionRequired(client.BackchannelLogoutSessionRequired).
 		SetCustomData(client.CustomData).
 		SetAccessPolicy(client.AccessPolicy).
+		SetClaimsMapping(client.ClaimsMapping).
+		SetLoginOverride(client.LoginOverride).
+		SetRequireDpop(client.RequireDpop).
+		SetRequirePar(client.RequirePar).
+		SetAllowTokenExchange(client.AllowTokenExchange).
+		SetAllowedExchangeTargets(client.AllowedExchangeTargets).
 		SetDescription(client.Description).
 		SetHomepageURL(client.HomepageURL)
 	if client.LogoURL != "" {

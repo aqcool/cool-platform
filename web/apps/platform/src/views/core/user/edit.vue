@@ -153,34 +153,6 @@
                 <Input id="real_name" v-model="formValue.real_name" placeholder="请输入姓名" />
               </div>
 
-              <!-- 所属用户组 -->
-              <div class="space-y-2">
-                <Label for="group_ids">所属用户组</Label>
-                <div
-                  id="group_ids"
-                  class="grid min-h-10 grid-cols-1 gap-2 rounded-md border border-input p-2 sm:grid-cols-2"
-                >
-                  <Label
-                    v-for="item in groupOptions"
-                    :key="item.value"
-                    :for="`group-${item.value}`"
-                    class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
-                  >
-                    <Checkbox
-                      :id="`group-${item.value}`"
-                      :model-value="isGroupSelected(item.value)"
-                      @update:model-value="setGroup(item.value, $event === true)"
-                    />
-                    <span class="truncate">{{ item.label }}</span>
-                  </Label>
-                  <span v-if="groupOptions.length === 0" class="px-2 py-1.5 text-sm text-muted-foreground">
-                    暂无用户组
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 mt-4">
               <!-- 手机号 -->
               <div class="space-y-2">
                 <Label for="mobile">手机号</Label>
@@ -192,14 +164,12 @@
                 <Label for="email">邮箱</Label>
                 <Input id="email" v-model="formValue.email" placeholder="请输入邮箱" />
               </div>
-            </div>
 
-            <div v-if="!(Number(formValue.id) === 0 && formValue.send_invite)" class="grid grid-cols-2 gap-4 mt-4">
               <!-- 状态 -->
-              <div class="space-y-2">
+              <div v-if="!(Number(formValue.id) === 0 && formValue.send_invite)" class="space-y-2">
                 <Label>状态</Label>
                 <Select v-model="formValue.status" :disabled="formValue.is_super || formValue.status === 3">
-                  <SelectTrigger>
+                  <SelectTrigger class="w-full">
                     <SelectValue placeholder="请选择状态" />
                   </SelectTrigger>
                   <SelectContent>
@@ -212,6 +182,24 @@
                     </SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <!-- 所属用户组 -->
+              <div class="col-span-2 space-y-2">
+                <Label for="group_ids">所属用户组</Label>
+                <TreeSelect
+                  id="group_ids"
+                  :model-value="formValue.group_ids"
+                  :options="groupTreeOptions"
+                  key-field="id"
+                  label-field="name"
+                  children-field="children"
+                  multiple
+                  clearable
+                  placeholder="可选，同时加入多个用户组"
+                  class="w-full"
+                  @update:model-value="setGroups"
+                />
               </div>
             </div>
           </div>
@@ -247,7 +235,7 @@
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { createAccount, getAccount, updateAccount } from '@cool/api/polaris/v1/account';
-import { newState, defaultState, groupTreeOptions, loadOptions, roleTreeOptions, groupOptions, statusOptions } from './model';
+import { newState, defaultState, groupTreeOptions, loadOptions, roleTreeOptions, statusOptions } from './model';
 import type { ApiIdInput } from '@cool/api/common-types';
 import {
   Dialog,
@@ -316,22 +304,22 @@ function setPrimaryGroup(value: unknown) {
   const next = normalizeId(value) ?? null;
   formValue.value.primary_group_id = next && String(next) !== '0' ? String(next) : null;
   if (formValue.value.primary_group_id) {
-    setGroup(formValue.value.primary_group_id, true);
+    const current = normalizeIds(formValue.value.group_ids);
+    if (!current.some((item) => String(item) === String(formValue.value.primary_group_id))) {
+      formValue.value.group_ids = [...current, formValue.value.primary_group_id];
+    }
   }
 }
 
-function setGroup(value: ApiIdInput, enabled: boolean) {
-  const current = normalizeIds(formValue.value.group_ids);
-  formValue.value.group_ids = enabled
-    ? [...new Set([...current, value])]
-    : current.filter((item) => String(item) !== String(value));
-  if (!enabled && formValue.value.primary_group_id && String(formValue.value.primary_group_id) === String(value)) {
+function setGroups(value: unknown) {
+  const next = normalizeIds(value);
+  formValue.value.group_ids = next;
+  if (
+    formValue.value.primary_group_id &&
+    !next.some((item) => String(item) === String(formValue.value.primary_group_id))
+  ) {
     formValue.value.primary_group_id = null;
   }
-}
-
-function isGroupSelected(value: ApiIdInput) {
-  return normalizeIds(formValue.value.group_ids).some((item) => String(item) === String(value));
 }
 
 // 验证表单

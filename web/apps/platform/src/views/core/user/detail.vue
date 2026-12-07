@@ -8,6 +8,7 @@ import {
   LogOut,
   Mail,
   Trash2,
+  UserCheck,
   UserX,
 } from 'lucide-vue-next';
 
@@ -17,7 +18,7 @@ import { toast } from 'vue-sonner';
 import { useClipboard } from '@vueuse/core';
 import type { Account } from '@cool/api/types/polaris/v1/account';
 import { deleteAccount, getAccount, resendAccountInvite, unlockAccount, updateAccount } from '@cool/api/polaris/v1/account';
-import { listSessions, revokeSession } from '@cool/api/polaris/v1/auth';
+import { impersonateAccount, listSessions, revokeSession } from '@cool/api/polaris/v1/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -218,6 +219,42 @@ async function handleRevokeAllSessions() {
   }
 }
 
+const canImpersonate = computed(() => {
+  if (!account.value) return false;
+  if (account.value.is_super) return false;
+  return String(account.value.id) !== String(userStore.info?.id || '');
+});
+
+async function handleImpersonate() {
+  if (!account.value || !canImpersonate.value) return;
+  const ok = await confirm.show({
+    title: '模拟用户登录',
+    content: `即将以「${displayName.value} (@${account.value.username})」的受限短期会话视角访问系统，全过程将记入安全审计日志。`,
+    confirmText: '开始模拟',
+    cancelText: '取消',
+  });
+  if (!ok) return;
+  try {
+    const res = await impersonateAccount({
+      target_account_id: account.value.id,
+      reason: '管理员控制台排查问题',
+      ttl_minutes: 30,
+    });
+    const backup = {
+      token: userStore.getToken,
+      targetUsername: res.target_username || account.value.username,
+      targetName: displayName.value,
+      startedAt: new Date().toISOString(),
+    };
+    sessionStorage.setItem('polaris_impersonation_backup', JSON.stringify(backup));
+    userStore.setToken(res.access_token, res.expires_in);
+    toast.success(`已切换至模拟视角：${backup.targetName}`);
+    window.location.href = '/overview/index';
+  } catch (error: any) {
+    toast.error(error?.message || '模拟登录失败');
+  }
+}
+
 async function handleDelete() {
   if (!account.value) return;
   const ok = await confirm.show({
@@ -413,6 +450,13 @@ onMounted(async () => {
                 >
                   <KeyRound class="size-4" />
                   重置密码
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="canImpersonate"
+                  @select="handleImpersonate"
+                >
+                  <UserCheck class="size-4" />
+                  模拟登录
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   :disabled="!userStore.isSuperAdmin"

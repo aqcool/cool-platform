@@ -97,7 +97,7 @@ func isSupportedOAuthProviderType(providerType string) bool {
 	switch providerType {
 	case "dingtalk", "wecom", "feishu", "wechat", "qq",
 		"github", "google", "gitee", "gitlab", "microsoft",
-		"oauth2", "oidc":
+		"oauth2", "oidc", "saml":
 		return true
 	default:
 		return false

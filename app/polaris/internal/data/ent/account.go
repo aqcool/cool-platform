@@ -57,6 +57,12 @@ type Account struct {
 	MfaEnforced bool `json:"mfa_enforced,omitempty"`
 	// 首次登录或重置后强制修改密码
 	MustChangePassword bool `json:"must_change_password,omitempty"`
+	// 租户自定义用户扩展属性
+	CustomAttributes map[string]interface{} `json:"custom_attributes,omitempty"`
+	// 账号自助注销冷静期到期时间
+	DeletionScheduledAt *time.Time `json:"deletion_scheduled_at,omitempty"`
+	// SCIM 2.0 / 外部目录唯一标识
+	ExternalID string `json:"external_id,omitempty"`
 	// 备注
 	Remark string `json:"remark,omitempty"`
 	// 状态: 1=正常, 2=禁用, 3=未激活
@@ -77,15 +83,15 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case account.FieldPasswordHistory:
+		case account.FieldPasswordHistory, account.FieldCustomAttributes:
 			values[i] = new([]byte)
 		case account.FieldEmailVerified, account.FieldPhoneVerified, account.FieldMfaEnabled, account.FieldMfaEnforced, account.FieldMustChangePassword, account.FieldIsSuper:
 			values[i] = new(sql.NullBool)
 		case account.FieldID, account.FieldTenantID, account.FieldFailedLoginCount, account.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldRemark, account.FieldName:
+		case account.FieldRealName, account.FieldUsername, account.FieldPasswordHash, account.FieldAvatar, account.FieldEmail, account.FieldMobile, account.FieldLastLoginIP, account.FieldExternalID, account.FieldRemark, account.FieldName:
 			values[i] = new(sql.NullString)
-		case account.FieldPasswordChangedAt, account.FieldLastActiveAt, account.FieldLockedUntil, account.FieldLastLoginAt, account.FieldCreatedAt, account.FieldUpdatedAt:
+		case account.FieldPasswordChangedAt, account.FieldLastActiveAt, account.FieldLockedUntil, account.FieldLastLoginAt, account.FieldDeletionScheduledAt, account.FieldCreatedAt, account.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -228,6 +234,27 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MustChangePassword = value.Bool
 			}
+		case account.FieldCustomAttributes:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field custom_attributes", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.CustomAttributes); err != nil {
+					return fmt.Errorf("unmarshal field custom_attributes: %w", err)
+				}
+			}
+		case account.FieldDeletionScheduledAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field deletion_scheduled_at", values[i])
+			} else if value.Valid {
+				_m.DeletionScheduledAt = new(time.Time)
+				*_m.DeletionScheduledAt = value.Time
+			}
+		case account.FieldExternalID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field external_id", values[i])
+			} else if value.Valid {
+				_m.ExternalID = value.String
+			}
 		case account.FieldRemark:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field remark", values[i])
@@ -362,6 +389,17 @@ func (_m *Account) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("must_change_password=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MustChangePassword))
+	builder.WriteString(", ")
+	builder.WriteString("custom_attributes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CustomAttributes))
+	builder.WriteString(", ")
+	if v := _m.DeletionScheduledAt; v != nil {
+		builder.WriteString("deletion_scheduled_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("external_id=")
+	builder.WriteString(_m.ExternalID)
 	builder.WriteString(", ")
 	builder.WriteString("remark=")
 	builder.WriteString(_m.Remark)

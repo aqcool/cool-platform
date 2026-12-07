@@ -26,4 +26,12 @@ var ProviderSet = wire.NewSet(
 	NewOIDCUsecase,
 	NewMfaPolicyUsecase,
 	NewAssetUsecase,
+	NewCertificateUsecase,
+	NewInvitationUsecase,
+	NewAttributeSchemaUsecase,
+	NewWebhookUsecase,
+	NewSamlUsecase,
+	NewDomainUsecase,
+	NewDirectorySyncUsecase,
+	NewAuthHookUsecase,
 )

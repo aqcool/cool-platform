@@ -122,3 +122,15 @@ func (s *AuthService) Disable2FA(ctx context.Context, req *v1.Disable2FARequest)
 func (s *AuthService) GenerateBackupCodes(ctx context.Context, req *emptypb.Empty) (*v1.BackupCodesResponse, error) {
 	return s.twoFactor.GenerateBackupCodesFromProto(ctx, req)
 }
+
+func (s *AuthService) ImpersonateAccount(ctx context.Context, req *v1.ImpersonateAccountRequest) (*v1.ImpersonateAccountResponse, error) {
+	return s.uc.ImpersonateAccountFromProto(ctx, req)
+}
+
+func (s *AuthService) SendMagicLink(ctx context.Context, req *v1.SendMagicLinkRequest) (*v1.SendMagicLinkResponse, error) {
+	return s.uc.SendMagicLinkFromProto(ctx, req)
+}
+
+func (s *AuthService) VerifyMagicLink(ctx context.Context, req *v1.VerifyMagicLinkRequest) (*v1.AuthLoginResponse, error) {
+	return s.uc.VerifyMagicLinkFromProto(ctx, req)
+}

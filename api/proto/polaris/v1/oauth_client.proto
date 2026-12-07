@@ -67,6 +67,22 @@ message OAuthClient {
   string access_policy = 27;
   // 是否平台内置第一方应用
   bool is_builtin = 29;
+  // OIDC Back-Channel Logout 接收地址
+  string backchannel_logout_uri = 30;
+  // Back-Channel Logout 令牌是否必须包含 sid
+  bool backchannel_logout_session_required = 31;
+  // 自定义 OIDC Claims 映射规则（JSON 数组）
+  string claims_mapping = 32;
+  // 应用级登录方式与品牌主题覆写（JSON 对象）
+  string login_override = 33;
+  // 是否强制 DPoP 持有者证明（RFC 9449）
+  bool require_dpop = 34;
+  // 是否强制 PAR 推送授权请求（RFC 9126）
+  bool require_par = 35;
+  // 是否允许 OAuth2 Token Exchange（RFC 8693）
+  bool allow_token_exchange = 36;
+  // 允许 Token Exchange 的目标受众/客户端白名单
+  repeated string allowed_exchange_targets = 37;
   reserved 26, 28;
   reserved "login_config", "security_config";
 }
@@ -182,6 +198,19 @@ message UpdateOAuthClientRequest {
   bool update_allowed_audiences = 25;
   bool update_homepage_url = 26;
   bool update_description = 27;
+  // OIDC Back-Channel Logout 接收地址
+  optional string backchannel_logout_uri = 28;
+  // Back-Channel Logout 令牌是否必须包含 sid
+  optional bool backchannel_logout_session_required = 29;
+  // 自定义 OIDC Claims 映射规则（JSON 数组）
+  optional string claims_mapping = 30;
+  // 应用级登录方式与品牌主题覆写（JSON 对象）
+  optional string login_override = 31;
+  optional bool require_dpop = 32;
+  optional bool require_par = 33;
+  optional bool allow_token_exchange = 34;
+  repeated string allowed_exchange_targets = 35;
+  bool update_allowed_exchange_targets = 36;
 }
 
 // UpdateOAuthClientResponse 更新 OAuth 客户端响应

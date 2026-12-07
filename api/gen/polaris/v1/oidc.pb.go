@@ -58,6 +58,16 @@ type DiscoveryResponse struct {
 	GrantTypesSupported []string `protobuf:"bytes,15,rep,name=grant_types_supported,json=grantTypesSupported,proto3" json:"grant_types_supported,omitempty"`
 	// 支持的 PKCE 算法
 	CodeChallengeMethodsSupported []string `protobuf:"bytes,16,rep,name=code_challenge_methods_supported,json=codeChallengeMethodsSupported,proto3" json:"code_challenge_methods_supported,omitempty"`
+	// 是否支持 OIDC Back-Channel Logout
+	BackchannelLogoutSupported bool `protobuf:"varint,17,opt,name=backchannel_logout_supported,json=backchannelLogoutSupported,proto3" json:"backchannel_logout_supported,omitempty"`
+	// 是否支持 Back-Channel Logout 会话标识 (sid)
+	BackchannelLogoutSessionSupported bool `protobuf:"varint,18,opt,name=backchannel_logout_session_supported,json=backchannelLogoutSessionSupported,proto3" json:"backchannel_logout_session_supported,omitempty"`
+	// Pushed Authorization Request 端点 (RFC 9126)
+	PushedAuthorizationRequestEndpoint string `protobuf:"bytes,19,opt,name=pushed_authorization_request_endpoint,json=pushedAuthorizationRequestEndpoint,proto3" json:"pushed_authorization_request_endpoint,omitempty"`
+	// Device Authorization 端点 (RFC 8628)
+	DeviceAuthorizationEndpoint string `protobuf:"bytes,20,opt,name=device_authorization_endpoint,json=deviceAuthorizationEndpoint,proto3" json:"device_authorization_endpoint,omitempty"`
+	// 支持的 DPoP 签名算法 (RFC 9449)
+	DpopSigningAlgValuesSupported []string `protobuf:"bytes,21,rep,name=dpop_signing_alg_values_supported,json=dpopSigningAlgValuesSupported,proto3" json:"dpop_signing_alg_values_supported,omitempty"`
 	unknownFields                 protoimpl.UnknownFields
 	sizeCache                     protoimpl.SizeCache
 }
@@ -200,6 +210,41 @@ func (x *DiscoveryResponse) GetGrantTypesSupported() []string {
 func (x *DiscoveryResponse) GetCodeChallengeMethodsSupported() []string {
 	if x != nil {
 		return x.CodeChallengeMethodsSupported
+	}
+	return nil
+}
+
+func (x *DiscoveryResponse) GetBackchannelLogoutSupported() bool {
+	if x != nil {
+		return x.BackchannelLogoutSupported
+	}
+	return false
+}
+
+func (x *DiscoveryResponse) GetBackchannelLogoutSessionSupported() bool {
+	if x != nil {
+		return x.BackchannelLogoutSessionSupported
+	}
+	return false
+}
+
+func (x *DiscoveryResponse) GetPushedAuthorizationRequestEndpoint() string {
+	if x != nil {
+		return x.PushedAuthorizationRequestEndpoint
+	}
+	return ""
+}
+
+func (x *DiscoveryResponse) GetDeviceAuthorizationEndpoint() string {
+	if x != nil {
+		return x.DeviceAuthorizationEndpoint
+	}
+	return ""
+}
+
+func (x *DiscoveryResponse) GetDpopSigningAlgValuesSupported() []string {
+	if x != nil {
+		return x.DpopSigningAlgValuesSupported
 	}
 	return nil
 }
@@ -628,7 +673,7 @@ var File_polaris_v1_oidc_proto protoreflect.FileDescriptor
 const file_polaris_v1_oidc_proto_rawDesc = "" +
 	"\n" +
 	"\x15polaris/v1/oidc.proto\x12\n" +
-	"polaris.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xd3\x06\n" +
+	"polaris.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xc7\t\n" +
 	"\x11DiscoveryResponse\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x125\n" +
 	"\x16authorization_endpoint\x18\x02 \x01(\tR\x15authorizationEndpoint\x12%\n" +
@@ -646,7 +691,12 @@ const file_polaris_v1_oidc_proto_rawDesc = "" +
 	"\x13revocation_endpoint\x18\r \x01(\tR\x12revocationEndpoint\x125\n" +
 	"\x16introspection_endpoint\x18\x0e \x01(\tR\x15introspectionEndpoint\x122\n" +
 	"\x15grant_types_supported\x18\x0f \x03(\tR\x13grantTypesSupported\x12G\n" +
-	" code_challenge_methods_supported\x18\x10 \x03(\tR\x1dcodeChallengeMethodsSupported\"\x9e\x01\n" +
+	" code_challenge_methods_supported\x18\x10 \x03(\tR\x1dcodeChallengeMethodsSupported\x12@\n" +
+	"\x1cbackchannel_logout_supported\x18\x11 \x01(\bR\x1abackchannelLogoutSupported\x12O\n" +
+	"$backchannel_logout_session_supported\x18\x12 \x01(\bR!backchannelLogoutSessionSupported\x12Q\n" +
+	"%pushed_authorization_request_endpoint\x18\x13 \x01(\tR\"pushedAuthorizationRequestEndpoint\x12B\n" +
+	"\x1ddevice_authorization_endpoint\x18\x14 \x01(\tR\x1bdeviceAuthorizationEndpoint\x12H\n" +
+	"!dpop_signing_alg_values_supported\x18\x15 \x03(\tR\x1ddpopSigningAlgValuesSupported\"\x9e\x01\n" +
 	"\n" +
 	"JSONWebKey\x12\x10\n" +
 	"\x03kty\x18\x01 \x01(\tR\x03kty\x12\x10\n" +

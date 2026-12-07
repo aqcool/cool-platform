@@ -1827,6 +1827,156 @@ WHERE g.code = 'mindcore.workflow'
   AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'mindcore.workflow.node_panel_search')
   AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/workflow/node-panel/search');
 
+-- M1 IAM 新增权限点（邀请管理、签名密钥轮换、账号批量导入导出）
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000501, g.id, '账号·批量导入', 'core.account.batch_import_accounts', 1, 'core.account', 'batch_import_accounts', '/v1/account/batch-import', 'POST', 'POST /v1/account/batch-import', 501, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.account.batch_import_accounts')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/account/batch-import');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000502, g.id, '账号·导出CSV', 'core.account.export_accounts', 1, 'core.account', 'export_accounts', '/v1/account/export', 'GET', 'GET /v1/account/export', 502, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.account.export_accounts')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/account/export');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000503, g.id, '邀请·创建成员邀请', 'core.invitation.create_invitation', 1, 'core.invitation', 'create_invitation', '/v1/invitations', 'POST', 'POST /v1/invitations', 503, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.invitation.create_invitation')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/invitations');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000504, g.id, '邀请·查看邀请列表', 'core.invitation.list_invitations', 1, 'core.invitation', 'list_invitations', '/v1/invitations', 'GET', 'GET /v1/invitations', 504, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.invitation.list_invitations')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/invitations');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000505, g.id, '邀请·撤销邀请', 'core.invitation.revoke_invitation', 1, 'core.invitation', 'revoke_invitation', '/v1/invitations/{id}/revoke', 'POST', 'POST /v1/invitations/{id}/revoke', 505, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.account'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.invitation.revoke_invitation')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/invitations/{id}/revoke');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000506, g.id, '密钥·查看签名密钥', 'core.certificate.list_certificates', 1, 'core.certificate', 'list_certificates', '/v1/certificates', 'GET', 'GET /v1/certificates', 506, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.configuration'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.certificate.list_certificates')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('GET') AND path = '/v1/certificates');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000507, g.id, '密钥·轮换签名密钥', 'core.certificate.rotate_certificate', 1, 'core.certificate', 'rotate_certificate', '/v1/certificates/rotate', 'POST', 'POST /v1/certificates/rotate', 507, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.configuration'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.certificate.rotate_certificate')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/certificates/rotate');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000508, g.id, '密钥·撤销签名密钥', 'core.certificate.revoke_certificate', 1, 'core.certificate', 'revoke_certificate', '/v1/certificates/{id}/revoke', 'POST', 'POST /v1/certificates/{id}/revoke', 508, 1, NOW(), NOW()
+FROM permission_group g
+WHERE g.code = 'core.configuration'
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.certificate.revoke_certificate')
+  AND NOT EXISTS (SELECT 1 FROM permission WHERE upper(method) = upper('POST') AND path = '/v1/certificates/{id}/revoke');
+
+-- M2 IAM 新增权限点（自定义属性、Webhook 订阅与重放、身份模拟）
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000509, g.id, '属性·查看自定义属性', 'core.attribute_schema.list_attribute_schemas', 1, 'core.attribute_schema', 'list_attribute_schemas', '/v1/attribute-schemas', 'GET', 'GET /v1/attribute-schemas', 509, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.attribute_schema.list_attribute_schemas');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000510, g.id, '属性·创建自定义属性', 'core.attribute_schema.create_attribute_schema', 1, 'core.attribute_schema', 'create_attribute_schema', '/v1/attribute-schemas', 'POST', 'POST /v1/attribute-schemas', 510, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.attribute_schema.create_attribute_schema');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000511, g.id, '属性·更新自定义属性', 'core.attribute_schema.update_attribute_schema', 1, 'core.attribute_schema', 'update_attribute_schema', '/v1/attribute-schemas/{id}', 'POST', 'POST /v1/attribute-schemas/{id}', 511, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.attribute_schema.update_attribute_schema');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000512, g.id, '属性·删除自定义属性', 'core.attribute_schema.delete_attribute_schema', 1, 'core.attribute_schema', 'delete_attribute_schema', '/v1/attribute-schemas/{id}/delete', 'POST', 'POST /v1/attribute-schemas/{id}/delete', 512, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.attribute_schema.delete_attribute_schema');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000513, g.id, 'Webhook·查看列表', 'core.webhook.list_webhooks', 1, 'core.webhook', 'list_webhooks', '/v1/webhooks', 'GET', 'GET /v1/webhooks', 513, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.list_webhooks');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000514, g.id, 'Webhook·创建订阅', 'core.webhook.create_webhook', 1, 'core.webhook', 'create_webhook', '/v1/webhooks', 'POST', 'POST /v1/webhooks', 514, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.create_webhook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000515, g.id, 'Webhook·更新订阅', 'core.webhook.update_webhook', 1, 'core.webhook', 'update_webhook', '/v1/webhooks/{id}', 'POST', 'POST /v1/webhooks/{id}', 515, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.update_webhook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000516, g.id, 'Webhook·删除订阅', 'core.webhook.delete_webhook', 1, 'core.webhook', 'delete_webhook', '/v1/webhooks/{id}/delete', 'POST', 'POST /v1/webhooks/{id}/delete', 516, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.delete_webhook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000517, g.id, 'Webhook·查看投递日志', 'core.webhook.list_webhook_deliveries', 1, 'core.webhook', 'list_webhook_deliveries', '/v1/webhooks/{webhook_id}/deliveries', 'GET', 'GET /v1/webhooks/{webhook_id}/deliveries', 517, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.list_webhook_deliveries');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000518, g.id, 'Webhook·重放投递', 'core.webhook.replay_webhook_delivery', 1, 'core.webhook', 'replay_webhook_delivery', '/v1/webhook-deliveries/{id}/replay', 'POST', 'POST /v1/webhook-deliveries/{id}/replay', 518, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.replay_webhook_delivery');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000519, g.id, 'Webhook·测试投递', 'core.webhook.test_webhook', 1, 'core.webhook', 'test_webhook', '/v1/webhooks/{id}/test', 'POST', 'POST /v1/webhooks/{id}/test', 519, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.webhook.test_webhook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000520, g.id, '认证·管理员身份模拟', 'core.auth.impersonate_account', 1, 'core.auth', 'impersonate_account', '/v1/auth/impersonate', 'POST', 'POST /v1/auth/impersonate', 520, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.auth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth.impersonate_account');
+
+-- M3+M4 IAM 新增权限点（SAML 2.0、HRD 域名路由、SCIM 2.0 & 目录同步、登录管道 AuthHook）
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000521, g.id, 'SAML·查看应用列表', 'core.saml.list_saml_apps', 1, 'core.saml', 'list_saml_apps', '/v1/saml/apps', 'GET', 'GET /v1/saml/apps', 521, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth_client' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.saml.list_saml_apps');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000522, g.id, 'SAML·创建应用', 'core.saml.create_saml_app', 1, 'core.saml', 'create_saml_app', '/v1/saml/apps', 'POST', 'POST /v1/saml/apps', 522, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth_client' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.saml.create_saml_app');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000523, g.id, 'SAML·更新应用', 'core.saml.update_saml_app', 1, 'core.saml', 'update_saml_app', '/v1/saml/apps/{id}', 'POST', 'POST /v1/saml/apps/{id}', 523, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth_client' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.saml.update_saml_app');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000524, g.id, 'SAML·删除应用', 'core.saml.delete_saml_app', 1, 'core.saml', 'delete_saml_app', '/v1/saml/apps/{id}/delete', 'POST', 'POST /v1/saml/apps/{id}/delete', 524, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth_client' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.saml.delete_saml_app');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000525, g.id, 'SAML·查看IdP元数据', 'core.saml.get_saml_idp_metadata', 1, 'core.saml', 'get_saml_idp_metadata', '/v1/saml/idp-metadata', 'GET', 'GET /v1/saml/idp-metadata', 525, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth_client' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.saml.get_saml_idp_metadata');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000526, g.id, '域名·查看域名路由', 'core.domain.list_domains', 1, 'core.domain', 'list_domains', '/v1/domains', 'GET', 'GET /v1/domains', 526, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.domain.list_domains');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000527, g.id, '域名·添加企业域名', 'core.domain.create_domain', 1, 'core.domain', 'create_domain', '/v1/domains', 'POST', 'POST /v1/domains', 527, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.domain.create_domain');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000528, g.id, '域名·验证域名所有权', 'core.domain.verify_domain', 1, 'core.domain', 'verify_domain', '/v1/domains/{id}/verify', 'POST', 'POST /v1/domains/{id}/verify', 528, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.domain.verify_domain');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000529, g.id, '域名·绑定企业身份源', 'core.domain.bind_domain_provider', 1, 'core.domain', 'bind_domain_provider', '/v1/domains/{id}/bind-provider', 'POST', 'POST /v1/domains/{id}/bind-provider', 529, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.domain.bind_domain_provider');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000530, g.id, '域名·删除企业域名', 'core.domain.delete_domain', 1, 'core.domain', 'delete_domain', '/v1/domains/{id}/delete', 'POST', 'POST /v1/domains/{id}/delete', 530, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.oauth' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.domain.delete_domain');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000531, g.id, 'SCIM·查看令牌列表', 'core.directory_sync.list_scim_tokens', 1, 'core.directory_sync', 'list_scim_tokens', '/v1/scim/tokens', 'GET', 'GET /v1/scim/tokens', 531, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.account' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.directory_sync.list_scim_tokens');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000532, g.id, 'SCIM·创建令牌', 'core.directory_sync.create_scim_token', 1, 'core.directory_sync', 'create_scim_token', '/v1/scim/tokens', 'POST', 'POST /v1/scim/tokens', 532, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.account' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.directory_sync.create_scim_token');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000533, g.id, 'SCIM·撤销令牌', 'core.directory_sync.revoke_scim_token', 1, 'core.directory_sync', 'revoke_scim_token', '/v1/scim/tokens/{id}/revoke', 'POST', 'POST /v1/scim/tokens/{id}/revoke', 533, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.account' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.directory_sync.revoke_scim_token');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000534, g.id, '目录同步·触发同步', 'core.directory_sync.trigger_directory_sync', 1, 'core.directory_sync', 'trigger_directory_sync', '/v1/directory-sync/trigger', 'POST', 'POST /v1/directory-sync/trigger', 534, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.account' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.directory_sync.trigger_directory_sync');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000535, g.id, '目录同步·查看日志', 'core.directory_sync.list_directory_sync_logs', 1, 'core.directory_sync', 'list_directory_sync_logs', '/v1/directory-sync/logs', 'GET', 'GET /v1/directory-sync/logs', 535, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.account' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.directory_sync.list_directory_sync_logs');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000536, g.id, 'Hook·查看登录管道', 'core.auth_hook.list_auth_hooks', 1, 'core.auth_hook', 'list_auth_hooks', '/v1/auth-hooks', 'GET', 'GET /v1/auth-hooks', 536, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth_hook.list_auth_hooks');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000537, g.id, 'Hook·创建登录管道', 'core.auth_hook.create_auth_hook', 1, 'core.auth_hook', 'create_auth_hook', '/v1/auth-hooks', 'POST', 'POST /v1/auth-hooks', 537, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth_hook.create_auth_hook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000538, g.id, 'Hook·更新登录管道', 'core.auth_hook.update_auth_hook', 1, 'core.auth_hook', 'update_auth_hook', '/v1/auth-hooks/{id}', 'POST', 'POST /v1/auth-hooks/{id}', 538, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth_hook.update_auth_hook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000539, g.id, 'Hook·删除登录管道', 'core.auth_hook.delete_auth_hook', 1, 'core.auth_hook', 'delete_auth_hook', '/v1/auth-hooks/{id}/delete', 'POST', 'POST /v1/auth-hooks/{id}/delete', 539, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth_hook.delete_auth_hook');
+INSERT INTO permission (id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000540, g.id, 'Hook·测试登录管道', 'core.auth_hook.test_auth_hook', 1, 'core.auth_hook', 'test_auth_hook', '/v1/auth-hooks/{id}/test', 'POST', 'POST /v1/auth-hooks/{id}/test', 540, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'core.auth_hook.test_auth_hook');
+
 -- 将 MindCore 智能中枢权限及分组归属到第一方应用 app_0195a7e3c4b27d108f2a6c9e41b0d502 (950000000000002)
 UPDATE permission_group SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';
 UPDATE permission SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';

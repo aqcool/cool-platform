@@ -127,6 +127,10 @@ func Server(authenticator *Authenticator) func(http.Handler) http.Handler {
 					claims, err = authenticator.apiKey.verify(req)
 				}
 			default:
+				// SCIM 2.0 端点使用独立的不透明 Bearer Token（scim_...），由 Polaris SCIM 中间件自行校验。
+				if strings.HasPrefix(req.URL.Path, "/scim/v2/") {
+					break
+				}
 				authorization, authorizationPresent, authorizationAmbiguous := singleHeaderValue(req.Header, headerAuthorization)
 				token, present, malformed := extractBearer(authorization)
 				if authorizationAmbiguous || (authorizationPresent && strings.TrimSpace(authorization) == "") || malformed {

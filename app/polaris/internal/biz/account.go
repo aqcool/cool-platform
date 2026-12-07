@@ -47,6 +47,7 @@ type AccountRepo interface {
 	AdminResetPassword(ctx context.Context, userID int64, passwordHash string, passwordHistory []string, passwordChangedAt time.Time, mustChangePassword bool) error
 	ActivatePendingAccount(ctx context.Context, userID int64, tenantID int64, passwordHash string, passwordChangedAt time.Time) error
 	UpdateLockedUntil(ctx context.Context, userID int64, lockedUntil *time.Time) error
+	UpdateDeletionScheduledAt(ctx context.Context, userID int64, scheduledAt *time.Time) error
 	MarkEmailVerified(ctx context.Context, accountID int64, verified bool) error
 	MarkPhoneVerified(ctx context.Context, accountID int64, verified bool) error
 	DeleteAccount(context.Context, int64) error
