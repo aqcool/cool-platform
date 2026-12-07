@@ -5,15 +5,15 @@ import { watchDebounced } from '@vueuse/core';
 import { usePagination } from 'alova/client';
 import { Plus, Search, Star, UserMinus, Users } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { listAccounts } from '@cool/api/core/v1/account';
+import { listAccounts } from '@cool/api/polaris/v1/account';
 import {
   addGroupMembers,
   listGroupMembers,
   removeGroupMembers,
   setGroupMemberPrimary,
   type GroupMember,
-} from '@cool/api/core/v1/group';
-import type { Account } from '@cool/api/types/core/v1/account';
+} from '@cool/api/polaris/v1/group';
+import type { Account } from '@cool/api/types/polaris/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -386,7 +386,7 @@ async function confirmAddMembers() {
       <span class="font-mono tabular-nums">第 {{ page }} / {{ totalPages }} 页，共 {{ total ?? 0 }} 人</span>
       <div class="flex items-center gap-2">
         <Select :model-value="String(pageSize)" @update:model-value="handlePageSizeChange">
-          <SelectTrigger class="h-7 w-24 text-xs">
+          <SelectTrigger size="sm" class="w-fit min-w-[104px] gap-1.5 px-2.5 text-xs tabular-nums data-[size=sm]:h-7">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

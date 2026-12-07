@@ -25,7 +25,7 @@ import {
   updateOAuthProvider,
   type OAuthProviderConfig,
   type TestOAuthProviderResponse,
-} from '@cool/api/core/v1/oauth-provider';
+} from '@cool/api/polaris/v1/oauth-provider';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@cool/ui/components/ui/card';

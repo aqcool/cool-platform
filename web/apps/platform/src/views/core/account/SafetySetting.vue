@@ -1,9 +1,9 @@
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-semibold tracking-tight text-foreground">安全</h1>
+      <h1 class="text-xl font-semibold tracking-tight text-foreground">{{ t('accountCenter.security.title') }}</h1>
       <p class="mt-1 text-sm text-muted-foreground">
-        你可以在这里修改账户设置，以确保账户安全。
+        {{ t('accountCenter.security.subtitle') }}
       </p>
     </div>
 
@@ -14,29 +14,29 @@
       <AlertCircle class="h-4 w-4" />
       <AlertDescription class="flex items-center justify-between gap-4">
         <span>{{ passwordReminderText }}</span>
-        <Button size="sm" variant="outline" @click="showPasswordModal = true">立即修改</Button>
+        <Button size="sm" variant="outline" @click="showPasswordModal = true">{{ t('accountCenter.security.changeNow') }}</Button>
       </AlertDescription>
     </Alert>
 
     <!-- 1. 用户名 -->
     <section class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">用户名</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.username') }}</h2>
       <div class="overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]">
         <div class="flex items-center justify-between gap-4 px-5 py-4">
           <div class="flex min-w-0 flex-1 items-center gap-4">
-            <div class="w-32 shrink-0 text-sm font-medium text-foreground">用户名</div>
+            <div class="w-32 shrink-0 text-sm font-medium text-foreground">{{ t('accountCenter.security.sections.username') }}</div>
             <div class="min-w-0 flex-1 truncate text-sm text-foreground">
               {{ profile?.username || '-' }}
             </div>
           </div>
-          <span class="shrink-0 text-xs text-muted-foreground">不可修改</span>
+          <span class="shrink-0 text-xs text-muted-foreground">{{ t('common.immutable') }}</span>
         </div>
       </div>
     </section>
 
     <!-- 2. 邮箱 / 手机号 -->
     <section class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">邮箱 / 手机号</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.contact') }}</h2>
       <div
         class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
       >
@@ -44,14 +44,14 @@
           <div class="flex min-w-0 flex-1 items-center gap-4">
             <div class="flex w-32 shrink-0 items-center gap-2.5 text-sm font-medium text-foreground">
               <Mail class="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span>邮箱</span>
+              <span>{{ t('accountCenter.security.sections.email') }}</span>
             </div>
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <span
                 class="truncate text-sm"
                 :class="profile?.email ? 'text-foreground' : 'text-muted-foreground'"
               >
-                {{ profile?.email || '未设置' }}
+                {{ profile?.email || t('common.notSet') }}
               </span>
               <span
                 v-if="profile?.email"
@@ -62,7 +62,7 @@
                     : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 "
               >
-                {{ profile.email_verified ? '已验证' : '未验证' }}
+                {{ profile.email_verified ? t('common.verified') : t('common.unverified') }}
               </span>
             </div>
           </div>
@@ -73,14 +73,14 @@
               class="text-sm font-medium text-amber-600 transition-opacity hover:opacity-80 dark:text-amber-400"
               @click="openEmailModal('verify')"
             >
-              验证
+              {{ t('common.verify') }}
             </button>
             <button
               type="button"
               class="text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80"
               @click="openEmailModal('change')"
             >
-              {{ profile?.email ? '更改' : '添加' }}
+              {{ profile?.email ? t('common.change') : t('common.add') }}
             </button>
           </div>
         </div>
@@ -89,14 +89,14 @@
           <div class="flex min-w-0 flex-1 items-center gap-4">
             <div class="flex w-32 shrink-0 items-center gap-2.5 text-sm font-medium text-foreground">
               <Smartphone class="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span>手机号</span>
+              <span>{{ t('accountCenter.security.sections.mobile') }}</span>
             </div>
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <span
                 class="truncate text-sm"
                 :class="profile?.mobile ? 'text-foreground' : 'text-muted-foreground'"
               >
-                {{ profile?.mobile || '未设置' }}
+                {{ profile?.mobile || t('common.notSet') }}
               </span>
               <span
                 v-if="profile?.mobile"
@@ -107,7 +107,7 @@
                     : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 "
               >
-                {{ profile.phone_verified ? '已验证' : '未验证' }}
+                {{ profile.phone_verified ? t('common.verified') : t('common.unverified') }}
               </span>
             </div>
           </div>
@@ -118,14 +118,14 @@
               class="text-sm font-medium text-amber-600 transition-opacity hover:opacity-80 dark:text-amber-400"
               @click="openMobileModal('verify')"
             >
-              验证
+              {{ t('common.verify') }}
             </button>
             <button
               type="button"
               class="text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80"
               @click="openMobileModal('change')"
             >
-              {{ profile?.mobile ? '更改' : '添加' }}
+              {{ profile?.mobile ? t('common.change') : t('common.add') }}
             </button>
           </div>
         </div>
@@ -134,13 +134,13 @@
 
     <!-- 3. 密码 -->
     <section class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">密码</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.password') }}</h2>
       <div class="overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]">
         <div class="flex items-center justify-between gap-4 px-5 py-4">
           <div class="flex min-w-0 flex-1 items-center gap-4">
             <div class="flex w-32 shrink-0 items-center gap-2.5 text-sm font-medium text-foreground">
               <KeyRound class="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span>密码</span>
+              <span>{{ t('accountCenter.security.sections.password') }}</span>
             </div>
             <div class="flex min-w-0 flex-1 items-center">
               <span
@@ -165,10 +165,10 @@
                 />
                 {{
                   passwordStatus?.expired
-                    ? '已到期'
+                    ? t('accountCenter.security.passwordStatus.expired')
                     : passwordStatus?.expiring_soon
-                      ? '即将到期'
-                      : '已设置'
+                      ? t('accountCenter.security.passwordStatus.expiringSoon')
+                      : t('accountCenter.security.passwordStatus.configured')
                 }}
               </span>
             </div>
@@ -178,7 +178,7 @@
             class="shrink-0 text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80"
             @click="showPasswordModal = true"
           >
-            更改
+            {{ t('common.change') }}
           </button>
         </div>
       </div>
@@ -186,7 +186,7 @@
 
     <!-- 4. 两步验证 -->
     <section class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">两步验证</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.mfa') }}</h2>
       <div
         class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
       >
@@ -374,7 +374,7 @@
 
     <!-- 5. 第三方账号绑定（有启用提供方时展示） -->
     <section v-if="oauthProviders.length > 0" class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">关联账号</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.social') }}</h2>
       <div
         class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
       >
@@ -423,7 +423,7 @@
     <!-- 6. 活跃会话 -->
     <section class="space-y-2">
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-medium text-muted-foreground">活跃会话</h2>
+        <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.sessions') }}</h2>
         <button
           v-if="activeSessions.length > 0"
           type="button"
@@ -536,7 +536,7 @@
 
     <!-- 7. 可信设备 -->
     <section class="space-y-2">
-      <h2 class="text-xs font-medium text-muted-foreground">可信设备</h2>
+      <h2 class="text-xs font-medium text-muted-foreground">{{ t('accountCenter.security.sections.trustedDevices') }}</h2>
       <div
         class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
       >
@@ -1088,6 +1088,7 @@
 
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
@@ -1131,9 +1132,9 @@ import {
   FormMessage,
 } from '@cool/ui/components/ui/form';
 import type { OAuthBindingInfo, OAuthProvider } from '@cool/api/common-types';
-import type { Account, PasswordPolicyStatus } from '@cool/api/types/core/v1/account';
-import type { LoginSession, TrustedDevice } from '@cool/api/types/core/v1/auth';
-import type { Credential as WebAuthnCredential } from '@cool/api/types/core/v1/webauthn';
+import type { Account, PasswordPolicyStatus } from '@cool/api/types/polaris/v1/account';
+import type { LoginSession, TrustedDevice } from '@cool/api/types/polaris/v1/auth';
+import type { Credential as WebAuthnCredential } from '@cool/api/types/polaris/v1/webauthn';
 import { PageEnum } from '@cool/shared/enums/pageEnum';
 import { TABS_ROUTES } from '@cool/shared/store/mutation-types';
 import { useUserStore } from '@cool/shared/store/modules/user';
@@ -1151,7 +1152,7 @@ import {
   revokeSession,
   unbindOAuthProvider,
   verifyAndEnable2FA,
-} from '@cool/api/core/v1/auth';
+} from '@cool/api/polaris/v1/auth';
 import {
   deleteWebAuthnCredential,
   finishWebAuthnRegistration,
@@ -1162,13 +1163,13 @@ import {
   serializeRegistrationCredential,
   startWebAuthnRegistration,
   updateWebAuthnCredential,
-} from '@cool/api/core/v1/webauthn';
+} from '@cool/api/polaris/v1/webauthn';
 import {
   changePassword,
   getPasswordPolicyStatus,
   sendContactCode,
   verifyContact,
-} from '@cool/api/core/v1/account';
+} from '@cool/api/polaris/v1/account';
 
 interface Props {
   profile: Account | null;
@@ -1178,6 +1179,7 @@ interface Emits {
   (e: 'refresh'): void;
 }
 
+const { t } = useI18n();
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const userStore = useUserStore();
@@ -1334,8 +1336,10 @@ function startCountdown(channel: 'sms' | 'email') {
 const effectiveMinLength = computed(() => passwordStatus.value?.min_length || 8);
 const passwordReminderText = computed(() =>
   passwordStatus.value?.expired
-    ? '当前密码已到期。为降低凭据泄露风险，请尽快更换密码。'
-    : `当前密码将在 ${passwordStatus.value?.days_remaining ?? 0} 天后到期，请及时更换。`
+    ? t('accountCenter.security.passwordExpired')
+    : t('accountCenter.security.passwordExpiringSoon', {
+        days: passwordStatus.value?.days_remaining ?? 0,
+      })
 );
 
 function getPasswordCheckState(raw: unknown) {

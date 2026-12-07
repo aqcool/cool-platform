@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+func TestInitDefaultInternalTokenCodecRequiresSecret(t *testing.T) {
+	t.Setenv(InternalSecretEnv, "")
+	t.Setenv("INTERNAL_JWT_SECRET", "")
+	if err := InitDefaultInternalTokenCodec(); err == nil {
+		t.Fatal("expected error when internal JWT secret is not configured")
+	}
+}
+
 func TestInternalTokenSignAndVerify(t *testing.T) {
 	codec, err := NewInternalTokenCodec("super-secret-internal-key-for-test-only", time.Minute)
 	if err != nil {

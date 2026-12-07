@@ -24,7 +24,7 @@ type stubTransporter struct {
 
 func (s *stubTransporter) Kind() transport.Kind            { return transport.KindHTTP }
 func (s *stubTransporter) Endpoint() string                { return "http://127.0.0.1" }
-func (s *stubTransporter) Operation() string               { return "/core.v1.Test/Do" }
+func (s *stubTransporter) Operation() string               { return "/polaris.v1.Test/Do" }
 func (s *stubTransporter) RequestHeader() transport.Header { return s.reqHeader }
 func (s *stubTransporter) ReplyHeader() transport.Header   { return stubHeader{} }
 

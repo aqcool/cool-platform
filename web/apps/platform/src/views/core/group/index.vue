@@ -15,9 +15,9 @@ import {
   Users,
 } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { listAccounts } from '@cool/api/core/v1/account';
-import { deleteGroup, listGroups, updateGroup, type UserGroup } from '@cool/api/core/v1/group';
-import type { Account } from '@cool/api/types/core/v1/account';
+import { listAccounts } from '@cool/api/polaris/v1/account';
+import { deleteGroup, listGroups, updateGroup, type UserGroup } from '@cool/api/polaris/v1/group';
+import type { Account } from '@cool/api/types/polaris/v1/account';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import {
@@ -28,6 +28,13 @@ import {
   DropdownMenuTrigger,
 } from '@cool/ui/components/ui/dropdown-menu';
 import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import {
   Select,
@@ -774,14 +781,19 @@ onMounted(() => {
                   </div>
                   <div class="space-y-1.5">
                     <Label for="group-attr-sort" class="text-xs">排序</Label>
-                    <Input
+                    <NumberField
                       id="group-attr-sort"
-                      v-model.number="attrForm.sort"
-                      type="number"
-                      min="0"
+                      v-model="attrForm.sort"
+                      :min="0"
                       :disabled="!canUpdate"
-                      class="h-8 text-xs"
-                    />
+                      :format-options="{ useGrouping: false }"
+                    >
+                      <NumberFieldContent>
+                        <NumberFieldDecrement />
+                        <NumberFieldInput class="h-8 text-xs" />
+                        <NumberFieldIncrement />
+                      </NumberFieldContent>
+                    </NumberField>
                   </div>
                 </div>
 

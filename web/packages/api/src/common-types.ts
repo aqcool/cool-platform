@@ -31,7 +31,7 @@ export interface PageResponse {
 // Account / Auth (frontend composite types)
 // ============================================================
 
-import type { Account } from './types/core/v1/account';
+import type { Account } from './types/polaris/v1/account';
 
 export interface LoginResponse {
   account: Account;

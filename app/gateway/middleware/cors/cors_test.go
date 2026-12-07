@@ -19,7 +19,7 @@ func TestWildcardWithCredentialsForbidden(t *testing.T) {
 	}))
 
 	for _, method := range []string{http.MethodGet, http.MethodOptions} {
-		req := httptest.NewRequest(method, "/core/v1/users", nil)
+		req := httptest.NewRequest(method, "/v1/users", nil)
 		req.Header.Set("Origin", "https://evil.example")
 		rec := httptest.NewRecorder()
 
@@ -48,7 +48,7 @@ func TestWildcardAndExplicitOriginWithCredentials(t *testing.T) {
 	}))
 
 	// 任意未显式配置的 Origin 必须被拒绝，不能借 "*" 反射。
-	evilReq := httptest.NewRequest(http.MethodGet, "/core/v1/users", nil)
+	evilReq := httptest.NewRequest(http.MethodGet, "/v1/users", nil)
 	evilReq.Header.Set("Origin", "https://evil.example")
 	evilRec := httptest.NewRecorder()
 	handler.ServeHTTP(evilRec, evilReq)
@@ -57,7 +57,7 @@ func TestWildcardAndExplicitOriginWithCredentials(t *testing.T) {
 	}
 
 	// 显式配置的 Origin 仍正常放行并允许凭据。
-	okReq := httptest.NewRequest(http.MethodGet, "/core/v1/users", nil)
+	okReq := httptest.NewRequest(http.MethodGet, "/v1/users", nil)
 	okReq.Header.Set("Origin", "http://localhost:5173")
 	okRec := httptest.NewRecorder()
 	handler.ServeHTTP(okRec, okReq)

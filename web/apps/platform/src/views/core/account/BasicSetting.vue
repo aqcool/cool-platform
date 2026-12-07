@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { User } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { updateProfile } from '@cool/api/core/v1/account';
-import type { Account } from '@cool/api/types/core/v1/account';
+import { updateProfile } from '@cool/api/polaris/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Button } from '@cool/ui/components/ui/button';
 import {
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
+const { t } = useI18n();
 const saving = ref(false);
 
 const nameDialogOpen = ref(false);
@@ -60,7 +62,7 @@ async function saveProfilePatch(
     emit('refresh');
     return true;
   } catch (error: any) {
-    toast.error(error?.message || '更新失败，请重试');
+    toast.error(error?.message || t('common.updateFailed'));
     return false;
   } finally {
     saving.value = false;
@@ -70,29 +72,29 @@ async function saveProfilePatch(
 async function handleSaveName() {
   const trimmed = nameInput.value.trim();
   if (!trimmed) {
-    toast.error('请输入姓名');
+    toast.error(t('accountCenter.basic.nameRequired'));
     return;
   }
   if (trimmed.length > 50) {
-    toast.error('姓名最多 50 字');
+    toast.error(t('accountCenter.basic.nameMaxLen'));
     return;
   }
-  const ok = await saveProfilePatch({ real_name: trimmed }, '姓名已更新');
+  const ok = await saveProfilePatch({ real_name: trimmed }, t('accountCenter.basic.nameUpdated'));
   if (ok) nameDialogOpen.value = false;
 }
 
 async function handleAvatarUpdate(newAvatar: string) {
   if (!newAvatar) return;
-  await saveProfilePatch({ avatar: newAvatar }, '头像已更新');
+  await saveProfilePatch({ avatar: newAvatar }, t('accountCenter.basic.avatarUpdated'));
 }
 
 async function handleSaveRemark() {
   const trimmed = remarkInput.value.trim();
   if (trimmed.length > 200) {
-    toast.error('个人简介最多 200 字');
+    toast.error(t('accountCenter.basic.bioMaxLen'));
     return;
   }
-  const ok = await saveProfilePatch({ remark: trimmed }, '个人简介已更新');
+  const ok = await saveProfilePatch({ remark: trimmed }, t('accountCenter.basic.bioUpdated'));
   if (ok) remarkDialogOpen.value = false;
 }
 </script>
@@ -100,8 +102,8 @@ async function handleSaveRemark() {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-semibold tracking-tight text-foreground">个人信息</h1>
-      <p class="mt-1 text-sm text-muted-foreground">在这里更改你的个人信息。</p>
+      <h1 class="text-xl font-semibold tracking-tight text-foreground">{{ t('accountCenter.basic.title') }}</h1>
+      <p class="mt-1 text-sm text-muted-foreground">{{ t('accountCenter.basic.subtitle') }}</p>
     </div>
 
     <div
@@ -119,12 +121,12 @@ async function handleSaveRemark() {
       <!-- 姓名 -->
       <div class="flex items-center justify-between gap-4 px-5 py-4">
         <div class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="w-28 shrink-0 text-sm font-medium text-foreground">姓名</div>
+          <div class="w-28 shrink-0 text-sm font-medium text-foreground">{{ t('accountCenter.basic.name') }}</div>
           <div
             class="min-w-0 flex-1 truncate text-sm"
             :class="profile?.real_name ? 'text-foreground' : 'text-muted-foreground'"
           >
-            {{ profile?.real_name || '未设置' }}
+            {{ profile?.real_name || t('common.notSet') }}
           </div>
         </div>
         <button
@@ -132,20 +134,20 @@ async function handleSaveRemark() {
           class="shrink-0 text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80"
           @click="openNameDialog"
         >
-          {{ profile?.real_name ? '更改' : '添加' }}
+          {{ profile?.real_name ? t('common.change') : t('common.add') }}
         </button>
       </div>
 
       <!-- 头像 -->
       <div class="flex items-center justify-between gap-4 px-5 py-4">
         <div class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="w-28 shrink-0 text-sm font-medium text-foreground">头像</div>
+          <div class="w-28 shrink-0 text-sm font-medium text-foreground">{{ t('accountCenter.basic.avatar') }}</div>
           <div class="flex items-center">
             <Avatar class="h-9 w-9 rounded-xl">
               <AvatarImage
                 v-if="avatarPreviewUrl"
                 :src="avatarPreviewUrl"
-                alt="用户头像"
+                :alt="t('accountCenter.basic.avatarAlt')"
                 class="object-cover"
               />
               <AvatarFallback class="rounded-xl bg-accent-soft text-pill-active-icon">
@@ -166,7 +168,7 @@ async function handleSaveRemark() {
               :disabled="uploading"
               class="shrink-0 text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80 disabled:opacity-50"
             >
-              {{ uploading ? '上传中...' : '上传' }}
+              {{ uploading ? t('common.uploading') : t('common.upload') }}
             </button>
           </template>
         </ImageUploader>
@@ -175,12 +177,12 @@ async function handleSaveRemark() {
       <!-- 个人简介 -->
       <div class="flex items-center justify-between gap-4 px-5 py-4">
         <div class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="w-28 shrink-0 text-sm font-medium text-foreground">个人简介</div>
+          <div class="w-28 shrink-0 text-sm font-medium text-foreground">{{ t('accountCenter.basic.bio') }}</div>
           <div
             class="min-w-0 flex-1 truncate text-sm"
             :class="profile?.remark ? 'text-foreground' : 'text-muted-foreground'"
           >
-            {{ profile?.remark || '未设置' }}
+            {{ profile?.remark || t('common.notSet') }}
           </div>
         </div>
         <button
@@ -188,7 +190,7 @@ async function handleSaveRemark() {
           class="shrink-0 text-sm font-medium text-pill-active-icon transition-opacity hover:opacity-80"
           @click="openRemarkDialog"
         >
-          {{ profile?.remark ? '更改' : '添加' }}
+          {{ profile?.remark ? t('common.change') : t('common.add') }}
         </button>
       </div>
     </div>
@@ -197,23 +199,25 @@ async function handleSaveRemark() {
     <Dialog v-model:open="nameDialogOpen">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{{ profile?.real_name ? '更改姓名' : '添加姓名' }}</DialogTitle>
-          <DialogDescription>设置用于平台展示与成员识别的姓名。</DialogDescription>
+          <DialogTitle>
+            {{ profile?.real_name ? t('accountCenter.basic.editNameTitle') : t('accountCenter.basic.addNameTitle') }}
+          </DialogTitle>
+          <DialogDescription>{{ t('accountCenter.basic.nameDialogDesc') }}</DialogDescription>
         </DialogHeader>
         <form class="space-y-4 pt-2" @submit.prevent="handleSaveName">
           <div class="space-y-1.5">
-            <Label for="account-real-name">姓名</Label>
+            <Label for="account-real-name">{{ t('accountCenter.basic.name') }}</Label>
             <Input
               id="account-real-name"
               v-model="nameInput"
               maxlength="50"
-              placeholder="请输入您的姓名"
+              :placeholder="t('accountCenter.basic.namePlaceholder')"
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="nameDialogOpen = false">取消</Button>
+            <Button type="button" variant="outline" @click="nameDialogOpen = false">{{ t('common.cancel') }}</Button>
             <Button type="submit" :disabled="saving || !nameInput.trim()">
-              {{ saving ? '保存中...' : '保存' }}
+              {{ saving ? t('common.saving') : t('common.save') }}
             </Button>
           </DialogFooter>
         </form>
@@ -224,25 +228,27 @@ async function handleSaveRemark() {
     <Dialog v-model:open="remarkDialogOpen">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{{ profile?.remark ? '更改个人简介' : '添加个人简介' }}</DialogTitle>
-          <DialogDescription>最多 200 字，展示在您的个人资料中。</DialogDescription>
+          <DialogTitle>
+            {{ profile?.remark ? t('accountCenter.basic.editBioTitle') : t('accountCenter.basic.addBioTitle') }}
+          </DialogTitle>
+          <DialogDescription>{{ t('accountCenter.basic.bioDialogDesc') }}</DialogDescription>
         </DialogHeader>
         <form class="space-y-4 pt-2" @submit.prevent="handleSaveRemark">
           <div class="space-y-1.5">
-            <Label for="account-remark">个人简介</Label>
+            <Label for="account-remark">{{ t('accountCenter.basic.bio') }}</Label>
             <Textarea
               id="account-remark"
               v-model="remarkInput"
               maxlength="200"
               rows="4"
-              placeholder="介绍一下自己吧..."
+              :placeholder="t('accountCenter.basic.bioPlaceholder')"
               class="resize-none"
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="remarkDialogOpen = false">取消</Button>
+            <Button type="button" variant="outline" @click="remarkDialogOpen = false">{{ t('common.cancel') }}</Button>
             <Button type="submit" :disabled="saving">
-              {{ saving ? '保存中...' : '保存' }}
+              {{ saving ? t('common.saving') : t('common.save') }}
             </Button>
           </DialogFooter>
         </form>

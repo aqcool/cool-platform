@@ -1,6 +1,6 @@
 import { h } from 'vue';
 import type { ColumnDef } from '@tanstack/vue-table';
-import type { AuditTargetItem } from '@cool/api/core/v1/log';
+import type { AuditTargetItem } from '@cool/api/polaris/v1/log';
 import { Button } from '@cool/ui/components/ui/button';
 
 export class State {

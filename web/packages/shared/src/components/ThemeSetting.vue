@@ -5,8 +5,8 @@
         type="button"
         data-kubai-trigger
         class="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-        title="主题与布局"
-        aria-label="主题与布局设置"
+        :title="t('layout.theme.title')"
+        :aria-label="t('layout.theme.ariaLabel')"
       >
         <KubaiIcon name="palette" :size="18" surface="canvas" />
       </button>
@@ -19,7 +19,7 @@
     >
       <div class="space-y-3">
         <div>
-          <div class="mb-1.5 px-1.5 text-[11px] font-medium text-eyebrow">配色方案</div>
+          <div class="mb-1.5 px-1.5 text-[11px] font-medium text-eyebrow">{{ t('layout.theme.colorScheme') }}</div>
           <div class="space-y-0.5">
             <button
               v-for="palette in THEME_PALETTES"
@@ -38,7 +38,7 @@
                   class="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/15"
                   :style="{ backgroundColor: palette.dot }"
                 />
-                <span>{{ palette.name }}</span>
+                <span>{{ t(`layout.theme.palettes.${palette.theme}`) }}</span>
               </div>
               <Check v-if="activeTheme === palette.theme" class="h-3.5 w-3.5 shrink-0" />
             </button>
@@ -46,11 +46,11 @@
         </div>
 
         <div class="border-t border-[var(--hairline)] pt-2.5">
-          <div class="mb-1.5 px-1.5 text-[11px] font-medium text-eyebrow">外观模式</div>
+          <div class="mb-1.5 px-1.5 text-[11px] font-medium text-eyebrow">{{ t('layout.theme.appearance') }}</div>
           <div class="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1">
             <button
               v-for="mode in appearanceModes"
-              :key="mode.label"
+              :key="String(mode.value)"
               type="button"
               data-kubai-trigger
               class="flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs transition-all"
@@ -74,9 +74,9 @@
 
         <div class="border-t border-[var(--hairline)] pt-2.5">
           <div class="mb-1.5 flex items-center justify-between px-1.5">
-            <span class="text-[11px] font-medium text-eyebrow">内容宽度</span>
+            <span class="text-[11px] font-medium text-eyebrow">{{ t('layout.theme.contentWidth') }}</span>
             <span class="text-[10px] tabular-nums text-muted-foreground">
-              {{ activeContentWidth === 'fixed' ? '1200px' : '自适应' }}
+              {{ activeContentWidth === 'fixed' ? '1200px' : t('layout.theme.adaptive') }}
             </span>
           </div>
           <div class="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1">
@@ -139,6 +139,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Check } from 'lucide-vue-next';
 import { Popover, PopoverContent, PopoverTrigger } from '@cool/ui/components/ui/popover';
 import { KubaiIcon, type KubaiIconName } from './kubai-icons';
@@ -151,6 +152,7 @@ import {
 } from '../settings/projectSetting';
 import { useProjectSettingStore } from '../store/modules/projectSetting';
 
+const { t } = useI18n();
 const open = ref(false);
 const settingStore = useProjectSettingStore();
 
@@ -160,20 +162,22 @@ const currentMode = computed(() =>
 );
 const activeContentWidth = computed(() => normalizeContentWidth(settingStore.contentWidth));
 
-const appearanceModes: Array<{ label: string; value: boolean | null; icon: KubaiIconName }> = [
-  { label: '浅色', value: false, icon: 'sun' },
-  { label: '深色', value: true, icon: 'moon' },
-  { label: '系统', value: null, icon: 'monitor' },
-];
+const appearanceModes = computed<Array<{ label: string; value: boolean | null; icon: KubaiIconName }>>(() => [
+  { label: t('layout.theme.modes.light'), value: false, icon: 'sun' },
+  { label: t('layout.theme.modes.dark'), value: true, icon: 'moon' },
+  { label: t('layout.theme.modes.system'), value: null, icon: 'monitor' },
+]);
 
-const contentWidthModes: Array<{
-  label: string;
-  value: ContentWidthMode;
-  hint: string;
-}> = [
-  { label: '流式', value: 'fluid', hint: '主体内容铺满可用宽度' },
-  { label: '定宽', value: 'fixed', hint: '主体内容居中定宽（最大 1200px）' },
-];
+const contentWidthModes = computed<
+  Array<{
+    label: string;
+    value: ContentWidthMode;
+    hint: string;
+  }>
+>(() => [
+  { label: t('layout.theme.widths.fluid'), value: 'fluid', hint: t('layout.theme.widths.fluidHint') },
+  { label: t('layout.theme.widths.fixed'), value: 'fixed', hint: t('layout.theme.widths.fixedHint') },
+]);
 
 function selectPalette(theme: Theme) {
   settingStore.setAppTheme(theme);

@@ -52,7 +52,7 @@
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import type { ApiIdInput } from '@cool/api/common-types';
-import { resetAccountPassword } from '@cool/api/core/v1/account';
+import { resetAccountPassword } from '@cool/api/polaris/v1/account';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
 import {

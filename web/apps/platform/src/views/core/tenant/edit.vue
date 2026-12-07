@@ -143,7 +143,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { createTenant, updateTenant } from '@cool/api/core/v1/tenant';
+import { createTenant, updateTenant } from '@cool/api/polaris/v1/tenant';
 import { newTenant, type TenantForm } from './schema';
 import {
   Dialog,

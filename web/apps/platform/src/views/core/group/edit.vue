@@ -91,7 +91,18 @@
 
             <div class="space-y-2">
               <Label for="group-sort">排序</Label>
-              <Input id="group-sort" v-model.number="formValue.sort" type="number" :min="0" />
+              <NumberField
+                id="group-sort"
+                v-model="formValue.sort"
+                :min="0"
+                :format-options="{ useGrouping: false }"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
           </div>
 
@@ -134,7 +145,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { createGroup, updateGroup, type UserGroup } from '@cool/api/core/v1/group';
+import { createGroup, updateGroup, type UserGroup } from '@cool/api/polaris/v1/group';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Dialog,
@@ -144,6 +155,13 @@ import {
   DialogTitle,
 } from '@cool/ui/components/ui/dialog';
 import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@cool/ui/components/ui/radio-group';
 import {

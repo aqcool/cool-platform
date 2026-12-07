@@ -136,14 +136,20 @@
 
             <div class="max-w-xs space-y-1.5">
               <Label for="mfa-risk-threshold">风险评分阈值（0-100）</Label>
-              <Input
+              <NumberField
                 id="mfa-risk-threshold"
-                v-model.number="form.mfa_risk_threshold"
-                type="number"
-                min="0"
-                max="100"
-                @blur="triggerAutoSave"
-              />
+                v-model="form.mfa_risk_threshold"
+                :min="0"
+                :max="100"
+                :format-options="{ useGrouping: false }"
+                @update:model-value="() => void triggerAutoSave()"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput @blur="triggerAutoSave" />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
           </template>
         </div>
@@ -162,14 +168,20 @@
         <div v-if="trustedDeviceEnabled" class="px-6 py-5">
           <div class="max-w-xs space-y-2">
             <Label for="mfa-trust-days">信任时长（天）</Label>
-            <Input
+            <NumberField
               id="mfa-trust-days"
-              v-model.number="form.mfa_trust_days"
-              type="number"
-              min="1"
-              max="365"
-              @blur="triggerAutoSave"
-            />
+              v-model="form.mfa_trust_days"
+              :min="1"
+              :max="365"
+              :format-options="{ useGrouping: false }"
+              @update:model-value="() => void triggerAutoSave()"
+            >
+              <NumberFieldContent>
+                <NumberFieldDecrement />
+                <NumberFieldInput @blur="triggerAutoSave" />
+                <NumberFieldIncrement />
+              </NumberFieldContent>
+            </NumberField>
           </div>
         </div>
       </section>
@@ -186,12 +198,18 @@ import {
   ScanQrCode,
 } from 'lucide-vue-next';
 import { CONFIG_GROUP_LOGIN } from '@cool/api/constants/configuration';
-import type { LoginConfig } from '@cool/api/core/v1/configuration-schema';
+import type { LoginConfig } from '@cool/api/polaris/v1/configuration-schema';
 import {
   fetchGroupConfig,
   saveGroupConfig,
 } from '@cool/shared/composables/useCoreConfiguration';
-import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import {
   Select,

@@ -177,6 +177,7 @@ func signTestUserJWT(t *testing.T, key *rsa.PrivateKey, kid string) string {
 }
 
 func TestServerSignsInternalJWTAndClearsSpoofedHeaders(t *testing.T) {
+	t.Setenv(pkgAuthn.InternalSecretEnv, "test-internal-secret-12345678")
 	authenticator, privateKey, kid := newTestAuthenticator(t, map[string]string{})
 	rawJWT := signTestUserJWT(t, privateKey, kid)
 
@@ -186,7 +187,7 @@ func TestServerSignsInternalJWTAndClearsSpoofedHeaders(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, "/core/v1/users/me", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
 	req.RemoteAddr = "10.0.0.5:12345"
 	req.Header.Set("Authorization", "Bearer "+rawJWT)
 	// 客户端尝试伪造内部 JWT 和旧版明文身份头。

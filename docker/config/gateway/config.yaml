@@ -6,7 +6,7 @@ auth:
     addr: redis:6379
     password: "${REDIS_PASSWORD}"
   jwt:
-    jwks_url: http://core:8300/.well-known/jwks.json
+    jwks_url: http://polaris:8300/.well-known/jwks.json
     issuer: kratos
     audience: kratos-api
     cache_ttl: 55m
@@ -27,23 +27,19 @@ endpoints:
   # === OAuth/Well-Known 协议端点（公开性由 Core Authz 决定）===
   - path: /.well-known/*
     backend:
-      - target: core:8300
+      - target: polaris:8300
     middlewares: []
 
   - path: /oauth/*
     backend:
-      - target: core:8300
+      - target: polaris:8300
     middlewares: []
 
-  # === Core 服务 ===
-  # 前端使用 /core/v1/* 路径，Gateway 去掉 /core 前缀后转发
-  - path: /core/v1/*
+  # === 身份与权限服务（平台基础 API，挂在根路径 /v1/*，原样转发）===
+  - path: /v1/*
     backend:
-      - target: core:8300
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/core"
+      - target: polaris:8300
+    middlewares: []
 
   # === MindCore 服务 ===
   - path: /mindcore/v1/agent/chat

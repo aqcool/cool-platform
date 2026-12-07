@@ -15,8 +15,8 @@ import {
   KubaiMenuIcon,
   type KubaiMenuIconName,
 } from "@cool/shared/components/kubai-icons";
-import { listTenants } from "@cool/api/core/v1/tenant";
-import type { Tenant } from "@cool/api/types/core/v1/tenant";
+import { listTenants } from "@cool/api/polaris/v1/tenant";
+import type { Tenant } from "@cool/api/types/polaris/v1/tenant";
 import { Avatar, AvatarFallback, AvatarImage } from "@cool/ui/components/ui/avatar";
 import {
   AlertDialog,

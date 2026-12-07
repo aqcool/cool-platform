@@ -27,11 +27,11 @@ web/.playwright-cli/
 api/gen/go/
 
 # Go compiled binaries
-/core
+/polaris
 /gateway
 /mindcore
 app/*/bin/
-app/*/core
+app/*/polaris
 /app/gateway/gateway
 /app/mindcore/mindcore
 __debug_bin*

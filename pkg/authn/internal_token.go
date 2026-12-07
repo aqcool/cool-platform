@@ -24,8 +24,6 @@ const (
 	DefaultInternalTokenTTL = 60 * time.Second
 
 	internalTokenIssuer = "cool-platform-internal"
-	// devFallbackInternalSecret 仅用于未配置环境变量的本地开发环境，生产环境应通过配置/环境变量覆盖。
-	devFallbackInternalSecret = "cool-platform-dev-internal-jwt-secret-change-in-production"
 )
 
 type internalJWTClaims struct {
@@ -51,7 +49,7 @@ var (
 	defaultCodec   *InternalTokenCodec
 )
 
-// ResolveInternalSecret 解析内部 JWT 密钥：优先使用显式配置，其次环境变量（兼容 COOL_INTERNAL_JWT_SECRET 与 INTERNAL_JWT_SECRET），最后回退本地开发默认值。
+// ResolveInternalSecret 解析内部 JWT 密钥：优先使用显式配置，其次环境变量（兼容 COOL_INTERNAL_JWT_SECRET 与 INTERNAL_JWT_SECRET）；都没有时返回空串。
 func ResolveInternalSecret(configured string) string {
 	if s := strings.TrimSpace(configured); s != "" {
 		return s
@@ -62,7 +60,21 @@ func ResolveInternalSecret(configured string) string {
 	if s := strings.TrimSpace(os.Getenv("INTERNAL_JWT_SECRET")); s != "" {
 		return s
 	}
-	return devFallbackInternalSecret
+	return ""
+}
+
+// InitDefaultInternalTokenCodec 在进程启动时从环境变量加载内部 JWT 密钥并注册为默认编解码器，缺失或过短即返回错误。
+func InitDefaultInternalTokenCodec() error {
+	secret := ResolveInternalSecret("")
+	if secret == "" {
+		return fmt.Errorf("缺少内部 JWT 密钥：请设置环境变量 %s 或 INTERNAL_JWT_SECRET（可运行 docker/generate-secrets.sh 生成）", InternalSecretEnv)
+	}
+	codec, err := NewInternalTokenCodec(secret, DefaultInternalTokenTTL)
+	if err != nil {
+		return err
+	}
+	SetDefaultInternalTokenCodec(codec)
+	return nil
 }
 
 // SetDefaultInternalTokenCodec 注册进程级默认内部 JWT 编解码器。
@@ -72,7 +84,7 @@ func SetDefaultInternalTokenCodec(codec *InternalTokenCodec) {
 	defaultCodec = codec
 }
 
-// DefaultInternalTokenCodec 返回进程级默认编解码器；未显式注册时按环境自动初始化。
+// DefaultInternalTokenCodec 返回进程级默认编解码器；未注册时按环境变量临时创建，未配置密钥时返回 nil（Sign/Verify 会报错）。
 func DefaultInternalTokenCodec() *InternalTokenCodec {
 	defaultCodecMu.RLock()
 	codec := defaultCodec

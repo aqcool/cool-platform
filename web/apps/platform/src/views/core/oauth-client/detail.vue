@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   AppWindow,
-  ArrowUpRight,
   ChevronRight,
   Copy,
   Globe,
@@ -22,8 +21,10 @@ import {
   regenerateOAuthClientSecret,
   updateOAuthClient,
   type OAuthClient,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
+import { isFirstPartyOAuthClient } from '@cool/shared/auth/oidc';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
+import { useUserStore } from '@cool/shared/store/modules/user';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
@@ -37,36 +38,18 @@ import {
 } from '@cool/ui/components/ui/dialog';
 import { Input } from '@cool/ui/components/ui/input';
 import { Label } from '@cool/ui/components/ui/label';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
 import { Switch } from '@cool/ui/components/ui/switch';
 import { Textarea } from '@cool/ui/components/ui/textarea';
 import AppAuthorizationTab from './AppAuthorizationTab.vue';
 import AppRbacTab from './AppRbacTab.vue';
-
-function tryParseHttpUrl(raw: string | undefined): URL | null {
-  const trimmed = raw?.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      return parsed;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function resolveAppLaunchUrl(homepageUrl: string | undefined, redirectUris: string[]): string {
-  const homepage = tryParseHttpUrl(homepageUrl);
-  if (homepage) return homepage.href;
-
-  for (const uri of redirectUris) {
-    const parsed = tryParseHttpUrl(uri);
-    if (parsed) return parsed.origin;
-  }
-  return '';
-}
 
 function validateJsonObjectText(raw: string): { ok: true; normalized: string } | { ok: false } {
   const trimmed = raw.trim();
@@ -97,7 +80,6 @@ const GRANT_TYPE_OPTIONS = [
 
 const DEFAULT_SCOPE_OPTIONS = ['openid', 'profile', 'email', 'phone', 'offline_access'];
 const DEFAULT_SCOPE_SET = new Set(DEFAULT_SCOPE_OPTIONS);
-const FIRST_PARTY_IDS = new Set(['web-console', 'web-mindcore']);
 
 const DETAIL_TABS = [
   { key: 'settings', label: '应用配置' },
@@ -113,6 +95,7 @@ const route = useRoute();
 const router = useRouter();
 const { copy } = useClipboard();
 const confirm = useConfirm();
+const userStore = useUserStore();
 
 const activeTab = computed<DetailTabKey>(() => {
   const queryTab = String(route.query.tab || '');
@@ -168,10 +151,15 @@ const form = reactive({
   status: 1,
 });
 
-const isBuiltin = computed(() => {
-  if (!client.value) return false;
-  return Number(client.value.tenant_id) === 0 && FIRST_PARTY_IDS.has(client.value.client_id);
-});
+const isBuiltin = computed(() => isFirstPartyOAuthClient(client.value));
+const isReadOnly = computed(() => isBuiltin.value && !userStore.isSuperAdmin);
+
+function isGrantTypeDisabled(value: string): boolean {
+  if (isReadOnly.value) return true;
+  if (value === 'client_credentials' && !client.value?.is_confidential) return true;
+  if (isBuiltin.value && value === 'authorization_code') return true;
+  return false;
+}
 
 const isM2M = computed(
   () =>
@@ -402,7 +390,7 @@ async function handleDeleteApp() {
 }
 
 async function handleAutoSave() {
-  if (!client.value || isBuiltin.value || !hasChanges.value) return;
+  if (!client.value || isReadOnly.value || !hasChanges.value) return;
 
   const name = form.name.trim();
   if (!name) {
@@ -480,10 +468,6 @@ async function handleAutoSave() {
     }
   }
 }
-
-const appLaunchUrl = computed(() =>
-  resolveAppLaunchUrl(form.homepage_url || client.value?.homepage_url, form.redirect_uris)
-);
 
 onUnmounted(() => {
   if (savedTimer) {
@@ -569,17 +553,18 @@ onMounted(async () => {
               <span aria-hidden="true">·</span>
               <button
                 type="button"
-                class="inline-flex items-center gap-1 font-mono transition-colors hover:text-foreground"
+                class="inline-flex items-center gap-1 transition-colors hover:text-foreground"
                 @click="handleCopyText(client.client_id, 'App ID')"
               >
-                {{ client.client_id }}
+                <span>App ID:</span>
+                <span class="font-mono">{{ client.client_id }}</span>
                 <Copy class="size-3" />
               </button>
             </div>
           </div>
         </div>
 
-        <div v-if="saveState !== 'idle' || appLaunchUrl" class="flex shrink-0 items-center gap-2.5">
+        <div v-if="saveState !== 'idle'" class="flex shrink-0 items-center gap-2.5">
           <span v-if="saveState === 'saving'" class="text-xs text-muted-foreground">
             保存中...
           </span>
@@ -587,24 +572,6 @@ onMounted(async () => {
             <span class="size-1.5 rounded-full bg-emerald-500" />
             已保存
           </span>
-
-          <Button
-            v-if="appLaunchUrl"
-            variant="outline"
-            size="sm"
-            as-child
-            class="h-8 gap-1.5 bg-surface text-xs"
-          >
-            <a
-              :href="appLaunchUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              :title="appLaunchUrl"
-            >
-              打开应用
-              <ArrowUpRight class="size-3.5" />
-            </a>
-          </Button>
         </div>
       </header>
 
@@ -651,7 +618,7 @@ onMounted(async () => {
                 <Input
                   id="detail-app-name"
                   v-model="form.name"
-                  :disabled="isBuiltin"
+                  :disabled="isReadOnly"
                   placeholder="请输入应用名称"
                   @blur="handleAutoSave"
                 />
@@ -666,7 +633,7 @@ onMounted(async () => {
                 <Input
                   id="detail-app-desc"
                   v-model="form.description"
-                  :disabled="isBuiltin"
+                  :disabled="isReadOnly"
                   placeholder="请输入应用描述"
                   @blur="handleAutoSave"
                 />
@@ -681,7 +648,7 @@ onMounted(async () => {
                 <Input
                   id="detail-app-homepage"
                   v-model="form.homepage_url"
-                  :disabled="isBuiltin"
+                  :disabled="isReadOnly"
                   placeholder="https://app.example.com"
                   class="font-mono text-xs"
                   @blur="handleAutoSave"
@@ -732,13 +699,13 @@ onMounted(async () => {
                   >
                     <Input
                       v-model="form.redirect_uris[index]"
-                      :disabled="isBuiltin"
+                      :disabled="isReadOnly"
                       placeholder="https://your.website.com/callback"
                       class="font-mono text-xs"
                       @blur="handleAutoSave"
                     />
                     <Button
-                      v-if="!isBuiltin"
+                      v-if="!isReadOnly"
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -750,7 +717,7 @@ onMounted(async () => {
                     </Button>
                   </div>
                   <button
-                    v-if="!isBuiltin"
+                    v-if="!isReadOnly"
                     type="button"
                     class="inline-flex items-center gap-1.5 text-xs font-medium text-pill-active-icon transition-opacity hover:opacity-80"
                     @click="addStringListItem('redirect_uris')"
@@ -775,13 +742,13 @@ onMounted(async () => {
                   >
                     <Input
                       v-model="form.post_logout_redirect_uris[index]"
-                      :disabled="isBuiltin"
+                      :disabled="isReadOnly"
                       placeholder="https://your.website.com/home"
                       class="font-mono text-xs"
                       @blur="handleAutoSave"
                     />
                     <Button
-                      v-if="!isBuiltin"
+                      v-if="!isReadOnly"
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -793,7 +760,7 @@ onMounted(async () => {
                     </Button>
                   </div>
                   <button
-                    v-if="!isBuiltin"
+                    v-if="!isReadOnly"
                     type="button"
                     class="inline-flex items-center gap-1.5 text-xs font-medium text-pill-active-icon transition-opacity hover:opacity-80"
                     @click="addStringListItem('post_logout_redirect_uris')"
@@ -814,7 +781,7 @@ onMounted(async () => {
                   <Textarea
                     id="detail-custom-data"
                     v-model="form.custom_data"
-                    :disabled="isBuiltin"
+                    :disabled="isReadOnly"
                     placeholder='{"tier": "enterprise"}'
                     class="min-h-[88px] font-mono text-xs"
                     @blur="handleAutoSave"
@@ -936,25 +903,44 @@ onMounted(async () => {
                   <label
                     v-for="opt in GRANT_TYPE_OPTIONS"
                     :key="opt.value"
-                    class="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm transition-colors select-none"
-                    :class="
+                    :title="
+                      opt.value === 'client_credentials' && !client.is_confidential
+                        ? '仅机密客户端支持 client_credentials'
+                        : isBuiltin && opt.value === 'authorization_code'
+                          ? '内置应用必须保留授权码模式'
+                          : undefined
+                    "
+                    class="flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm transition-colors select-none"
+                    :class="[
+                      isGrantTypeDisabled(opt.value) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                       form.grant_types.includes(opt.value)
                         ? 'border-foreground/30 bg-muted/50 text-foreground'
-                        : 'border-[var(--hairline)] bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground'
-                    "
+                        : isGrantTypeDisabled(opt.value)
+                          ? 'border-[var(--hairline)] bg-background text-muted-foreground'
+                          : 'border-[var(--hairline)] bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground',
+                    ]"
                   >
                     <Checkbox
                       :model-value="form.grant_types.includes(opt.value)"
-                      :disabled="isBuiltin"
+                      :disabled="isGrantTypeDisabled(opt.value)"
                       @update:model-value="
                         (checked) => {
+                          if (isGrantTypeDisabled(opt.value)) return;
                           toggleArrayItem(form.grant_types, opt.value, Boolean(checked));
                           void handleAutoSave();
                         }
                       "
                     />
                     <div class="min-w-0">
-                      <div class="text-xs font-medium text-foreground">{{ opt.title }}</div>
+                      <div class="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                        <span>{{ opt.title }}</span>
+                        <span
+                          v-if="opt.value === 'client_credentials' && !client.is_confidential"
+                          class="text-[10px] font-normal text-muted-foreground"
+                        >
+                          仅机密客户端
+                        </span>
+                      </div>
                       <div class="truncate font-mono text-[11px] text-muted-foreground">{{ opt.code }}</div>
                     </div>
                   </label>
@@ -989,7 +975,7 @@ onMounted(async () => {
               </div>
 
               <div
-                v-if="!isBuiltin"
+                v-if="!isReadOnly"
                 class="grid grid-cols-1 gap-2 py-4 md:grid-cols-[180px_minmax(0,1fr)] md:items-center md:gap-6"
               >
                 <div>
@@ -1022,16 +1008,19 @@ onMounted(async () => {
                     <label
                       v-for="scope in DEFAULT_SCOPE_OPTIONS"
                       :key="scope"
-                      class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors select-none"
-                      :class="
+                      class="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors select-none"
+                      :class="[
+                        isReadOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                         form.scopes.includes(scope)
                           ? 'border-foreground/30 bg-muted/50 text-foreground'
-                          : 'border-[var(--hairline)] bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground'
-                      "
+                          : isReadOnly
+                            ? 'border-[var(--hairline)] bg-background text-muted-foreground'
+                            : 'border-[var(--hairline)] bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground',
+                      ]"
                     >
                       <Checkbox
                         :model-value="form.scopes.includes(scope)"
-                        :disabled="isBuiltin"
+                        :disabled="isReadOnly"
                         @update:model-value="
                           (checked) => {
                             toggleArrayItem(form.scopes, scope, Boolean(checked));
@@ -1044,7 +1033,7 @@ onMounted(async () => {
                   </div>
                   <Input
                     v-model="form.custom_scopes"
-                    :disabled="isBuiltin"
+                    :disabled="isReadOnly"
                     placeholder="自定义 Scope（逗号或空格分隔）"
                     @blur="handleAutoSave"
                   />
@@ -1062,45 +1051,63 @@ onMounted(async () => {
                     <Label for="detail-access-ttl" class="text-xs text-muted-foreground">
                       Access Token（秒）
                     </Label>
-                    <Input
+                    <NumberField
                       id="detail-access-ttl"
-                      v-model.number="form.token_lifetime"
-                      :disabled="isBuiltin"
-                      type="number"
-                      min="60"
-                      class="font-mono text-xs tabular-nums"
-                      @blur="handleAutoSave"
-                    />
+                      v-model="form.token_lifetime"
+                      :disabled="isReadOnly"
+                      :min="60"
+                      :step="60"
+                      :format-options="{ useGrouping: false }"
+                      @update:model-value="() => void handleAutoSave()"
+                    >
+                      <NumberFieldContent>
+                        <NumberFieldDecrement />
+                        <NumberFieldInput class="font-mono text-xs tabular-nums" @blur="handleAutoSave" />
+                        <NumberFieldIncrement />
+                      </NumberFieldContent>
+                    </NumberField>
                   </div>
 
                   <div class="space-y-1.5">
                     <Label for="detail-refresh-ttl" class="text-xs text-muted-foreground">
                       Refresh Token（秒）
                     </Label>
-                    <Input
+                    <NumberField
                       id="detail-refresh-ttl"
-                      v-model.number="form.refresh_token_lifetime"
-                      :disabled="isBuiltin"
-                      type="number"
-                      min="300"
-                      class="font-mono text-xs tabular-nums"
-                      @blur="handleAutoSave"
-                    />
+                      v-model="form.refresh_token_lifetime"
+                      :disabled="isReadOnly"
+                      :min="300"
+                      :step="300"
+                      :format-options="{ useGrouping: false }"
+                      @update:model-value="() => void handleAutoSave()"
+                    >
+                      <NumberFieldContent>
+                        <NumberFieldDecrement />
+                        <NumberFieldInput class="font-mono text-xs tabular-nums" @blur="handleAutoSave" />
+                        <NumberFieldIncrement />
+                      </NumberFieldContent>
+                    </NumberField>
                   </div>
 
                   <div class="space-y-1.5">
                     <Label for="detail-id-ttl" class="text-xs text-muted-foreground">
                       ID Token（秒）
                     </Label>
-                    <Input
+                    <NumberField
                       id="detail-id-ttl"
-                      v-model.number="form.id_token_lifetime"
-                      :disabled="isBuiltin"
-                      type="number"
-                      min="60"
-                      class="font-mono text-xs tabular-nums"
-                      @blur="handleAutoSave"
-                    />
+                      v-model="form.id_token_lifetime"
+                      :disabled="isReadOnly"
+                      :min="60"
+                      :step="60"
+                      :format-options="{ useGrouping: false }"
+                      @update:model-value="() => void handleAutoSave()"
+                    >
+                      <NumberFieldContent>
+                        <NumberFieldDecrement />
+                        <NumberFieldInput class="font-mono text-xs tabular-nums" @blur="handleAutoSave" />
+                        <NumberFieldIncrement />
+                      </NumberFieldContent>
+                    </NumberField>
                   </div>
                 </div>
               </div>
@@ -1119,13 +1126,13 @@ onMounted(async () => {
                   >
                     <Input
                       v-model="form.allowed_audiences[index]"
-                      :disabled="isBuiltin"
+                      :disabled="isReadOnly"
                       placeholder="https://api.example.com"
                       class="font-mono text-xs"
                       @blur="handleAutoSave"
                     />
                     <Button
-                      v-if="!isBuiltin"
+                      v-if="!isReadOnly"
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -1137,7 +1144,7 @@ onMounted(async () => {
                     </Button>
                   </div>
                   <button
-                    v-if="!isBuiltin"
+                    v-if="!isReadOnly"
                     type="button"
                     class="inline-flex items-center gap-1.5 text-xs font-medium text-pill-active-icon transition-opacity hover:opacity-80"
                     @click="addStringListItem('allowed_audiences')"

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { AppWindow } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { Badge } from '@cool/ui/components/ui/badge';
@@ -9,8 +10,9 @@ import {
   listOwnAuthorizations,
   revokeOwnAuthorization,
   type OAuthAuthorization,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
 
+const { t } = useI18n();
 const confirm = useConfirm();
 const loading = ref(true);
 const items = ref<OAuthAuthorization[]>([]);
@@ -27,7 +29,7 @@ async function loadAuthorizations() {
     const res = await listOwnAuthorizations();
     items.value = res.items || [];
   } catch (error: any) {
-    toast.error(error?.message || '加载授权应用失败');
+    toast.error(error?.message || t('accountCenter.apps.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -35,19 +37,21 @@ async function loadAuthorizations() {
 
 async function handleRevoke(item: OAuthAuthorization) {
   const ok = await confirm.show({
-    title: '撤销应用授权',
-    content: `确定要撤销对「${item.client_name || item.client_id}」的授权吗？撤销后该应用将无法继续访问您的账号。`,
-    confirmText: '确认撤销',
-    cancelText: '取消',
+    title: t('accountCenter.apps.revokeTitle'),
+    content: t('accountCenter.apps.revokeConfirm', {
+      name: item.client_name || item.client_id,
+    }),
+    confirmText: t('accountCenter.apps.revokeConfirmBtn'),
+    cancelText: t('common.cancel'),
   });
   if (!ok) return;
 
   try {
     await revokeOwnAuthorization(item.client_id);
     items.value = items.value.filter((v) => v.client_id !== item.client_id);
-    toast.success('已撤销授权');
+    toast.success(t('accountCenter.apps.revoked'));
   } catch (error: any) {
-    toast.error(error?.message || '撤销授权失败');
+    toast.error(error?.message || t('accountCenter.apps.revokeFailed'));
   }
 }
 
@@ -59,9 +63,9 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-xl font-semibold tracking-tight text-foreground">授权应用</h1>
+      <h1 class="text-xl font-semibold tracking-tight text-foreground">{{ t('accountCenter.apps.title') }}</h1>
       <p class="mt-1 text-sm text-muted-foreground">
-        查看已授权访问当前账号的第三方应用，可随时撤销授权并吊销令牌。
+        {{ t('accountCenter.apps.subtitle') }}
       </p>
     </div>
 
@@ -78,7 +82,7 @@ onMounted(() => {
       class="divide-y divide-[var(--hairline)] overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"
     >
       <div v-if="items.length === 0" class="px-5 py-10 text-center text-sm text-muted-foreground">
-        暂无已授权应用
+        {{ t('accountCenter.apps.empty') }}
       </div>
 
       <div
@@ -110,7 +114,7 @@ onMounted(() => {
                 {{ scope }}
               </Badge>
               <span class="text-xs text-muted-foreground">
-                · 授权于 {{ formatDate(item.created_at) }}
+                · {{ t('accountCenter.apps.authorizedAt', { date: formatDate(item.created_at) }) }}
               </span>
             </div>
           </div>
@@ -121,7 +125,7 @@ onMounted(() => {
           class="shrink-0 text-sm font-medium text-destructive transition-opacity hover:opacity-80"
           @click="handleRevoke(item)"
         >
-          撤销
+          {{ t('common.revoke') }}
         </button>
       </div>
     </div>

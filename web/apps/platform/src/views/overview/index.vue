@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ArrowUpRight, ChevronRight } from 'lucide-vue-next';
 import { KubaiIcon, type KubaiIconName } from '@cool/shared/components/kubai-icons';
-import { listAccounts } from '@cool/api/core/v1/account';
-import { listOAuthClients, type OAuthClient } from '@cool/api/core/v1/oauth-client';
+import { listAccounts } from '@cool/api/polaris/v1/account';
+import { listOAuthClients, type OAuthClient } from '@cool/api/polaris/v1/oauth-client';
+import {
+  FIRST_PARTY_CLIENT_IDS,
+  WEB_CONSOLE_CLIENT_ID,
+  WEB_MINDCORE_CLIENT_ID,
+} from '@cool/shared/auth/oidc';
 import { usePermission } from '@cool/shared/composables/usePermission';
 import { getMindcoreUrl } from '@/auth/oidc';
 
+const { t } = useI18n();
 const router = useRouter();
 const { hasPermission } = usePermission();
 
 const memberCount = ref(64);
 const appCount = ref(3);
 const realClients = ref<OAuthClient[]>([]);
-
-const FIRST_PARTY_IDS = new Set(['web-console', 'web-mindcore']);
 
 interface ConnectedAppCard {
   id: string;
@@ -25,36 +30,36 @@ interface ConnectedAppCard {
   externalUrl?: string;
 }
 
-const fallbackApps: ConnectedAppCard[] = [
+const fallbackApps = computed<ConnectedAppCard[]>(() => [
   {
-    id: 'web-console',
-    name: 'Web 控制台',
-    subtitle: 'web-console · 客户端应用',
+    id: WEB_CONSOLE_CLIENT_ID,
+    name: t('overview.fallbackWebConsole'),
+    subtitle: `${WEB_CONSOLE_CLIENT_ID} · ${t('overview.clientApp')}`,
     builtin: true,
   },
   {
-    id: 'web-mindcore',
-    name: 'MindCore 工作台',
-    subtitle: 'web-mindcore · 单点登录',
+    id: WEB_MINDCORE_CLIENT_ID,
+    name: t('overview.fallbackMindcore'),
+    subtitle: `${WEB_MINDCORE_CLIENT_ID} · ${t('overview.ssoApp')}`,
     builtin: false,
     externalUrl: getMindcoreUrl('/'),
   },
   {
     id: 'openapi-gateway',
-    name: '开放 API',
-    subtitle: 'openapi-gateway · 服务端应用',
+    name: t('overview.fallbackOpenApi'),
+    subtitle: `openapi-gateway · ${t('overview.serverApp')}`,
     builtin: false,
   },
-];
+]);
 
 const connectedApps = computed<ConnectedAppCard[]>(() => {
-  if (realClients.value.length === 0) return fallbackApps;
+  if (realClients.value.length === 0) return fallbackApps.value;
   return realClients.value.slice(0, 4).map((client) => ({
     id: client.client_id,
     name: client.name || client.client_id,
-    subtitle: `${client.client_id} · ${client.is_confidential ? '服务端应用' : '客户端应用'}`,
-    builtin: FIRST_PARTY_IDS.has(client.client_id),
-    externalUrl: client.client_id === 'web-mindcore' ? getMindcoreUrl('/') : undefined,
+    subtitle: `${client.client_id} · ${client.is_confidential ? t('overview.serverApp') : t('overview.clientApp')}`,
+    builtin: FIRST_PARTY_CLIENT_IDS.has(client.client_id),
+    externalUrl: client.client_id === WEB_MINDCORE_CLIENT_ID ? getMindcoreUrl('/') : undefined,
   }));
 });
 
@@ -66,74 +71,74 @@ interface QuickEntry {
   permission?: string;
 }
 
-const quickEntries: QuickEntry[] = [
+const quickEntries = computed<QuickEntry[]>(() => [
   {
-    title: '应用集成',
-    hint: '管理应用与访问密钥',
+    title: t('overview.quickEntries.applications.title'),
+    hint: t('overview.quickEntries.applications.hint'),
     path: '/core/applications',
     icon: 'blocks',
     permission: 'core.oauth_client.list_o_auth_clients',
   },
   {
-    title: '身份集成',
-    hint: '配置第三方登录',
+    title: t('overview.quickEntries.identity.title'),
+    hint: t('overview.quickEntries.identity.hint'),
     path: '/core/oauth-provider',
     icon: 'fingerprint',
     permission: 'core.oauth.list_o_auth_provider_configs',
   },
   {
-    title: '登录体验',
-    hint: '全局登录注册与品牌',
+    title: t('overview.quickEntries.loginExperience.title'),
+    hint: t('overview.quickEntries.loginExperience.hint'),
     path: '/core/config?type=6',
     icon: 'sparkles',
     permission: 'core.configuration.get_configuration_by_group',
   },
   {
-    title: '安全策略',
-    hint: '密码、锁定与多因素认证',
+    title: t('overview.quickEntries.securityPolicy.title'),
+    hint: t('overview.quickEntries.securityPolicy.hint'),
     path: '/core/config?type=9',
     icon: 'shield-check',
     permission: 'core.configuration.get_configuration_by_group',
   },
   {
-    title: '组织架构',
-    hint: '部门、成员与会话',
+    title: t('overview.quickEntries.organization.title'),
+    hint: t('overview.quickEntries.organization.hint'),
     path: '/core/organization',
     icon: 'building-office',
     permission: 'core.account.list_accounts',
   },
   {
-    title: '角色权限',
-    hint: '分配角色与权限',
+    title: t('overview.quickEntries.access.title'),
+    hint: t('overview.quickEntries.access.hint'),
     path: '/core/access',
     icon: 'shield-keyhole',
     permission: 'core.role.list',
   },
   {
-    title: '审计日志',
-    hint: '查看登录与操作记录',
+    title: t('overview.quickEntries.auditLogs.title'),
+    hint: t('overview.quickEntries.auditLogs.hint'),
     path: '/audit/index',
     icon: 'file-search',
     permission: 'core.audit.list_audit_logs',
   },
   {
-    title: '租户设置',
-    hint: '当前租户基础信息、登录与安全配置',
+    title: t('overview.quickEntries.tenantSettings.title'),
+    hint: t('overview.quickEntries.tenantSettings.hint'),
     path: '/core/config',
     icon: 'settings',
     permission: 'core.configuration.get_configuration_by_group',
   },
   {
-    title: '消息设置',
-    hint: '邮件、短信与通知模板',
+    title: t('overview.quickEntries.messageSettings.title'),
+    hint: t('overview.quickEntries.messageSettings.hint'),
     path: '/core/config?type=10',
     icon: 'mail',
     permission: 'message.template.list_templates',
   },
-];
+]);
 
 const visibleEntries = computed(() =>
-  quickEntries.filter((item) => !item.permission || hasPermission([item.permission]))
+  quickEntries.value.filter((item) => !item.permission || hasPermission([item.permission]))
 );
 
 function handleAppClick(app: ConnectedAppCard) {
@@ -177,8 +182,8 @@ onMounted(async () => {
   <div class="flex h-full min-h-0 flex-col gap-5 overflow-hidden">
     <!-- 极简页头 -->
     <div class="shrink-0">
-      <h1 class="text-2xl font-semibold tracking-tight text-foreground">仪表盘</h1>
-      <p class="mt-1 text-[13px] text-muted-foreground">查看所有应用的数据概况</p>
+      <h1 class="text-2xl font-semibold tracking-tight text-foreground">{{ t('overview.title') }}</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground">{{ t('overview.subtitle') }}</p>
     </div>
 
     <div class="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-4">
@@ -190,12 +195,12 @@ onMounted(async () => {
           class="rounded-2xl bg-surface p-6 text-left shadow-[var(--card-shadow)] transition-opacity hover:opacity-90"
           @click="router.push('/core/organization')"
         >
-          <div class="text-xs font-medium text-muted-foreground">总用户数</div>
+          <div class="text-xs font-medium text-muted-foreground">{{ t('overview.totalUsers') }}</div>
           <div class="mt-4 flex items-baseline justify-between">
             <span class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
               {{ memberCount }}
             </span>
-            <span class="text-xs font-medium text-emerald-600">本周 +6</span>
+            <span class="text-xs font-medium text-emerald-600">{{ t('overview.thisWeekDelta', { count: 6 }) }}</span>
           </div>
         </button>
 
@@ -204,12 +209,12 @@ onMounted(async () => {
           class="rounded-2xl bg-surface p-6 text-left shadow-[var(--card-shadow)] transition-opacity hover:opacity-90"
           @click="router.push('/core/applications')"
         >
-          <div class="text-xs font-medium text-muted-foreground">已接入应用</div>
+          <div class="text-xs font-medium text-muted-foreground">{{ t('overview.connectedApps') }}</div>
           <div class="mt-4 flex items-baseline justify-between">
             <span class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
               {{ appCount }}
             </span>
-            <span class="text-xs font-medium text-muted-foreground">含 2 个内置应用</span>
+            <span class="text-xs font-medium text-muted-foreground">{{ t('overview.builtinAppsCount', { count: 2 }) }}</span>
           </div>
         </button>
 
@@ -218,10 +223,10 @@ onMounted(async () => {
           class="rounded-2xl bg-surface p-6 text-left shadow-[var(--card-shadow)] transition-opacity hover:opacity-90"
           @click="router.push('/audit/index?tab=login')"
         >
-          <div class="text-xs font-medium text-muted-foreground">今日登录</div>
+          <div class="text-xs font-medium text-muted-foreground">{{ t('overview.todayLogins') }}</div>
           <div class="mt-4 flex items-baseline justify-between">
             <span class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">29</span>
-            <span class="text-xs font-medium text-emerald-600">较昨日 +12.4%</span>
+            <span class="text-xs font-medium text-emerald-600">{{ t('overview.vsYesterday', { delta: '+12.4%' }) }}</span>
           </div>
         </button>
       </div>
@@ -231,17 +236,17 @@ onMounted(async () => {
         <div class="rounded-2xl bg-surface p-6 shadow-[var(--card-shadow)] lg:col-span-8">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div class="text-xs font-medium text-muted-foreground">日活跃用户</div>
+              <div class="text-xs font-medium text-muted-foreground">{{ t('overview.dau') }}</div>
               <div class="mt-2 flex items-baseline gap-2.5">
                 <span class="text-2xl font-semibold tabular-nums text-foreground">43</span>
-                <span class="text-xs font-medium text-emerald-600">较昨日 +8.1%</span>
+                <span class="text-xs font-medium text-emerald-600">{{ t('overview.vsYesterday', { delta: '+8.1%' }) }}</span>
               </div>
             </div>
             <div
               data-kubai-trigger
               class="flex items-center gap-2 rounded-xl border border-[var(--hairline)] px-3 py-1.5 text-xs text-muted-foreground"
             >
-              <span>近 30 天</span>
+              <span>{{ t('overview.last30Days') }}</span>
               <KubaiIcon name="calendar" :size="15" surface="surface" />
             </div>
           </div>
@@ -305,14 +310,14 @@ onMounted(async () => {
 
           <div class="mt-5 grid grid-cols-2 gap-3">
             <div class="rounded-xl border border-[var(--hairline)] p-4">
-              <div class="text-xs text-muted-foreground">周活跃用户</div>
+              <div class="text-xs text-muted-foreground">{{ t('overview.wau') }}</div>
               <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-lg font-semibold tabular-nums text-foreground">45</span>
                 <span class="text-xs font-medium text-emerald-600">+9</span>
               </div>
             </div>
             <div class="rounded-xl border border-[var(--hairline)] p-4">
-              <div class="text-xs text-muted-foreground">月活跃用户</div>
+              <div class="text-xs text-muted-foreground">{{ t('overview.mau') }}</div>
               <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-lg font-semibold tabular-nums text-foreground">64</span>
                 <span class="text-xs font-medium text-emerald-600">+18</span>
@@ -323,16 +328,16 @@ onMounted(async () => {
 
         <div class="flex flex-col rounded-2xl bg-surface p-6 shadow-[var(--card-shadow)] lg:col-span-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-foreground">应用列表</h2>
+            <h2 class="text-sm font-semibold text-foreground">{{ t('overview.appListTitle') }}</h2>
             <button
               type="button"
               class="text-xs font-medium text-pill-active-icon transition-opacity hover:opacity-80"
               @click="router.push('/core/applications')"
             >
-              查看全部
+              {{ t('common.viewAll') }}
             </button>
           </div>
-          <p class="mt-1 text-xs text-muted-foreground">当前租户已配置的应用</p>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('overview.appListSubtitle') }}</p>
 
           <div class="mt-5 space-y-2.5">
             <button
@@ -355,7 +360,7 @@ onMounted(async () => {
                 v-if="app.builtin"
                 class="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-pill-active-icon"
               >
-                内置
+                {{ t('common.builtin') }}
               </span>
               <ArrowUpRight v-else class="h-3.5 w-3.5 shrink-0 text-eyebrow" />
             </button>
@@ -365,7 +370,7 @@ onMounted(async () => {
 
       <!-- 底部：紧凑快捷功能 -->
       <div v-if="visibleEntries.length > 0" class="rounded-2xl bg-surface p-5 shadow-[var(--card-shadow)]">
-        <h2 class="text-sm font-semibold text-foreground">快捷功能</h2>
+        <h2 class="text-sm font-semibold text-foreground">{{ t('overview.quickEntriesTitle') }}</h2>
         <div class="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <button
             v-for="entry in visibleEntries"

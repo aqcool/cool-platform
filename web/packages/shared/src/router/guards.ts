@@ -1,8 +1,10 @@
+import { watch } from 'vue';
 import type { RouteRecordRaw, Router } from 'vue-router';
 import { refreshAccessToken } from '@cool/api/shared/alova';
 import type { OidcClient } from '../auth/oidc';
 import { usePermission } from '../composables/usePermission';
 import { PageEnum } from '../enums/pageEnum';
+import { getCurrentLocale, translateRouteTitle } from '../locale/index';
 import { useUserStoreWidthOut } from '../store/modules/user';
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '../store/mutation-types';
 import { storage } from '../utils/storage';
@@ -111,7 +113,18 @@ export function createAppRouterGuards(router: Router, options: AppRouterGuardsOp
   });
 
   router.afterEach((to) => {
-    document.title = (to.meta.title as string) || document.title;
+    const title = translateRouteTitle(to.meta.title as string | undefined, to.name);
+    if (title) {
+      document.title = title;
+    }
     (window as any)['$loading']?.finish();
+  });
+
+  watch(getCurrentLocale, () => {
+    const cur = router.currentRoute.value;
+    const title = translateRouteTitle(cur.meta?.title as string | undefined, cur.name);
+    if (title) {
+      document.title = title;
+    }
   });
 }

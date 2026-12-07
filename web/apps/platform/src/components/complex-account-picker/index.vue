@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 // TODO: 后端未实现member服务
-// import { GetMemberOption } from '@cool/api/core/v1/member';
+// import { GetMemberOption } from '@cool/api/polaris/v1/member';
 import { Select } from '@cool/ui/components/ui/select';
 import { basicProps } from './props';
 

@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex shrink-0 flex-wrap items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold tracking-tight text-foreground">
-        租户设置
+        系统设置
       </h1>
 
       <div class="flex items-center gap-3">

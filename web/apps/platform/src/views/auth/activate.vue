@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner';
 import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from 'lucide-vue-next';
 import { authorizeConsole } from '@/auth/oidc';
 import { useFingerprint } from '@/composables/useFingerprint';
-import { activateAccount, getActivationInfo, type ActivationInfo } from '@cool/api/core/v1/auth';
+import { activateAccount, getActivationInfo, type ActivationInfo } from '@cool/api/polaris/v1/auth';
 import { Alert, AlertDescription, AlertTitle } from '@cool/ui/components/ui/alert';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';

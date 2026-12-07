@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { authorizeConsole } from '@/auth/oidc'
-import { login, sendSmsCode, sendEmailCode } from '@cool/api/core/v1/auth'
+import { login, sendSmsCode, sendEmailCode } from '@cool/api/polaris/v1/auth'
 import {
   startWebAuthnAuthentication,
   finishWebAuthnAuthentication,
@@ -9,8 +9,8 @@ import {
   serializeAuthenticationCredential,
   isWebAuthnDOMError,
   formatWebAuthnError,
-} from '@cool/api/core/v1/webauthn'
-import { VerificationStep, VerificationCodeType, type AuthLoginRequest } from '@cool/api/types/core/v1/auth'
+} from '@cool/api/polaris/v1/webauthn'
+import { VerificationStep, VerificationCodeType, type AuthLoginRequest } from '@cool/api/types/polaris/v1/auth'
 import { useFingerprint } from '@/composables/useFingerprint'
 import { mapError, MappedError } from '@cool/api/shared/error-mapping'
 

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { useClipboard } from '@vueuse/core';
-import { createOAuthProvider } from '@cool/api/core/v1/oauth-provider';
+import { createOAuthProvider } from '@cool/api/polaris/v1/oauth-provider';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
 import { Label } from '@cool/ui/components/ui/label';

@@ -271,14 +271,15 @@ const flatNodes = computed(() => {
   <div class="relative">
     <Popover v-model:open="open">
       <PopoverTrigger as-child>
-        <Button
-          variant="outline"
+        <button
+          type="button"
+          data-slot="tree-select-trigger"
           role="combobox"
           :aria-expanded="open"
           :disabled="disabled"
           :class="
             cn(
-              'w-full justify-between font-normal',
+              'border-input focus-visible:border-ring focus-visible:ring-ring/20 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-xl border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
               !displayText && 'text-muted-foreground',
               clearable && selectedKeys.length > 0 && 'pr-14',
               props.class
@@ -287,9 +288,9 @@ const flatNodes = computed(() => {
         >
           <span class="truncate">{{ displayText || placeholder }}</span>
           <div class="flex shrink-0 items-center gap-1">
-            <ChevronDown class="h-4 w-4 opacity-50" />
+            <ChevronDown class="size-4 opacity-50" />
           </div>
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent class="w-[var(--reka-popover-trigger-width)] p-0" align="start">
         <ScrollArea class="h-72">
@@ -348,7 +349,7 @@ const flatNodes = computed(() => {
       v-if="clearable && selectedKeys.length > 0"
       variant="ghost"
       size="icon-sm"
-      class="absolute right-7 top-1/2 z-10 size-6 -translate-y-1/2 opacity-70 hover:opacity-100"
+      class="absolute right-7 top-1/2 z-10 size-5 -translate-y-1/2 opacity-70 hover:opacity-100"
       aria-label="清空选择"
       @click.stop="handleClear"
     >

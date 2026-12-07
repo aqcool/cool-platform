@@ -1,8 +1,8 @@
 import { ref, onBeforeUnmount, computed, watch } from 'vue'
 import { useUserStore } from '@cool/shared/store/modules/user'
-import { checkIdentity, getOAuthAuthUrl } from '@cool/api/core/v1/auth'
+import { checkIdentity, getOAuthAuthUrl } from '@cool/api/polaris/v1/auth'
 import { mapError, type MappedError } from '@cool/api/shared/error-mapping'
-import { VerificationStep, VerificationCodeType } from '@cool/api/types/core/v1/auth'
+import { VerificationStep, VerificationCodeType } from '@cool/api/types/polaris/v1/auth'
 import { useFingerprint } from '@/composables/useFingerprint'
 import { useLoginActions } from './useLoginActions'
 import { useCaptcha, type CaptchaPayload } from './useCaptcha'
@@ -90,6 +90,7 @@ export function useLoginFlow() {
 
   const passwordInput = ref('')
   const newPasswordInput = ref('')
+  const changePasswordMessage = ref('')
   const verifyCodeInput = ref<string[]>([])
   const twoFACodeInput = ref<string[]>([])
   const backupCodeInput = ref('')
@@ -203,6 +204,7 @@ export function useLoginFlow() {
     } else if (state.value.step === 'change-password') {
       state.value.step = 'password'
       newPasswordInput.value = ''
+      changePasswordMessage.value = ''
     } else if (state.value.step === 'reset-password') {
       state.value.step = state.value.sessionToken ? 'password' : 'identity'
     } else if (state.value.step === 'register') {
@@ -530,6 +532,7 @@ export function useLoginFlow() {
       state.value.step = '2fa-setup'
     } else if (stepStr === 'step_change_password' || stepStr === 'change_password' || Number(nextStep) === 6) {
       newPasswordInput.value = ''
+      changePasswordMessage.value = loginResult?.message || ''
       state.value.step = 'change-password'
     } else if (stepStr === 'step_2fa' || stepStr === '2fa') {
       state.value.mfaMethods = mfaMethods || []
@@ -674,6 +677,7 @@ export function useLoginFlow() {
     mappedError,
     passwordInput,
     newPasswordInput,
+    changePasswordMessage,
     verifyCodeInput,
     twoFACodeInput,
     backupCodeInput,

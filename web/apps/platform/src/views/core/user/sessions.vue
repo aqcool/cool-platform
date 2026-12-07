@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue';
 import { Monitor, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import type { Account } from '@cool/api/types/core/v1/account';
-import type { LoginSession } from '@cool/api/types/core/v1/auth';
-import { listSessions, revokeSession } from '@cool/api/core/v1/auth';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import type { LoginSession } from '@cool/api/types/polaris/v1/auth';
+import { listSessions, revokeSession } from '@cool/api/polaris/v1/auth';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import {

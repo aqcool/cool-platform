@@ -96,7 +96,7 @@ import { Input } from '@cool/ui/components/ui/input';
 import { Label } from '@cool/ui/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@cool/ui/components/ui/radio-group';
 import { Spinner } from '@cool/ui/components/ui/spinner';
-import { createAPIKey, getAPIKey, updateAPIKey } from '@cool/api/core/v1/apikey';
+import { createAPIKey, getAPIKey, updateAPIKey } from '@cool/api/polaris/v1/apikey';
 import { useClipboard } from '@vueuse/core';
 
 const emit = defineEmits(['reloadTable']);

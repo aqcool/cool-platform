@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { cloneDeep } from 'lodash-es';
-import { listRoles } from '@cool/api/core/v1/role';
-import { listGroups, type UserGroup } from '@cool/api/core/v1/group';
+import { listRoles } from '@cool/api/polaris/v1/role';
+import { listGroups, type UserGroup } from '@cool/api/polaris/v1/group';
 import type { ApiIdInput } from '@cool/api/common-types';
 
 export const statusOptions = [

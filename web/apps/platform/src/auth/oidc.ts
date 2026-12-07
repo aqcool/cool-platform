@@ -1,9 +1,9 @@
-import { createOidcClient } from '@cool/shared/auth/oidc';
+import { createOidcClient, WEB_CONSOLE_CLIENT_ID } from '@cool/shared/auth/oidc';
 
 export const platformOidcClient = createOidcClient({
-  clientId: 'web-console',
+  clientId: WEB_CONSOLE_CLIENT_ID,
   callbackPath: '/auth/console/callback',
-  storagePrefix: 'web-console.oauth',
+  storagePrefix: `${WEB_CONSOLE_CLIENT_ID}.oauth`,
   loginPath: '/login',
 });
 

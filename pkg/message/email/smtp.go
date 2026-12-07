@@ -109,10 +109,13 @@ func (p *SMTPProvider) sendWithTLS(ctx context.Context, addr string, auth smtp.A
 	if err != nil {
 		return fmt.Errorf("failed to get data writer: %w", err)
 	}
-	defer w.Close()
-
 	if _, err = w.Write(msg); err != nil {
+		_ = w.Close()
 		return fmt.Errorf("failed to write message: %w", err)
+	}
+	// 必须先关闭 DATA 写入器（发送结束符并读取 250 响应），再发送 QUIT。
+	if err := w.Close(); err != nil {
+		return fmt.Errorf("failed to finish message: %w", err)
 	}
 
 	return client.Quit()

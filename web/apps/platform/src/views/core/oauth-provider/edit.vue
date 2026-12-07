@@ -6,7 +6,7 @@ import {
   getOAuthProviderConfig,
   updateOAuthProvider,
   type OAuthProviderConfig,
-} from '@cool/api/core/v1/oauth-provider';
+} from '@cool/api/polaris/v1/oauth-provider';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Dialog,

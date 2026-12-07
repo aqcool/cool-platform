@@ -184,7 +184,7 @@ function addRefreshSubscriber(resolve: (token: string) => void, reject: (error: 
 }
 
 async function defaultRefreshTokens(refreshToken: string): Promise<ApiTokenPair> {
-  const response = await fetch('/core/v1/auth/refresh', {
+  const response = await fetch('/v1/auth/refresh', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh_token: refreshToken }),
@@ -352,7 +352,7 @@ async function handlePlatformResponse(response: Response, method: any) {
   return data;
 }
 
-export const coreAlova = createAlova({
+export const polarisAlova = createAlova({
   baseURL: '',
   statesHook: VueHook,
   requestAdapter: adapterFetch(),

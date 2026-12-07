@@ -11,7 +11,7 @@ import {
   previewAuthorization,
   type AuthorizeRequest,
   type OAuthConsentPreview,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
 
 const route = useRoute();
 const preview = ref<OAuthConsentPreview | null>(null);

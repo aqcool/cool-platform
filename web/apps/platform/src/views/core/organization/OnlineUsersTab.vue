@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import { watchDebounced } from '@vueuse/core';
 import { toast } from 'vue-sonner';
 import { usePagination } from 'alova/client';
-import { listOnlineSessions, revokeSession, type LoginSession } from '@cool/api/core/v1/auth';
+import { listOnlineSessions, revokeSession, type LoginSession } from '@cool/api/polaris/v1/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -313,7 +313,7 @@ async function handleForceLogout(session: LoginSession) {
         <div class="text-xs tabular-nums text-muted-foreground">共 {{ total ?? 0 }} 条</div>
         <div class="flex items-center gap-3">
           <Select :model-value="String(pageSize)" @update:model-value="handlePageSizeChange">
-            <SelectTrigger class="h-7 w-20 text-xs">
+            <SelectTrigger size="sm" class="w-fit min-w-[92px] gap-1.5 px-2.5 text-xs tabular-nums data-[size=sm]:h-7">
               <SelectValue :placeholder="`${pageSize} / 页`" />
             </SelectTrigger>
             <SelectContent side="top">

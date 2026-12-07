@@ -19,13 +19,13 @@ services:
     networks:
       - cool-platform-net
     depends_on:
-      core:
+      polaris:
         condition: service_started
     restart: unless-stopped
 
-  core:
-    image: cool-platform/core:0.1.0
-    container_name: core
+  polaris:
+    image: cool-platform/polaris:0.1.0
+    container_name: polaris
     expose:
       - "8300"
       - "9300"
@@ -39,7 +39,7 @@ services:
       CORE_AES_KEY: ${CORE_AES_KEY:-}
       INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
     volumes:
-      - ./config/core/config.yaml:/data/conf/config.yaml:ro
+      - ./config/polaris/config.yaml:/data/conf/config.yaml:ro
       - /etc/localtime:/etc/localtime:ro
     networks:
       - cool-platform-net

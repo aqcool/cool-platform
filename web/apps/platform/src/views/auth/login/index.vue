@@ -92,6 +92,7 @@
             v-else-if="state.step === 'change-password'"
             v-model="newPasswordInput"
             :display-identity="getDisplayIdentity()"
+            :reason-message="changePasswordMessage"
             :loading="state.loading"
             :brand-button-style="brandButtonStyle"
             @submit="actionChangePassword"
@@ -178,6 +179,7 @@ const {
   mappedError,
   passwordInput,
   newPasswordInput,
+  changePasswordMessage,
   verifyCodeInput,
   twoFACodeInput,
   backupCodeInput,

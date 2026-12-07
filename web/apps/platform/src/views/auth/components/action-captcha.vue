@@ -12,7 +12,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
-import { GetActionCaptcha, toCaptchaChallengeData, type CaptchaType } from '@cool/api/core/v1/site'
+import { GetActionCaptcha, toCaptchaChallengeData, type CaptchaType } from '@cool/api/polaris/v1/site'
 import { Captcha, type CaptchaChallengeData } from '@cool/ui/components/ui/captcha'
 
 interface Props {

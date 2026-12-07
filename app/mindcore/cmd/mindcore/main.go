@@ -9,6 +9,7 @@ import (
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/crypto"
+	pkgAuthn "github.com/aqcool/cool-platform/pkg/authn"
 	pkgOtel "github.com/aqcool/cool-platform/pkg/otel"
 
 	otelContrib "github.com/go-kratos/kratos/contrib/otel/v3/log"
@@ -79,6 +80,10 @@ func main() {
 	var bc conf.Bootstrap
 	if err := c.Scan(&bc); err != nil {
 		bootLogger.Error("failed to scan config", "err", err)
+		os.Exit(1)
+	}
+	if err := pkgAuthn.InitDefaultInternalTokenCodec(); err != nil {
+		bootLogger.Error("failed to init internal JWT", "err", err)
 		os.Exit(1)
 	}
 	if secretKey := os.Getenv("MINDCORE_ENCRYPTION_SECRET_KEY"); secretKey != "" {

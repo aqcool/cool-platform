@@ -182,7 +182,7 @@ import {
   fetchGroupConfig,
   saveGroupConfig,
 } from '@cool/shared/composables/useCoreConfiguration';
-import { BasicConfigSchema } from '@cool/api/core/v1/configuration-schema';
+import { BasicConfigSchema } from '@cool/api/polaris/v1/configuration-schema';
 import ImageUploader from '@/components/ImageUploader.vue';
 import { CONFIG_GROUP_BASIC } from '@cool/api/constants/configuration';
 import { errorImg } from '@/utils/hotgo';

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { translateRouteTitle } from '../../../locale/index';
 import { useAsyncRouteStore } from '../../../store/modules/asyncRoute';
 import NavMain, { type NavGroup } from '../../../components/NavMain.vue';
 
@@ -7,6 +9,7 @@ const emit = defineEmits<{
   navigate: [];
 }>();
 
+const { t } = useI18n();
 const asyncRouteStore = useAsyncRouteStore();
 
 function joinRoutePath(parentPath: string, path: string) {
@@ -19,9 +22,13 @@ function joinRoutePath(parentPath: string, path: string) {
 const navGroups = computed<NavGroup[]>(() => {
   return asyncRouteStore.getMenus
     .map((group) => ({
-      title: String(group.meta?.title || group.name || ''),
+      title:
+        translateRouteTitle(group.meta?.title as string | undefined, group.name) ||
+        String(group.name || ''),
       items: (group.children || []).map((child) => ({
-        title: String(child.meta?.title || child.name || '未命名'),
+        title:
+          translateRouteTitle(child.meta?.title as string | undefined, child.name) ||
+          String(child.name || t('common.untitled')),
         url: joinRoutePath(group.path, child.path),
         icon: child.meta?.icon,
       })),

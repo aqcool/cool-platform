@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+message Configuration {
+  int64 id = 1;
+  string group = 2;
+  string name = 3;
+  string type = 4;
+  string key = 5;
+  string config_value = 6;
+  string default_value = 7;
+  int32 sort = 8;
+  string tip = 9;
+  // Whether it is a system default configuration.
+  bool is_default = 10;
+  // The status of the configuration. 0: disabled, 1: enabled.
+  int32 status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// ConfigurationList is the list of configurations.
+message ConfigurationList {
+  repeated Configuration items = 1;
+  int32 total = 2;
+}
+
+service ConfigurationService {
+  // GetConfiguration retrieves a configuration by key.
+  rpc GetConfiguration(GetConfigurationRequest) returns (Configuration) {
+    option (google.api.http) = {
+      get: "/v1/configuration/detail"
+    };
+  }
+
+  // GetConfigurationByGroup retrieves configurations by group.
+  rpc GetConfigurationByGroup(GetConfigurationByGroupRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      get: "/v1/configuration/by-group"
+    };
+  }
+
+  // ListConfigurations lists configurations with pagination.
+  rpc ListConfigurations(ListConfigurationsRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      get: "/v1/configuration/list"
+    };
+  }
+
+  // CreateConfiguration creates a new configuration.
+  rpc CreateConfiguration(Configuration) returns (Configuration) {
+    option (google.api.http) = {
+      post: "/v1/configuration/create"
+      body: "*"
+    };
+  }
+
+  // UpdateConfiguration updates an existing configuration.
+  rpc UpdateConfiguration(Configuration) returns (Configuration) {
+    option (google.api.http) = {
+      post: "/v1/configuration/update"
+      body: "*"
+    };
+  }
+
+  // DeleteConfiguration deletes a configuration by key.
+  rpc DeleteConfiguration(DeleteConfigurationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/configuration/delete"
+      body: "*"
+    };
+  }
+
+  // BatchUpdateConfigurations updates multiple configurations in a batch.
+  rpc BatchUpdateConfigurations(BatchUpdateConfigurationsRequest) returns (ConfigurationList) {
+    option (google.api.http) = {
+      post: "/v1/configuration/batch-update"
+      body: "*"
+    };
+  }
+
+  // GetConfigurationValue gets the configuration value by key (simplified API).
+  rpc GetConfigurationValue(GetConfigurationValueRequest) returns (GetConfigurationValueResponse) {
+    option (google.api.http) = {
+      get: "/v1/configuration/value"
+    };
+  }
+
+  // GetPublicLoginConfig gets the public login configuration.
+  rpc GetPublicLoginConfig(google.protobuf.Empty) returns (PublicLoginConfig) {
+    option (google.api.http) = {
+      get: "/v1/public/configuration/login"
+    };
+  }
+
+  // TestEmailConfig tests email sending using current effective configuration.
+  rpc TestEmailConfig(TestEmailConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/configuration/email/test"
+      body: "*"
+    };
+  }
+
+  // TestSMSConfig tests SMS sending using current effective configuration.
+  rpc TestSMSConfig(TestSMSConfigRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/configuration/sms/test"
+      body: "*"
+    };
+  }
+}
+
+message GetConfigurationRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetConfigurationByGroupRequest {
+  string group = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListConfigurationsRequest {
+  // Optional. Filter by group.
+  string group = 1;
+  // Optional. Filter by key (partial match).
+  string key = 2;
+  // Optional. Filter by name (partial match).
+  string name = 3;
+  // Optional. Filter by status.
+  int32 status = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+message DeleteConfigurationRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message BatchUpdateConfigurationsRequest {
+  repeated Configuration items = 1;
+}
+
+message GetConfigurationValueRequest {
+  string key = 1 [(google.api.field_behavior) = REQUIRED];
+  string default = 2;
+}
+
+message GetConfigurationValueResponse {
+  string value = 1;
+  string type = 2;
+}
+
+// PublicLoginConfig is the public login configuration response.
+message PublicLoginConfig {
+  // Whether registration is enabled. 1: enabled, 2: disabled.
+  int32 register_enable = 1;
+  // Whether captcha is enabled. 1: enabled, 2: disabled.
+  int32 captcha_enable = 2;
+  // Captcha type. 0: image, 1: slider.
+  int32 captcha_type = 3;
+  // Default avatar URL for new users.
+  string avatar = 4;
+  // Default role ID for new users.
+  optional int64 role_id = 5;
+  reserved 6, 7;
+  reserved "dept_id", "post_ids";
+  // Whether i18n switch is enabled.
+  bool i18n_switch = 8;
+  // Default language code.
+  string default_language = 9;
+  // Project name.
+  string project_name = 10;
+  // Branding
+  string brand_color = 11;
+  string logo_url = 12;
+  string favicon_url = 13;
+  bool dark_mode_enable = 14;
+  string custom_css = 15;
+  // Sign-up & sign-in
+  repeated string signup_identifiers = 16;
+  bool signup_require_password = 17;
+  bool signup_verify_required = 18;
+  // JSON string of signin methods: [{"identifier":"username","password":true,"verification_code":false}]
+  string signin_methods = 19;
+  repeated string forgot_password_methods = 20;
+  bool social_login_enable = 21;
+  bool passkey_enable = 22;
+  bool sso_enable = 23;
+  // JSON string of username policy
+  string username_policy = 24;
+  string unknown_session_redirect_url = 25;
+  // Content
+  string terms_of_use_url = 26;
+  string privacy_policy_url = 27;
+  string agree_to_terms_policy = 28;
+  string support_email = 29;
+  string support_website_url = 30;
+  bool auto_detect_language = 31;
+  // Default group IDs for new users.
+  repeated int64 group_ids = 32;
+}
+
+message TestEmailConfigRequest {
+  string to = 1 [(google.api.field_behavior) = REQUIRED];
+  string subject = 2;
+  string content = 3;
+}
+
+message TestSMSConfigRequest {
+  string phone = 1 [(google.api.field_behavior) = REQUIRED];
+  string content = 2;
+  string template_code = 3;
+  map<string, string> template_params = 4;
+}

@@ -1,28 +1,274 @@
 {
-  "你好，美丽世界": "你好，美麗世界",
-  "剩余{num}余额": "剩餘{num}餘額",
-  "卡板量": "卡板量",
-  "日": "日",
-  "日同比": "日同比",
-  "周同比": "週同比",
-  "总卡板量：": "總卡板量：",
-  "激活卡板": "激活卡板",
-  "周": "週",
-  "总激活卡板：": "總激活卡板：",
-  "分销商": "分銷商",
-  "总分销量：": "總分銷商數：",
-  "提现佣金": "提現傭金",
-  "月": "月",
-  "月同比": "月同比",
-  "总提现额：": "總提現額：",
-  "用户": "使用者",
-  "分析": "分析",
-  "商品": "商品",
-  "订单": "訂單",
-  "票据": "票據",
-  "消息": "訊息",
-  "标签": "標籤",
-  "配置": "設定",
-  "流量消耗趋势": "流量消耗趨勢",
-  "客户端访问量": "用戶端訪問量"
+  "knowledge": {
+    "blockDetails": "分塊詳情",
+    "correctionDetails": "解析詳情"
+  },
+  "common": {
+    "cancel": "取消",
+    "save": "儲存",
+    "saving": "儲存中...",
+    "confirm": "確認",
+    "loading": "載入中...",
+    "untitled": "未命名",
+    "current": "目前",
+    "builtin": "內建",
+    "viewAll": "檢視全部",
+    "notSet": "未設定",
+    "change": "變更",
+    "add": "新增",
+    "upload": "上傳",
+    "uploading": "上傳中...",
+    "revoke": "撤銷",
+    "verify": "驗證",
+    "verified": "已驗證",
+    "unverified": "未驗證",
+    "immutable": "不可修改",
+    "updateFailed": "更新失敗，請重試",
+    "userFallback": "使用者",
+    "copySuccess": "複製成功",
+    "copyFailed": "複製失敗",
+    "saveSuccess": "儲存成功"
+  },
+  "routes": {
+    "Overview": "概覽",
+    "platform_overview": "儀表板",
+    "identity": "身分驗證",
+    "applications": "應用整合",
+    "oauth-provider": "身分整合",
+    "org_access": "組織授權",
+    "organization": "組織架構",
+    "access": "角色權限",
+    "system": "系統管理",
+    "audit_logs": "稽核日誌",
+    "config": "系統設定",
+    "core": "系統入口",
+    "tenant": "租戶管理",
+    "log_view": "全域日誌詳情",
+    "role_detail": "角色詳情",
+    "application_detail": "應用詳情",
+    "oauth-provider-create": "選擇身分源",
+    "oauth-provider-configure": "設定身分源",
+    "oauth-client": "OIDC 應用",
+    "login_experience": "登入體驗",
+    "security_policy": "安全原則",
+    "connect": "存取金鑰",
+    "user": "成員清單",
+    "dept": "部門架構",
+    "group": "使用者群組",
+    "role": "角色管理",
+    "permission": "權限原則",
+    "log": "操作日誌",
+    "login_log": "登入日誌",
+    "account_center": "帳戶中心",
+    "core_user_detail": "使用者詳情",
+    "Login": "登入",
+    "AuthCallback": "OAuth 回呼",
+    "AuthActivate": "啟用帳號",
+    "OAuthAuthorize": "應用授權確認"
+  },
+  "layout": {
+    "header": {
+      "openNav": "開啟導覽選單",
+      "navMenu": "導覽選單",
+      "switchApp": "切換應用",
+      "switchAppTitle": "切換應用（Cool Platform 生態）",
+      "switchTenant": "切換租戶",
+      "searchTenant": "搜尋租戶...",
+      "loadingTenants": "正在載入租戶...",
+      "noTenantMatch": "找不到符合的租戶",
+      "manageTenants": "管理租戶",
+      "switchTenantFailed": "切換租戶失敗",
+      "switchLanguage": "切換語言",
+      "language": "語言",
+      "languageSwitched": "語言已切換",
+      "appSwitcherTitle": "Cool Platform 生態",
+      "appSwitcherSubtitle": "OIDC 單點直達",
+      "platformDesc": "身分與平台主控台",
+      "mindcoreDesc": "智慧體與工作流中樞",
+      "openAccountMenu": "開啟帳戶選單",
+      "accountGroup": "帳戶",
+      "platformGroup": "平台",
+      "accountCenter": "帳戶中心",
+      "logout": "登出"
+    },
+    "logout": {
+      "title": "登出確認",
+      "content": "確定要登出嗎？",
+      "confirmText": "確定登出",
+      "cancelText": "取消"
+    },
+    "theme": {
+      "title": "主題與版面",
+      "ariaLabel": "主題與版面設定",
+      "colorScheme": "配色方案",
+      "appearance": "外觀模式",
+      "contentWidth": "內容寬度",
+      "adaptive": "自適應",
+      "palettes": {
+        "obsidian": "石墨黑",
+        "cobalt": "科技藍",
+        "warm": "暖石紙白"
+      },
+      "modes": {
+        "light": "淺色",
+        "dark": "深色",
+        "system": "系統"
+      },
+      "widths": {
+        "fluid": "流式",
+        "fixed": "定寬",
+        "fluidHint": "主體內容鋪滿可用寬度",
+        "fixedHint": "主體內容置中定寬（最大 1200px）"
+      }
+    },
+    "search": {
+      "openSearch": "開啟搜尋",
+      "searchMenu": "搜尋選單",
+      "quickSearch": "快速搜尋",
+      "description": "搜尋頁面、功能或路徑",
+      "placeholder": "搜尋頁面、功能或路徑...",
+      "noMatch": "找不到符合結果",
+      "tryOther": "請嘗試使用其他關鍵字搜尋",
+      "quickNav": "快速導覽",
+      "quickNavDesc": "輸入關鍵字，快速跳轉至任意頁面或功能",
+      "navigate": "導覽",
+      "select": "選擇",
+      "results": "搜尋結果"
+    },
+    "passwordBanner": {
+      "expired": "目前密碼已到期。為降低憑證外洩風險，請儘速更換密碼。",
+      "expiringSoon": "目前密碼將於 {days} 天後到期，建議提前更換。",
+      "changeNow": "立即修改",
+      "dismissToday": "今日不再提醒"
+    }
+  },
+  "overview": {
+    "title": "儀表板",
+    "subtitle": "檢視所有應用的資料概況",
+    "totalUsers": "總使用者數",
+    "thisWeekDelta": "本週 +{count}",
+    "connectedApps": "已接入應用",
+    "builtinAppsCount": "含 {count} 個內建應用",
+    "todayLogins": "今日登入",
+    "vsYesterday": "較昨日 {delta}",
+    "dau": "日活躍使用者",
+    "wau": "週活躍使用者",
+    "mau": "月活躍使用者",
+    "last30Days": "近 30 天",
+    "appListTitle": "應用清單",
+    "appListSubtitle": "目前租戶已設定的應用",
+    "serverApp": "伺服端應用",
+    "clientApp": "用戶端應用",
+    "ssoApp": "單點登入",
+    "fallbackWebConsole": "Web 主控台",
+    "fallbackMindcore": "MindCore 工作台",
+    "fallbackOpenApi": "開放 API",
+    "quickEntriesTitle": "快捷功能",
+    "quickEntries": {
+      "applications": {
+        "title": "應用整合",
+        "hint": "管理應用與存取金鑰"
+      },
+      "identity": {
+        "title": "身分整合",
+        "hint": "設定第三方登入"
+      },
+      "loginExperience": {
+        "title": "登入體驗",
+        "hint": "全域登入註冊與品牌"
+      },
+      "securityPolicy": {
+        "title": "安全原則",
+        "hint": "密碼、鎖定與多因素驗證"
+      },
+      "organization": {
+        "title": "組織架構",
+        "hint": "部門、成員與工作階段"
+      },
+      "access": {
+        "title": "角色權限",
+        "hint": "指派角色與權限"
+      },
+      "auditLogs": {
+        "title": "稽核日誌",
+        "hint": "檢視登入與操作記錄"
+      },
+      "tenantSettings": {
+        "title": "系統設定",
+        "hint": "目前租戶基本資訊、登入與安全設定"
+      },
+      "messageSettings": {
+        "title": "訊息設定",
+        "hint": "郵件、簡訊與通知範本"
+      }
+    }
+  },
+  "accountCenter": {
+    "brandLabel": "帳戶",
+    "accountMenuAria": "帳戶選單",
+    "navAria": "帳戶中心導覽",
+    "loadFailed": "載入帳戶資訊失敗",
+    "tabs": {
+      "profile": "個人資訊",
+      "security": "帳戶安全",
+      "apps": "授權應用"
+    },
+    "basic": {
+      "title": "個人資訊",
+      "subtitle": "在這裡變更你的個人資訊。",
+      "name": "姓名",
+      "avatar": "頭像",
+      "avatarAlt": "使用者頭像",
+      "bio": "個人簡介",
+      "editNameTitle": "變更姓名",
+      "addNameTitle": "新增姓名",
+      "nameDialogDesc": "設定用於平台顯示與成員識別的姓名。",
+      "namePlaceholder": "請輸入您的姓名",
+      "nameRequired": "請輸入姓名",
+      "nameMaxLen": "姓名最多 50 字",
+      "nameUpdated": "姓名已更新",
+      "avatarUpdated": "頭像已更新",
+      "editBioTitle": "變更個人簡介",
+      "addBioTitle": "新增個人簡介",
+      "bioDialogDesc": "最多 200 字，顯示在您的個人資料中。",
+      "bioPlaceholder": "介紹一下自己吧...",
+      "bioMaxLen": "個人簡介最多 200 字",
+      "bioUpdated": "個人簡介已更新"
+    },
+    "security": {
+      "title": "帳戶安全",
+      "subtitle": "你可以在這裡修改帳戶設定，以確保帳戶安全。",
+      "changeNow": "立即修改",
+      "passwordExpired": "目前密碼已到期。為降低憑證外洩風險，請儘速更換密碼。",
+      "passwordExpiringSoon": "目前密碼將於 {days} 天後到期，請及時更換。",
+      "passwordStatus": {
+        "expired": "已到期",
+        "expiringSoon": "即將到期",
+        "configured": "已設定"
+      },
+      "sections": {
+        "username": "使用者名稱",
+        "contact": "電子郵件 / 手機號碼",
+        "email": "電子郵件",
+        "mobile": "手機號碼",
+        "password": "密碼",
+        "mfa": "兩步驗證",
+        "social": "關聯帳號",
+        "sessions": "活躍工作階段",
+        "trustedDevices": "信任裝置"
+      }
+    },
+    "apps": {
+      "title": "授權應用",
+      "subtitle": "檢視已授權存取目前帳號的第三方應用，可隨時撤銷授權並吊銷權杖。",
+      "empty": "尚無已授權應用",
+      "authorizedAt": "授權於 {date}",
+      "loadFailed": "載入授權應用失敗",
+      "revokeTitle": "撤銷應用授權",
+      "revokeConfirm": "確定要撤銷對「{name}」的授權嗎？撤銷後該應用將無法繼續存取您的帳號。",
+      "revokeConfirmBtn": "確認撤銷",
+      "revoked": "已撤銷授權",
+      "revokeFailed": "撤銷授權失敗"
+    }
+  }
 }

@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { toast } from 'vue-sonner';
-import type { Role } from '@cool/api/types/core/v1/role';
-import { updateRole } from '@cool/api/core/v1/role';
+import type { Role } from '@cool/api/types/polaris/v1/role';
+import { updateRole } from '@cool/api/polaris/v1/role';
 import {
   fromDatetimeLocalValue,
   newState,
@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
   clearSavedResetTimer();
 });
 
-const isSuperRole = computed(() => String(props.role.id) === '1');
+const isSuperRole = computed(() => Boolean(props.role.is_builtin) || String(props.role.id) === '1');
 const dirty = computed(
   () => Boolean(initialSnapshot.value) && snapshotRoleForm(formValue.value) !== initialSnapshot.value
 );

@@ -85,7 +85,7 @@ Content-Type: application/json
 当 `status` 为 `continue` 时，前端应根据 `next_step` 继续补充验证码、密码或 2FA 信息后再次调用同一个 `POST /v1/auth/login` 接口：
 
 - `STEP_2FA`：用户已绑定认证器或通行密钥时返回 `mfa_methods`（如 `["totp"]`、`["webauthn"]`），要求输入 6 位 TOTP 码、8 位备用恢复码或走 Passkey 验证。
-- `STEP_CHANGE_PASSWORD`：账号 `must_change_password = true`（首次登录或经管理员重置密码要求改密）时触发，客户端提示设置新密码并携带 `new_password` 再次提交 `POST /v1/auth/login`；改密通过后清除 `must_change_password` 标记并继续完成登录或后续首次 2FA 绑定。
+- `STEP_CHANGE_PASSWORD`：账号 `must_change_password = true`（首次登录或经管理员重置密码要求改密）或密码已超过 `security.password_max_age_days` 且 `security.password_expire_action = enforce` 时触发，客户端提示设置新密码并携带 `new_password` 再次提交 `POST /v1/auth/login`；改密通过后清除标记、刷新 `password_changed_at` 并继续完成登录或后续首次 2FA 绑定。
 - `STEP_2FA_SETUP`：当租户策略触发强制 MFA 且用户尚未绑定任何 2FA / Passkey 凭证时返回 `totp_setup_secret` 与 `totp_setup_qr_code`（base64 PNG）。前端引导用户扫码后提交 `verification_code_type: "VERIFICATION_CODE_TYPE_TOTP"` 与 6 位 `verification_code` 至 `POST /v1/auth/login`，服务端校验通过后完成首次 TOTP 绑定、签发令牌并返回一次性 `backup_codes`。
 
 > 未激活账号（`status = 3`）尝试直接登录时将返回 `403 ACCOUNT_PENDING_ACTIVATION`，引导用户先查收激活邮件。

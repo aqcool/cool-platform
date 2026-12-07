@@ -29,7 +29,7 @@
 
 ### 登录与当前访问权限
 
-`POST /v1/auth/check-identity` 和 `POST /v1/auth/login` 完成身份验证。控制台取得登录凭据后以 `web-console` 发起 OAuth 授权码流程。
+`POST /v1/auth/check-identity` 和 `POST /v1/auth/login` 完成身份验证。控制台取得登录凭据后以 Web 控制台第一方客户端（`app_0195a7e3c4b27d108f2a6c9e41b0d501`）发起 OAuth 授权码流程。
 
 `GET /v1/account/access` 返回当前用户在当前租户的有效角色摘要（含直属、用户组及上级组继承、角色包含）及有效权限码。前端按这些权限码筛选静态路由。示例响应如下。
 
@@ -162,7 +162,7 @@ Content-Type: application/json
 
 **响应**：空对象。
 
-密码策略由 `security` 配置组控制，默认最小长度为 8、检查最近 5 个历史密码、最长使用 90 天并提前 14 天提醒。大写字母、小写字母和数字始终必需；可额外要求特殊字符。密码到期目前只产生提醒，不阻断登录。
+密码策略由 `security` 配置组控制，默认最小长度为 8、检查最近 5 个历史密码、最长使用 90 天并提前 14 天提醒。大写字母、小写字母和数字始终必需；可额外要求特殊字符。当 `security.password_max_age_days > 0` 且密码已超期时，由 `security.password_expire_action` 控制登录行为：`enforce`（默认）在登录验证通过后拦截并要求通过 `STEP_CHANGE_PASSWORD` 完成改密；`remind` 则放行登录，由控制台顶栏及账户安全页提示到期并支持“今日不再提醒”。即将到期时亦在控制台登录后顶栏轻提醒。
 
 ---
 

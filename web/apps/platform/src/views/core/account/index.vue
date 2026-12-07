@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { KubaiMenuIcon, type KubaiMenuIconName } from '@cool/shared/components/kubai-icons';
-import { getProfile } from '@cool/api/core/v1/account';
-import type { Account } from '@cool/api/types/core/v1/account';
+import { getProfile } from '@cool/api/polaris/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import {
   DropdownMenu,
@@ -22,15 +23,18 @@ import AuthorizedApps from './AuthorizedApps.vue';
 
 type AccountTabKey = 'profile' | 'security' | 'apps';
 
-const ACCOUNT_TABS: Array<{
-  key: AccountTabKey;
-  label: string;
-  icon: KubaiMenuIconName;
-}> = [
-  { key: 'profile', label: '个人信息', icon: 'user-round' },
-  { key: 'security', label: '安全', icon: 'shield-check' },
-  { key: 'apps', label: '授权应用', icon: 'app-window' },
-];
+const { t } = useI18n();
+const accountTabs = computed<
+  Array<{
+    key: AccountTabKey;
+    label: string;
+    icon: KubaiMenuIconName;
+  }>
+>(() => [
+  { key: 'profile', label: t('accountCenter.tabs.profile'), icon: 'user-round' },
+  { key: 'security', label: t('accountCenter.tabs.security'), icon: 'shield-check' },
+  { key: 'apps', label: t('accountCenter.tabs.apps'), icon: 'app-window' },
+]);
 
 const route = useRoute();
 const router = useRouter();
@@ -52,7 +56,11 @@ const avatarFallback = computed(() => {
 });
 
 const displayName = computed(
-  () => profile.value?.real_name || profile.value?.username || userStore.info?.username || '账户'
+  () =>
+    profile.value?.real_name ||
+    profile.value?.username ||
+    userStore.info?.username ||
+    t('accountCenter.brandLabel')
 );
 
 const displaySubtitle = computed(
@@ -83,7 +91,7 @@ async function resolveAvatarUrl(avatar?: string) {
     avatarPreviewUrl.value = avatar;
     return;
   }
-  avatarPreviewUrl.value = `/core/v1/assets/${avatar.replace(/^\/+/, '')}`;
+  avatarPreviewUrl.value = `/v1/assets/${avatar.replace(/^\/+/, '')}`;
 }
 
 async function loadProfile() {
@@ -93,7 +101,7 @@ async function loadProfile() {
     profile.value = detail;
     await resolveAvatarUrl(detail.avatar);
   } catch {
-    toast.error('加载账户信息失败');
+    toast.error(t('accountCenter.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -129,7 +137,7 @@ onMounted(() => {
 
         <span class="h-4 w-px bg-[var(--hairline)]" />
 
-        <span class="text-sm font-medium text-foreground">账户</span>
+        <span class="text-sm font-medium text-foreground">{{ t('accountCenter.brandLabel') }}</span>
       </div>
 
       <div class="flex items-center">
@@ -139,7 +147,7 @@ onMounted(() => {
               type="button"
               class="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-pill-active-icon transition-shadow hover:ring-2 hover:ring-[var(--hairline)]"
               :title="displayName"
-              aria-label="账户菜单"
+              :aria-label="t('accountCenter.accountMenuAria')"
             >
               <Avatar class="h-9 w-9 rounded-xl">
                 <AvatarImage v-if="avatarPreviewUrl" :src="avatarPreviewUrl" :alt="displayName" class="object-cover" />
@@ -159,7 +167,7 @@ onMounted(() => {
             <DropdownMenuSeparator />
             <DropdownMenuItem data-kubai-trigger class="text-destructive focus:text-destructive" @click="confirmLogout">
               <KubaiMenuIcon name="log-out" :size="16" surface="surface" class="mr-2" />
-              退出登录
+              {{ t('layout.header.logout') }}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -170,9 +178,9 @@ onMounted(() => {
     <div class="min-h-0 flex-1 overflow-y-auto">
       <main class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 pt-4 pb-12 md:flex-row md:items-start md:gap-14 md:pt-8">
         <!-- 左侧极简悬浮导航 -->
-        <nav aria-label="账户中心导航" class="flex shrink-0 gap-1 overflow-x-auto md:sticky md:top-8 md:w-44 md:flex-col md:gap-1.5">
+        <nav :aria-label="t('accountCenter.navAria')" class="flex shrink-0 gap-1 overflow-x-auto md:sticky md:top-8 md:w-44 md:flex-col md:gap-1.5">
         <button
-          v-for="tab in ACCOUNT_TABS"
+          v-for="tab in accountTabs"
           :key="tab.key"
           type="button"
           data-kubai-trigger

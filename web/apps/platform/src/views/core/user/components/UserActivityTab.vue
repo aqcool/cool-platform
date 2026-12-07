@@ -3,10 +3,10 @@ import { LogOut, RefreshCw } from 'lucide-vue-next';
 
 import { computed, onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import type { Account } from '@cool/api/types/core/v1/account';
-import type { LoginSession } from '@cool/api/types/core/v1/auth';
-import { listSessions, revokeSession } from '@cool/api/core/v1/auth';
-import { List as listLoginLogs, normalizeLoginLog } from '@cool/api/core/v1/login-log';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import type { LoginSession } from '@cool/api/types/polaris/v1/auth';
+import { listSessions, revokeSession } from '@cool/api/polaris/v1/auth';
+import { List as listLoginLogs, normalizeLoginLog } from '@cool/api/polaris/v1/login-log';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';

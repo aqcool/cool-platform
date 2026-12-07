@@ -909,11 +909,33 @@
             <div class="grid grid-cols-2 gap-3">
               <div class="space-y-1">
                 <span class="text-xs text-muted-foreground">最小值</span>
-                <Input v-model.number="policyDraft.min_length" type="number" min="1" max="64" />
+                <NumberField
+                  v-model="policyDraft.min_length"
+                  :min="1"
+                  :max="64"
+                  :format-options="{ useGrouping: false }"
+                >
+                  <NumberFieldContent>
+                    <NumberFieldDecrement />
+                    <NumberFieldInput />
+                    <NumberFieldIncrement />
+                  </NumberFieldContent>
+                </NumberField>
               </div>
               <div class="space-y-1">
                 <span class="text-xs text-muted-foreground">最大值</span>
-                <Input v-model.number="policyDraft.max_length" type="number" min="1" max="128" />
+                <NumberField
+                  v-model="policyDraft.max_length"
+                  :min="1"
+                  :max="128"
+                  :format-options="{ useGrouping: false }"
+                >
+                  <NumberFieldContent>
+                    <NumberFieldDecrement />
+                    <NumberFieldInput />
+                    <NumberFieldIncrement />
+                  </NumberFieldContent>
+                </NumberField>
               </div>
             </div>
           </div>
@@ -1004,10 +1026,10 @@ import {
   X,
 } from 'lucide-vue-next';
 
-import { listGroups } from '@cool/api/core/v1/group';
-import { listOAuthProviderConfigs } from '@cool/api/core/v1/oauth-provider';
-import { listRoles } from '@cool/api/core/v1/role';
-import { CAPTCHA_TYPE_OPTIONS } from '@cool/api/core/v1/site';
+import { listGroups } from '@cool/api/polaris/v1/group';
+import { listOAuthProviderConfigs } from '@cool/api/polaris/v1/oauth-provider';
+import { listRoles } from '@cool/api/polaris/v1/role';
+import { CAPTCHA_TYPE_OPTIONS } from '@cool/api/polaris/v1/site';
 import {
   DEFAULT_SIGNIN_METHODS,
   DEFAULT_USERNAME_POLICY,
@@ -1015,7 +1037,7 @@ import {
   type LoginConfig,
   type SignInMethodItem,
   type UsernamePolicy,
-} from '@cool/api/core/v1/configuration-schema';
+} from '@cool/api/polaris/v1/configuration-schema';
 import { CONFIG_GROUP_BASIC, CONFIG_GROUP_LOGIN } from '@cool/api/constants/configuration';
 import {
   fetchGroupConfig,
@@ -1044,6 +1066,13 @@ import {
 } from '@cool/ui/components/ui/dropdown-menu';
 import { FormControl, FormField, FormLabel } from '@cool/ui/components/ui/form';
 import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import {
   Select,

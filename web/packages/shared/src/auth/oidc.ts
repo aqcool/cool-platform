@@ -1,8 +1,27 @@
 import { base64url, createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
 import { configureApiAuth, type ApiTokenPair } from '@cool/api';
-import type { AuthorizeResponse, TokenRequest, TokenResponse } from '@cool/api/types/core/v1/oauth';
+import type { AuthorizeResponse, TokenRequest, TokenResponse } from '@cool/api/types/polaris/v1/oauth';
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '../store/mutation-types';
 import { storage } from '../utils/storage';
+
+export const WEB_CONSOLE_CLIENT_ID = 'app_0195a7e3c4b27d108f2a6c9e41b0d501';
+export const WEB_MINDCORE_CLIENT_ID = 'app_0195a7e3c4b27d108f2a6c9e41b0d502';
+export const FIRST_PARTY_CLIENT_IDS = new Set<string>([
+  WEB_CONSOLE_CLIENT_ID,
+  WEB_MINDCORE_CLIENT_ID,
+]);
+
+/** 判断是否为平台内置第一方应用（优先读取后端显式 is_builtin 标记） */
+export function isFirstPartyOAuthClient(client?: {
+  is_builtin?: boolean;
+  tenant_id?: string | number | null;
+  client_id?: string | null;
+} | null): boolean {
+  if (!client) return false;
+  if (client.is_builtin) return true;
+  if (!client.client_id) return false;
+  return Number(client.tenant_id || 0) === 0 && FIRST_PARTY_CLIENT_IDS.has(client.client_id);
+}
 
 export interface OidcClientOptions {
   clientId: string;
@@ -61,7 +80,7 @@ async function createPkceChallenge(verifier: string) {
 
 /**
  * 创建标准 OIDC Authorization Code + PKCE 客户端。
- * 既支持 Platform IdP 自身（web-console），也支持独立前端 App（如 web-mindcore）跳转 SSO。
+ * 既支持 Platform IdP 自身（Web 控制台），也支持独立前端 App（如 MindCore）跳转 SSO。
  */
 export function createOidcClient(options: OidcClientOptions): OidcClient {
   const {
@@ -264,7 +283,7 @@ export function setupAppApiAuth(options: SetupAppAuthOptions) {
             grant_type: 'refresh_token',
             refresh_token: refreshToken,
           })
-        : await fetch('/core/v1/auth/refresh', {
+        : await fetch('/v1/auth/refresh', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: refreshToken }),

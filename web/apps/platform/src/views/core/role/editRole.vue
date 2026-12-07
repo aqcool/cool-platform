@@ -128,7 +128,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { createRole, updateRole } from '@cool/api/core/v1/role';
+import { createRole, updateRole } from '@cool/api/polaris/v1/role';
 import {
   fromDatetimeLocalValue,
   newState,

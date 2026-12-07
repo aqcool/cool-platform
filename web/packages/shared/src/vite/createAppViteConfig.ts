@@ -23,7 +23,7 @@ export interface AppViteConfigOptions {
 
 function createDevApiProxy(): ProxyList {
   return [
-    ['/core/v1', 'http://127.0.0.1:8080'],
+    ['/v1', 'http://127.0.0.1:8080'],
     ['/mindcore/v1', 'http://127.0.0.1:8080'],
     ['/.well-known', 'http://127.0.0.1:8080'],
     ['/oauth', 'http://127.0.0.1:8080'],
@@ -52,11 +52,10 @@ function targetPort(target: string): string {
 function createProxy(list: ProxyList = []) {
   const ret: Record<string, ProxyOptions> = {};
   const directServicePorts: Record<string, string> = {
-    core: '8300',
     mindcore: '8400',
   };
   for (const [prefix, target] of list) {
-    const servicePrefix = prefix.match(/^\/(core|mindcore)\/v1$/)?.[1];
+    const servicePrefix = prefix.match(/^\/(mindcore)\/v1$/)?.[1];
     const isDirectServiceTarget =
       !!servicePrefix && targetPort(target) === directServicePorts[servicePrefix];
     ret[prefix] = {

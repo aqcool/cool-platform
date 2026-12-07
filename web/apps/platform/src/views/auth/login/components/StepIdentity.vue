@@ -115,7 +115,7 @@ import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
 import { Fingerprint, Loader2 } from 'lucide-vue-next';
-import { isWebAuthnSupported } from '@cool/api/core/v1/webauthn';
+import { isWebAuthnSupported } from '@cool/api/polaris/v1/webauthn';
 import { useUserStore } from '@cool/shared/store/modules/user';
 import OAuthGroup from './OAuthGroup.vue';
 

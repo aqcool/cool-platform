@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Loader2 } from 'lucide-vue-next'
-import { oauthBind, oauthLogin } from '@cool/api/core/v1/auth'
+import { oauthBind, oauthLogin } from '@cool/api/polaris/v1/auth'
 import { authorizeConsole } from '@/auth/oidc'
 
 const route = useRoute()

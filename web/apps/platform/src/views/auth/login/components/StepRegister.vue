@@ -120,7 +120,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { Loader2, ShieldCheck } from 'lucide-vue-next';
 import { authorizeConsole } from '@/auth/oidc';
-import { register, sendRegisterCode } from '@cool/api/core/v1/auth';
+import { register, sendRegisterCode } from '@cool/api/polaris/v1/auth';
 import { useUserStore } from '@cool/shared/store/modules/user';
 import { Button } from '@cool/ui/components/ui/button';
 import {

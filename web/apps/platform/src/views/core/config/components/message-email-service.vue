@@ -7,8 +7,8 @@ import {
   DEFAULT_EMAIL_TEMPLATES,
   EmailConfigSchema,
   type EmailConfig,
-} from '@cool/api/core/v1/configuration-schema';
-import { testEmailConfig } from '@cool/api/core/v1/configuration';
+} from '@cool/api/polaris/v1/configuration-schema';
+import { testEmailConfig } from '@cool/api/polaris/v1/configuration';
 import {
   fetchGroupConfig,
   saveGroupConfig,
@@ -23,6 +23,13 @@ import {
   DialogTitle,
 } from '@cool/ui/components/ui/dialog';
 import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@cool/ui/components/ui/radio-group';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
@@ -228,14 +235,19 @@ onMounted(() => {
 
               <div class="space-y-2">
                 <Label for="smtp-port">端口号</Label>
-                <Input
+                <NumberField
                   id="smtp-port"
-                  v-model.number="form.smtp_port"
-                  type="number"
-                  min="1"
-                  max="65535"
-                  placeholder="465"
-                />
+                  v-model="form.smtp_port"
+                  :min="1"
+                  :max="65535"
+                  :format-options="{ useGrouping: false }"
+                >
+                  <NumberFieldContent>
+                    <NumberFieldDecrement />
+                    <NumberFieldInput placeholder="465" />
+                    <NumberFieldIncrement />
+                  </NumberFieldContent>
+                </NumberField>
               </div>
 
               <div class="space-y-2 sm:col-span-2">

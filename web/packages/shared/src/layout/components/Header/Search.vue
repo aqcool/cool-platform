@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { watchEffect, computed, nextTick, ref, watch, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter, type RouteRecordNameGeneric } from 'vue-router';
 import useBoolean from '../../../composables/useBoolean';
 import { useMagicKeys, usePreferredReducedMotion } from '@vueuse/core';
+import { translateRouteTitle } from '../../../locale/index';
 import { useAsyncRouteStore } from '../../../store/modules/asyncRoute';
 import {
   CornerDownLeft,
@@ -41,6 +43,7 @@ const props = withDefaults(defineProps<Props>(), {
   variant: 'icon',
 });
 
+const { t } = useI18n();
 const routeStore = useAsyncRouteStore();
 const router = useRouter();
 const prefersReducedMotion = usePreferredReducedMotion();
@@ -57,13 +60,19 @@ const options = computed<MenuOption[]>(() => {
 
   return menusFlat.value
     .filter((item) => {
-      const title = (item.meta?.title || '').toLowerCase();
+      const translatedTitle = translateRouteTitle(item.meta?.title, item.name).toLowerCase();
+      const rawTitle = (item.meta?.title || '').toLowerCase();
       const name = String(item.name || '').toLowerCase();
       const path = (item.path || '').toLowerCase();
-      return title.includes(query) || name.includes(query) || path.includes(query);
+      return (
+        translatedTitle.includes(query) ||
+        rawTitle.includes(query) ||
+        name.includes(query) ||
+        path.includes(query)
+      );
     })
     .map((item) => ({
-      label: item.meta?.title || String(item.name || item.path || ''),
+      label: translateRouteTitle(item.meta?.title, item.name) || String(item.name || item.path || ''),
       value: item.path || '',
     }))
     .filter((item) => item.value);
@@ -202,13 +211,13 @@ function handleMouseEnter(index: number) {
     @click="openModal"
     role="button"
     tabindex="0"
-    aria-label="打开搜索"
+    :aria-label="t('layout.search.openSearch')"
     @keydown.enter="openModal"
     @keydown.space.prevent="openModal"
   >
     <div class="flex items-center gap-2">
       <KubaiIcon name="search" :size="16" surface="canvas" />
-      <span class="text-xs font-semibold">搜索菜单</span>
+      <span class="text-xs font-semibold">{{ t('layout.search.searchMenu') }}</span>
     </div>
     <Kbd>⌘+K</Kbd>
   </div>
@@ -232,7 +241,7 @@ function handleMouseEnter(index: number) {
     data-kubai-trigger
     class="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     :class="[showModal ? 'opacity-0 pointer-events-none' : '']"
-    aria-label="打开搜索"
+    :aria-label="t('layout.search.openSearch')"
     @click="openModal"
   >
     <KubaiIcon name="search" :size="16" surface="canvas" />
@@ -241,8 +250,8 @@ function handleMouseEnter(index: number) {
 
   <CommandDialog
     :open="showModal"
-    title="快速搜索"
-    description="搜索页面、功能或路径"
+    :title="t('layout.search.quickSearch')"
+    :description="t('layout.search.description')"
     command-class="rounded-xl"
     content-class="border-border/60 shadow-2xl"
     @update:open="(open) => !open && handleClose()"
@@ -259,7 +268,7 @@ function handleMouseEnter(index: number) {
         <input
           v-model="searchQuery"
           type="search"
-          placeholder="搜索页面、功能或路径..."
+          :placeholder="t('layout.search.placeholder')"
           class="h-full w-full border-0 bg-transparent text-sm shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-0"
           autofocus
         />
@@ -285,8 +294,8 @@ function handleMouseEnter(index: number) {
             <KubaiIcon name="search" :size="20" surface="surface" trigger="hover" class="text-muted-foreground" />
           </div>
           <div class="space-y-1">
-            <p class="text-sm font-medium">未找到匹配结果</p>
-            <p class="text-xs text-muted-foreground">尝试使用其他关键词搜索</p>
+            <p class="text-sm font-medium">{{ t('layout.search.noMatch') }}</p>
+            <p class="text-xs text-muted-foreground">{{ t('layout.search.tryOther') }}</p>
           </div>
         </div>
       </div>
@@ -305,27 +314,27 @@ function handleMouseEnter(index: number) {
             />
           </div>
           <div class="space-y-1">
-            <p class="text-sm font-semibold">快速导航</p>
+            <p class="text-sm font-semibold">{{ t('layout.search.quickNav') }}</p>
             <p class="max-w-xs text-xs leading-relaxed text-muted-foreground">
-              输入关键词，快速跳转到任意页面或功能
+              {{ t('layout.search.quickNavDesc') }}
             </p>
           </div>
           <div class="mt-1 flex items-center gap-5 text-xs text-muted-foreground">
             <div class="flex items-center gap-1.5">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
-              <span>导航</span>
+              <span>{{ t('layout.search.navigate') }}</span>
             </div>
             <div class="flex items-center gap-1.5">
               <Kbd>↵</Kbd>
-              <span>选择</span>
+              <span>{{ t('layout.search.select') }}</span>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 搜索结果 -->
-      <CommandGroup v-else heading="搜索结果" class="px-2 py-2">
+      <CommandGroup v-else :heading="t('layout.search.results')" class="px-2 py-2">
         <CommandItem
           v-for="(option, index) in options"
           :key="option.value"
@@ -384,12 +393,12 @@ function handleMouseEnter(index: number) {
     <div class="flex items-center gap-4 bg-muted/25 px-4 py-2.5 text-xs text-muted-foreground">
       <span class="inline-flex items-center gap-1.5">
         <CornerDownLeft class="size-3.5" />
-        选择
+        {{ t('layout.search.select') }}
       </span>
       <span class="inline-flex items-center gap-1.5">
         <ArrowUp class="size-3.5" />
         <ArrowDown class="size-3.5" />
-        导航
+        {{ t('layout.search.navigate') }}
       </span>
     </div>
   </CommandDialog>

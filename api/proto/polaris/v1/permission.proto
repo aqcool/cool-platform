@@ -1,0 +1,230 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+// Permission 权限
+message Permission {
+  int64 id = 1;
+  string name = 2;
+  string code = 3;
+  int64 group_id = 4;
+  // The type of the permission. 1: view, 2: create, 3: edit, 4: delete, 5: other.
+  int32 type = 5;
+  string resource = 6;
+  string action = 7;
+  string path = 8;
+  string method = 9;
+  string description = 10;
+  int32 sort = 11;
+  // The status. 0: disabled, 1: enabled.
+  int32 status = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  int64 tenant_id = 15;
+  int64 app_id = 16;
+}
+
+// PermissionGroup 权限分组（仅用于后台目录分类与角色赋权时的快速定位与勾选，不参与运行时鉴权）
+message PermissionGroup {
+  int64 id = 1;
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  int32 sort = 5;
+  reserved 6;
+  reserved "status";
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  int64 tenant_id = 9;
+  int64 app_id = 10;
+}
+
+// ============== Permission Request/Response ==============
+
+message ListPermissionsResponse {
+  repeated Permission items = 1;
+  int32 total = 2;
+}
+
+message CreatePermissionRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string code = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 group_id = 3;
+  int32 type = 4;
+  string resource = 5;
+  string action = 6;
+  string path = 7;
+  string method = 8;
+  string description = 9;
+  int32 sort = 10;
+  int32 status = 11;
+  int64 app_id = 12;
+}
+
+message UpdatePermissionRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string code = 3;
+  int64 group_id = 4;
+  int32 type = 5;
+  string resource = 6;
+  string action = 7;
+  string path = 8;
+  string method = 9;
+  string description = 10;
+  int32 sort = 11;
+  int32 status = 12;
+  int64 app_id = 13;
+}
+
+message DeletePermissionRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetPermissionRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListPermissionsRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  //
+  // More detail in [AIP-160](https://google.aip.dev/160).
+  string filter = 3;
+  //
+  // Example: `sort desc`.
+  string order_by = 4;
+  optional int64 app_id = 5;
+}
+
+// ============== PermissionGroup Request/Response ==============
+
+message ListPermissionGroupsResponse {
+  repeated PermissionGroup items = 1;
+  int32 total = 2;
+}
+
+message CreatePermissionGroupRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string code = 2 [(google.api.field_behavior) = REQUIRED];
+  string description = 3;
+  int32 sort = 4;
+  reserved 5;
+  reserved "status";
+  int64 app_id = 6;
+}
+
+message UpdatePermissionGroupRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  int32 sort = 5;
+  reserved 6;
+  reserved "status";
+  int64 app_id = 7;
+}
+
+message DeletePermissionGroupRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetPermissionGroupRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListPermissionGroupsRequest {
+  int32 page_size = 1;
+  int32 page = 2;
+  //
+  // More detail in [AIP-160](https://google.aip.dev/160).
+  string filter = 3;
+  //
+  // Example: `sort desc`.
+  string order_by = 4;
+  optional int64 app_id = 5;
+}
+
+// PermissionService 统一的权限服务
+service PermissionService {
+  // ============== Permission 方法 ==============
+
+  // CreatePermission creates a new permission.
+  rpc CreatePermission(CreatePermissionRequest) returns (Permission) {
+    option (google.api.http) = {
+      post: "/v1/permission/create"
+      body: "*"
+    };
+  }
+  // UpdatePermission updates an existing permission.
+  rpc UpdatePermission(UpdatePermissionRequest) returns (Permission) {
+    option (google.api.http) = {
+      post: "/v1/permission/update"
+      body: "*"
+    };
+  }
+  // DeletePermission deletes a permission by ID.
+  rpc DeletePermission(DeletePermissionRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/permission/delete"
+      body: "*"
+    };
+  }
+  // GetPermission retrieves a permission by ID.
+  rpc GetPermission(GetPermissionRequest) returns (Permission) {
+    option (google.api.http) = {
+      get: "/v1/permission/detail"
+    };
+  }
+  // ListPermissions returns a list of permissions.
+  rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/permission/list"
+    };
+  }
+
+  // ============== PermissionGroup 方法 ==============
+
+  // CreatePermissionGroup creates a new permission group.
+  rpc CreatePermissionGroup(CreatePermissionGroupRequest) returns (PermissionGroup) {
+    option (google.api.http) = {
+      post: "/v1/permission/group/create"
+      body: "*"
+    };
+  }
+  // UpdatePermissionGroup updates an existing permission group.
+  rpc UpdatePermissionGroup(UpdatePermissionGroupRequest) returns (PermissionGroup) {
+    option (google.api.http) = {
+      post: "/v1/permission/group/update"
+      body: "*"
+    };
+  }
+  // DeletePermissionGroup deletes a permission group by ID.
+  rpc DeletePermissionGroup(DeletePermissionGroupRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/permission/group/delete"
+      body: "*"
+    };
+  }
+  // GetPermissionGroup retrieves a permission group by ID.
+  rpc GetPermissionGroup(GetPermissionGroupRequest) returns (PermissionGroup) {
+    option (google.api.http) = {
+      get: "/v1/permission/group/detail"
+    };
+  }
+  // ListPermissionGroups returns a list of permission groups.
+  rpc ListPermissionGroups(ListPermissionGroupsRequest) returns (ListPermissionGroupsResponse) {
+    option (google.api.http) = {
+      get: "/v1/permission/group/list"
+    };
+  }
+}

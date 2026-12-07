@@ -22,7 +22,12 @@ import {
   regenerateOAuthClientSecret,
   type CreateOAuthClientResponse,
   type OAuthClient,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
+import {
+  isFirstPartyOAuthClient,
+  WEB_CONSOLE_CLIENT_ID,
+  WEB_MINDCORE_CLIENT_ID,
+} from '@cool/shared/auth/oidc';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Dialog,
@@ -69,8 +74,6 @@ const ICON_TONE_CLASSES: Record<IconTone, string> = {
     'border border-zinc-900/10 bg-gradient-to-br from-zinc-900/10 to-zinc-900/[0.02] text-zinc-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:border-white/15 dark:from-white/12 dark:to-white/5 dark:text-zinc-100 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]',
 };
 
-const FIRST_PARTY_IDS = new Set(['web-console', 'web-mindcore']);
-
 const THIRD_PARTY_GUIDE_CARDS: Array<{
   appType: ThirdPartyTypeKey;
   title: string;
@@ -102,7 +105,7 @@ const THIRD_PARTY_GUIDE_CARDS: Array<{
 ];
 
 function isBuiltin(record: OAuthClient) {
-  return Number(record.tenant_id) === 0 && FIRST_PARTY_IDS.has(record.client_id);
+  return isFirstPartyOAuthClient(record);
 }
 
 function resolveAppMeta(record: OAuthClient): {
@@ -129,10 +132,10 @@ function resolveAppMeta(record: OAuthClient): {
     tone = 'amber';
   }
 
-  if (record.client_id === 'web-mindcore') {
+  if (record.client_id === WEB_MINDCORE_CLIENT_ID) {
     iconKey = 'mindcore';
     tone = 'indigo';
-  } else if (record.client_id === 'web-console') {
+  } else if (record.client_id === WEB_CONSOLE_CLIENT_ID) {
     iconKey = 'console';
     tone = 'slate';
   }

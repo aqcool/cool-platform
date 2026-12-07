@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useClipboard, watchDebounced } from '@vueuse/core';
 import { Copy, Search } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { getLogList, normalizeAdminEvent, viewLog } from '@cool/api/core/v1/log';
+import { getLogList, normalizeAdminEvent, viewLog } from '@cool/api/polaris/v1/log';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
 import {
@@ -14,12 +14,12 @@ import {
   SelectValue,
 } from '@cool/ui/components/ui/select';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@cool/ui/components/ui/sheet';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@cool/ui/components/ui/dialog';
 import {
   Table,
   TableBody,
@@ -300,10 +300,10 @@ async function handleCopyTraceId(traceId: string) {
       </div>
     </div>
 
-    <Sheet v-model:open="detailOpen">
-      <SheetContent class="flex flex-col gap-0 p-0 sm:max-w-lg">
-        <SheetHeader class="border-b border-[var(--hairline)] px-6 py-4 pr-12">
-          <SheetTitle class="flex items-center gap-2 text-base font-semibold">
+    <Dialog v-model:open="detailOpen">
+      <DialogContent class="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader class="shrink-0 border-b border-[var(--hairline)] px-6 py-4 pr-12 text-left">
+          <DialogTitle class="flex items-center gap-2 text-base font-semibold">
             <span
               v-if="detailRecord"
               :class="`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getOperationTagClass(detailRecord.operationType)}`"
@@ -313,16 +313,16 @@ async function handleCopyTraceId(traceId: string) {
             <span class="break-all text-sm font-medium text-foreground">
               {{ detailRecord?.summary || detailRecord?.eventType || '变更详情' }}
             </span>
-          </SheetTitle>
-          <SheetDescription class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          </DialogTitle>
+          <DialogDescription class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             <span v-if="detailRecord?.eventType" class="font-mono text-muted-foreground">
               {{ detailRecord.eventType }}
             </span>
             <span v-if="detailRecord?.createdAt" class="font-mono tabular-nums text-muted-foreground">
               {{ detailRecord.createdAt }}
             </span>
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <div v-if="detailRecord" class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <dl class="grid grid-cols-[80px_1fr] gap-x-4 gap-y-2.5 text-sm">
@@ -375,7 +375,7 @@ async function handleCopyTraceId(traceId: string) {
             <pre class="max-h-80 overflow-auto rounded-lg border border-[var(--hairline)] bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">{{ JSON.stringify(detailRecord.representation, null, 2) }}</pre>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

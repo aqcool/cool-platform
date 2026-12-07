@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { Plus, Search } from 'lucide-vue-next';
-import type { OAuthClient } from '@cool/api/core/v1/oauth-client';
+import type { OAuthClient } from '@cool/api/polaris/v1/oauth-client';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
 import { usePermission } from '@cool/shared/composables/usePermission';

@@ -77,7 +77,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { watchDebounced } from '@vueuse/core';
 import { usePagination } from 'alova/client';
 import { Search, X } from 'lucide-vue-next';
-import { List, normalizeLoginLog } from '@cool/api/core/v1/login-log';
+import { List, normalizeLoginLog } from '@cool/api/polaris/v1/login-log';
 import { Button } from '@cool/ui/components/ui/button';
 import { DataTable } from '@cool/ui/components/ui/data-table';
 import { Input } from '@cool/ui/components/ui/input';

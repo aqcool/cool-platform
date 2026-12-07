@@ -108,7 +108,7 @@ import {
   fetchGroupConfig,
   saveGroupConfig,
 } from '@cool/shared/composables/useCoreConfiguration';
-import { StorageConfigSchema } from '@cool/api/core/v1/configuration-schema';
+import { StorageConfigSchema } from '@cool/api/polaris/v1/configuration-schema';
 import { Input } from '@cool/ui/components/ui/input';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
 import { Switch } from '@cool/ui/components/ui/switch';

@@ -18,6 +18,7 @@ import (
 	"github.com/aqcool/cool-platform/app/gateway/proxy"
 	"github.com/aqcool/cool-platform/app/gateway/proxy/debug"
 	"github.com/aqcool/cool-platform/app/gateway/server"
+	pkgAuthn "github.com/aqcool/cool-platform/pkg/authn"
 
 	_ "net/http/pprof"
 
@@ -99,6 +100,11 @@ func makeDiscovery() registry.Discovery {
 
 func main() {
 	flag.Parse()
+
+	if err := pkgAuthn.InitDefaultInternalTokenCodec(); err != nil {
+		slog.Error("failed to init internal JWT", "error", err)
+		os.Exit(1)
+	}
 
 	clientFactory := client.NewFactory(makeDiscovery())
 	p, err := proxy.New(clientFactory, middleware.Create)

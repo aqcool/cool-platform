@@ -449,7 +449,7 @@
   --text-eyebrow: #A8A29E;
   --accent-soft: rgba(180, 83, 9, 0.09);
   --hairline: rgba(28, 25, 23, 0.07);
-  --brand-bg: #292524;
+  --brand-bg: #B45309;
   --brand-fg: #FFFFFF;
   --background: #FFFFFF;
   --foreground: #1C1917;
@@ -457,13 +457,13 @@
   --card-foreground: #1C1917;
   --popover: #FFFFFF;
   --popover-foreground: #1C1917;
-  --primary: #292524;
+  --primary: #B45309;
   --primary-foreground: #FFFFFF;
   --secondary: #F5F5F4;
   --secondary-foreground: #1C1917;
   --muted: #F5F5F4;
   --muted-foreground: #78716C;
-  --accent: #F5F5F4;
+  --accent: #F5EFE6;
   --accent-foreground: #1C1917;
   --border: #E7E5E4;
   --input: #E7E5E4;

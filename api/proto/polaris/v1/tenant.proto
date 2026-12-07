@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+message Tenant {
+  reserved 8;
+  reserved "max_storage";
+
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  string logo = 4;
+  // The type of the tenant. 1: enterprise, 2: individual.
+  int32 type = 5;
+  // The status of the tenant. 1: normal, 2: suspended, 3: deleted.
+  int32 status = 6;
+  int32 max_users = 7;
+  google.protobuf.Timestamp expire_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message ListTenantsResponse {
+  repeated Tenant items = 1;
+  int32 total = 2;
+}
+
+service TenantService {
+  // CreateTenant creates a new tenant.
+  rpc CreateTenant(CreateTenantRequest) returns (Tenant) {
+    option (google.api.http) = {
+      post: "/v1/tenant/create"
+      body: "*"
+    };
+  }
+
+  // GetTenant retrieves a tenant by ID.
+  rpc GetTenant(GetTenantRequest) returns (Tenant) {
+    option (google.api.http) = {
+      get: "/v1/tenant/detail"
+    };
+  }
+
+  // GetTenantBySlug retrieves a tenant by slug.
+  rpc GetTenantBySlug(GetTenantBySlugRequest) returns (Tenant) {
+    option (google.api.http) = {
+      get: "/v1/tenant/by-slug"
+    };
+  }
+
+  // ListTenants returns a list of tenants.
+  rpc ListTenants(ListTenantsRequest) returns (ListTenantsResponse) {
+    option (google.api.http) = {
+      get: "/v1/tenant/list"
+    };
+  }
+
+  // UpdateTenant updates an existing tenant.
+  rpc UpdateTenant(UpdateTenantRequest) returns (Tenant) {
+    option (google.api.http) = {
+      post: "/v1/tenant/update"
+      body: "*"
+    };
+  }
+
+  // UpdateTenantStatus updates the status of a tenant.
+  rpc UpdateTenantStatus(UpdateTenantStatusRequest) returns (Tenant) {
+    option (google.api.http) = {
+      post: "/v1/tenant/update-status"
+      body: "*"
+    };
+  }
+
+  // DeleteTenant deletes a tenant by ID.
+  rpc DeleteTenant(DeleteTenantRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/tenant/delete"
+      body: "*"
+    };
+  }
+}
+
+message CreateTenantRequest {
+  reserved 6;
+  reserved "max_storage";
+
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string slug = 2 [(google.api.field_behavior) = REQUIRED];
+  string logo = 3;
+  int32 type = 4;
+  int32 max_users = 5;
+  google.protobuf.Timestamp expire_at = 7;
+}
+
+message GetTenantRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetTenantBySlugRequest {
+  string slug = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListTenantsRequest {
+  int32 page_size = 2;
+  int32 page = 1;
+  //
+  // More detail in [AIP-160](https://google.aip.dev/160).
+  string filter = 3;
+  //
+  // Example: `created_at desc`.
+  string order_by = 4;
+}
+
+message UpdateTenantRequest {
+  reserved 6;
+  reserved "max_storage";
+
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
+  string slug = 3;
+  string logo = 4;
+  int32 max_users = 5;
+  google.protobuf.Timestamp expire_at = 7;
+}
+
+message UpdateTenantStatusRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Required. The status of the tenant. 1: normal, 2: suspended, 3: deleted.
+  int32 status = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteTenantRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}

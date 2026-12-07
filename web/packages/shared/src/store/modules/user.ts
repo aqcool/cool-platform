@@ -13,13 +13,13 @@ import {
   login as loginApi,
   logout as logoutApi,
   switchTenant as switchTenantApi,
-} from '@cool/api/core/v1/auth';
+} from '@cool/api/polaris/v1/auth';
 import { registerTokenSync } from '@cool/api/shared/alova';
-import { getProfile, getAccess } from '@cool/api/core/v1/account';
-import type { Account } from '@cool/api/types/core/v1/account';
+import { getProfile, getAccess } from '@cool/api/polaris/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
 import type { ApiId } from '@cool/api/common-types';
-import type { AuthLoginResponse, VerificationCodeType } from '@cool/api/types/core/v1/auth';
-import type { LoginConfig } from '@cool/api/core/v1/configuration-schema';
+import type { AuthLoginResponse, VerificationCodeType } from '@cool/api/types/polaris/v1/auth';
+import type { LoginConfig } from '@cool/api/polaris/v1/configuration-schema';
 import { CONFIG_GROUP_BASIC } from '@cool/api/constants/configuration';
 
 const Storage = createStorage({ storage: localStorage });

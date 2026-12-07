@@ -10,14 +10,23 @@
     "restriction": "off"
   },
   "rules": {
-    "no-unused-vars": "off",
+    "no-unused-vars": ["error", { "caughtErrors": "none", "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "no-unused-expressions": "error",
     "typescript/no-unused-vars": "off",
     "typescript/no-explicit-any": "off",
     "typescript/no-empty-function": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-use-before-define": "off",
     "typescript/ban-ts-comment": "off",
-    "typescript/no-this-alias": "error"
+    "typescript/no-this-alias": "error",
+    "no-debugger": "error",
+    "no-alert": "error",
+    "no-var": "error",
+    "vue/no-deprecated-destroyed-lifecycle": "error",
+    "vue/no-export-in-script-setup": "error",
+    "vue/no-lifecycle-after-await": "error",
+    "vue/no-this-in-before-route-enter": "error",
+    "vue/no-arrow-functions-in-watch": "error"
   },
   "ignorePatterns": [
     "**/*.sh",

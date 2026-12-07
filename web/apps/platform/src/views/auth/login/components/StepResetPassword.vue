@@ -82,7 +82,7 @@ import { toast } from 'vue-sonner';
 import { Loader2 } from 'lucide-vue-next';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
-import { resetPassword, sendResetCode } from '@cool/api/core/v1/auth';
+import { resetPassword, sendResetCode } from '@cool/api/polaris/v1/auth';
 
 const props = defineProps<{
   initialIdentity?: string;

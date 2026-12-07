@@ -2,7 +2,7 @@
 import { defineAsyncComponent, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Plus, Search } from 'lucide-vue-next';
-import { listOAuthClients, type OAuthClient } from '@cool/api/core/v1/oauth-client';
+import { listOAuthClients, type OAuthClient } from '@cool/api/polaris/v1/oauth-client';
 import { Button } from '@cool/ui/components/ui/button';
 import { Input } from '@cool/ui/components/ui/input';
 import {

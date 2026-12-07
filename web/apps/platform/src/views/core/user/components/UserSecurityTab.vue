@@ -3,13 +3,14 @@ import { RefreshCw } from 'lucide-vue-next';
 
 import { onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import type { Account } from '@cool/api/types/core/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import { resetAccountMFA } from '@cool/api/polaris/v1/account';
 import {
   listClientAuthorizations,
   listOAuthClients,
   revokeClientAuthorization,
   type OAuthAuthorization,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
@@ -24,10 +25,15 @@ import {
 import { useConfirm } from '@cool/shared/composables/useConfirm';
 
 const props = defineProps<{ account: Account; lockedUntil: Date | null }>();
-const emit = defineEmits<{ (e: 'unlock'): void; (e: 'reset-password'): void }>();
+const emit = defineEmits<{
+  (e: 'unlock'): void;
+  (e: 'reset-password'): void;
+  (e: 'mfa-reset'): void;
+}>();
 
 const confirm = useConfirm();
 const appsLoading = ref(false);
+const mfaResetting = ref(false);
 const authorizedApps = ref<OAuthAuthorization[]>([]);
 
 // 后端暂无「按用户查询授权」接口，当前按应用逐个拉取后在前端过滤；应用数量增长后应替换为专用接口。
@@ -49,6 +55,26 @@ async function loadAuthorizedApps() {
     toast.error(error?.message || '加载已授权应用失败');
   } finally {
     appsLoading.value = false;
+  }
+}
+
+async function handleResetMFA() {
+  const ok = await confirm.show({
+    title: '重置两步验证 (MFA)',
+    content: `确定要强制重置「${props.account.real_name || props.account.username}」的两步验证吗？此操作将清空其 TOTP 绑定与恢复码，并强制下线所有已登录会话。`,
+    confirmText: '确认重置',
+    cancelText: '取消',
+  });
+  if (!ok) return;
+  mfaResetting.value = true;
+  try {
+    await resetAccountMFA(props.account.id);
+    toast.success('已重置该用户的两步验证并下线其所有会话');
+    emit('mfa-reset');
+  } catch (error: any) {
+    toast.error(error?.message || '重置两步验证失败');
+  } finally {
+    mfaResetting.value = false;
   }
 }
 
@@ -143,11 +169,31 @@ onMounted(loadAuthorizedApps);
         <div class="flex items-center justify-between gap-4 px-5 py-4">
           <div class="space-y-1">
             <div class="text-sm font-medium text-foreground">两步验证 (MFA)</div>
-            <div class="text-xs text-muted-foreground">
-              支持基于 TOTP 验证器应用的二次登录校验
+            <div class="flex items-center gap-2 text-xs text-muted-foreground">
+              <span
+                :class="account.totp_enabled ? 'bg-emerald-500' : 'bg-muted-foreground/40'"
+                class="size-1.5 rounded-full"
+              />
+              <span>
+                {{
+                  account.totp_enabled
+                    ? '已绑定基于 TOTP 验证器应用的两步验证；如设备丢失可由管理员强制重置'
+                    : '未绑定，用户可在个人账户中心自助绑定 TOTP 验证器'
+                }}
+              </span>
             </div>
           </div>
-          <span class="shrink-0 text-xs text-muted-foreground">用户自助绑定</span>
+          <Button
+            v-if="account.totp_enabled"
+            variant="outline"
+            size="sm"
+            class="h-8 shrink-0 text-destructive hover:text-destructive"
+            :disabled="mfaResetting"
+            @click="handleResetMFA"
+          >
+            {{ mfaResetting ? '重置中...' : '重置 MFA' }}
+          </Button>
+          <span v-else class="shrink-0 text-xs text-muted-foreground">用户自助绑定</span>
         </div>
       </div>
     </section>

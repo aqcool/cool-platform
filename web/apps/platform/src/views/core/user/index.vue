@@ -17,8 +17,8 @@ import { watchDebounced } from '@vueuse/core';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { usePagination } from 'alova/client';
-import type { Account } from '@cool/api/types/core/v1/account';
-import { deleteAccount, listAccounts, resendAccountInvite, unlockAccount } from '@cool/api/core/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import { deleteAccount, listAccounts, resendAccountInvite, unlockAccount } from '@cool/api/polaris/v1/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -393,7 +393,7 @@ onMounted(() => {
             children-field="children"
             clearable
             placeholder="全部用户组"
-            class="w-40"
+            class="h-8 w-40 text-xs"
           />
 
           <TreeSelect
@@ -405,11 +405,11 @@ onMounted(() => {
             children-field="children"
             clearable
             placeholder="全部角色"
-            class="w-36"
+            class="h-8 w-36 text-xs"
           />
 
           <Select v-model="searchForm.status">
-          <SelectTrigger id="search-status" class="h-8 w-28 text-xs">
+          <SelectTrigger id="search-status" size="sm" class="w-28 text-xs">
             <SelectValue placeholder="全部状态" />
           </SelectTrigger>
           <SelectContent>
@@ -636,7 +636,7 @@ onMounted(() => {
         <div class="text-xs tabular-nums text-muted-foreground">共 {{ total ?? 0 }} 条</div>
         <div class="flex items-center gap-3">
           <Select :model-value="String(pageSize)" @update:model-value="handlePageSizeChange">
-            <SelectTrigger class="h-7 w-20 text-xs">
+            <SelectTrigger size="sm" class="w-fit min-w-[92px] gap-1.5 px-2.5 text-xs tabular-nums data-[size=sm]:h-7">
               <SelectValue :placeholder="`${pageSize} / 页`" />
             </SelectTrigger>
             <SelectContent side="top">

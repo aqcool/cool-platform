@@ -1,7 +1,7 @@
 /**
  * MindCore v1 API
  *
- * 与 @/api/core/v1 相同：存在同名符号时，请从具体模块导入，例如：
+ * 与 @/api/polaris/v1 相同：存在同名符号时，请从具体模块导入，例如：
  *   import { GetAgent } from './agent';
  *   import { CreateAgent } from './agent';
  *

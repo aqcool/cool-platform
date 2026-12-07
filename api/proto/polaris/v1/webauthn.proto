@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package polaris.v1;
+
+option go_package = "github.com/aqcool/cool-platform/api/polaris/v1;v1";
+option java_multiple_files = true;
+option java_package = "api.polaris.v1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// WebAuthNService 提供标准 Passkey（FIDO2 / WebAuthN）注册、登录验证与凭证管理能力。
+service WebAuthNService {
+  // StartRegistration 开始添加通行密钥
+  rpc StartRegistration(StartRegistrationRequest) returns (StartRegistrationResponse) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/register/start"
+      body: "*"
+    };
+  }
+
+  // FinishRegistration 完成添加通行密钥并保存公钥凭证
+  rpc FinishRegistration(FinishRegistrationRequest) returns (FinishRegistrationResponse) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/register/finish"
+      body: "*"
+    };
+  }
+
+  // StartAuthentication 开始通行密钥验证（支持一键免密登录或 2FA 验证）
+  rpc StartAuthentication(StartAuthenticationRequest) returns (StartAuthenticationResponse) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/authenticate/start"
+      body: "*"
+    };
+  }
+
+  // FinishAuthentication 完成通行密钥签名验证并签发会话令牌
+  rpc FinishAuthentication(FinishAuthenticationRequest) returns (FinishAuthenticationResponse) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/authenticate/finish"
+      body: "*"
+    };
+  }
+
+  // ListCredentials 列出当前账号的通行密钥
+  rpc ListCredentials(google.protobuf.Empty) returns (ListCredentialsResponse) {
+    option (google.api.http) = {get: "/v1/webauthn/credentials"};
+  }
+
+  // UpdateCredential 重命名通行密钥
+  rpc UpdateCredential(UpdateCredentialRequest) returns (UpdateCredentialResponse) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/credentials/update"
+      body: "*"
+    };
+  }
+
+  // DeleteCredential 删除通行密钥
+  rpc DeleteCredential(DeleteCredentialRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/webauthn/credentials/delete"
+      body: "*"
+    };
+  }
+}
+
+message StartRegistrationRequest {
+  // 可选。预设名称，留空时由服务端按浏览器与系统自动命名
+  string display_name = 1;
+}
+
+message StartRegistrationResponse {
+  string challenge_id = 1;
+  string creation_options = 2;
+}
+
+message FinishRegistrationRequest {
+  string challenge_id = 1;
+  string credential_json = 2;
+  string display_name = 3;
+}
+
+message FinishRegistrationResponse {
+  Credential credential = 1;
+}
+
+message StartAuthenticationRequest {
+  // 可选。用户名、邮箱或手机号；留空表示可发现通行密钥免密登录
+  string identity = 1;
+  // 可选。密码验证后的渐进式登录流程令牌（2FA 环节必传）
+  string login_session_token = 2;
+}
+
+message StartAuthenticationResponse {
+  string challenge_id = 1;
+  string request_options = 2;
+}
+
+message FinishAuthenticationRequest {
+  string challenge_id = 1;
+  string credential_json = 2;
+  string login_session_token = 3;
+}
+
+message FinishAuthenticationResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string token_type = 3;
+  int64 expires_in = 4;
+  string session_id = 5;
+}
+
+message ListCredentialsResponse {
+  repeated Credential credentials = 1;
+}
+
+message Credential {
+  int64 id = 1;
+  string display_name = 2;
+  repeated string transports = 3;
+  google.protobuf.Timestamp last_used_at = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message UpdateCredentialRequest {
+  int64 id = 1;
+  string display_name = 2;
+}
+
+message UpdateCredentialResponse {
+  Credential credential = 1;
+}
+
+message DeleteCredentialRequest {
+  int64 id = 1;
+}

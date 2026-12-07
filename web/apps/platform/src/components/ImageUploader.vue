@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { uploadAsset, type AssetCategory } from '@cool/api/core/v1/asset';
+import { uploadAsset, type AssetCategory } from '@cool/api/polaris/v1/asset';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/png',

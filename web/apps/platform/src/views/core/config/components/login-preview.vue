@@ -12,7 +12,7 @@ import {
   Smartphone,
   Sun,
 } from 'lucide-vue-next';
-import type { LoginConfig } from '@cool/api/core/v1/configuration-schema';
+import type { LoginConfig } from '@cool/api/polaris/v1/configuration-schema';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Dialog,

@@ -3,7 +3,12 @@
     <div>
       <h3 class="text-base font-semibold text-foreground">请设置新密码</h3>
       <p class="mt-1 text-xs text-muted-foreground">
-        为了您的账号安全，当前账号（<span class="font-medium text-foreground">{{ displayIdentity }}</span>）需要修改密码后继续登录
+        <template v-if="reasonMessage">
+          {{ reasonMessage }}（<span class="font-medium text-foreground">{{ displayIdentity }}</span>）
+        </template>
+        <template v-else>
+          为了您的账号安全，当前账号（<span class="font-medium text-foreground">{{ displayIdentity }}</span>）需要修改密码后继续登录
+        </template>
       </p>
     </div>
 
@@ -55,6 +60,7 @@ import { Input } from '@cool/ui/components/ui/input';
 
 defineProps<{
   displayIdentity: string;
+  reasonMessage?: string;
   loading: boolean;
   brandButtonStyle?: Record<string, string>;
 }>();

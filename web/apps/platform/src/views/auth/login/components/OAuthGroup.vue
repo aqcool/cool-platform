@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { listOAuthProviders } from '@cool/api/core/v1/auth';
+import { listOAuthProviders } from '@cool/api/polaris/v1/auth';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@cool/ui/components/ui/tooltip';
 import githubIcon from '@/assets/social/github.png';
 import dingtalkIcon from '@/assets/social/dingtalk.png';

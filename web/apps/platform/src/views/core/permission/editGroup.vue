@@ -16,7 +16,7 @@ import {
 } from '@cool/ui/components/ui/dialog';
 import { Separator } from '@cool/ui/components/ui/separator';
 import { NumberField, NumberFieldInput } from '@cool/ui/components/ui/number-field';
-import { createPermissionGroup, updatePermissionGroup } from '@cool/api/core/v1/permission';
+import { createPermissionGroup, updatePermissionGroup } from '@cool/api/polaris/v1/permission';
 import { PermissionGroupState, newPermissionGroupState } from './model';
 
 const props = withDefaults(

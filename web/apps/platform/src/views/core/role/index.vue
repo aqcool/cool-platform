@@ -113,8 +113,8 @@ import { RouterLink, useRouter } from 'vue-router';
 import { useClipboard } from '@vueuse/core';
 import { EllipsisVertical } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { deleteRole, listRoles } from '@cool/api/core/v1/role';
-import type { Role } from '@cool/api/types/core/v1/role';
+import { deleteRole, listRoles } from '@cool/api/polaris/v1/role';
+import type { Role } from '@cool/api/types/polaris/v1/role';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
 import { usePermission } from '@cool/shared/composables/usePermission';
 import { Badge } from '@cool/ui/components/ui/badge';
@@ -170,7 +170,7 @@ const visibleRoles = computed(() => {
 });
 
 function canDeleteRole(record: Role) {
-  return String(record.id) !== '1' && canDelete.value;
+  return !record.is_builtin && String(record.id) !== '1' && canDelete.value;
 }
 
 function openRoleDetail(record: Role) {

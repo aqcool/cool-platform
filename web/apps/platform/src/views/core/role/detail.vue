@@ -5,9 +5,9 @@ import { useRequest } from 'alova/client';
 import { useClipboard } from '@vueuse/core';
 import { ChevronDown, ChevronRight, Copy, Trash2 } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { listOAuthClients, type OAuthClient } from '@cool/api/core/v1/oauth-client';
-import { deleteRole, getRole } from '@cool/api/core/v1/role';
-import type { Role } from '@cool/api/types/core/v1/role';
+import { listOAuthClients, type OAuthClient } from '@cool/api/polaris/v1/oauth-client';
+import { deleteRole, getRole } from '@cool/api/polaris/v1/role';
+import type { Role } from '@cool/api/types/polaris/v1/role';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
 import { usePermission } from '@cool/shared/composables/usePermission';
 import { Badge } from '@cool/ui/components/ui/badge';
@@ -45,7 +45,9 @@ watch(
 );
 
 const canEdit = computed(() => hasPermission(['core.role.update_role']));
-const canDelete = computed(() => props.id !== '1' && hasPermission(['core.role.delete_role']));
+const canDelete = computed(
+  () => !role.value?.is_builtin && props.id !== '1' && hasPermission(['core.role.delete_role'])
+);
 const canViewPermissions = computed(() => hasPermission(['core.role.get_role_permissions']));
 const canViewInclusions = computed(() => hasPermission(['core.role.get_included_roles']));
 const canViewMembers = computed(() =>

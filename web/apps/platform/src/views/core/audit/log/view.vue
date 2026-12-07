@@ -102,7 +102,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowLeft } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { normalizeAdminEvent, View } from '@cool/api/core/v1/log';
+import { normalizeAdminEvent, View } from '@cool/api/polaris/v1/log';
 import { goBackOrToPage } from '@cool/shared/utils/urlUtils';
 import { Button } from '@cool/ui/components/ui/button';
 import { Spinner } from '@cool/ui/components/ui/spinner';

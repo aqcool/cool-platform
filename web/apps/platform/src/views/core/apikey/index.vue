@@ -13,7 +13,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { useClipboard, watchDebounced } from '@vueuse/core';
 import { usePagination } from 'alova/client';
-import { deleteAPIKey, listAPIKeys, type APIKey } from '@cool/api/core/v1/apikey';
+import { deleteAPIKey, listAPIKeys, type APIKey } from '@cool/api/polaris/v1/apikey';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Select,

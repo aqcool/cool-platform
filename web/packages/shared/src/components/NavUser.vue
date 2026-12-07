@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ArrowUpRight } from 'lucide-vue-next';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import {
@@ -26,6 +27,7 @@ const props = withDefaults(
   }
 );
 
+const { t } = useI18n();
 const userStore = useUserStore();
 const { confirmLogout } = useLogout();
 const layoutConfig = inject(APP_LAYOUT_CONFIG_KEY, {});
@@ -36,7 +38,7 @@ const platformItems = computed(() => layoutConfig.platformMenuItems || []);
 const dropdownItems = computed(() => layoutConfig.userDropdownItems || []);
 
 const user = computed(() => ({
-  name: userStore.info?.realName || userStore.info?.username || '用户',
+  name: userStore.info?.realName || userStore.info?.username || t('common.userFallback'),
   subtitle: userStore.info?.email || userStore.info?.username || '',
   avatar: userStore.info?.avatar || '',
 }));
@@ -65,7 +67,7 @@ function handleLogout() {
         type="button"
         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 transition-shadow hover:ring-2 hover:ring-[var(--hairline)]"
         :title="user.name"
-        aria-label="打开账户菜单"
+        :aria-label="t('layout.header.openAccountMenu')"
       >
         <Avatar class="h-7 w-7 rounded-full">
           <AvatarImage v-if="user.avatar" :src="user.avatar" :alt="user.name" />
@@ -99,7 +101,7 @@ function handleLogout() {
       <template v-if="accountItems.length > 0">
         <div class="my-1.5 border-t border-[var(--hairline)]" />
         <div v-if="platformItems.length > 0" class="px-2.5 py-1 text-[11px] font-medium text-eyebrow">
-          账户
+          {{ t('layout.header.accountGroup') }}
         </div>
         <div class="space-y-0.5">
           <button
@@ -126,7 +128,7 @@ function handleLogout() {
 
       <template v-if="platformItems.length > 0">
         <div class="my-1.5 border-t border-[var(--hairline)]" />
-        <div class="px-2.5 py-1 text-[11px] font-medium text-eyebrow">平台</div>
+        <div class="px-2.5 py-1 text-[11px] font-medium text-eyebrow">{{ t('layout.header.platformGroup') }}</div>
         <div class="space-y-0.5">
           <button
             v-for="item in platformItems"
@@ -158,7 +160,7 @@ function handleLogout() {
         @click="handleLogout"
       >
         <KubaiMenuIcon name="log-out" :size="15" surface="surface" />
-        <span>退出登录</span>
+        <span>{{ t('layout.header.logout') }}</span>
       </button>
     </PopoverContent>
   </Popover>
@@ -215,7 +217,7 @@ function handleLogout() {
       <DropdownMenuGroup>
         <DropdownMenuItem data-kubai-trigger class="text-red-600 focus:text-red-600" @click="confirmLogout">
           <KubaiMenuIcon name="log-out" :size="15" surface="surface" />
-          <span>退出登录</span>
+          <span>{{ t('layout.header.logout') }}</span>
         </DropdownMenuItem>
       </DropdownMenuGroup>
     </DropdownMenuContent>

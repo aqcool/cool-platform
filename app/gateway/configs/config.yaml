@@ -33,15 +33,11 @@ endpoints:
       - target: localhost:8300
     middlewares: []
 
-  # === Core 服务 ===
-  # 前端使用 /core/v1/* 路径，Gateway 去掉 /core 前缀后转发
-  - path: /core/v1/*
+  # === 身份与权限服务（平台基础 API，挂在根路径 /v1/*，原样转发）===
+  - path: /v1/*
     backend:
       - target: localhost:8300
-    middlewares:
-      - name: rewrite
-        options:
-          strip_prefix: "/core"
+    middlewares: []
 
   # === MindCore 服务 ===
   - path: /mindcore/v1/agent/chat

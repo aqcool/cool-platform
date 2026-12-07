@@ -1,27 +1,4 @@
 {
-  "你好，美丽世界": "Hello, Beautiful World",
-  "剩余{num}余额": "Remaining {num} Balance",
-  "卡板量": "Total Card",
-  "日": "Day",
-  "日同比": "Than Yesterday",
-  "周同比": "Than LastWeek",
-  "总卡板量：": "ALL Card:",
-  "激活卡板": "Activate Card",
-  "周": "Week",
-  "总激活卡板：": "Total Activate Card:",
-  "提现佣金": "Withdrawal Commission",
-  "月": "Month",
-  "月同比": "Than LastMonth",
-  "总提现额：": "Total Withdrawal Amount:",
-  "用户": "Users",
-  "商品": "Goods",
-  "订单": "Order",
-  "票据": "Receipt",
-  "消息": "Message",
-  "标签": "Label",
-  "配置": "Configure",
-  "流量消耗趋势": "Trend Of Traffic Consumption",
-  "客户端访问量": "Client Traffic",
   "knowledge": {
     "blockDetails": "Block Details",
     "correctionDetails": "Correction Details"
@@ -29,8 +6,269 @@
   "common": {
     "cancel": "Cancel",
     "save": "Save",
-    "copySuccess": "Copy Success",
-    "copyFailed": "Copy Failed",
-    "saveSuccess": "Save Success"
+    "saving": "Saving...",
+    "confirm": "Confirm",
+    "loading": "Loading...",
+    "untitled": "Untitled",
+    "current": "Current",
+    "builtin": "Built-in",
+    "viewAll": "View all",
+    "notSet": "Not set",
+    "change": "Change",
+    "add": "Add",
+    "upload": "Upload",
+    "uploading": "Uploading...",
+    "revoke": "Revoke",
+    "verify": "Verify",
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "immutable": "Read-only",
+    "updateFailed": "Update failed, please try again",
+    "userFallback": "User",
+    "copySuccess": "Copied",
+    "copyFailed": "Copy failed",
+    "saveSuccess": "Saved"
+  },
+  "routes": {
+    "Overview": "Overview",
+    "platform_overview": "Dashboard",
+    "identity": "Identity",
+    "applications": "Applications",
+    "oauth-provider": "Identity Providers",
+    "org_access": "Directory & Access",
+    "organization": "Organization",
+    "access": "Roles & Permissions",
+    "system": "System",
+    "audit_logs": "Audit Logs",
+    "config": "System Settings",
+    "core": "Core",
+    "tenant": "Tenants",
+    "log_view": "Audit Log Details",
+    "role_detail": "Role Details",
+    "application_detail": "Application Details",
+    "oauth-provider-create": "Select Identity Provider",
+    "oauth-provider-configure": "Configure Identity Provider",
+    "oauth-client": "OIDC Applications",
+    "login_experience": "Login Experience",
+    "security_policy": "Security Policy",
+    "connect": "API Keys",
+    "user": "Members",
+    "dept": "Departments",
+    "group": "User Groups",
+    "role": "Roles",
+    "permission": "Permission Policies",
+    "log": "Operation Logs",
+    "login_log": "Login Logs",
+    "account_center": "Account Center",
+    "core_user_detail": "User Details",
+    "Login": "Sign In",
+    "AuthCallback": "OAuth Callback",
+    "AuthActivate": "Activate Account",
+    "OAuthAuthorize": "App Authorization"
+  },
+  "layout": {
+    "header": {
+      "openNav": "Open navigation menu",
+      "navMenu": "Navigation Menu",
+      "switchApp": "Switch app",
+      "switchAppTitle": "Switch App (Cool Platform Ecosystem)",
+      "switchTenant": "Switch tenant",
+      "searchTenant": "Search tenants...",
+      "loadingTenants": "Loading tenants...",
+      "noTenantMatch": "No matching tenants",
+      "manageTenants": "Manage tenants",
+      "switchTenantFailed": "Failed to switch tenant",
+      "switchLanguage": "Switch language",
+      "language": "Language",
+      "languageSwitched": "Language switched",
+      "appSwitcherTitle": "Cool Platform Ecosystem",
+      "appSwitcherSubtitle": "OIDC Single Sign-On",
+      "platformDesc": "Identity & Platform Console",
+      "mindcoreDesc": "Agent & Workflow Hub",
+      "openAccountMenu": "Open account menu",
+      "accountGroup": "Account",
+      "platformGroup": "Platform",
+      "accountCenter": "Account Center",
+      "logout": "Sign out"
+    },
+    "logout": {
+      "title": "Sign out",
+      "content": "Are you sure you want to sign out?",
+      "confirmText": "Sign out",
+      "cancelText": "Cancel"
+    },
+    "theme": {
+      "title": "Theme & Layout",
+      "ariaLabel": "Theme and layout settings",
+      "colorScheme": "Color Scheme",
+      "appearance": "Appearance",
+      "contentWidth": "Content Width",
+      "adaptive": "Fluid",
+      "palettes": {
+        "obsidian": "Obsidian",
+        "cobalt": "Cobalt Blue",
+        "warm": "Warm Paper"
+      },
+      "modes": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "widths": {
+        "fluid": "Fluid",
+        "fixed": "Fixed",
+        "fluidHint": "Fill the available viewport width",
+        "fixedHint": "Centered fixed width (max 1200px)"
+      }
+    },
+    "search": {
+      "openSearch": "Open search",
+      "searchMenu": "Search menu",
+      "quickSearch": "Quick Search",
+      "description": "Search pages, features, or paths",
+      "placeholder": "Search pages, features, or paths...",
+      "noMatch": "No matching results",
+      "tryOther": "Try searching with another keyword",
+      "quickNav": "Quick Navigation",
+      "quickNavDesc": "Enter a keyword to jump directly to any page or feature",
+      "navigate": "Navigate",
+      "select": "Select",
+      "results": "Results"
+    },
+    "passwordBanner": {
+      "expired": "Your password has expired. Please update it as soon as possible to reduce credential risk.",
+      "expiringSoon": "Your password will expire in {days} day(s). We recommend changing it early.",
+      "changeNow": "Change now",
+      "dismissToday": "Dismiss today"
+    }
+  },
+  "overview": {
+    "title": "Dashboard",
+    "subtitle": "Overview metrics across connected applications",
+    "totalUsers": "Total Users",
+    "thisWeekDelta": "+{count} this week",
+    "connectedApps": "Connected Apps",
+    "builtinAppsCount": "Includes {count} built-in apps",
+    "todayLogins": "Logins Today",
+    "vsYesterday": "{delta} vs yesterday",
+    "dau": "Daily Active Users",
+    "wau": "Weekly Active Users",
+    "mau": "Monthly Active Users",
+    "last30Days": "Last 30 days",
+    "appListTitle": "Connected Apps",
+    "appListSubtitle": "Applications configured in the current tenant",
+    "serverApp": "Confidential Client",
+    "clientApp": "Public Client",
+    "ssoApp": "Single Sign-On",
+    "fallbackWebConsole": "Web Console",
+    "fallbackMindcore": "MindCore Studio",
+    "fallbackOpenApi": "Open API",
+    "quickEntriesTitle": "Quick Actions",
+    "quickEntries": {
+      "applications": {
+        "title": "Applications",
+        "hint": "Manage OIDC apps and API keys"
+      },
+      "identity": {
+        "title": "Identity Providers",
+        "hint": "Configure external SSO login"
+      },
+      "loginExperience": {
+        "title": "Login Experience",
+        "hint": "Global sign-in, sign-up & branding"
+      },
+      "securityPolicy": {
+        "title": "Security Policy",
+        "hint": "Password, lockout & MFA policies"
+      },
+      "organization": {
+        "title": "Organization",
+        "hint": "Groups, members & sessions"
+      },
+      "access": {
+        "title": "Roles & Permissions",
+        "hint": "Assign roles and access rules"
+      },
+      "auditLogs": {
+        "title": "Audit Logs",
+        "hint": "Inspect sign-in and operation logs"
+      },
+      "tenantSettings": {
+        "title": "System Settings",
+        "hint": "Tenant profile, sign-in & security config"
+      },
+      "messageSettings": {
+        "title": "Notifications",
+        "hint": "Email, SMS & message templates"
+      }
+    }
+  },
+  "accountCenter": {
+    "brandLabel": "Account",
+    "accountMenuAria": "Account menu",
+    "navAria": "Account Center navigation",
+    "loadFailed": "Failed to load account profile",
+    "tabs": {
+      "profile": "Profile",
+      "security": "Account Security",
+      "apps": "Authorized Apps"
+    },
+    "basic": {
+      "title": "Profile",
+      "subtitle": "Manage your personal account details here.",
+      "name": "Display Name",
+      "avatar": "Avatar",
+      "avatarAlt": "User avatar",
+      "bio": "Bio",
+      "editNameTitle": "Change Name",
+      "addNameTitle": "Add Name",
+      "nameDialogDesc": "Set the display name shown across the platform.",
+      "namePlaceholder": "Enter your name",
+      "nameRequired": "Please enter your name",
+      "nameMaxLen": "Name must be 50 characters or fewer",
+      "nameUpdated": "Name updated",
+      "avatarUpdated": "Avatar updated",
+      "editBioTitle": "Change Bio",
+      "addBioTitle": "Add Bio",
+      "bioDialogDesc": "Up to 200 characters, shown on your profile.",
+      "bioPlaceholder": "Tell us a little about yourself...",
+      "bioMaxLen": "Bio must be 200 characters or fewer",
+      "bioUpdated": "Bio updated"
+    },
+    "security": {
+      "title": "Account Security",
+      "subtitle": "Manage your credentials and authentication settings here.",
+      "changeNow": "Change now",
+      "passwordExpired": "Your password has expired. Please update it promptly to reduce credential risk.",
+      "passwordExpiringSoon": "Your password will expire in {days} day(s). Please change it soon.",
+      "passwordStatus": {
+        "expired": "Expired",
+        "expiringSoon": "Expiring soon",
+        "configured": "Set"
+      },
+      "sections": {
+        "username": "Username",
+        "contact": "Email / Phone",
+        "email": "Email",
+        "mobile": "Phone",
+        "password": "Password",
+        "mfa": "Two-Factor Auth",
+        "social": "Linked Accounts",
+        "sessions": "Active Sessions",
+        "trustedDevices": "Trusted Devices"
+      }
+    },
+    "apps": {
+      "title": "Authorized Apps",
+      "subtitle": "Review third-party apps authorized to access your account and revoke tokens anytime.",
+      "empty": "No authorized applications",
+      "authorizedAt": "Authorized on {date}",
+      "loadFailed": "Failed to load authorized applications",
+      "revokeTitle": "Revoke Application Access",
+      "revokeConfirm": "Revoke access for \"{name}\"? This application will no longer be able to access your account.",
+      "revokeConfirmBtn": "Confirm Revoke",
+      "revoked": "Authorization revoked",
+      "revokeFailed": "Failed to revoke authorization"
+    }
   }
 }

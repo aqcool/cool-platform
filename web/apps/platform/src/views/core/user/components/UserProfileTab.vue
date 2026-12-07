@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import type { Account } from '@cool/api/types/core/v1/account';
-import { updateAccount } from '@cool/api/core/v1/account';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import { updateAccount } from '@cool/api/polaris/v1/account';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
 import { Input } from '@cool/ui/components/ui/input';

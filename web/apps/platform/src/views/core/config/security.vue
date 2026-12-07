@@ -209,6 +209,36 @@
               </div>
             </FormField>
           </div>
+
+          <FormField v-slot="{ value }" name="password_expire_action">
+            <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="space-y-0.5">
+                <FormLabel class="text-sm font-medium text-foreground">密码到期处理方式</FormLabel>
+                <FormDescription class="text-xs">
+                  配置当密码超过有效期且未更换时的登录策略（有效期为 0 时不生效）
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Select
+                  :model-value="String(value || 'enforce')"
+                  @update:model-value="
+                    (next) => {
+                      setFieldValue('password_expire_action', next === 'remind' ? 'remind' : 'enforce');
+                      nextTick(() => void triggerAutoSave());
+                    }
+                  "
+                >
+                  <SelectTrigger class="w-56">
+                    <SelectValue placeholder="请选择处理方式" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="enforce">登录时强制修改密码</SelectItem>
+                    <SelectItem value="remind">仅登录后提醒不阻断</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormControl>
+            </div>
+          </FormField>
         </div>
       </section>
     </form>
@@ -226,8 +256,15 @@ import {
   fetchGroupConfig,
   saveGroupConfig,
 } from '@cool/shared/composables/useCoreConfiguration';
-import { SecurityConfigSchema } from '@cool/api/core/v1/configuration-schema';
+import { SecurityConfigSchema } from '@cool/api/polaris/v1/configuration-schema';
 import { NumberField, NumberFieldInput } from '@cool/ui/components/ui/number-field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@cool/ui/components/ui/select';
 import { Textarea } from '@cool/ui/components/ui/textarea';
 import { Switch } from '@cool/ui/components/ui/switch';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
@@ -263,6 +300,7 @@ const formSchema = toTypedSchema(
     password_history_count: z.union([z.number(), z.string()]).default(5),
     password_max_age_days: z.union([z.number(), z.string()]).default(90),
     password_reminder_days: z.union([z.number(), z.string()]).default(14),
+    password_expire_action: z.enum(['enforce', 'remind']).default('enforce'),
   })
 );
 
@@ -279,6 +317,7 @@ const { setValues, setFieldValue, values, validate } = useForm({
     password_history_count: 5,
     password_max_age_days: 90,
     password_reminder_days: 14,
+    password_expire_action: 'enforce' as 'enforce' | 'remind',
   },
 });
 
@@ -356,6 +395,7 @@ async function triggerAutoSave() {
         password_history_count: toNumber(values.password_history_count, 5),
         password_max_age_days: toNumber(values.password_max_age_days, 90),
         password_reminder_days: toNumber(values.password_reminder_days, 14),
+        password_expire_action: values.password_expire_action === 'remind' ? 'remind' : 'enforce',
       } as z.infer<typeof SecurityConfigSchema>
     );
     initialSnapshot.value = currentSnapshot;
@@ -389,6 +429,7 @@ async function load() {
       password_history_count: config.password_history_count ?? 5,
       password_max_age_days: config.password_max_age_days ?? 90,
       password_reminder_days: config.password_reminder_days ?? 14,
+      password_expire_action: config.password_expire_action === 'remind' ? 'remind' : 'enforce',
     });
     await nextTick();
     initialSnapshot.value = snapshotValues();

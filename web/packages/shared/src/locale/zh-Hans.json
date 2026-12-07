@@ -1,5 +1,4 @@
 {
-  "剩余{num}余额": "剩余{num}余额",
   "knowledge": {
     "blockDetails": "分块详情",
     "correctionDetails": "解析详情"
@@ -7,8 +6,269 @@
   "common": {
     "cancel": "取消",
     "save": "保存",
+    "saving": "保存中...",
+    "confirm": "确认",
+    "loading": "加载中...",
+    "untitled": "未命名",
+    "current": "当前",
+    "builtin": "内置",
+    "viewAll": "查看全部",
+    "notSet": "未设置",
+    "change": "更改",
+    "add": "添加",
+    "upload": "上传",
+    "uploading": "上传中...",
+    "revoke": "撤销",
+    "verify": "验证",
+    "verified": "已验证",
+    "unverified": "未验证",
+    "immutable": "不可修改",
+    "updateFailed": "更新失败，请重试",
+    "userFallback": "用户",
     "copySuccess": "复制成功",
     "copyFailed": "复制失败",
     "saveSuccess": "保存成功"
+  },
+  "routes": {
+    "Overview": "概览",
+    "platform_overview": "仪表盘",
+    "identity": "身份认证",
+    "applications": "应用集成",
+    "oauth-provider": "身份集成",
+    "org_access": "组织授权",
+    "organization": "组织架构",
+    "access": "角色权限",
+    "system": "系统管理",
+    "audit_logs": "审计日志",
+    "config": "系统设置",
+    "core": "系统入口",
+    "tenant": "租户管理",
+    "log_view": "全局日志详情",
+    "role_detail": "角色详情",
+    "application_detail": "应用详情",
+    "oauth-provider-create": "选择身份源",
+    "oauth-provider-configure": "配置身份源",
+    "oauth-client": "OIDC 应用",
+    "login_experience": "登录体验",
+    "security_policy": "安全策略",
+    "connect": "访问密钥",
+    "user": "成员列表",
+    "dept": "部门架构",
+    "group": "用户组管理",
+    "role": "角色管理",
+    "permission": "权限策略",
+    "log": "操作日志",
+    "login_log": "登录日志",
+    "account_center": "账户中心",
+    "core_user_detail": "用户详情",
+    "Login": "登录",
+    "AuthCallback": "OAuth 回调",
+    "AuthActivate": "激活账号",
+    "OAuthAuthorize": "应用授权确认"
+  },
+  "layout": {
+    "header": {
+      "openNav": "打开导航菜单",
+      "navMenu": "导航菜单",
+      "switchApp": "切换应用",
+      "switchAppTitle": "切换应用（Cool Platform 生态）",
+      "switchTenant": "切换租户",
+      "searchTenant": "搜索租户...",
+      "loadingTenants": "正在加载租户...",
+      "noTenantMatch": "未找到匹配的租户",
+      "manageTenants": "管理租户",
+      "switchTenantFailed": "切换租户失败",
+      "switchLanguage": "切换语言",
+      "language": "语言",
+      "languageSwitched": "语言已切换",
+      "appSwitcherTitle": "Cool Platform 生态",
+      "appSwitcherSubtitle": "OIDC 单点直达",
+      "platformDesc": "身份与平台控制台",
+      "mindcoreDesc": "智能体与工作流中枢",
+      "openAccountMenu": "打开账户菜单",
+      "accountGroup": "账户",
+      "platformGroup": "平台",
+      "accountCenter": "账户中心",
+      "logout": "退出登录"
+    },
+    "logout": {
+      "title": "退出确认",
+      "content": "确定要退出登录吗？",
+      "confirmText": "确定退出",
+      "cancelText": "取消"
+    },
+    "theme": {
+      "title": "主题与布局",
+      "ariaLabel": "主题与布局设置",
+      "colorScheme": "配色方案",
+      "appearance": "外观模式",
+      "contentWidth": "内容宽度",
+      "adaptive": "自适应",
+      "palettes": {
+        "obsidian": "石墨黑",
+        "cobalt": "科技蓝",
+        "warm": "暖石纸白"
+      },
+      "modes": {
+        "light": "浅色",
+        "dark": "深色",
+        "system": "系统"
+      },
+      "widths": {
+        "fluid": "流式",
+        "fixed": "定宽",
+        "fluidHint": "主体内容铺满可用宽度",
+        "fixedHint": "主体内容居中定宽（最大 1200px）"
+      }
+    },
+    "search": {
+      "openSearch": "打开搜索",
+      "searchMenu": "搜索菜单",
+      "quickSearch": "快速搜索",
+      "description": "搜索页面、功能或路径",
+      "placeholder": "搜索页面、功能或路径...",
+      "noMatch": "未找到匹配结果",
+      "tryOther": "尝试使用其他关键词搜索",
+      "quickNav": "快速导航",
+      "quickNavDesc": "输入关键词，快速跳转到任意页面或功能",
+      "navigate": "导航",
+      "select": "选择",
+      "results": "搜索结果"
+    },
+    "passwordBanner": {
+      "expired": "当前密码已到期。为降低凭据泄露风险，请尽快更换密码。",
+      "expiringSoon": "当前密码将于 {days} 天后到期，建议提前更换。",
+      "changeNow": "立即修改",
+      "dismissToday": "今日不再提醒"
+    }
+  },
+  "overview": {
+    "title": "仪表盘",
+    "subtitle": "查看所有应用的数据概况",
+    "totalUsers": "总用户数",
+    "thisWeekDelta": "本周 +{count}",
+    "connectedApps": "已接入应用",
+    "builtinAppsCount": "含 {count} 个内置应用",
+    "todayLogins": "今日登录",
+    "vsYesterday": "较昨日 {delta}",
+    "dau": "日活跃用户",
+    "wau": "周活跃用户",
+    "mau": "月活跃用户",
+    "last30Days": "近 30 天",
+    "appListTitle": "应用列表",
+    "appListSubtitle": "当前租户已配置的应用",
+    "serverApp": "服务端应用",
+    "clientApp": "客户端应用",
+    "ssoApp": "单点登录",
+    "fallbackWebConsole": "Web 控制台",
+    "fallbackMindcore": "MindCore 工作台",
+    "fallbackOpenApi": "开放 API",
+    "quickEntriesTitle": "快捷功能",
+    "quickEntries": {
+      "applications": {
+        "title": "应用集成",
+        "hint": "管理应用与访问密钥"
+      },
+      "identity": {
+        "title": "身份集成",
+        "hint": "配置第三方登录"
+      },
+      "loginExperience": {
+        "title": "登录体验",
+        "hint": "全局登录注册与品牌"
+      },
+      "securityPolicy": {
+        "title": "安全策略",
+        "hint": "密码、锁定与多因素认证"
+      },
+      "organization": {
+        "title": "组织架构",
+        "hint": "部门、成员与会话"
+      },
+      "access": {
+        "title": "角色权限",
+        "hint": "分配角色与权限"
+      },
+      "auditLogs": {
+        "title": "审计日志",
+        "hint": "查看登录与操作记录"
+      },
+      "tenantSettings": {
+        "title": "系统设置",
+        "hint": "当前租户基础信息、登录与安全配置"
+      },
+      "messageSettings": {
+        "title": "消息设置",
+        "hint": "邮件、短信与通知模板"
+      }
+    }
+  },
+  "accountCenter": {
+    "brandLabel": "账户",
+    "accountMenuAria": "账户菜单",
+    "navAria": "账户中心导航",
+    "loadFailed": "加载账户信息失败",
+    "tabs": {
+      "profile": "个人信息",
+      "security": "账户安全",
+      "apps": "授权应用"
+    },
+    "basic": {
+      "title": "个人信息",
+      "subtitle": "在这里更改你的个人信息。",
+      "name": "姓名",
+      "avatar": "头像",
+      "avatarAlt": "用户头像",
+      "bio": "个人简介",
+      "editNameTitle": "更改姓名",
+      "addNameTitle": "添加姓名",
+      "nameDialogDesc": "设置用于平台展示与成员识别的姓名。",
+      "namePlaceholder": "请输入您的姓名",
+      "nameRequired": "请输入姓名",
+      "nameMaxLen": "姓名最多 50 字",
+      "nameUpdated": "姓名已更新",
+      "avatarUpdated": "头像已更新",
+      "editBioTitle": "更改个人简介",
+      "addBioTitle": "添加个人简介",
+      "bioDialogDesc": "最多 200 字，展示在您的个人资料中。",
+      "bioPlaceholder": "介绍一下自己吧...",
+      "bioMaxLen": "个人简介最多 200 字",
+      "bioUpdated": "个人简介已更新"
+    },
+    "security": {
+      "title": "账户安全",
+      "subtitle": "你可以在这里修改账户设置，以确保账户安全。",
+      "changeNow": "立即修改",
+      "passwordExpired": "当前密码已到期。为降低凭据泄露风险，请尽快更换密码。",
+      "passwordExpiringSoon": "当前密码将在 {days} 天后到期，请及时更换。",
+      "passwordStatus": {
+        "expired": "已到期",
+        "expiringSoon": "即将到期",
+        "configured": "已设置"
+      },
+      "sections": {
+        "username": "用户名",
+        "contact": "邮箱 / 手机号",
+        "email": "邮箱",
+        "mobile": "手机号",
+        "password": "密码",
+        "mfa": "两步验证",
+        "social": "关联账号",
+        "sessions": "活跃会话",
+        "trustedDevices": "可信设备"
+      }
+    },
+    "apps": {
+      "title": "授权应用",
+      "subtitle": "查看已授权访问当前账号的第三方应用，可随时撤销授权并吊销令牌。",
+      "empty": "暂无已授权应用",
+      "authorizedAt": "授权于 {date}",
+      "loadFailed": "加载授权应用失败",
+      "revokeTitle": "撤销应用授权",
+      "revokeConfirm": "确定要撤销对「{name}」的授权吗？撤销后该应用将无法继续访问您的账号。",
+      "revokeConfirmBtn": "确认撤销",
+      "revoked": "已撤销授权",
+      "revokeFailed": "撤销授权失败"
+    }
   }
 }

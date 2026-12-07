@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, provide, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toast } from 'vue-sonner';
@@ -10,8 +11,8 @@ import {
   ChevronDown,
 } from 'lucide-vue-next';
 import { KubaiIcon } from '../../../components/kubai-icons';
-import { listTenants } from '@cool/api/core/v1/tenant';
-import type { Tenant } from '@cool/api/types/core/v1/tenant';
+import { listTenants } from '@cool/api/polaris/v1/tenant';
+import type { Tenant } from '@cool/api/types/polaris/v1/tenant';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   DropdownMenu,
@@ -23,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from '@cool/ui/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@cool/ui/components/ui/popover';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@cool/ui/components/ui/tooltip';
 import Search from './Search.vue';
 import ThemeSetting from '../../../components/ThemeSetting.vue';
 import NavUser from '../../../components/NavUser.vue';
@@ -36,6 +36,7 @@ const emit = defineEmits<{
   openMobileNav: [];
 }>();
 
+const { t } = useI18n();
 const router = useRouter();
 const i18nStore = useI18nStore();
 const userStore = useUserStore();
@@ -103,7 +104,7 @@ async function selectTenant(tenantId: number) {
     tenantSwitcherOpen.value = false;
     window.location.reload();
   } catch (error: any) {
-    toast.error(error?.message || '切换租户失败');
+    toast.error(error?.message || t('layout.header.switchTenantFailed'));
   } finally {
     switchingTenant.value = false;
   }
@@ -128,11 +129,10 @@ function handleManageTenants() {
 }
 
 function localeSelect(key: unknown) {
-  i18nStore.setLocale(String(key) as 'zh-CN' | 'en');
-  toast.success('切换成功');
-  setTimeout(() => {
-    location.reload();
-  }, 800);
+  const next = String(key);
+  if (!next || next === i18nStore.getLocale()) return;
+  i18nStore.setLocale(next);
+  toast.success(t('layout.header.languageSwitched'));
 }
 
 watch(tenantSwitcherOpen, (open) => {
@@ -166,7 +166,7 @@ onMounted(() => {
         size="icon"
         data-kubai-trigger
         class="h-8 w-8 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground md:hidden"
-        aria-label="打开导航菜单"
+        :aria-label="t('layout.header.openNav')"
         @click="emit('openMobileNav')"
       >
         <KubaiIcon name="menu" :size="18" surface="canvas" />
@@ -177,8 +177,8 @@ onMounted(() => {
           <button
             type="button"
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-            title="切换应用（Cool Platform 生态）"
-            aria-label="切换应用"
+            :title="t('layout.header.switchAppTitle')"
+            :aria-label="t('layout.header.switchApp')"
           >
             <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="5" cy="5" r="1.65" />
@@ -229,7 +229,7 @@ onMounted(() => {
                     v-if="item.current"
                     class="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-pill-active-icon"
                   >
-                    当前
+                    {{ t('common.current') }}
                   </span>
                   <ArrowUpRight v-else-if="item.external" class="h-3 w-3 shrink-0 text-eyebrow" />
                 </div>
@@ -269,7 +269,7 @@ onMounted(() => {
               type="button"
               class="flex h-8 max-w-[180px] items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-surface-hover sm:max-w-[220px]"
             >
-              <span class="truncate">{{ currentTenant?.name || '切换租户' }}</span>
+              <span class="truncate">{{ currentTenant?.name || t('layout.header.switchTenant') }}</span>
               <ChevronDown class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             </button>
           </PopoverTrigger>
@@ -284,7 +284,7 @@ onMounted(() => {
                 <input
                   v-model="tenantKeyword"
                   type="text"
-                  placeholder="搜索租户..."
+                  :placeholder="t('layout.header.searchTenant')"
                   class="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
                 />
               </div>
@@ -292,10 +292,10 @@ onMounted(() => {
 
             <div class="max-h-56 space-y-0.5 overflow-y-auto">
               <div v-if="loadingTenants && tenants.length === 0" class="px-2.5 py-3 text-center text-xs text-muted-foreground">
-                正在加载租户...
+                {{ t('layout.header.loadingTenants') }}
               </div>
               <div v-else-if="filteredTenants.length === 0" class="px-2.5 py-3 text-center text-xs text-muted-foreground">
-                未找到匹配的租户
+                {{ t('layout.header.noTenantMatch') }}
               </div>
               <button
                 v-for="tenant in filteredTenants"
@@ -324,7 +324,7 @@ onMounted(() => {
                 class="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                 @click="handleManageTenants"
               >
-                <span>管理租户</span>
+                <span>{{ t('layout.header.manageTenants') }}</span>
                 <ArrowRight class="h-3 w-3" />
               </button>
             </div>
@@ -340,25 +340,20 @@ onMounted(() => {
       <slot name="header-actions" />
 
       <DropdownMenu v-if="showLocaleSwitch">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <DropdownMenuTrigger as-child>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  data-kubai-trigger
-                  class="h-8 w-8 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                >
-                  <KubaiIcon name="globe" :size="18" surface="canvas" />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>切换语言</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <DropdownMenuTrigger as-child>
+          <Button
+            variant="ghost"
+            size="icon"
+            data-kubai-trigger
+            :title="t('layout.header.switchLanguage')"
+            :aria-label="t('layout.header.switchLanguage')"
+            class="h-8 w-8 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+          >
+            <KubaiIcon name="globe" :size="18" surface="canvas" />
+          </Button>
+        </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="z-50 w-48">
-          <DropdownMenuLabel>语言</DropdownMenuLabel>
+          <DropdownMenuLabel>{{ t('layout.header.language') }}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuRadioGroup :model-value="locale" @update:model-value="localeSelect($event)">
             <DropdownMenuRadioItem

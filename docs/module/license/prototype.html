@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cool License · 应用授权管理</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      background-color: #F6F5F1;
+      color: #1C1917;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .cp-card {
+      background: #FFFFFF;
+      border: 1px solid #ECEAE4;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.02);
+    }
+    .cp-subcard {
+      background: #FFFFFF;
+      border: 1px solid #EFECE6;
+      border-radius: 12px;
+    }
+    .cp-nav-active {
+      background: #EFE4D3;
+      color: #9A4D10;
+      font-weight: 500;
+    }
+    .cp-nav-idle {
+      color: #44403C;
+    }
+    .cp-nav-idle:hover {
+      background: #ECEAE3;
+      color: #1C1917;
+    }
+    .cp-tag-warm {
+      background: #F6EDE0;
+      color: #9A4D10;
+    }
+    .cp-tab-active {
+      color: #9A4D10;
+      border-bottom: 2px solid #9A4D10;
+      font-weight: 500;
+    }
+    .cp-tab-idle {
+      color: #78716C;
+      border-bottom: 2px solid transparent;
+    }
+    .cp-tab-idle:hover {
+      color: #1C1917;
+    }
+    .cp-input {
+      background: #FAFAF8;
+      border: 1px solid #E7E5DF;
+      border-radius: 10px;
+      color: #1C1917;
+    }
+    .cp-input:focus {
+      outline: none;
+      border-color: #9A4D10;
+      background: #FFFFFF;
+    }
+  </style>
+</head>
+<body class="m-0 p-0 antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="h-14 px-4 md:px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3 text-sm">
+        <button class="p-1.5 rounded-lg text-[#78716C] hover:bg-[#ECEAE3] cursor-pointer" title="切换生态应用">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg>
+        </button>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md bg-[#1C1917] text-white flex items-center justify-center text-xs font-bold">L</span>
+          <span class="font-semibold text-[#1C1917]">Cool License</span>
+        </div>
+        <span class="text-[#D6D3CD]">/</span>
+        <button class="flex items-center gap-1 text-[#44403C] hover:text-[#1C1917] cursor-pointer">
+          <span>master</span>
+          <svg class="w-3.5 h-3.5 text-[#A8A29E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 text-[#78716C]">
+        <button class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-[#ECEAE3] text-xs cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>⌘K</span>
+        </button>
+        <button class="p-1.5 rounded-lg hover:bg-[#ECEAE3] cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </button>
+        <div class="w-7 h-7 rounded-full bg-[#1C1917] text-white flex items-center justify-center text-xs font-medium">A</div>
+      </div>
+    </header>
+
+    <!-- Body -->
+    <div class="flex-1 flex flex-col md:flex-row px-3 md:px-4 pb-8 gap-4 md:gap-6">
+      <!-- Left Sidebar: 3 groups, 5 clear top-level items -->
+      <aside class="w-full md:w-52 shrink-0 md:pt-1">
+        <nav class="flex md:flex-col gap-1 overflow-x-auto whitespace-nowrap md:space-y-4">
+          <div class="flex md:flex-col gap-1 md:space-y-0.5">
+            <div class="hidden md:block px-3 pb-1 text-xs text-[#A8A29E]">概览</div>
+            <button data-nav="overview" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+              <span>仪表盘</span>
+            </button>
+          </div>
+
+          <div class="flex md:flex-col gap-1 md:space-y-0.5">
+            <div class="hidden md:block px-3 pb-1 text-xs text-[#A8A29E]">授权中心</div>
+            <button data-nav="apps" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>应用管理</span>
+            </button>
+            <button data-nav="licenses" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+              <span>许可管理</span>
+            </button>
+            <button data-nav="customers" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>客户租户</span>
+            </button>
+          </div>
+
+          <div class="flex md:flex-col gap-1 md:space-y-0.5">
+            <div class="hidden md:block px-3 pb-1 text-xs text-[#A8A29E]">系统</div>
+            <button data-nav="audit" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+              <span>审计日志</span>
+            </button>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 max-w-[1140px] md:pt-1">
+        <!-- 1. OVERVIEW -->
+        <section id="view-overview" class="space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-semibold tracking-tight text-[#1C1917]">仪表盘</h1>
+              <p class="text-sm text-[#78716C] mt-1">查看所有应用的授权概况</p>
+            </div>
+            <button onclick="openIssueModal()" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] transition-colors cursor-pointer">
+              签发许可证
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="cp-card p-5 flex flex-col justify-between min-h-[112px]">
+              <div class="text-xs text-[#78716C]">许可证总数</div>
+              <div class="flex items-baseline justify-between mt-4">
+                <span id="dashTotal" class="text-[28px] font-semibold leading-none tabular-nums">5</span>
+                <span id="dashActive" class="text-xs text-[#15803D] font-medium">有效 4</span>
+              </div>
+            </div>
+            <div class="cp-card p-5 flex flex-col justify-between min-h-[112px]">
+              <div class="text-xs text-[#78716C]">已管理应用</div>
+              <div class="flex items-baseline justify-between mt-4">
+                <span class="text-[28px] font-semibold leading-none tabular-nums">2</span>
+                <span class="text-xs text-[#78716C]">Ed25519</span>
+              </div>
+            </div>
+            <div class="cp-card p-5 flex flex-col justify-between min-h-[112px]">
+              <div class="text-xs text-[#78716C]">客户租户</div>
+              <div class="flex items-baseline justify-between mt-4">
+                <span id="dashTenants" class="text-[28px] font-semibold leading-none tabular-nums">3</span>
+                <span class="text-xs text-[#15803D] font-medium">本月 +2</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-8 cp-card p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs text-[#78716C]">签发趋势</div>
+                  <div class="flex items-baseline gap-2 mt-1.5">
+                    <span class="text-2xl font-semibold tabular-nums">12</span>
+                    <span class="text-xs text-[#15803D] font-medium">近 30 天</span>
+                  </div>
+                </div>
+                <span class="px-3 py-1 rounded-lg border border-[#ECEAE4] text-xs text-[#78716C] bg-[#FAFAF8]">近 30 天</span>
+              </div>
+
+              <div class="w-full overflow-hidden">
+                <svg viewBox="0 0 560 148" class="w-full h-36">
+                  <defs>
+                    <linearGradient id="amberGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#9A4D10" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#9A4D10" stop-opacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="28" y1="25" x2="544" y2="25" stroke="#F2F0EA" stroke-width="1" />
+                  <line x1="28" y1="68" x2="544" y2="68" stroke="#F2F0EA" stroke-width="1" />
+                  <line x1="28" y1="112" x2="544" y2="112" stroke="#F2F0EA" stroke-width="1" />
+                  <text x="6" y="29" fill="#A8A29E" font-size="11">15</text>
+                  <text x="6" y="72" fill="#A8A29E" font-size="11">10</text>
+                  <text x="12" y="116" fill="#A8A29E" font-size="11">5</text>
+                  <path d="M 32 108 C 90 102, 130 82, 190 86 C 250 90, 300 66, 365 56 C 430 46, 480 34, 540 24 L 540 120 L 32 120 Z" fill="url(#amberGrad)" />
+                  <path d="M 32 108 C 90 102, 130 82, 190 86 C 250 90, 300 66, 365 56 C 430 46, 480 34, 540 24" fill="none" stroke="#9A4D10" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="540" cy="24" r="3.5" fill="#9A4D10" />
+                  <text x="32" y="138" fill="#A8A29E" font-size="11">11-06</text>
+                  <text x="155" y="138" fill="#A8A29E" font-size="11">11-14</text>
+                  <text x="285" y="138" fill="#A8A29E" font-size="11">11-22</text>
+                  <text x="415" y="138" fill="#A8A29E" font-size="11">11-30</text>
+                  <text x="510" y="138" fill="#A8A29E" font-size="11">12-06</text>
+                </svg>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="cp-subcard p-3.5 flex items-baseline justify-between">
+                  <div>
+                    <div class="text-xs text-[#78716C]">30 天内到期</div>
+                    <div id="dashExpiring" class="text-lg font-semibold mt-1 tabular-nums">1</div>
+                  </div>
+                  <span class="text-xs text-[#9A4D10]">试用中</span>
+                </div>
+                <div class="cp-subcard p-3.5 flex items-baseline justify-between">
+                  <div>
+                    <div class="text-xs text-[#78716C]">离线证书导出</div>
+                    <div class="text-lg font-semibold mt-1 tabular-nums">8</div>
+                  </div>
+                  <span class="text-xs text-[#15803D]">+3</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 cp-card p-5 flex flex-col gap-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-sm font-semibold text-[#1C1917]">应用列表</div>
+                  <div class="text-xs text-[#78716C] mt-0.5">点击进入对应应用管理</div>
+                </div>
+                <button onclick="switchView('apps')" class="text-xs text-[#9A4D10] font-medium hover:underline cursor-pointer">全部应用</button>
+              </div>
+              <div id="dashAppsList" class="space-y-2.5 mt-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. APP MANAGEMENT (App-Centric Hub with in-page Tabs, no pointless jumps) -->
+        <section id="view-apps" class="hidden space-y-5">
+          <!-- App List Subview -->
+          <div id="appsListView" class="space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 class="text-2xl font-semibold tracking-tight">应用管理</h1>
+                <p class="text-sm text-[#78716C] mt-1">以应用为单位管理签名密钥、套餐、许可证与版本</p>
+              </div>
+              <button onclick="showToast('新建应用或导入已有 Keygen Ed25519 密钥')" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] cursor-pointer">
+                新建应用
+              </button>
+            </div>
+            <div id="appsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- App Detail Subview (Unified Tabs: Licenses / Plans / Keys / Releases) -->
+          <div id="appDetailView" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button onclick="closeAppDetail()" class="px-2.5 py-1.5 rounded-lg border border-[#E7E5DF] bg-white text-xs text-[#44403C] hover:bg-[#FAFAF8] cursor-pointer">← 应用列表</button>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h1 id="detailAppName" class="text-xl font-semibold tracking-tight"></h1>
+                    <span id="detailAppAlg" class="cp-tag-warm text-xs px-2 py-0.5 rounded-md font-medium"></span>
+                  </div>
+                  <div id="detailAppSlug" class="text-xs text-[#78716C] font-mono mt-0.5"></div>
+                </div>
+              </div>
+              <button id="detailIssueBtn" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] cursor-pointer">
+                为该应用签发
+              </button>
+            </div>
+
+            <!-- In-page Tabs inside the App Card -->
+            <div class="cp-card overflow-hidden">
+              <div class="px-5 border-b border-[#F2F0EA] flex items-center gap-6 overflow-x-auto whitespace-nowrap text-sm">
+                <button data-apptab="licenses" class="app-tab py-3.5 cursor-pointer">许可证</button>
+                <button data-apptab="plans" class="app-tab py-3.5 cursor-pointer">发卡套餐</button>
+                <button data-apptab="keys" class="app-tab py-3.5 cursor-pointer">签名密钥</button>
+                <button data-apptab="releases" class="app-tab py-3.5 cursor-pointer">版本分发</button>
+              </div>
+
+              <!-- Tab: App Licenses -->
+              <div id="apptab-licenses" class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs text-[#78716C] border-b border-[#F2F0EA]">
+                    <tr>
+                      <th class="px-5 py-3 font-normal">客户 / 租户</th>
+                      <th class="px-5 py-3 font-normal">类型</th>
+                      <th class="px-5 py-3 font-normal">激活码</th>
+                      <th class="px-5 py-3 font-normal">到期时间</th>
+                      <th class="px-5 py-3 font-normal">状态</th>
+                      <th class="px-5 py-3 font-normal text-right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detailLicensesBody" class="divide-y divide-[#F2F0EA]"></tbody>
+                </table>
+              </div>
+
+              <!-- Tab: App Plans -->
+              <div id="apptab-plans" class="hidden p-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="detailPlansGrid"></div>
+              </div>
+
+              <!-- Tab: App Signing Keys -->
+              <div id="apptab-keys" class="hidden p-5 space-y-4">
+                <div class="cp-subcard p-4 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs text-[#78716C]">Ed25519 公钥</span>
+                    <button id="detailCopyPubBtn" class="text-xs text-[#9A4D10] font-medium hover:underline cursor-pointer">复制公钥</button>
+                  </div>
+                  <div id="detailPubKey" class="font-mono text-xs text-[#1C1917] break-all"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-[#78716C]">
+                  <span id="detailLegacyInfo"></span>
+                  <button onclick="showToast('支持导入已有 Ed25519 私钥并替换签名密钥')" class="px-3 py-1.5 rounded-lg border border-[#E7E5DF] text-[#44403C] hover:bg-[#FAFAF8] cursor-pointer">导入已有私钥</button>
+                </div>
+              </div>
+
+              <!-- Tab: App Releases -->
+              <div id="apptab-releases" class="hidden p-10 text-center text-sm text-[#78716C]">
+                该应用暂无发布版本（后续复用 pkg/storage 对象存储托管安装包）
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. GLOBAL LICENSES -->
+        <section id="view-licenses" class="hidden space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-semibold tracking-tight">许可管理</h1>
+              <p class="text-sm text-[#78716C] mt-1">跨应用检索与管理全部许可</p>
+            </div>
+            <button onclick="openIssueModal()" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] cursor-pointer">
+              签发许可证
+            </button>
+          </div>
+
+          <div class="cp-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-[#F2F0EA] flex flex-wrap items-center gap-2.5">
+              <div class="relative flex-1 min-w-[200px]">
+                <svg class="w-4 h-4 text-[#A8A29E] absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="searchInput" type="text" placeholder="搜索备注、激活码或租户" class="cp-input w-full pl-9 pr-3 py-1.5 text-sm" />
+              </div>
+              <select id="filterProduct" class="cp-input px-3 py-1.5 text-sm">
+                <option value="">全部应用</option>
+                <option value="cool-studio">Cool Studio</option>
+                <option value="cool-cli">Cool CLI</option>
+              </select>
+              <select id="filterKind" class="cp-input px-3 py-1.5 text-sm">
+                <option value="">全部类型</option>
+                <option value="trial">试用授权</option>
+                <option value="subscription">期限授权</option>
+                <option value="usage">按件授权</option>
+                <option value="perpetual">永久授权</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs text-[#78716C] border-b border-[#F2F0EA]">
+                  <tr>
+                    <th class="px-5 py-3 font-normal">客户 / 租户</th>
+                    <th class="px-5 py-3 font-normal">应用</th>
+                    <th class="px-5 py-3 font-normal">激活码</th>
+                    <th class="px-5 py-3 font-normal">到期时间</th>
+                    <th class="px-5 py-3 font-normal">状态</th>
+                    <th class="px-5 py-3 font-normal text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="licenseTableBody" class="divide-y divide-[#F2F0EA]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. CUSTOMERS (IAM Tenants & License Counts) -->
+        <section id="view-customers" class="hidden space-y-5">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">客户租户</h1>
+            <p class="text-sm text-[#78716C] mt-1">按 IAM 组织查看名下已签发的许可证数量</p>
+          </div>
+          <div class="cp-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs text-[#78716C] border-b border-[#F2F0EA]">
+                  <tr>
+                    <th class="px-5 py-3 font-normal">客户租户</th>
+                    <th class="px-5 py-3 font-normal">类型</th>
+                    <th class="px-5 py-3 font-normal">总计许可</th>
+                    <th class="px-5 py-3 font-normal">有效许可</th>
+                    <th class="px-5 py-3 font-normal text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody" class="divide-y divide-[#F2F0EA]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. AUDIT LOGS -->
+        <section id="view-audit" class="hidden space-y-5">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">审计日志</h1>
+            <p class="text-sm text-[#78716C] mt-1">签发、导出与吊销记录</p>
+          </div>
+          <div class="cp-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs text-[#78716C] border-b border-[#F2F0EA]">
+                  <tr>
+                    <th class="px-5 py-3 font-normal">时间</th>
+                    <th class="px-5 py-3 font-normal">操作人</th>
+                    <th class="px-5 py-3 font-normal">动作</th>
+                    <th class="px-5 py-3 font-normal">对象</th>
+                    <th class="px-5 py-3 font-normal">备注</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody" class="divide-y divide-[#F2F0EA]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ISSUE LICENSE -->
+  <div id="issueModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/25 p-4">
+    <div class="cp-card w-full max-w-md overflow-hidden shadow-lg">
+      <div class="px-6 py-4 border-b border-[#F2F0EA] flex items-center justify-between">
+        <h3 class="text-base font-semibold">签发许可证</h3>
+        <button id="closeIssueModal" class="text-[#A8A29E] hover:text-[#1C1917] text-lg px-1 cursor-pointer">&times;</button>
+      </div>
+      <form id="issueForm" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">应用</label>
+            <select id="fProduct" class="cp-input w-full px-3 py-2 text-sm">
+              <option value="cool-studio">Cool Studio</option>
+              <option value="cool-cli">Cool CLI</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">套餐预设</label>
+            <select id="fPlan" class="cp-input w-full px-3 py-2 text-sm">
+              <option value="subscription" selected>期限授权 · 1 年</option>
+              <option value="trial">试用授权 · 7 天</option>
+              <option value="usage">按件授权 · 1000 次</option>
+              <option value="perpetual">永久授权</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">客户租户</label>
+            <select id="fTenant" class="cp-input w-full px-3 py-2 text-sm">
+              <option value="星河科技">星河科技</option>
+              <option value="张三">张三</option>
+              <option value="未绑定">未绑定</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">备注</label>
+            <input id="fName" required type="text" placeholder="客户名称或用途" class="cp-input w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">有效天数</label>
+            <input id="fDays" type="number" min="0" value="365" class="cp-input w-full px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">设备数</label>
+            <input id="fMachines" type="number" min="0" value="1" class="cp-input w-full px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-[#78716C] mb-1.5">数量</label>
+            <input id="fCount" type="number" min="1" max="50" value="1" class="cp-input w-full px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-[#78716C] mb-1.5">硬件指纹（可选）</label>
+          <input id="fFingerprint" type="text" placeholder="留空不绑设备" class="cp-input w-full px-3 py-2 text-sm font-mono" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-[#F2F0EA]">
+          <button type="button" id="cancelIssueBtn" class="px-4 py-2 rounded-xl border border-[#E7E5DF] text-sm text-[#44403C] hover:bg-[#FAFAF8] cursor-pointer">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] cursor-pointer">确认签发</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: OFFLINE .LIC -->
+  <div id="licModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/25 p-4">
+    <div class="cp-card w-full max-w-lg overflow-hidden shadow-lg">
+      <div class="px-6 py-4 border-b border-[#F2F0EA] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold">离线证书</h3>
+          <p id="licSubtitle" class="text-xs text-[#78716C] mt-0.5 font-mono"></p>
+        </div>
+        <button id="closeLicModal" class="text-[#A8A29E] hover:text-[#1C1917] text-lg px-1 cursor-pointer">&times;</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <pre id="licContent" class="p-3.5 rounded-xl bg-[#FAFAF8] border border-[#ECEAE4] text-xs font-mono text-[#44403C] overflow-x-auto max-h-60 whitespace-pre-wrap break-all"></pre>
+        <div class="flex justify-end gap-2">
+          <button id="copyLicBtn" class="px-3.5 py-2 rounded-xl border border-[#E7E5DF] text-sm text-[#44403C] hover:bg-[#FAFAF8] cursor-pointer">复制</button>
+          <button id="downloadLicBtn" class="px-3.5 py-2 rounded-xl bg-[#1C1917] text-white text-sm font-medium hover:bg-[#292524] cursor-pointer">下载 .lic</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-[#1C1917] text-white text-sm shadow-md"></div>
+
+  <script>
+    const KIND_LABELS = { trial: '试用授权', subscription: '期限授权', usage: '按件授权', perpetual: '永久授权' };
+    const PRODUCT_NAMES = { 'cool-studio': 'Cool Studio', 'cool-cli': 'Cool CLI' };
+
+    const state = {
+      view: 'overview',
+      selectedApp: null,
+      appTab: 'licenses',
+      products: [
+        {
+          slug: 'cool-studio',
+          name: 'Cool Studio',
+          alg: 'ED25519',
+          pubKey: '4fe3a2523fb7638e1e29c8a47b91e02f1a8d73bc92014e5f8821c0ab9d4e7712',
+          legacyAccount: '15406f16-36ec-4dd6-a244-9e24e6946908',
+          plans: [
+            { key: 'trial', name: '试用授权', days: 7, machines: 1, uses: 0, tag: '7 天' },
+            { key: 'subscription', name: '期限授权', days: 365, machines: 1, uses: 0, tag: '1 年' },
+            { key: 'usage', name: '按件授权', days: 0, machines: 1, uses: 1000, tag: '1000 次' },
+            { key: 'perpetual', name: '永久授权', days: 0, machines: 1, uses: 0, tag: '永久' },
+          ],
+        },
+        {
+          slug: 'cool-cli',
+          name: 'Cool CLI',
+          alg: 'ED25519',
+          pubKey: '4fe3a2523fb7638e1e29c8a47b91e02f1a8d73bc92014e5f8821c0ab9d4e7712',
+          legacyAccount: '15406f16-36ec-4dd6-a244-9e24e6946908',
+          plans: [
+            { key: 'trial', name: '试用授权', days: 7, machines: 1, uses: 0, tag: '7 天' },
+            { key: 'subscription', name: '期限授权', days: 365, machines: 1, uses: 0, tag: '1 年' },
+            { key: 'usage', name: '按件授权', days: 0, machines: 1, uses: 1000, tag: '1000 次' },
+            { key: 'perpetual', name: '永久授权', days: 0, machines: 1, uses: 0, tag: '永久' },
+          ],
+        },
+      ],
+      licenses: [
+        { id: 1001, tenant: '星河科技', tenantType: '企业', name: '研发部年度授权', product: 'cool-studio', kind: 'subscription', key: 'COOL-9F8A-4D2E-7C1B', machines: 1, uses: 0, fingerprint: 'a8:3b:76:11:9e:02', expires: '2027-11-29', status: 'active' },
+        { id: 1002, tenant: '星河科技', tenantType: '企业', name: '测试环境试用', product: 'cool-studio', kind: 'trial', key: 'COOL-2B1C-8E44-10FA', machines: 1, uses: 0, fingerprint: 'd4:12:9a:40:2b:88', expires: '2026-12-12', status: 'active' },
+        { id: 1003, tenant: '张三', tenantType: '个人', name: '个人永久版', product: 'cool-cli', kind: 'perpetual', key: 'COOL-7E31-55A9-C402', machines: 1, uses: 0, fingerprint: '00:1a:2b:3c:4d:5e', expires: '永久', status: 'active' },
+        { id: 1004, tenant: '未绑定', tenantType: '线下老客户', name: '老客户按件包', product: 'cool-cli', kind: 'usage', key: 'COOL-5A90-1F22-9B3E', machines: 1, uses: 1000, fingerprint: '', expires: '永久', status: 'active' },
+        { id: 1005, tenant: '未绑定', tenantType: '线下老客户', name: '测试退款单', product: 'cool-studio', kind: 'subscription', key: 'COOL-0D44-3C77-8E12', machines: 1, uses: 0, fingerprint: '', expires: '2027-06-01', status: 'revoked' },
+      ],
+      audits: [
+        { time: '2026-12-06 16:10', actor: 'anqiang', action: '迁移', target: '5 条历史记录', detail: '导入原有 Ed25519 密钥与证书' },
+        { time: '2026-12-06 15:42', actor: 'anqiang', action: '导出', target: 'COOL-9F8A-4D2E-7C1B', detail: '离线 .lic 文件' },
+        { time: '2026-12-05 11:20', actor: 'anqiang', action: '吊销', target: 'COOL-0D44-3C77-8E12', detail: '测试退款单' },
+      ],
+      currentLic: null,
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function randomKey() {
+      const h = () => Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, 'A');
+      return `COOL-${h()}-${h()}-${h()}`;
+    }
+
+    function buildLicText(lic) {
+      const payload = {
+        meta: { issued: new Date().toISOString(), expiry: lic.expires === '永久' ? null : `${lic.expires}T23:59:59Z`, alg: 'base64+ed25519' },
+        data: { type: 'licenses', attributes: { key: lic.key, name: lic.name, maxMachines: lic.machines, fingerprint: lic.fingerprint || null } },
+      };
+      const enc = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const sig = btoa(`ed25519_${lic.key}_4fe3a252`);
+      const body = btoa(JSON.stringify({ enc, sig, alg: 'base64+ed25519' }));
+      return `-----BEGIN LICENSE FILE-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END LICENSE FILE-----`;
+    }
+
+    window.switchView = (v) => {
+      state.view = v;
+      if (v !== 'apps') state.selectedApp = null;
+      renderAll();
+    };
+
+    window.openAppDetail = (slug, tab = 'licenses') => {
+      state.view = 'apps';
+      state.selectedApp = slug;
+      state.appTab = tab;
+      renderAll();
+    };
+
+    window.closeAppDetail = () => {
+      state.selectedApp = null;
+      renderAll();
+    };
+
+    window.openIssueModal = (productSlug, planKey) => {
+      if (productSlug) document.getElementById('fProduct').value = productSlug;
+      if (planKey) {
+        document.getElementById('fPlan').value = planKey;
+        const p = state.products[0].plans.find((x) => x.key === planKey);
+        if (p) { document.getElementById('fDays').value = p.days; document.getElementById('fMachines').value = p.machines; }
+      }
+      document.getElementById('issueModal').classList.replace('hidden', 'flex');
+    };
+
+    function renderNav() {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === state.view;
+        btn.classList.remove('cp-nav-active', 'cp-nav-idle');
+        btn.classList.add(active ? 'cp-nav-active' : 'cp-nav-idle');
+      });
+      ['overview', 'apps', 'licenses', 'customers', 'audit'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== state.view);
+      });
+    }
+
+    function renderDashboard() {
+      const activeCount = state.licenses.filter((l) => l.status === 'active').length;
+      document.getElementById('dashTotal').textContent = state.licenses.length;
+      document.getElementById('dashActive').textContent = `有效 ${activeCount}`;
+      document.getElementById('dashTenants').textContent = new Set(state.licenses.map((l) => l.tenant)).size;
+      document.getElementById('dashExpiring').textContent = state.licenses.filter((l) => l.status === 'active' && l.kind === 'trial').length;
+      document.getElementById('dashAppsList').innerHTML = state.products.map((p) => {
+        const cnt = state.licenses.filter((l) => l.product === p.slug).length;
+        return `
+          <button onclick="openAppDetail('${p.slug}')" class="cp-subcard w-full p-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#FAFAF8] transition-colors cursor-pointer">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span>
+                <span class="text-sm font-medium text-[#1C1917] truncate">${p.name}</span>
+              </div>
+              <div class="text-xs text-[#78716C] font-mono mt-1 truncate">${p.slug} · ${cnt} 张许可</div>
+            </div>
+            <span class="cp-tag-warm text-xs px-2 py-0.5 rounded-md font-medium shrink-0">${p.alg}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function renderApps() {
+      const isDetail = Boolean(state.selectedApp);
+      document.getElementById('appsListView').classList.toggle('hidden', isDetail);
+      document.getElementById('appDetailView').classList.toggle('hidden', !isDetail);
+
+      if (!isDetail) {
+        document.getElementById('appsCardsGrid').innerHTML = state.products.map((p) => {
+          const list = state.licenses.filter((l) => l.product === p.slug);
+          const active = list.filter((l) => l.status === 'active').length;
+          return `
+            <div onclick="openAppDetail('${p.slug}')" class="cp-card p-5 space-y-4 hover:border-[#D6D3CD] transition-colors cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#16A34A]"></span>
+                    <span class="font-semibold text-base text-[#1C1917]">${p.name}</span>
+                  </div>
+                  <div class="text-xs text-[#78716C] font-mono mt-1">${p.slug}</div>
+                </div>
+                <span class="cp-tag-warm text-xs px-2 py-0.5 rounded-md font-medium">${p.alg}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#F2F0EA] text-xs">
+                <div><div class="text-[#78716C]">许可证</div><div class="font-semibold text-sm mt-0.5 tabular-nums">${list.length}</div></div>
+                <div><div class="text-[#78716C]">有效</div><div class="font-semibold text-sm mt-0.5 tabular-nums text-[#15803D]">${active}</div></div>
+                <div><div class="text-[#78716C]">套餐</div><div class="font-semibold text-sm mt-0.5 tabular-nums">${p.plans.length}</div></div>
+              </div>
+            </div>`;
+        }).join('');
+        return;
+      }
+
+      const app = state.products.find((p) => p.slug === state.selectedApp);
+      if (!app) return;
+      document.getElementById('detailAppName').textContent = app.name;
+      document.getElementById('detailAppAlg').textContent = app.alg;
+      document.getElementById('detailAppSlug').textContent = app.slug;
+      document.getElementById('detailIssueBtn').onclick = () => openIssueModal(app.slug);
+      document.getElementById('detailPubKey').textContent = app.pubKey;
+      document.getElementById('detailCopyPubBtn').onclick = () => copyText(app.pubKey);
+      document.getElementById('detailLegacyInfo').textContent = `关联旧账户：${app.legacyAccount}`;
+
+      document.querySelectorAll('.app-tab').forEach((btn) => {
+        const active = btn.dataset.apptab === state.appTab;
+        btn.classList.remove('cp-tab-active', 'cp-tab-idle');
+        btn.classList.add(active ? 'cp-tab-active' : 'cp-tab-idle');
+      });
+      ['licenses', 'plans', 'keys', 'releases'].forEach((t) => {
+        document.getElementById(`apptab-${t}`).classList.toggle('hidden', t !== state.appTab);
+      });
+
+      const appLicenses = state.licenses.filter((l) => l.product === app.slug);
+      document.getElementById('detailLicensesBody').innerHTML = appLicenses.map((l) => licenseRowHtml(l, false)).join('') ||
+        `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-[#A8A29E]">该应用暂无许可证</td></tr>`;
+
+      document.getElementById('detailPlansGrid').innerHTML = app.plans.map((pl) => `
+        <div class="cp-subcard p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-medium text-sm text-[#1C1917]">${pl.name}</span>
+              <span class="cp-tag-warm text-xs px-2 py-0.5 rounded-md">${pl.tag}</span>
+            </div>
+            <div class="text-xs text-[#78716C] mt-2.5 space-y-1">
+              <div>设备上限：${pl.machines} 台</div>
+              <div>按件配额：${pl.uses === 0 ? '不限' : pl.uses + ' 次'}</div>
+            </div>
+          </div>
+          <button onclick="openIssueModal('${app.slug}', '${pl.key}')" class="w-full py-1.5 rounded-lg border border-[#E7E5DF] text-xs text-[#44403C] hover:bg-[#FAFAF8] cursor-pointer">签发此套餐</button>
+        </div>
+      `).join('');
+    }
+
+    function licenseRowHtml(l, showApp = true) {
+      const statusHtml = l.status === 'active'
+        ? `<span class="inline-flex items-center gap-1.5 text-xs text-[#1C1917]"><span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span>有效</span>`
+        : `<span class="inline-flex items-center gap-1.5 text-xs text-[#A8A29E]"><span class="w-1.5 h-1.5 rounded-full bg-[#D6D3CD]"></span>已吊销</span>`;
+      return `
+        <tr class="hover:bg-[#FAFAF8] transition-colors">
+          <td class="px-5 py-3.5">
+            <div class="font-medium text-[#1C1917]">${l.name}</div>
+            <div class="text-xs text-[#78716C] mt-0.5">${l.tenant}</div>
+          </td>
+          <td class="px-5 py-3.5">
+            ${showApp ? `<div class="text-[#1C1917]">${PRODUCT_NAMES[l.product]}</div><div class="text-xs text-[#78716C] mt-0.5">${KIND_LABELS[l.kind]}</div>` : `<span class="text-xs text-[#44403C]">${KIND_LABELS[l.kind]}</span>`}
+          </td>
+          <td class="px-5 py-3.5">
+            <button onclick="copyText('${l.key}')" class="font-mono text-xs text-[#44403C] hover:text-[#9A4D10] cursor-pointer">${l.key}</button>
+          </td>
+          <td class="px-5 py-3.5 text-xs text-[#44403C] tabular-nums">${l.expires}</td>
+          <td class="px-5 py-3.5">${statusHtml}</td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-3 text-xs">
+            <button onclick="openLic(${l.id})" class="text-[#9A4D10] font-medium hover:underline cursor-pointer">导出 .lic</button>
+            <button onclick="toggleRevoke(${l.id})" class="text-[#78716C] hover:text-[#1C1917] cursor-pointer">${l.status === 'active' ? '吊销' : '恢复'}</button>
+          </td>
+        </tr>`;
+    }
+
+    function renderLicenses() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fp = document.getElementById('filterProduct').value;
+      const fk = document.getElementById('filterKind').value;
+      const list = state.licenses.filter((l) => {
+        if (fp && l.product !== fp) return false;
+        if (fk && l.kind !== fk) return false;
+        if (q && !(l.key.toLowerCase().includes(q) || l.name.toLowerCase().includes(q) || l.tenant.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      document.getElementById('licenseTableBody').innerHTML = list.length
+        ? list.map((l) => licenseRowHtml(l, true)).join('')
+        : `<tr><td colspan="6" class="px-5 py-10 text-center text-sm text-[#A8A29E]">暂无匹配记录</td></tr>`;
+    }
+
+    function renderCustomers() {
+      const map = new Map();
+      for (const l of state.licenses) {
+        if (!map.has(l.tenant)) map.set(l.tenant, { name: l.tenant, type: l.tenantType, total: 0, active: 0 });
+        const row = map.get(l.tenant);
+        row.total += 1;
+        if (l.status === 'active') row.active += 1;
+      }
+      document.getElementById('customersTableBody').innerHTML = [...map.values()].map((c) => `
+        <tr class="hover:bg-[#FAFAF8]">
+          <td class="px-5 py-3.5 font-medium text-[#1C1917]">${c.name}</td>
+          <td class="px-5 py-3.5"><span class="cp-tag-warm text-xs px-2 py-0.5 rounded-md">${c.type}</span></td>
+          <td class="px-5 py-3.5 text-sm tabular-nums">${c.total}</td>
+          <td class="px-5 py-3.5 text-sm tabular-nums text-[#15803D]">${c.active}</td>
+          <td class="px-5 py-3.5 text-right text-xs">
+            <button onclick="filterByTenant('${c.name}')" class="text-[#9A4D10] font-medium hover:underline cursor-pointer">查看许可</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAudits() {
+      document.getElementById('auditTableBody').innerHTML = state.audits.map((a) => `
+        <tr>
+          <td class="px-5 py-3.5 text-xs text-[#78716C] tabular-nums">${a.time}</td>
+          <td class="px-5 py-3.5 text-xs text-[#1C1917]">${a.actor}</td>
+          <td class="px-5 py-3.5 text-xs text-[#44403C]">${a.action}</td>
+          <td class="px-5 py-3.5 font-mono text-xs text-[#44403C]">${a.target}</td>
+          <td class="px-5 py-3.5 text-xs text-[#78716C]">${a.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderNav();
+      renderDashboard();
+      renderApps();
+      renderLicenses();
+      renderCustomers();
+      renderAudits();
+    }
+
+    window.filterByTenant = (name) => {
+      document.getElementById('searchInput').value = name;
+      state.view = 'licenses';
+      renderAll();
+    };
+    window.copyText = (t) => { navigator.clipboard?.writeText(t); showToast('已复制'); };
+    window.openLic = (id) => {
+      const lic = state.licenses.find((l) => l.id === id);
+      if (!lic) return;
+      state.currentLic = lic;
+      document.getElementById('licSubtitle').textContent = `${lic.name} · ${lic.key}`;
+      document.getElementById('licContent').textContent = buildLicText(lic);
+      document.getElementById('licModal').classList.replace('hidden', 'flex');
+    };
+    window.toggleRevoke = (id) => {
+      const lic = state.licenses.find((l) => l.id === id);
+      if (!lic) return;
+      lic.status = lic.status === 'active' ? 'revoked' : 'active';
+      state.audits.unshift({ time: new Date().toISOString().slice(0, 16).replace('T', ' '), actor: 'anqiang', action: lic.status === 'revoked' ? '吊销' : '恢复', target: lic.key, detail: lic.name });
+      renderAll();
+      showToast(lic.status === 'revoked' ? '已吊销' : '已恢复');
+    };
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
+    document.querySelectorAll('.app-tab').forEach((btn) => btn.addEventListener('click', () => { state.appTab = btn.dataset.apptab; renderApps(); }));
+    ['searchInput', 'filterProduct', 'filterKind'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderLicenses);
+      document.getElementById(id).addEventListener('change', renderLicenses);
+    });
+    document.getElementById('fPlan').addEventListener('change', (e) => {
+      const p = state.products[0].plans.find((x) => x.key === e.target.value);
+      if (p) { document.getElementById('fDays').value = p.days; document.getElementById('fMachines').value = p.machines; }
+    });
+    document.getElementById('closeIssueModal').addEventListener('click', () => document.getElementById('issueModal').classList.replace('flex', 'hidden'));
+    document.getElementById('cancelIssueBtn').addEventListener('click', () => document.getElementById('issueModal').classList.replace('flex', 'hidden'));
+    document.getElementById('closeLicModal').addEventListener('click', () => document.getElementById('licModal').classList.replace('flex', 'hidden'));
+    document.getElementById('copyLicBtn').addEventListener('click', () => copyText(document.getElementById('licContent').textContent));
+    document.getElementById('downloadLicBtn').addEventListener('click', () => {
+      if (!state.currentLic) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([document.getElementById('licContent').textContent], { type: 'text/plain' }));
+      a.download = `${state.currentLic.key}.lic`;
+      a.click();
+      showToast(`已下载 ${state.currentLic.key}.lic`);
+    });
+    document.getElementById('issueForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const product = document.getElementById('fProduct').value;
+      const kind = document.getElementById('fPlan').value;
+      const tenant = document.getElementById('fTenant').value;
+      const tenantType = tenant === '星河科技' ? '企业' : tenant === '张三' ? '个人' : '线下老客户';
+      const name = document.getElementById('fName').value.trim();
+      const days = Number(document.getElementById('fDays').value) || 0;
+      const machines = Number(document.getElementById('fMachines').value) || 1;
+      const count = Math.min(50, Math.max(1, Number(document.getElementById('fCount').value) || 1));
+      const fingerprint = document.getElementById('fFingerprint').value.trim();
+      const expires = days === 0 ? '永久' : new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+      let first = null;
+      for (let i = 0; i < count; i++) {
+        const item = { id: Date.now() + i, tenant, tenantType, name: count > 1 ? `${name} #${i + 1}` : name, product, kind, key: randomKey(), machines, uses: 0, fingerprint, expires, status: 'active' };
+        if (!first) first = item;
+        state.licenses.unshift(item);
+      }
+      state.audits.unshift({ time: new Date().toISOString().slice(0, 16).replace('T', ' '), actor: 'anqiang', action: count > 1 ? `批量签发(${count})` : '签发', target: first.key, detail: name });
+      document.getElementById('issueModal').classList.replace('flex', 'hidden');
+      document.getElementById('fName').value = '';
+      renderAll();
+      openLic(first.id);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -20,7 +20,7 @@
           class="w-64 border-r border-[var(--hairline)] bg-canvas p-0 [&>button]:hidden"
         >
           <SheetHeader class="sr-only">
-            <SheetTitle>导航菜单</SheetTitle>
+            <SheetTitle>{{ t('layout.header.navMenu') }}</SheetTitle>
           </SheetHeader>
           <div class="flex h-full flex-col overflow-y-auto px-3 py-4">
             <AppSidebar @navigate="mobileNavOpen = false" />
@@ -36,6 +36,7 @@
             isFixedWidth && CONTENT_FIXED_MAX_WIDTH_CLASS,
           ]"
         >
+          <slot name="banner" />
           <div v-if="!isCanvasLayout && !hidePageHeader && pageTitle" class="mb-4 shrink-0">
             <h1 class="text-2xl font-semibold tracking-tight text-foreground">{{ pageTitle }}</h1>
           </div>
@@ -64,9 +65,11 @@
 
 <script lang="ts" setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@cool/ui/components/ui/sheet';
 import { useLoadingBar } from '@cool/ui/composables/useLoadingBar';
+import { translateRouteTitle } from '../locale/index';
 import { useProjectSettingStore } from '../store/modules/projectSetting';
 import { useI18nStore } from '../store/modules/i18n';
 import { useAsyncRouteStore } from '../store/modules/asyncRoute';
@@ -79,13 +82,16 @@ import {
 import AppSidebar from './components/AppSidebar/AppSidebar.vue';
 import SiteHeader from './components/Header/SiteHeader.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const asyncRouteStore = useAsyncRouteStore();
 const settingStore = useProjectSettingStore();
 const keepAliveComponents = computed(() => asyncRouteStore.keepAliveComponents);
 const isCanvasLayout = computed(() => Boolean(route.meta?.canvasLayout));
-const pageTitle = computed(() => String(route.meta?.title || ''));
+const pageTitle = computed(() =>
+  translateRouteTitle(route.meta?.title as string | undefined, route.name)
+);
 const hidePageHeader = computed(() => Boolean(route.meta?.hidePageHeader));
 const isFixedWidth = computed(
   () =>

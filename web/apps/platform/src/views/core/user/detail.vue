@@ -15,9 +15,9 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { useClipboard } from '@vueuse/core';
-import type { Account } from '@cool/api/types/core/v1/account';
-import { deleteAccount, getAccount, resendAccountInvite, unlockAccount, updateAccount } from '@cool/api/core/v1/account';
-import { listSessions, revokeSession } from '@cool/api/core/v1/auth';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import { deleteAccount, getAccount, resendAccountInvite, unlockAccount, updateAccount } from '@cool/api/polaris/v1/account';
+import { listSessions, revokeSession } from '@cool/api/polaris/v1/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@cool/ui/components/ui/avatar';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -483,6 +483,7 @@ onMounted(async () => {
           :locked-until="lockedUntil"
           @unlock="handleUnlock"
           @reset-password="openResetPassword"
+          @mfa-reset="loadAccount"
         />
         <UserActivityTab
           v-if="visited.has('activity')"

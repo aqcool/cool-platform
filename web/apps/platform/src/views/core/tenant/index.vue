@@ -43,8 +43,8 @@ import {
   TableHeader,
   TableRow,
 } from '@cool/ui/components/ui/table';
-import { deleteTenant, listTenants, updateTenantStatus } from '@cool/api/core/v1/tenant';
-import type { Tenant } from '@cool/api/types/core/v1/tenant';
+import { deleteTenant, listTenants, updateTenantStatus } from '@cool/api/polaris/v1/tenant';
+import type { Tenant } from '@cool/api/types/polaris/v1/tenant';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
 import { useUserStore } from '@cool/shared/store/modules/user';
 import Edit from './edit.vue';

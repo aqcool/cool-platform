@@ -1,12 +1,72 @@
 <script setup lang="ts">
-import { provide } from 'vue';
+import { computed, onMounted, provide, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { AlertTriangle, X } from 'lucide-vue-next';
+import { getPasswordPolicyStatus } from '@cool/api/polaris/v1/account';
+import type { PasswordPolicyStatus } from '@cool/api/types/polaris/v1/account';
+import { Button } from '@cool/ui/components/ui/button';
 import { createKubaiMenuIcon } from '@cool/shared/components/kubai-icons';
 import BaseLayout from '@cool/shared/layout/BaseLayout.vue';
-import { APP_LAYOUT_CONFIG_KEY } from '@cool/shared/settings/appConfig';
+import { APP_LAYOUT_CONFIG_KEY, type AppLayoutConfig } from '@cool/shared/settings/appConfig';
+import { useUserStore } from '@cool/shared/store/modules/user';
 import { getMindcoreUrl } from '@/auth/oidc';
 
+const { t } = useI18n();
 const router = useRouter();
+const userStore = useUserStore();
+const passwordPolicy = ref<PasswordPolicyStatus | null>(null);
+const reminderDismissed = ref(false);
+
+const platformIcon = createKubaiMenuIcon('layers');
+const mindcoreIcon = createKubaiMenuIcon('brain');
+const accountIcon = createKubaiMenuIcon('user-round');
+
+function todayStamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function dismissStorageKey(): string {
+  return `cool_pwd_remind_dismissed_${userStore.info?.id || 'me'}`;
+}
+
+const showPasswordBanner = computed(() => {
+  if (reminderDismissed.value || !passwordPolicy.value) return false;
+  return Boolean(passwordPolicy.value.expired || passwordPolicy.value.expiring_soon);
+});
+
+function dismissPasswordBanner() {
+  reminderDismissed.value = true;
+  try {
+    localStorage.setItem(dismissStorageKey(), todayStamp());
+  } catch {
+    // 忽略本地存储写入异常
+  }
+}
+
+function openAccountSecurity() {
+  window.open(router.resolve('/account/security').href, '_blank', 'noopener');
+}
+
+onMounted(async () => {
+  try {
+    if (localStorage.getItem(dismissStorageKey()) === todayStamp()) {
+      reminderDismissed.value = true;
+      return;
+    }
+  } catch {
+    // 忽略本地存储读取异常
+  }
+  try {
+    passwordPolicy.value = await getPasswordPolicyStatus();
+  } catch {
+    // 策略接口异常不阻断控制台主布局渲染
+  }
+});
 
 function openMindcore(path = '/') {
   window.open(getMindcoreUrl(path), '_blank', 'noopener');
@@ -16,63 +76,105 @@ function openAccountCenter() {
   window.open(router.resolve('/account/profile').href, '_blank', 'noopener');
 }
 
-provide(APP_LAYOUT_CONFIG_KEY, {
+const layoutConfig: AppLayoutConfig = {
   homeUrl: '/overview/index',
   appName: 'Cool Platform',
   appHomeAction: () => {
     void router.push('/overview/index');
   },
-  appSwitcherTitle: 'Cool Platform 生态',
-  appSwitcherSubtitle: 'OIDC 单点直达',
-  appSwitcherItems: [
-    {
-      id: 'platform',
-      name: 'Cool Platform',
-      description: '身份与平台控制台',
-      icon: createKubaiMenuIcon('layers'),
-      current: true,
-      action: () => void router.push('/overview/index'),
-    },
-    {
-      id: 'mindcore',
-      name: 'MindCore',
-      description: '智能体与工作流中枢',
-      icon: createKubaiMenuIcon('brain'),
-      external: true,
-      action: () => openMindcore('/'),
-    },
-    {
-      id: 'workspace',
-      name: 'Workspace',
-      description: 'AI 对话与终端工作空间',
-      icon: createKubaiMenuIcon('app-window'),
-      external: true,
-      action: () => openMindcore('/workspace'),
-    },
-  ],
+  get appSwitcherTitle() {
+    return t('layout.header.appSwitcherTitle');
+  },
+  get appSwitcherSubtitle() {
+    return t('layout.header.appSwitcherSubtitle');
+  },
+  get appSwitcherItems() {
+    return [
+      {
+        id: 'platform',
+        name: 'Cool Platform',
+        description: t('layout.header.platformDesc'),
+        icon: platformIcon,
+        current: true,
+        action: () => void router.push('/overview/index'),
+      },
+      {
+        id: 'mindcore',
+        name: 'MindCore',
+        description: t('layout.header.mindcoreDesc'),
+        icon: mindcoreIcon,
+        external: true,
+        action: () => openMindcore('/'),
+      },
+    ];
+  },
   manageTenantsAction: () => {
     void router.push('/core/tenant');
   },
   accountSettingsAction: openAccountCenter,
-  accountMenuItems: [
-    {
-      label: '账户中心',
-      icon: createKubaiMenuIcon('user-round'),
-      external: true,
-      action: openAccountCenter,
-    },
-  ],
-  userDropdownItems: [
-    {
-      label: '账户中心',
-      icon: createKubaiMenuIcon('user-round'),
-      external: true,
-      action: openAccountCenter,
-    },
-  ],
-});
+  get accountMenuItems() {
+    return [
+      {
+        label: t('layout.header.accountCenter'),
+        icon: accountIcon,
+        external: true,
+        action: openAccountCenter,
+      },
+    ];
+  },
+  get userDropdownItems() {
+    return [
+      {
+        label: t('layout.header.accountCenter'),
+        icon: accountIcon,
+        external: true,
+        action: openAccountCenter,
+      },
+    ];
+  },
+};
+
+provide(APP_LAYOUT_CONFIG_KEY, layoutConfig);
 </script>
 
 <template>
-  <BaseLayout />
+  <BaseLayout>
+    <template #banner>
+      <div
+        v-if="showPasswordBanner"
+        class="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs"
+        :class="
+          passwordPolicy?.expired
+            ? 'border-destructive/30 bg-destructive/10 text-destructive'
+            : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+        "
+      >
+        <div class="flex min-w-0 items-center gap-2">
+          <AlertTriangle class="size-4 shrink-0" />
+          <span class="truncate font-medium">
+            {{
+              passwordPolicy?.expired
+                ? t('layout.passwordBanner.expired')
+                : t('layout.passwordBanner.expiringSoon', {
+                    days: passwordPolicy?.days_remaining ?? 0,
+                  })
+            }}
+          </span>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <Button size="sm" variant="outline" class="h-7 bg-surface px-2.5 text-xs" @click="openAccountSecurity">
+            {{ t('layout.passwordBanner.changeNow') }}
+          </Button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] opacity-80 transition-opacity hover:opacity-100"
+            @click="dismissPasswordBanner"
+          >
+            <X class="size-3.5" />
+            {{ t('layout.passwordBanner.dismissToday') }}
+          </button>
+        </div>
+      </div>
+    </template>
+  </BaseLayout>
 </template>

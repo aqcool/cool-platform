@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
-import { GetActionCaptcha, toCaptchaChallengeData } from '@cool/api/core/v1/site'
-import type { CaptchaType } from '@cool/api/core/v1/site'
+import { GetActionCaptcha, toCaptchaChallengeData } from '@cool/api/polaris/v1/site'
+import type { CaptchaType } from '@cool/api/polaris/v1/site'
 import type { CaptchaChallengeData } from '@cool/ui/components/ui/captcha'
 
 export interface CaptchaPayload {

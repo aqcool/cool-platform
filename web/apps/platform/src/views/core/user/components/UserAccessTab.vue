@@ -4,13 +4,13 @@ import { Crown, Search } from 'lucide-vue-next';
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { toast } from 'vue-sonner';
-import type { Account } from '@cool/api/types/core/v1/account';
-import type { Permission } from '@cool/api/types/core/v1/permission';
-import type { Role } from '@cool/api/types/core/v1/role';
-import { assignRoles } from '@cool/api/core/v1/account';
-import { getGroupRoles } from '@cool/api/core/v1/group';
-import { listPermissions } from '@cool/api/core/v1/permission';
-import { getRolePermissions, listRoles } from '@cool/api/core/v1/role';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import type { Permission } from '@cool/api/types/polaris/v1/permission';
+import type { Role } from '@cool/api/types/polaris/v1/role';
+import { assignRoles } from '@cool/api/polaris/v1/account';
+import { getGroupRoles } from '@cool/api/polaris/v1/group';
+import { listPermissions } from '@cool/api/polaris/v1/permission';
+import { getRolePermissions, listRoles } from '@cool/api/polaris/v1/role';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';
@@ -142,7 +142,7 @@ const effectivePermissions = computed<EffectivePermission[]>(() => {
     collectRoleChain(directId);
   }
   for (const binding of inheritedBindings.value) {
-    const prefix = binding.sourceType === 'group' ? '用户组' : '部门';
+    const prefix = binding.sourceType === 'group' ? '用户组' : '上级用户组';
     collectRoleChain(binding.roleId, `${prefix}: ${binding.sourceName}`);
   }
   return [...result.values()].toSorted((a, b) => a.code.localeCompare(b.code));

@@ -111,7 +111,7 @@ export const platformRoutes: RouteRecordRaw[] = [
         name: 'config',
         component: () => import('@/views/core/config/index.vue'),
         meta: {
-          title: '租户设置',
+          title: '系统设置',
           icon: createKubaiMenuIcon('settings'),
           permissions: ['core.configuration.get_configuration_by_group'],
           canvasLayout: true,

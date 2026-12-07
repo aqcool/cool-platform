@@ -41,11 +41,16 @@ export const useI18nStore = defineStore('I18nStore', {
       return this.currentLocale;
     },
 
-    setLocale(locale: string) {
+    setLocale(locale: string, persist = true) {
       if (availableLocales.some((l) => l.key === locale)) {
         (i18n.global.locale as any).value = locale;
         this.currentLocale = locale;
-        Storage.set(CurrentLocale, locale);
+        if (typeof document !== 'undefined') {
+          document.documentElement.lang = locale;
+        }
+        if (persist) {
+          Storage.set(CurrentLocale, locale);
+        }
       }
     },
 
@@ -53,21 +58,21 @@ export const useI18nStore = defineStore('I18nStore', {
       const userStore = useUserStore();
       const defaultLanguage = userStore.loginConfig?.default_language || 'zh-CN';
 
-      // 未开启国际化功能，仅设置语言不持久化
+      // 未开启国际化功能，仅应用默认语言而不覆盖本地已有选择
       if (!userStore.loginConfig?.i18n_switch) {
-        this.setLocale(defaultLanguage);
+        this.setLocale(defaultLanguage, false);
         return;
       }
 
       // 优先使用本地存储的语言设置
-      const savedLocale = Storage.get(CurrentLocale, defaultLanguage);
+      const savedLocale = Storage.get(CurrentLocale, '');
       if (savedLocale && availableLocales.some((l) => l.key === savedLocale)) {
-        this.setLocale(savedLocale);
+        this.setLocale(savedLocale, false);
         return;
       }
 
       // 使用系统配置的默认语言
-      this.setLocale(defaultLanguage);
+      this.setLocale(defaultLanguage, false);
     },
   },
 });

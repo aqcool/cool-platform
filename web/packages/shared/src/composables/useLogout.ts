@@ -1,4 +1,5 @@
 import { useConfirm } from './useConfirm';
+import { t } from '../locale/index';
 import { getAppRuntime } from '../settings/appConfig';
 import { TABS_ROUTES } from '../store/mutation-types';
 import { useUserStore } from '../store/modules/user';
@@ -10,10 +11,10 @@ export function useLogout() {
 
   async function confirmLogout() {
     const result = await confirm.show({
-      title: '退出确认',
-      content: '确定要退出登录吗？',
-      confirmText: '确定退出',
-      cancelText: '取消',
+      title: t('layout.logout.title'),
+      content: t('layout.logout.content'),
+      confirmText: t('layout.logout.confirmText'),
+      cancelText: t('layout.logout.cancelText'),
       confirmVariant: 'destructive',
     });
 

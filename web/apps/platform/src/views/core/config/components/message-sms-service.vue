@@ -4,8 +4,8 @@ import { useClipboard } from '@vueuse/core';
 import { Copy, Eye, EyeOff } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { CONFIG_GROUP_SMS } from '@cool/api/constants/configuration';
-import { SmsConfigSchema, type SmsConfig } from '@cool/api/core/v1/configuration-schema';
-import { testSmsConfig } from '@cool/api/core/v1/configuration';
+import { SmsConfigSchema, type SmsConfig } from '@cool/api/polaris/v1/configuration-schema';
+import { testSmsConfig } from '@cool/api/polaris/v1/configuration';
 import {
   fetchGroupConfig,
   saveGroupConfig,
@@ -19,6 +19,13 @@ import {
   DialogTitle,
 } from '@cool/ui/components/ui/dialog';
 import { Input } from '@cool/ui/components/ui/input';
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '@cool/ui/components/ui/number-field';
 import { Label } from '@cool/ui/components/ui/label';
 import { Skeleton } from '@cool/ui/components/ui/skeleton';
 import {
@@ -520,43 +527,67 @@ onMounted(() => {
           <div class="grid grid-cols-2 gap-5 p-6 sm:grid-cols-4">
             <div class="space-y-2">
               <Label for="sms-code-len">验证码长度（位）</Label>
-              <Input
+              <NumberField
                 id="sms-code-len"
-                v-model.number="form.code_length"
-                type="number"
-                min="4"
-                max="8"
-              />
+                v-model="form.code_length"
+                :min="4"
+                :max="8"
+                :format-options="{ useGrouping: false }"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
             <div class="space-y-2">
               <Label for="sms-expire-min">有效期（分钟）</Label>
-              <Input
+              <NumberField
                 id="sms-expire-min"
-                v-model.number="form.expire_minutes"
-                type="number"
-                min="1"
-                max="60"
-              />
+                v-model="form.expire_minutes"
+                :min="1"
+                :max="60"
+                :format-options="{ useGrouping: false }"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
             <div class="space-y-2">
               <Label for="sms-max-hour">每小时发送上限</Label>
-              <Input
+              <NumberField
                 id="sms-max-hour"
-                v-model.number="form.max_send_per_hour"
-                type="number"
-                min="1"
-                max="100"
-              />
+                v-model="form.max_send_per_hour"
+                :min="1"
+                :max="100"
+                :format-options="{ useGrouping: false }"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
             <div class="space-y-2">
               <Label for="sms-max-day">每日验证上限</Label>
-              <Input
+              <NumberField
                 id="sms-max-day"
-                v-model.number="form.max_verify_per_day"
-                type="number"
-                min="1"
-                max="100"
-              />
+                v-model="form.max_verify_per_day"
+                :min="1"
+                :max="100"
+                :format-options="{ useGrouping: false }"
+              >
+                <NumberFieldContent>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput />
+                  <NumberFieldIncrement />
+                </NumberFieldContent>
+              </NumberField>
             </div>
           </div>
 

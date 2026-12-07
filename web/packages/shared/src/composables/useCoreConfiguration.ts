@@ -3,8 +3,8 @@ import {
   getPublicLoginConfig as getPublicLoginConfigMethod,
   saveGroupConfig as saveGroupConfigMethod,
   type GroupConfigMap,
-} from '@cool/api/core/v1/configuration';
-import { LoginConfigSchema, parseGroupConfig } from '@cool/api/core/v1/configuration-schema';
+} from '@cool/api/polaris/v1/configuration';
+import { LoginConfigSchema, parseGroupConfig } from '@cool/api/polaris/v1/configuration-schema';
 import type { ConfigGroup } from '@cool/api/constants/configuration';
 
 export async function fetchGroupConfig<TGroup extends ConfigGroup>(

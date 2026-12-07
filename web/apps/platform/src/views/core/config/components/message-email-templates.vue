@@ -6,7 +6,7 @@ import { CONFIG_GROUP_EMAIL } from '@cool/api/constants/configuration';
 import {
   DEFAULT_EMAIL_TEMPLATES,
   type EmailTemplateItem,
-} from '@cool/api/core/v1/configuration-schema';
+} from '@cool/api/polaris/v1/configuration-schema';
 import {
   fetchGroupConfig,
   saveGroupConfig,

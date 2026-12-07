@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue';
 import { EllipsisVertical, Plus, Search } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import type { Permission, PermissionGroup } from '@cool/api/types/core/v1/permission';
-import type { Role } from '@cool/api/types/core/v1/role';
-import { listPermissionGroups, listPermissions } from '@cool/api/core/v1/permission';
-import { assignPermissions, getRolePermissions, listRoles } from '@cool/api/core/v1/role';
+import type { Permission, PermissionGroup } from '@cool/api/types/polaris/v1/permission';
+import type { Role } from '@cool/api/types/polaris/v1/role';
+import { listPermissionGroups, listPermissions } from '@cool/api/polaris/v1/permission';
+import { assignPermissions, getRolePermissions, listRoles } from '@cool/api/polaris/v1/role';
 import { usePermission } from '@cool/shared/composables/usePermission';
 import { Button } from '@cool/ui/components/ui/button';
 import { Checkbox } from '@cool/ui/components/ui/checkbox';

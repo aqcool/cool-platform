@@ -246,7 +246,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { createAccount, getAccount, updateAccount } from '@cool/api/core/v1/account';
+import { createAccount, getAccount, updateAccount } from '@cool/api/polaris/v1/account';
 import { newState, defaultState, groupTreeOptions, loadOptions, roleTreeOptions, groupOptions, statusOptions } from './model';
 import type { ApiIdInput } from '@cool/api/common-types';
 import {

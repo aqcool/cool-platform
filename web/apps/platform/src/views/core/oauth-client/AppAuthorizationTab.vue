@@ -2,18 +2,18 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Check, Globe, Search, Shield, Users } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
-import { listAccounts } from '@cool/api/core/v1/account';
-import { listGroups, type UserGroup } from '@cool/api/core/v1/group';
+import { listAccounts } from '@cool/api/polaris/v1/account';
+import { listGroups, type UserGroup } from '@cool/api/polaris/v1/group';
 import {
   listClientAuthorizations,
   revokeClientAuthorization,
   updateOAuthClient,
   type OAuthAuthorization,
   type OAuthClient,
-} from '@cool/api/core/v1/oauth-client';
-import { listRoles } from '@cool/api/core/v1/role';
-import type { Account } from '@cool/api/types/core/v1/account';
-import type { Role } from '@cool/api/types/core/v1/role';
+} from '@cool/api/polaris/v1/oauth-client';
+import { listRoles } from '@cool/api/polaris/v1/role';
+import type { Account } from '@cool/api/types/polaris/v1/account';
+import type { Role } from '@cool/api/types/polaris/v1/role';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
@@ -223,51 +223,63 @@ onMounted(() => {
       </div>
 
       <div class="p-6">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            :disabled="isBuiltin"
-            class="flex items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors"
-            :class="
-              policy.mode === 'allow_all'
-                ? 'border-foreground/35 bg-muted/40'
-                : 'border-[var(--hairline)] bg-background hover:border-foreground/20'
-            "
-            @click="setAccessMode('allow_all')"
-          >
-            <div class="flex items-start gap-3">
-              <Globe class="mt-0.5 size-4 shrink-0 text-foreground" />
-              <div>
-                <div class="text-sm font-medium text-foreground">允许全员访问</div>
-                <p class="mt-0.5 text-xs text-muted-foreground">租户内所有成员均可访问</p>
-              </div>
-            </div>
-            <Check v-if="policy.mode === 'allow_all'" class="size-4 shrink-0 text-foreground" />
-          </button>
-
-          <button
-            type="button"
-            :disabled="isBuiltin"
-            class="flex items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors"
-            :class="
-              policy.mode === 'restricted'
-                ? 'border-foreground/35 bg-muted/40'
-                : 'border-[var(--hairline)] bg-background hover:border-foreground/20'
-            "
-            @click="setAccessMode('restricted')"
-          >
-            <div class="flex items-start gap-3">
-              <Shield class="mt-0.5 size-4 shrink-0 text-foreground" />
-              <div>
-                <div class="text-sm font-medium text-foreground">仅允许指定主体访问</div>
-                <p class="mt-0.5 text-xs text-muted-foreground">仅允许下方指定的角色、部门或成员</p>
-              </div>
-            </div>
-            <Check v-if="policy.mode === 'restricted'" class="size-4 shrink-0 text-foreground" />
-          </button>
+        <div
+          v-if="isBuiltin"
+          class="flex items-start gap-3 rounded-lg border border-[var(--hairline)] bg-muted/30 p-4"
+        >
+          <Globe class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div class="space-y-1">
+            <div class="text-sm font-medium text-foreground">由角色权限（RBAC）统一控制</div>
+            <p class="text-xs leading-relaxed text-muted-foreground">
+              平台内置第一方应用面向各租户成员开放 OIDC 认证，以确保成员可正常登录与访问账户中心；具体功能与数据访问权限请在「角色权限」中按角色分配。
+            </p>
+          </div>
         </div>
 
-        <div v-if="policy.mode === 'restricted'" class="mt-5 space-y-5 border-t border-[var(--hairline)] pt-5">
+        <template v-else>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              class="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors"
+              :class="
+                policy.mode === 'allow_all'
+                  ? 'border-foreground/35 bg-muted/40'
+                  : 'border-[var(--hairline)] bg-background hover:border-foreground/20'
+              "
+              @click="setAccessMode('allow_all')"
+            >
+              <div class="flex items-start gap-3">
+                <Globe class="mt-0.5 size-4 shrink-0 text-foreground" />
+                <div>
+                  <div class="text-sm font-medium text-foreground">允许全员访问</div>
+                  <p class="mt-0.5 text-xs text-muted-foreground">租户内所有成员均可访问</p>
+                </div>
+              </div>
+              <Check v-if="policy.mode === 'allow_all'" class="size-4 shrink-0 text-foreground" />
+            </button>
+
+            <button
+              type="button"
+              class="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors"
+              :class="
+                policy.mode === 'restricted'
+                  ? 'border-foreground/35 bg-muted/40'
+                  : 'border-[var(--hairline)] bg-background hover:border-foreground/20'
+              "
+              @click="setAccessMode('restricted')"
+            >
+              <div class="flex items-start gap-3">
+                <Shield class="mt-0.5 size-4 shrink-0 text-foreground" />
+                <div>
+                  <div class="text-sm font-medium text-foreground">仅允许指定主体访问</div>
+                  <p class="mt-0.5 text-xs text-muted-foreground">仅允许下方指定的角色、用户组或成员</p>
+                </div>
+              </div>
+              <Check v-if="policy.mode === 'restricted'" class="size-4 shrink-0 text-foreground" />
+            </button>
+          </div>
+
+          <div v-if="policy.mode === 'restricted'" class="mt-5 space-y-5 border-t border-[var(--hairline)] pt-5">
           <div v-if="directoryLoading" class="space-y-3">
             <Skeleton class="h-16 w-full rounded-lg" />
             <Skeleton class="h-16 w-full rounded-lg" />
@@ -377,6 +389,7 @@ onMounted(() => {
             </div>
           </template>
         </div>
+        </template>
       </div>
     </section>
 

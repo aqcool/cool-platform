@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner';
 import {
   createOAuthClient,
   type CreateOAuthClientResponse,
-} from '@cool/api/core/v1/oauth-client';
+} from '@cool/api/polaris/v1/oauth-client';
 import { Button } from '@cool/ui/components/ui/button';
 import {
   Dialog,

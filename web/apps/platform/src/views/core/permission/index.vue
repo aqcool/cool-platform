@@ -36,9 +36,9 @@ import {
   deletePermissionGroup,
   listPermissionGroups,
   listPermissions,
-} from '@cool/api/core/v1/permission';
+} from '@cool/api/polaris/v1/permission';
 import { useConfirm } from '@cool/shared/composables/useConfirm';
-import type { Permission, PermissionGroup } from '@cool/api/types/core/v1/permission';
+import type { Permission, PermissionGroup } from '@cool/api/types/polaris/v1/permission';
 import EditGroup from './editGroup.vue';
 import EditPermission from './editPermission.vue';
 
