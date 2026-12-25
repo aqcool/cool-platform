@@ -6,11 +6,11 @@ import (
 	"sort"
 	"strings"
 
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 )
 
 // StateKeyWorkflowOutput stores the End node's serialized output. It remains
-// distinct from trpc-agent-go's conversational last_response state while the
+// distinct from cool-agent-go's conversational last_response state while the
 // bridge also mirrors it there for graph completion events.
 const StateKeyWorkflowOutput = "mindcore_workflow_output"
 
@@ -92,7 +92,7 @@ type TRPCEdgeMapping struct {
 }
 
 // TRPCCompilePlan is the compile plan for MindCore's current VueFlow Component DAG
-// into a trpc-agent-go GraphAgent.
+// into a cool-agent-go GraphAgent.
 type TRPCCompilePlan struct {
 	DefinitionHash      string              `json:"definition_hash,omitempty"`
 	TypedIRReady        bool                `json:"typed_ir_ready"`

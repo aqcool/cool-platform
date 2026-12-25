@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"github.com/aqcool/cool-agent-go/artifact"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	agentbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/agent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
@@ -22,7 +23,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/yitter/idgenerator-go/idgen"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
 )
 
 type artifactRepo struct {

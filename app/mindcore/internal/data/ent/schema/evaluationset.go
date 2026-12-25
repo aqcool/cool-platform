@@ -29,7 +29,7 @@ func (EvaluationSet) Fields() []ent.Field {
 		field.String("description").Default("").Optional().Comment("Description"),
 		field.String("target_type").Default("").Optional().Comment("agent/workflow/skill"),
 		field.Int64("target_id").Default(0).Comment("Target asset ID"),
-		field.Text("config_json").Default("").Optional().Comment("trpc-agent-go eval config JSON"),
+		field.Text("config_json").Default("").Optional().Comment("cool-agent-go eval config JSON"),
 		field.Int("status").Default(1).Comment("1 active 2 disabled"),
 	}
 }

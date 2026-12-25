@@ -201,7 +201,7 @@
 import { Sun, Moon } from 'lucide-vue-next';
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import LoginForm from './login/index.vue';
-import defaultLogo from '@/assets/images/logo.png';
+import defaultLogo from '@cool/shared/assets/brands/polaris.svg';
 import { useI18nStore } from '@cool/shared/store/modules/i18n';
 import { useUserStore } from '@cool/shared/store/modules/user';
 import { useProjectSettingStore } from '@cool/shared/store/modules/projectSetting';

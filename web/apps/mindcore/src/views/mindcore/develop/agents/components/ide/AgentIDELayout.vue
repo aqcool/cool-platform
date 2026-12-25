@@ -25,8 +25,6 @@ provide(
   'agentId',
   computed(() => props.agentId)
 );
-
-const hidePersonaColumn = computed(() => props.multiAgentMode);
 </script>
 
 <template>
@@ -90,22 +88,14 @@ const hidePersonaColumn = computed(() => props.multiAgentMode);
   <div v-else class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
     <ResizablePanelGroup direction="horizontal" class="h-full min-h-0 flex-1">
       <ResizablePanel
-        :default-size="46"
+        :default-size="45"
         :min-size="36"
-        :max-size="60"
-        class="min-h-0 overflow-hidden bg-transparent"
+        :max-size="58"
+        class="min-h-0 bg-transparent py-0.5 pr-1"
       >
-        <ScrollArea class="h-full min-h-0">
-          <div class="flex w-full flex-col gap-4 pl-1 pr-3.5 pt-1 pb-2">
-            <section v-if="!hidePersonaColumn">
-              <slot name="persona" />
-            </section>
-
-            <section>
-              <slot name="orchestration" />
-            </section>
-          </div>
-        </ScrollArea>
+        <div class="flex h-full min-h-0 flex-col overflow-hidden">
+          <slot name="orchestration" />
+        </div>
       </ResizablePanel>
 
       <ResizableHandle
@@ -113,10 +103,10 @@ const hidePersonaColumn = computed(() => props.multiAgentMode);
       />
 
       <ResizablePanel
-        :default-size="54"
-        :min-size="38"
+        :default-size="55"
+        :min-size="40"
         :max-size="64"
-        class="min-h-0 bg-transparent py-1 pl-0.5 pr-1"
+        class="min-h-0 bg-transparent py-0.5 pl-1"
       >
         <div
           class="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]"

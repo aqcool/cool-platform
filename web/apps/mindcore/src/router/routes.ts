@@ -78,6 +78,32 @@ export const mindcoreRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: "/mindcore/knowledge/new",
+        name: "MindcoreKnowledgeCreate",
+        component: () => import("@/views/mindcore/library/knowledge/form.vue"),
+        meta: {
+          title: "新建知识库",
+          icon: "BookOpen",
+          requiresAuth: true,
+          hidden: true,
+          framelessCanvas: true,
+          permissions: ["mindcore.knowledge.list_knowledges"],
+        },
+      },
+      {
+        path: "/mindcore/knowledge/:id/edit",
+        name: "MindcoreKnowledgeEdit",
+        component: () => import("@/views/mindcore/library/knowledge/form.vue"),
+        meta: {
+          title: "编辑知识库",
+          icon: "BookOpen",
+          requiresAuth: true,
+          hidden: true,
+          framelessCanvas: true,
+          permissions: ["mindcore.knowledge.list_knowledges"],
+        },
+      },
+      {
         path: "/mindcore/library",
         name: "mindcore_library",
         component: () => import("@/views/mindcore/library/index.vue"),
@@ -136,10 +162,14 @@ export const mindcoreRoutes: RouteRecordRaw[] = [
       },
       {
         path: "/mindcore/integrations/:id/edit",
-        name: "MindcoreIntegrationEdit",
-        component: () => import("@/views/mindcore/integrations/form.vue"),
+        redirect: (to) => ({ name: "MindcoreIntegrationDetail", params: { id: to.params.id }, query: { tab: "settings" } }),
+      },
+      {
+        path: "/mindcore/integrations/:id",
+        name: "MindcoreIntegrationDetail",
+        component: () => import("@/views/mindcore/integrations/detail.vue"),
         meta: {
-          title: "编辑集成",
+          title: "集成详情",
           icon: "PlugZap",
           requiresAuth: true,
           hidden: true,

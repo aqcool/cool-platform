@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   KeyRound,
-  Lock,
   Maximize2,
   Monitor,
   Moon,
@@ -309,12 +308,10 @@ function togglePreviewLang() {
               "
             >
               <img
-                v-if="config.favicon_url?.trim()"
-                :src="config.favicon_url.trim()"
+                :src="config.favicon_url?.trim() || '/favicon.ico?v=2'"
                 alt=""
                 class="h-3.5 w-3.5 shrink-0 object-contain"
               />
-              <Lock v-else class="h-3 w-3 shrink-0 opacity-70" />
               <span class="truncate font-mono">
                 https://auth.cool-platform.local/{{ previewPage === 'signup' ? 'register' : 'login' }}
               </span>

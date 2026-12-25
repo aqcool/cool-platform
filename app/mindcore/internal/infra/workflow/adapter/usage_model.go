@@ -6,13 +6,13 @@ import (
 
 	"log/slog"
 
+	"github.com/aqcool/cool-agent-go/model"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	entityusage "github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/integrationusage"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
-	"trpc.group/trpc-go/trpc-agent-go/model"
 )
 
 // usageRecordingModel is the capability adapter boundary. Every call to the

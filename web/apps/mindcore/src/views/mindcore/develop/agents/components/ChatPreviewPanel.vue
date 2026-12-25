@@ -73,6 +73,25 @@ let elapsedTimer: number | undefined;
 
 const isRunning = computed(() => lanes.value.some((lane) => lane.status === 'running'));
 const hasAnyTurn = computed(() => lanes.value.some((lane) => lane.turns.length > 0));
+const openingMessage = computed(() => form?.opening_message?.trim() || '');
+const previewSuggestedQuestions = computed<string[]>(() => {
+  try {
+    const ideCfg = JSON.parse(form?.ide_config || '{}');
+    if (ideCfg?.suggest_questions_enabled === false) return [];
+  } catch {
+    // ignore invalid ide_config
+  }
+  try {
+    const parsed = JSON.parse(form?.suggested_questions_json || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => (typeof item === 'string' ? item : String(item?.question || item?.text || '')))
+      .map((q) => q.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+});
 const missingModelCount = computed(() => lanes.value.filter((lane) => !lane.model.trim()).length);
 const laneGridClass = computed(() =>
   lanes.value.length === 1 ? 'grid-cols-1' : 'auto-cols-[minmax(360px,440px)] grid-flow-col'
@@ -179,7 +198,7 @@ function failureDetailsPayload(turn: CompareTurn, lane: CompareLane) {
       elapsed_ms: turn.elapsedMs || 0,
     },
     record_sources: {
-      session_events: 'trpc-agent-go/session',
+      session_events: 'cool-agent-go/session',
       workflow_executions: 'workflow_execution / workflow_node_execution',
       plugin_calls: 'tool_execution',
       database_queries: 'database_query_log',
@@ -493,14 +512,14 @@ onBeforeUnmount(stopElapsedTimer);
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-canvas/35">
-    <div class="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] bg-surface px-4">
+  <div class="flex h-full min-h-0 flex-col bg-surface">
+    <div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] bg-surface px-4">
       <div
         v-if="lanes.length === 1 && lanes[0]"
         class="flex min-w-0 flex-1 items-center gap-2"
       >
         <span
-          class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-xs font-semibold text-brand-foreground"
+          class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-brand-foreground"
         >
           M1
         </span>
@@ -512,9 +531,9 @@ onBeforeUnmount(stopElapsedTimer);
           />
         </div>
         <span
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium"
+          v-if="lanes[0].status !== 'idle'"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
           :class="{
-            'bg-canvas text-muted-foreground': lanes[0].status === 'idle',
             'bg-accent-soft text-pill-active-icon': lanes[0].status === 'running',
             'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400': lanes[0].status === 'done',
             'bg-destructive/10 text-destructive': lanes[0].status === 'error',
@@ -523,7 +542,6 @@ onBeforeUnmount(stopElapsedTimer);
           <span
             class="size-1.5 rounded-full"
             :class="{
-              'bg-muted-foreground': lanes[0].status === 'idle',
               'bg-pill-active-icon': lanes[0].status === 'running',
               'bg-emerald-500': lanes[0].status === 'done',
               'bg-destructive': lanes[0].status === 'error',
@@ -539,11 +557,11 @@ onBeforeUnmount(stopElapsedTimer);
           type="button"
           variant="outline"
           size="sm"
-          class="h-8 rounded-xl border-[var(--hairline)] bg-surface text-xs shadow-none hover:bg-surface-hover"
+          class="h-8 rounded-xl border-[var(--hairline)] bg-surface px-2.5 text-xs shadow-none hover:bg-surface-hover"
           @click="addLane"
         >
-          <Plus data-icon="inline-start" />
-          添加模型
+          <Plus data-icon="inline-start" class="size-3.5" />
+          对比模型
         </Button>
         <Button
           type="button"
@@ -596,8 +614,8 @@ onBeforeUnmount(stopElapsedTimer);
     </div>
 
     <div
-      class="min-h-0 flex-1 overflow-x-auto overflow-y-hidden bg-canvas/35"
-      :class="lanes.length === 1 ? '' : 'px-3 py-2.5'"
+      class="min-h-0 flex-1 overflow-x-auto overflow-y-hidden"
+      :class="lanes.length === 1 ? 'bg-surface' : 'bg-canvas/35 px-3 py-2.5'"
     >
       <div class="grid h-full min-w-full gap-3" :class="laneGridClass">
         <article
@@ -698,17 +716,47 @@ onBeforeUnmount(stopElapsedTimer);
             </div>
           </header>
 
-          <div class="min-h-0 flex-1 overflow-y-auto bg-canvas/35">
+          <div class="min-h-0 flex-1 overflow-y-auto" :class="lanes.length === 1 ? 'bg-surface' : 'bg-canvas/25'">
             <div
               v-if="lanes.length === 1 && lane.turns.length === 0"
-              class="flex h-full flex-col items-center justify-center gap-2.5 px-5 text-center text-muted-foreground"
+              class="flex h-full flex-col items-center justify-center px-6 text-center"
             >
-              <div
-                class="flex size-10 items-center justify-center rounded-2xl bg-surface text-pill-active-icon shadow-[var(--mc-elev-pill)]"
-              >
-                <MessageSquare class="size-4" />
+              <div class="mx-auto flex w-full max-w-md flex-col items-center gap-3.5">
+                <div
+                  class="flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-accent-soft text-pill-active-icon shadow-[var(--mc-elev-pill)]"
+                >
+                  <img
+                    v-if="form?.avatar_uri"
+                    :src="form.avatar_uri"
+                    alt=""
+                    class="size-full object-cover"
+                  />
+                  <MessageSquare v-else class="size-5" />
+                </div>
+                <div class="space-y-1.5">
+                  <div v-if="form?.name" class="text-sm font-semibold text-foreground">
+                    {{ form.name }}
+                  </div>
+                  <p class="text-xs leading-6 text-muted-foreground">
+                    {{ openingMessage || '输入消息开始调试' }}
+                  </p>
+                </div>
+                <div
+                  v-if="previewSuggestedQuestions.length"
+                  class="flex flex-wrap justify-center gap-2 pt-1"
+                >
+                  <button
+                    v-for="(question, idx) in previewSuggestedQuestions"
+                    :key="idx"
+                    type="button"
+                    class="rounded-full border border-[var(--hairline)] bg-surface px-3.5 py-1.5 text-xs text-foreground transition-colors hover:border-pill-active-icon/40 hover:bg-accent-soft/60 hover:text-pill-active-icon disabled:opacity-50"
+                    :disabled="!canRun || props.saving"
+                    @click="handleSubmit({ text: question, files: [] })"
+                  >
+                    {{ question }}
+                  </button>
+                </div>
               </div>
-              <span class="text-xs">输入消息开始调试</span>
             </div>
             <div
               v-else-if="lane.turns.length > 0"
@@ -815,9 +863,9 @@ onBeforeUnmount(stopElapsedTimer);
       </div>
     </div>
 
-    <div class="shrink-0 bg-canvas/35 px-4 pb-4 pt-2">
+    <div class="shrink-0 bg-surface px-4 pb-4 pt-2">
       <PromptInput
-        class="mx-auto max-w-3xl [&_[data-slot=input-group]]:rounded-[20px] [&_[data-slot=input-group]]:border-[var(--hairline)] [&_[data-slot=input-group]]:bg-surface [&_[data-slot=input-group]]:shadow-[var(--mc-composer-shadow)] [&_[data-slot=input-group]]:focus-within:!border-ring/45 [&_[data-slot=input-group]]:focus-within:!ring-0"
+        class="mx-auto max-w-3xl [&_[data-slot=input-group]]:rounded-2xl [&_[data-slot=input-group]]:border-[var(--hairline)] [&_[data-slot=input-group]]:bg-canvas/55 [&_[data-slot=input-group]]:shadow-none [&_[data-slot=input-group]]:transition-colors [&_[data-slot=input-group]]:focus-within:!border-pill-active-icon/40 [&_[data-slot=input-group]]:focus-within:bg-surface [&_[data-slot=input-group]]:focus-within:!ring-0"
         @submit="handleSubmit"
         @error="handlePromptError"
       >
@@ -827,8 +875,12 @@ onBeforeUnmount(stopElapsedTimer);
             class="min-h-11 max-h-32 resize-none border-0 px-4 pb-1 pt-3 text-sm shadow-none focus-visible:ring-0"
           />
         </PromptInputBody>
-        <PromptInputFooter class="px-3 pb-2.5 pt-1">
-          <PromptInputTools />
+        <PromptInputFooter class="px-3.5 pb-2.5 pt-1">
+          <PromptInputTools>
+            <span class="hidden text-[11px] text-muted-foreground/75 sm:inline">
+              Enter 发送 · Shift + Enter 换行
+            </span>
+          </PromptInputTools>
           <PromptInputSubmit
             variant="default"
             class="size-8 rounded-full"

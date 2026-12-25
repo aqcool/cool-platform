@@ -10,11 +10,11 @@ import (
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowcheckpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 	pkgmiddleware "github.com/aqcool/cool-platform/pkg/middleware"
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
 )
 
 const workflowMaintenanceBatchSize = 500

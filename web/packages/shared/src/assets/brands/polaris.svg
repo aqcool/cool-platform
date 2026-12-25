@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Polaris">
+  <defs>
+    <clipPath id="polaris-shape">
+      <path clip-rule="evenodd" d="M105 22
+        C107.5 5 132.5 5 135 22
+        C142 69.6 170.4 98 218 105
+        C235 107.5 235 132.5 218 135
+        C170.4 142 142 170.4 135 218
+        C132.5 235 107.5 235 105 218
+        C98 170.4 69.6 142 22 135
+        C5 132.5 5 107.5 22 105
+        C69.6 98 98 69.6 105 22Z
+        M117 76
+        Q106 106 76 117
+        C73 118.1 73 121.9 76 123
+        Q106 134 117 164
+        C118.1 167 121.9 167 123 164
+        Q134 134 164 123
+        C167 121.9 167 118.1 164 117
+        Q134 106 123 76
+        C121.9 73 118.1 73 117 76Z"/>
+    </clipPath>
+    <radialGradient id="polaris-green" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(275.7 217.6) scale(269.8 166.3)">
+      <stop offset="0.600" stop-color="#2bb455"/>
+      <stop offset="0.672" stop-color="#2bb455" stop-opacity="0.9"/>
+      <stop offset="0.928" stop-color="#2bb455" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#2bb455" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="polaris-blue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(195.2 73.6) scale(121.0 143.7)">
+      <stop offset="0.390" stop-color="#3d83f4"/>
+      <stop offset="0.500" stop-color="#3d83f4" stop-opacity="0.9"/>
+      <stop offset="0.890" stop-color="#3d83f4" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#3d83f4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="polaris-red" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(114.3 31.3) scale(103.3 104.8)">
+      <stop offset="0.200" stop-color="#f44339"/>
+      <stop offset="0.344" stop-color="#f44339" stop-opacity="0.9"/>
+      <stop offset="0.856" stop-color="#f44339" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#f44339" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="polaris-dot" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop stop-color="#e6a755"/>
+      <stop offset=".52" stop-color="#76aa8b"/>
+      <stop offset="1" stop-color="#408fcd"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#polaris-shape)">
+    <rect width="240" height="240" fill="#f5c224"/>
+    <rect width="240" height="240" fill="url(#polaris-green)"/>
+    <rect width="240" height="240" fill="url(#polaris-blue)"/>
+    <rect width="240" height="240" fill="url(#polaris-red)"/>
+  </g>
+  <circle cx="120" cy="120" r="14" fill="url(#polaris-dot)"/>
+</svg>

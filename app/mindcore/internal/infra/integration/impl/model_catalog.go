@@ -76,6 +76,7 @@ var modelsDevCache struct {
 	failedAt   time.Time
 	items      map[string]modelsDevProvider
 	refreshing bool
+	waitCh     chan struct{}
 }
 
 var fetchModelsDevCatalogFunc = fetchModelsDevCatalog
@@ -89,20 +90,41 @@ func isOfflineMode() bool {
 	return err == nil && offline
 }
 
-func lookupModelsDevProvider(_ context.Context, providerKey string) (map[string]modelMetadata, error) {
+func lookupModelsDevProvider(ctx context.Context, providerKey string) (map[string]modelMetadata, error) {
 	providerKey = strings.TrimSpace(providerKey)
 	if providerKey == "" {
 		return nil, nil
 	}
 	builtIn := builtInModelCatalog(providerKey)
 	modelsDevCache.Lock()
-	provider, cached := modelsDevCache.items[providerKey]
-	stale := modelsDevCache.items == nil || time.Since(modelsDevCache.loadedAt) >= modelCatalogTTL
+	cold := modelsDevCache.items == nil
+	stale := cold || time.Since(modelsDevCache.loadedAt) >= modelCatalogTTL
 	inCooldown := !modelsDevCache.failedAt.IsZero() && time.Since(modelsDevCache.failedAt) < modelCatalogFailureCooldown
-	if !isOfflineMode() && stale && !inCooldown && !modelsDevCache.refreshing {
-		modelsDevCache.refreshing = true
-		go refreshModelsDevCatalog()
+	var waitCh chan struct{}
+	if !isOfflineMode() && stale && !inCooldown {
+		if !modelsDevCache.refreshing {
+			modelsDevCache.refreshing = true
+			modelsDevCache.waitCh = make(chan struct{})
+			go refreshModelsDevCatalog()
+		}
+		if cold {
+			waitCh = modelsDevCache.waitCh
+		}
 	}
+	modelsDevCache.Unlock()
+
+	if waitCh != nil {
+		timer := time.NewTimer(5 * time.Second)
+		select {
+		case <-waitCh:
+		case <-timer.C:
+		case <-ctx.Done():
+		}
+		timer.Stop()
+	}
+
+	modelsDevCache.Lock()
+	provider, cached := modelsDevCache.items[providerKey]
 	modelsDevCache.Unlock()
 
 	result := make(map[string]modelMetadata, len(builtIn)+len(provider.Models))
@@ -126,6 +148,10 @@ func refreshModelsDevCatalog() {
 		if !succeeded {
 			modelsDevCache.failedAt = time.Now()
 		}
+		if modelsDevCache.waitCh != nil {
+			close(modelsDevCache.waitCh)
+			modelsDevCache.waitCh = nil
+		}
 		modelsDevCache.Unlock()
 	}()
 	if isOfflineMode() {
@@ -143,6 +169,15 @@ func refreshModelsDevCatalog() {
 	modelsDevCache.failedAt = time.Time{}
 	succeeded = true
 	modelsDevCache.Unlock()
+}
+
+func stripChannelPrefix(lowerModelID string) string {
+	for _, prefix := range []string{"pro/", "lora/", "vendor-a/", "vendor-b/"} {
+		if strings.HasPrefix(lowerModelID, prefix) {
+			return strings.TrimPrefix(lowerModelID, prefix)
+		}
+	}
+	return lowerModelID
 }
 
 func mergeModelsDevMetadata(result map[string]modelMetadata, provider modelsDevProvider) {
@@ -288,7 +323,7 @@ func fetchModelsDevCatalog(ctx context.Context) (map[string]modelsDevProvider, e
 	if err != nil {
 		return nil, err
 	}
-	resp, err := security.NewOutboundHTTPClient(false).Do(req)
+	resp, err := security.NewOutboundHTTPClient(security.DefaultAllowPrivateOutbound()).Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("load model metadata catalog: %w", err)
 	}
@@ -332,8 +367,15 @@ func providerModelMetadata(providerKey, modelID string) (modelMetadata, bool) {
 		},
 	}
 	key := strings.ToLower(modelID)
+	strippedKey := stripChannelPrefix(key)
 	item, hasMetadata := metadata[key]
+	if !hasMetadata && strippedKey != key {
+		item, hasMetadata = metadata[strippedKey]
+	}
 	price, hasPrice := siliconFlowPriceSnapshot[key]
+	if !hasPrice && strippedKey != key {
+		price, hasPrice = siliconFlowPriceSnapshot[strippedKey]
+	}
 	if hasPrice {
 		item.InputPrice = float64Ptr(price.Input)
 		item.OutputPrice = float64Ptr(price.Output)

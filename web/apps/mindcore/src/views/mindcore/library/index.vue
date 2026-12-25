@@ -23,13 +23,14 @@
           />
         </div>
         <Button
+          v-if="activeResourceTab === 'skill'"
+          variant="outline"
           size="sm"
-          data-kubai-trigger
-          class="h-9 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-medium shadow-sm"
-          @click="handleCreateResource(activeResourceTab)"
+          class="h-9 shrink-0 gap-1.5 rounded-xl border-[var(--hairline)] bg-surface px-3.5 text-xs font-medium hover:bg-surface-hover"
+          @click="handleImportSkill"
         >
-          <KubaiIcon name="plus" :size="16" surface="surface" />
-          新建{{ activeTabMeta.label }}
+          <Upload class="size-3.5" />
+          离线导入
         </Button>
       </div>
     </header>
@@ -98,24 +99,48 @@
                 : activeTabMeta.emptyDescription
             }}
           </p>
-          <div class="mt-5 flex justify-center">
+          <div class="mt-5 flex flex-wrap justify-center gap-2">
             <Button v-if="hasSearch" variant="outline" class="h-9 rounded-xl" @click="clearSearch">
               清空搜索
             </Button>
-            <Button
-              v-else
-              data-kubai-trigger
-              class="h-9 gap-1.5 rounded-xl px-4 shadow-sm"
-              @click="handleCreateResource(activeResourceTab)"
-            >
-              <KubaiIcon name="plus" :size="16" surface="surface" />
-              新建{{ activeTabMeta.label }}
-            </Button>
+            <template v-else>
+              <Button
+                v-if="activeResourceTab === 'skill'"
+                variant="outline"
+                class="h-9 gap-1.5 rounded-xl border-[var(--hairline)] bg-surface px-4 hover:bg-surface-hover"
+                @click="handleImportSkill"
+              >
+                <Upload class="size-4" />
+                离线导入
+              </Button>
+              <Button
+                data-kubai-trigger
+                class="h-9 gap-1.5 rounded-xl px-4 shadow-sm"
+                @click="handleCreateResource(activeResourceTab)"
+              >
+                <KubaiIcon name="plus" :size="16" surface="surface" />
+                新建{{ activeTabMeta.label }}
+              </Button>
+            </template>
           </div>
         </div>
       </section>
 
       <section v-else class="grid grid-cols-1 gap-4 pb-2 md:grid-cols-2 xl:grid-cols-3">
+        <button
+          type="button"
+          data-kubai-trigger
+          class="group flex min-h-44 flex-col items-center justify-center gap-2.5 rounded-2xl bg-surface p-4 text-muted-foreground shadow-[var(--card-shadow)] transition-all duration-200 hover:-translate-y-0.5 hover:text-foreground hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none motion-reduce:transition-none"
+          @click="handleCreateResource(activeResourceTab)"
+        >
+          <span
+            class="flex size-10 items-center justify-center rounded-xl bg-canvas text-muted-foreground transition-colors group-hover:bg-accent-soft group-hover:text-pill-active-icon"
+          >
+            <KubaiIcon name="plus" :size="18" surface="canvas" />
+          </span>
+          <span class="text-sm font-medium">新建</span>
+        </button>
+
         <Card
           v-for="item in dataList"
           :key="item.id"
@@ -256,14 +281,14 @@
       </div>
     </div>
 
-    <Edit ref="editRef" @reload-table="reloadTable" />
     <PluginEditDialog ref="pluginEditRef" @reload-table="reloadTable" />
     <DatabaseEditDialog ref="databaseEditRef" @reload-table="reloadTable" />
+    <SkillImportDialog ref="skillImportRef" @reload-table="reloadTable" />
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, computed, watch } from "vue";
+import { ref, reactive, computed, watch, onActivated } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { toast } from "vue-sonner";
 import { ListWorkflows, DeleteWorkflow } from "@cool/api/mindcore/v1/workflow";
@@ -277,9 +302,9 @@ import { useMindcorePagination } from "@/views/mindcore/shared/composables";
 import { useConfirm } from "@cool/shared/composables/useConfirm";
 import WorkflowIconBadge from "@/components/workflow-editor/WorkflowIconBadge.vue";
 
-import Edit from "./components/KnowledgeEditDialog.vue";
 import PluginEditDialog from "./components/PluginEditDialog.vue";
 import DatabaseEditDialog from "./components/DatabaseEditDialog.vue";
+import SkillImportDialog from "./components/SkillImportDialog.vue";
 
 import { Badge } from "@cool/ui/components/ui/badge";
 import { Button } from "@cool/ui/components/ui/button";
@@ -313,6 +338,7 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Upload,
 } from "lucide-vue-next";
 import { createKubaiIcon, KubaiIcon } from "@cool/shared/components/kubai-icons";
 
@@ -339,9 +365,9 @@ const props = withDefaults(
 const router = useRouter();
 const route = useRoute();
 const confirm = useConfirm();
-const editRef = ref();
 const pluginEditRef = ref();
 const databaseEditRef = ref();
+const skillImportRef = ref();
 
 const searchParams = reactive({
   name: "",
@@ -520,7 +546,7 @@ watch(page, (value) => {
 const resourceCreateOptions = [
   { type: "workflow", label: "工作流", icon: workflowIcon, route: "/mindcore/library/workflow" },
   { type: "plugin", label: "插件", icon: plugIcon, route: null, modal: "plugin" },
-  { type: "knowledge", label: "知识库", icon: bookOpenIcon, route: null, modal: "knowledge" },
+  { type: "knowledge", label: "知识库", icon: bookOpenIcon, route: "/mindcore/knowledge/new" },
   { type: "database", label: "数据库", icon: databaseIcon, route: null, modal: "database" },
   {
     type: "prompt_template",
@@ -687,8 +713,17 @@ function handleJumpPage() {
   handlePageChange(nextPage);
 }
 
-function addTable() {
-  editRef.value.openModal(null);
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  reload();
+});
+
+function handleImportSkill() {
+  skillImportRef.value?.openModal();
 }
 
 function handleCreateResource(type: ResourceType) {
@@ -699,7 +734,7 @@ function handleCreateResource(type: ResourceType) {
       router.push("/mindcore/library/workflow");
       return;
     case "knowledge":
-      addTable();
+      router.push("/mindcore/knowledge/new");
       return;
     case "plugin":
       pluginEditRef.value.openModal();

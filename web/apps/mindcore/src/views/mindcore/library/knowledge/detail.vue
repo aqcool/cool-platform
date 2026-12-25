@@ -159,7 +159,7 @@
             <dt class="text-muted-foreground">来源</dt><dd class="break-all">{{ item?.source_uri || '—' }}</dd>
             <dt class="text-muted-foreground">MIME</dt><dd>{{ item?.mime_type || '—' }}</dd>
             <dt class="text-muted-foreground">文件大小</dt><dd>{{ formatSize(item?.size_bytes) }}</dd>
-            <dt class="text-muted-foreground">Hatchet Run</dt><dd class="break-all">{{ item?.hatchet_run_id || '—' }}</dd>
+            <dt class="text-muted-foreground">任务执行 ID</dt><dd class="break-all">{{ item?.hatchet_run_id || '—' }}</dd>
             <dt class="text-muted-foreground">失败原因</dt><dd class="break-all">{{ item?.fail_reason || '—' }}</dd>
           </dl>
         </section>

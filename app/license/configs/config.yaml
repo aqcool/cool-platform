@@ -1,0 +1,24 @@
+server:
+  http:
+    addr: 0.0.0.0:8500
+    timeout: 30s
+  grpc:
+    addr: 0.0.0.0:9500
+    timeout: 30s
+data:
+  database:
+    driver: postgres
+    source: host=127.0.0.1 port=5432 user=postgres password=12345678 dbname=license sslmode=disable
+  openfga:
+    api_url: http://127.0.0.1:8082
+    store_name: cool-platform
+auth:
+  internal_jwt:
+    secret: "${INTERNAL_JWT_SECRET}"
+encryption:
+  master_key: "${LICENSE_MASTER_KEY}"
+observability:
+  otel:
+    endpoint: ""
+    tracing_enabled: false
+    sampling_ratio: 1.0

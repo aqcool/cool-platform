@@ -31,7 +31,7 @@ func (EvaluationRun) Fields() []ent.Field {
 		field.Int64("target_id").Default(0).Comment("Target asset ID"),
 		field.Int("status").Default(1).Comment("1 running 2 success 3 failed"),
 		field.Text("metric_results_json").Default("").Optional().Comment("Metric result JSON"),
-		field.Text("result_json").Default("").Optional().Comment("trpc-agent-go eval result JSON"),
+		field.Text("result_json").Default("").Optional().Comment("cool-agent-go eval result JSON"),
 		field.Text("tool_trajectory_json").Default("").Optional().Comment("Tool trajectory JSON"),
 		field.String("trace_id").Default("").Optional().Comment("OTel trace ID"),
 		field.String("span_id").Default("").Optional().Comment("OTel span ID"),

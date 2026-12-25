@@ -1981,4 +1981,78 @@ FROM permission_group g WHERE g.code = 'core.configuration' AND NOT EXISTS (SELE
 UPDATE permission_group SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';
 UPDATE permission SET app_id = 950000000000002 WHERE tenant_id = 0 AND code LIKE 'mindcore.%';
 
+-- Cool License 授权中心第一方公共客户端（平台级共享，tenant_id IS NULL 且 is_builtin = true）
+\if :{?license_redirect_uris}
+\else
+\set license_redirect_uris '["http://localhost:8005/auth/callback","http://127.0.0.1:8005/auth/callback"]'
+\endif
+INSERT INTO oauth_client
+    (id, tenant_id, is_builtin, client_id, client_secret, name, redirect_uris, post_logout_redirect_uris, grant_types, scopes,
+     is_confidential, require_pkce, status, created_at, updated_at)
+VALUES
+    (950000000000003, NULL, true, 'app_0195a7e3c4b27d108f2a6c9e41b0d503', '', 'Cool License 授权中心', :'license_redirect_uris'::jsonb,
+     '["http://localhost:8005/","http://127.0.0.1:8005/"]'::jsonb,
+     '["authorization_code","refresh_token"]', '["openid","profile"]',
+     false, true, 1, NOW(), NOW())
+ON CONFLICT (client_id) DO UPDATE SET
+    tenant_id = NULL,
+    is_builtin = true,
+    redirect_uris = EXCLUDED.redirect_uris,
+    post_logout_redirect_uris = CASE
+        WHEN oauth_client.post_logout_redirect_uris IS NULL OR oauth_client.post_logout_redirect_uris = '[]'::jsonb
+            THEN EXCLUDED.post_logout_redirect_uris
+        ELSE oauth_client.post_logout_redirect_uris
+    END,
+    grant_types = EXCLUDED.grant_types,
+    scopes = EXCLUDED.scopes, is_confidential = false, require_pkce = true,
+    client_secret = '', status = 1, updated_at = NOW()
+WHERE oauth_client.is_builtin = true AND oauth_client.tenant_id IS NULL;
+
+-- Cool License 权限分组与权限点（与 app/license StaticPermissionCatalog 权限码严格一致）
+INSERT INTO permission_group (id, tenant_id, app_id, name, code, description, sort, created_at, updated_at)
+SELECT 910000000000301, 0, 950000000000003, '授权中心', 'license.core', 'Cool License 授权管理权限组', 301, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM permission_group WHERE code = 'license.core');
+UPDATE permission_group SET app_id = 950000000000003, updated_at = NOW() WHERE code = 'license.core';
+
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000601, 0, 950000000000003, g.id, '应用·查看', 'license:product:read', 1, 'license.product', 'read', '/license/v1/products', 'GET', '查看授权应用与公钥', 601, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:product:read');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000602, 0, 950000000000003, g.id, '应用·管理', 'license:product:write', 1, 'license.product', 'write', '/license/v1/products', 'POST', '创建/修改/删除应用及导入签名密钥', 602, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:product:write');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000603, 0, 950000000000003, g.id, '套餐·查看', 'license:plan:read', 1, 'license.plan', 'read', '/license/v1/plans', 'GET', '查看发卡套餐预设', 603, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:plan:read');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000604, 0, 950000000000003, g.id, '套餐·管理', 'license:plan:write', 1, 'license.plan', 'write', '/license/v1/plans', 'POST', '创建/更新/删除发卡套餐', 604, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:plan:write');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000605, 0, 950000000000003, g.id, '许可·查看', 'license:license:read', 1, 'license.license', 'read', '/license/v1/licenses', 'GET', '查看仪表盘、许可台账与客户统计', 605, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:license:read');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000606, 0, 950000000000003, g.id, '许可·签发与管理', 'license:license:write', 1, 'license.license', 'write', '/license/v1/licenses/issue', 'POST', '签发、续期、吊销、恢复与导出离线 .lic 证书', 606, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:license:write');
+INSERT INTO permission (id, tenant_id, app_id, group_id, name, code, type, resource, action, path, method, description, sort, status, created_at, updated_at)
+SELECT 920000000000607, 0, 950000000000003, g.id, '审计·查看', 'license:audit:read', 1, 'license.audit', 'read', '/license/v1/audit-logs', 'GET', '查看许可操作审计日志', 607, 1, NOW(), NOW()
+FROM permission_group g WHERE g.code = 'license.core' AND NOT EXISTS (SELECT 1 FROM permission WHERE code = 'license:audit:read');
+
+-- Cool License 授权中心默认应用角色（归属 master 租户）
+INSERT INTO role (id, tenant_id, app_id, name, key, remark, sort, status, is_builtin, created_at, updated_at)
+SELECT 789384171300301, t.id, 950000000000003, '只读访客', 'license_viewer', '只读查看应用、套餐、许可与审计日志', 1, 1, false, NOW(), NOW()
+FROM tenant t WHERE t.slug = 'master'
+  AND NOT EXISTS (SELECT 1 FROM role WHERE tenant_id = t.id AND app_id = 950000000000003 AND key = 'license_viewer');
+INSERT INTO role (id, tenant_id, app_id, name, key, remark, sort, status, is_builtin, created_at, updated_at)
+SELECT 789384171300302, t.id, 950000000000003, '发卡专员', 'license_operator', '签发、续期、吊销许可及导出离线证书', 2, 1, false, NOW(), NOW()
+FROM tenant t WHERE t.slug = 'master'
+  AND NOT EXISTS (SELECT 1 FROM role WHERE tenant_id = t.id AND app_id = 950000000000003 AND key = 'license_operator');
+INSERT INTO role (id, tenant_id, app_id, name, key, remark, sort, status, is_builtin, created_at, updated_at)
+SELECT 789384171300303, t.id, 950000000000003, '授权管理员', 'license_admin', '授权中心全部管理权限', 3, 1, false, NOW(), NOW()
+FROM tenant t WHERE t.slug = 'master'
+  AND NOT EXISTS (SELECT 1 FROM role WHERE tenant_id = t.id AND app_id = 950000000000003 AND key = 'license_admin');
+
+-- 独立客户域租户（承载前台官网自助注册与购买用户，与 master 内部管理账号隔离）
+INSERT INTO tenant (id, name, slug, type, status, max_users, created_at, updated_at)
+SELECT 960000000000001, '官网客户', 'customers', 1, 1, 0, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM tenant WHERE slug = 'customers');
+
 COMMIT;

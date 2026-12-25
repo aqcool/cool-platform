@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	workflowbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
@@ -15,7 +16,6 @@ import (
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/authz"
 	"github.com/go-kratos/kratos/v3/errors"
-	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 // AgentChatEvent is the stable SSE envelope for Agent entry Workflows.

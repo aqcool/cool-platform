@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/aqcool/cool-agent-go/event"
+	"github.com/aqcool/cool-agent-go/session"
+	sessioninmemory "github.com/aqcool/cool-agent-go/session/inmemory"
+	sessionpostgres "github.com/aqcool/cool-agent-go/session/postgres"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/conf"
-	"trpc.group/trpc-go/trpc-agent-go/event"
-	"trpc.group/trpc-go/trpc-agent-go/session"
-	sessioninmemory "trpc.group/trpc-go/trpc-agent-go/session/inmemory"
-	sessionpostgres "trpc.group/trpc-go/trpc-agent-go/session/postgres"
 )
 
 type sessionRepo struct {

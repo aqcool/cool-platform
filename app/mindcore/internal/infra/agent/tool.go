@@ -9,7 +9,7 @@ import (
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 
-	"trpc.group/trpc-go/trpc-agent-go/tool"
+	"github.com/aqcool/cool-agent-go/tool"
 )
 
 // ToolSpec describes a plugin tool to expose to the agent loop. It is the
@@ -86,7 +86,7 @@ func (t *workflowTool) Call(ctx context.Context, jsonArgs []byte) (any, error) {
 	return map[string]any{"output": output}, nil
 }
 
-// pluginTool adapts an external.Plugin callable into trpc-agent-go's
+// pluginTool adapts an external.Plugin callable into cool-agent-go's
 // tool.CallableTool. It builds a JSON Schema InputSchema from the plugin's
 // request_params and normalizes the name to the charset providers require.
 type pluginTool struct {
@@ -121,7 +121,7 @@ func normalizeToolName(raw string, toolID int64) string {
 }
 
 // schemaFromParameters projects the plugin's request_params (a list of
-// parameter descriptors) into a JSON Schema object accepted by trpc-agent-go.
+// parameter descriptors) into a JSON Schema object accepted by cool-agent-go.
 // request_params entries commonly look like:
 //
 //	[{"name":"city","type":"string","required":true,"description":"..."}, ...]
@@ -184,7 +184,7 @@ func stringField(m map[string]any, key string) string {
 	return ""
 }
 
-// NewPluginTool wraps a plugin callable as a trpc-agent-go CallableTool.
+// NewPluginTool wraps a plugin callable as a cool-agent-go CallableTool.
 // The returned tool delegates Call() to external.Plugin.Invoke, forwarding the
 // model-produced arguments as the params map.
 func NewPluginTool(spec ToolSpec, plugin external.Plugin) (tool.CallableTool, error) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
+	"github.com/aqcool/cool-agent-go/artifact"
 )
 
 func TestCodeExecutorFromEnv_LocalBlockedByDefault(t *testing.T) {

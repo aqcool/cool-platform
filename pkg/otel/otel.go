@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	trpcagenttrace "github.com/aqcool/cool-agent-go/telemetry/trace"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
@@ -17,7 +18,6 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	oteltrace "go.opentelemetry.io/otel/trace"
-	trpcagenttrace "trpc.group/trpc-go/trpc-agent-go/telemetry/trace"
 )
 
 // Config OTel SDK 配置
@@ -149,15 +149,15 @@ func InitSDK(ctx context.Context, cfg Config) (*SDK, error) {
 	return sdk, nil
 }
 
-// InstallTRPCAgentTelemetry connects trpc-agent-go's exported telemetry tracer
-// to the project's OpenTelemetry provider. trpc-agent-go keeps its own package
+// InstallTRPCAgentTelemetry connects cool-agent-go's exported telemetry tracer
+// to the project's OpenTelemetry provider. cool-agent-go keeps its own package
 // level tracer, so registering the global OTel provider alone is not enough.
 func InstallTRPCAgentTelemetry(provider oteltrace.TracerProvider) {
 	if provider == nil {
 		provider = otel.GetTracerProvider()
 	}
 	trpcagenttrace.TracerProvider = provider
-	trpcagenttrace.Tracer = provider.Tracer("trpc-agent-go")
+	trpcagenttrace.Tracer = provider.Tracer("cool-agent-go")
 }
 
 // ForceFlush 强制刷新所有缓冲区数据到 exporter（审计日志可靠性保障）

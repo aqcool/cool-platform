@@ -4,6 +4,7 @@ import { Box, Search } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import {
   CreateIntegrationCapability,
+  DeleteIntegrationCapability,
   DiscoverIntegrationCapabilities,
   type DiscoveredCapability,
   type IntegrationCapability,
@@ -59,21 +60,72 @@ const loading = ref(false);
 const saving = ref(false);
 const errorMessage = ref("");
 const keyword = ref("");
+const activeTag = ref("all");
 const items = ref<DiscoveredCapability[]>([]);
 const selectedKeys = ref<string[]>([]);
 
+const availableTags = computed(() => {
+  const tags: Array<{ value: string; label: string }> = [{ value: "all", label: "全部" }];
+  if (selectedKeys.value.length > 0) {
+    tags.push({ value: "__selected", label: "已选" });
+  }
+  const seenTypes = new Set<string>();
+  let hasVision = false;
+  let hasReasoning = false;
+  for (const item of items.value) {
+    if (item.capability_type && !seenTypes.has(item.capability_type)) {
+      seenTypes.add(item.capability_type);
+      tags.push({ value: `type:${item.capability_type}`, label: typeLabel(item.capability_type) });
+    }
+    if (item.capability_type === "chat" && item.metadata_available) {
+      if (supportsVision(item)) hasVision = true;
+      if (supportsFeature(item, "reasoning")) hasReasoning = true;
+    }
+  }
+  if (hasVision) tags.push({ value: "feature:vision", label: "视觉" });
+  if (hasReasoning) tags.push({ value: "feature:reasoning", label: "思考" });
+  return tags;
+});
+
 const filteredItems = computed(() => {
   const query = keyword.value.trim().toLowerCase();
-  if (!query) return items.value;
-  return items.value.filter((item) =>
-    `${item.name} ${item.external_id} ${item.capability_type}`.toLowerCase().includes(query)
-  );
+  const tag = activeTag.value;
+  const selectedSet = tag === "__selected" ? new Set(selectedKeys.value) : null;
+  return items.value.filter((item) => {
+    if (tag === "__selected" && !selectedSet?.has(itemKey(item))) return false;
+    if (tag.startsWith("type:") && item.capability_type !== tag.slice(5)) return false;
+    if (tag === "feature:vision" && !(item.capability_type === "chat" && item.metadata_available && supportsVision(item))) {
+      return false;
+    }
+    if (tag === "feature:reasoning" && !(item.capability_type === "chat" && item.metadata_available && supportsFeature(item, "reasoning"))) {
+      return false;
+    }
+    if (!query) return true;
+    return `${item.name} ${item.external_id} ${item.capability_type} ${typeLabel(item.capability_type)}`
+      .toLowerCase()
+      .includes(query);
+  });
 });
+
+const existingMap = computed(
+  () => new Map((props.existing || []).map((item) => [itemKey(item), item]))
+);
 
 const selectedItems = computed(() => {
   const selected = new Set(selectedKeys.value);
   return items.value.filter((item) => selected.has(itemKey(item)));
 });
+
+const addedItems = computed(() =>
+  selectedItems.value.filter((item) => !existingMap.value.has(itemKey(item)))
+);
+
+const removedItems = computed(() => {
+  const selected = new Set(selectedKeys.value);
+  return (props.existing || []).filter((item) => !selected.has(itemKey(item)));
+});
+
+const hasChanges = computed(() => addedItems.value.length > 0 || removedItems.value.length > 0);
 
 const allFilteredSelected = computed(
   () =>
@@ -115,27 +167,51 @@ function toggleFiltered() {
   selectedKeys.value = [...selected];
 }
 
+function toDiscovered(item: IntegrationCapability): DiscoveredCapability {
+  return {
+    category: item.category,
+    capability_type: item.capability_type,
+    external_id: item.external_id,
+    name: item.name,
+    description: item.description,
+    execution_mode: item.execution_mode,
+    features: item.features || [],
+    input_modalities: item.input_modalities || [],
+    output_modalities: item.output_modalities || [],
+    context_window: item.context_window,
+    max_output_tokens: item.max_output_tokens,
+    billing_rates: item.billing_rates || [],
+    metadata_available: item.metadata_available,
+  };
+}
+
 async function loadCatalog() {
   if (!props.integrationId) return;
   loading.value = true;
   errorMessage.value = "";
   keyword.value = "";
+  activeTag.value = "all";
   items.value = [];
   selectedKeys.value = [];
   try {
     const result = await DiscoverIntegrationCapabilities(props.integrationId);
-    const existing = new Set(
-      (props.existing || []).map((item) =>
-        itemKey({
-          category: item.category,
-          capability_type: item.capability_type,
-          external_id: item.external_id,
-        })
-      )
-    );
-    items.value = (result.items || [])
-      .filter((item) => !existing.has(itemKey(item)))
-      .toSorted((left, right) => left.name.localeCompare(right.name));
+    const merged = new Map<string, DiscoveredCapability>();
+    for (const item of result.items || []) {
+      merged.set(itemKey(item), item);
+    }
+    const existingList = props.existing || [];
+    for (const item of existingList) {
+      const key = itemKey(item);
+      if (!merged.has(key)) merged.set(key, toDiscovered(item));
+    }
+    const existingKeys = new Set(existingList.map(itemKey));
+    items.value = [...merged.values()].toSorted((left, right) => {
+      const leftExisting = existingKeys.has(itemKey(left)) ? 0 : 1;
+      const rightExisting = existingKeys.has(itemKey(right)) ? 0 : 1;
+      if (leftExisting !== rightExisting) return leftExisting - rightExisting;
+      return (left.name || "").localeCompare(right.name || "");
+    });
+    selectedKeys.value = [...existingKeys];
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : "服务目录加载失败";
   } finally {
@@ -143,34 +219,49 @@ async function loadCatalog() {
   }
 }
 
-async function addSelected() {
-  if (!selectedItems.value.length) return;
+async function saveSelection() {
+  if (!hasChanges.value) return;
   saving.value = true;
   try {
-    await Promise.all(
-      selectedItems.value.map((item, index) =>
-        CreateIntegrationCapability({
-          integration_id: props.integrationId,
-          category: item.category,
-          capability_type: item.capability_type,
-          external_id: item.external_id,
-          name: item.name,
-          description: item.description,
-          execution_mode: item.execution_mode,
-          priority: (props.existing?.length || 0) + index,
-          context_window: item.context_window,
-          max_output_tokens: item.max_output_tokens,
-          features: item.features,
-          input_modalities: item.input_modalities,
-          output_modalities: item.output_modalities,
-          billing_rates: item.billing_rates,
-          metadata_available: item.metadata_available,
-        })
-      )
-    );
-    toast.success(`已添加 ${selectedItems.value.length} 项服务`);
+    const toRemove = removedItems.value;
+    const toAdd = addedItems.value;
+    if (toRemove.length) {
+      await Promise.all(toRemove.map((item) => DeleteIntegrationCapability(item.id)));
+    }
+    if (toAdd.length) {
+      await Promise.all(
+        toAdd.map((item, index) =>
+          CreateIntegrationCapability({
+            integration_id: props.integrationId,
+            category: item.category,
+            capability_type: item.capability_type,
+            external_id: item.external_id,
+            name: item.name,
+            description: item.description,
+            execution_mode: item.execution_mode,
+            priority: (props.existing?.length || 0) + index,
+            context_window: item.context_window,
+            max_output_tokens: item.max_output_tokens,
+            features: item.features,
+            input_modalities: item.input_modalities,
+            output_modalities: item.output_modalities,
+            billing_rates: item.billing_rates,
+            metadata_available: item.metadata_available,
+          })
+        )
+      );
+    }
+    if (toAdd.length && toRemove.length) {
+      toast.success(`已添加 ${toAdd.length} 项，移除 ${toRemove.length} 项服务`);
+    } else if (toRemove.length) {
+      toast.success(`已移除 ${toRemove.length} 项服务`);
+    } else {
+      toast.success(`已添加 ${toAdd.length} 项服务`);
+    }
     emit("update:open", false);
     emit("imported");
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "保存服务变更失败");
   } finally {
     saving.value = false;
   }
@@ -194,11 +285,11 @@ function typeLabel(type: string) {
 }
 
 function supportsFeature(item: DiscoveredCapability, feature: string) {
-  return item.features.includes(feature);
+  return (item.features || []).includes(feature);
 }
 
 function supportsVision(item: DiscoveredCapability) {
-  return supportsFeature(item, "vision") || item.input_modalities.includes("image");
+  return supportsFeature(item, "vision") || (item.input_modalities || []).includes("image");
 }
 
 function formatTokenLimit(value?: number) {
@@ -237,7 +328,7 @@ function hasItemDetails(item: DiscoveredCapability) {
       class="flex h-[calc(100vh-2rem)] max-h-[800px] flex-col gap-0 overflow-hidden p-0 sm:h-[88vh] sm:max-w-4xl"
     >
       <DialogHeader class="shrink-0 px-6 pt-5 pb-4 text-left">
-        <DialogTitle>添加服务</DialogTitle>
+        <DialogTitle>管理服务</DialogTitle>
       </DialogHeader>
 
       <div class="flex min-h-0 flex-1 flex-col gap-3 border-y px-6 py-4">
@@ -255,6 +346,26 @@ function hasItemDetails(item: DiscoveredCapability) {
           >
             {{ allFilteredSelected ? "取消全选" : "全选" }}
           </Button>
+        </div>
+
+        <div
+          v-if="!loading && availableTags.length > 1"
+          class="flex shrink-0 flex-wrap items-center gap-1.5"
+        >
+          <button
+            v-for="tag in availableTags"
+            :key="tag.value"
+            type="button"
+            class="inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium transition-colors"
+            :class="
+              activeTag === tag.value
+                ? 'border-pill-active-icon/40 bg-pill-active text-pill-active-icon'
+                : 'border-[var(--hairline)] bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+            "
+            @click="activeTag = tag.value"
+          >
+            {{ tag.label }}
+          </button>
         </div>
 
         <div
@@ -276,21 +387,23 @@ function hasItemDetails(item: DiscoveredCapability) {
         <Empty v-else-if="!items.length" class="min-h-0 flex-1">
           <EmptyHeader>
             <EmptyMedia variant="icon"><Box /></EmptyMedia>
-            <EmptyTitle>没有新的服务</EmptyTitle>
-            <EmptyDescription>当前目录中的服务均已添加。</EmptyDescription>
+            <EmptyTitle>暂无可用服务</EmptyTitle>
+            <EmptyDescription>当前集成未发现可配置的服务。</EmptyDescription>
           </EmptyHeader>
         </Empty>
 
         <FieldSet
           v-else
-          aria-label="选择要添加的服务"
+          aria-label="选择要启用的服务"
           class="min-h-0 flex-1 gap-2 overflow-y-auto pr-1"
         >
           <div class="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-            <div class="text-sm font-medium">选择要添加的服务</div>
-            <FieldDescription class="mt-0! text-xs"
-              >已选择 {{ selectedItems.length }} 项 · 价格以人民币显示</FieldDescription
-            >
+            <div class="text-sm font-medium">勾选需要保留或新增的服务</div>
+            <FieldDescription class="mt-0! text-xs">
+              已选 {{ selectedItems.length }} / {{ items.length }} 项
+              <template v-if="addedItems.length"> · 新增 {{ addedItems.length }}</template>
+              <template v-if="removedItems.length"> · 移除 {{ removedItems.length }}</template>
+            </FieldDescription>
           </div>
           <FieldGroup class="grid gap-2 sm:grid-cols-2">
             <Field
@@ -385,8 +498,8 @@ function hasItemDetails(item: DiscoveredCapability) {
 
       <DialogFooter class="shrink-0 px-6 py-4">
         <Button variant="outline" @click="emit('update:open', false)">取消</Button>
-        <Button :disabled="saving || !selectedItems.length" @click="addSelected">
-          {{ saving ? "添加中…" : "添加" }}
+        <Button :disabled="saving || !hasChanges" @click="saveSelection">
+          {{ saving ? "保存中…" : "保存" }}
         </Button>
       </DialogFooter>
     </DialogContent>

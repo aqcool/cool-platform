@@ -12,11 +12,11 @@ import (
 
 	"log/slog"
 
-	"trpc.group/trpc-go/trpc-agent-go/model"
+	"github.com/aqcool/cool-agent-go/model"
 )
 
 // workflowLLM implements external.LLM (and external.StreamingLLM) by delegating
-// to trpc-agent-go's model layer. A per-tenant model instance is built on every
+// to cool-agent-go's model layer. A per-tenant model instance is built on every
 // call from the integration config, so concurrent tenants never share state.
 type workflowLLM struct {
 	integrationRepo IntegrationLLMSource
@@ -31,9 +31,9 @@ func newWorkflowLLM(repo IntegrationLLMSource, logger *slog.Logger) external.LLM
 }
 
 // chatCompletionRequest documents the OpenAI-compatible wire contract that
-// trpc-agent-go emits. The thinking-toggle field may use provider-specific
+// cool-agent-go emits. The thinking-toggle field may use provider-specific
 // keys (for example DashScope/Qwen's "enable_thinking"). It is not used to
-// build requests (trpc-agent-go does); it only documents the contract for tests
+// build requests (cool-agent-go does); it only documents the contract for tests
 // that assert the outgoing body.
 type chatCompletionRequest struct {
 	Model           string        `json:"model"`
@@ -51,7 +51,7 @@ type chatMessage struct {
 	Content string `json:"content"`
 }
 
-// resolveModel builds a trpc-agent-go model instance from the tenant's integration
+// resolveModel builds a cool-agent-go model instance from the tenant's integration
 // config for the given request (per-call isolation).
 func (l *workflowLLM) resolveModel(ctx context.Context, req *external.ChatRequest) (model.Model, string, time.Duration, error) {
 	modelName := req.Model
@@ -81,7 +81,7 @@ func (l *workflowLLM) resolveModel(ctx context.Context, req *external.ChatReques
 	return m, modelName, cfg.Timeout, nil
 }
 
-// toModelRequest converts external.ChatRequest into a trpc-agent-go model.Request.
+// toModelRequest converts external.ChatRequest into a cool-agent-go model.Request.
 func toModelRequest(req *external.ChatRequest, stream bool) *model.Request {
 	msgs := make([]model.Message, 0, 2)
 	if req.SystemPrompt != "" {
@@ -108,7 +108,7 @@ func toModelRequest(req *external.ChatRequest, stream bool) *model.Request {
 	return out
 }
 
-// Chat performs a non-streaming chat completion via trpc-agent-go.
+// Chat performs a non-streaming chat completion via cool-agent-go.
 func (l *workflowLLM) Chat(ctx context.Context, req *external.ChatRequest) (*external.ChatResponse, error) {
 	m, _, timeout, err := l.resolveModel(ctx, req)
 	if err != nil {
@@ -140,7 +140,7 @@ func (l *workflowLLM) Chat(ctx context.Context, req *external.ChatRequest) (*ext
 	return &external.ChatResponse{Content: content}, nil
 }
 
-// ChatStream streams tokens from the model via trpc-agent-go, invoking onToken
+// ChatStream streams tokens from the model via cool-agent-go, invoking onToken
 // for each incremental content delta. It implements external.StreamingLLM.
 func (l *workflowLLM) ChatStream(ctx context.Context, req *external.ChatRequest, onToken func(string) error) (*external.ChatResponse, error) {
 	m, _, timeout, err := l.resolveModel(ctx, req)

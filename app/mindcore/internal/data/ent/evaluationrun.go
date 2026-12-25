@@ -37,7 +37,7 @@ type EvaluationRun struct {
 	Status int `json:"status,omitempty"`
 	// Metric result JSON
 	MetricResultsJSON string `json:"metric_results_json,omitempty"`
-	// trpc-agent-go eval result JSON
+	// cool-agent-go eval result JSON
 	ResultJSON string `json:"result_json,omitempty"`
 	// Tool trajectory JSON
 	ToolTrajectoryJSON string `json:"tool_trajectory_json,omitempty"`

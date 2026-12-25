@@ -31,6 +31,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@cool/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@cool/ui/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@cool/ui/components/ui/tooltip";
+import mindcoreLogo from "@cool/shared/assets/brands/mindcore.svg";
 import ThemeSetting from "@cool/shared/components/ThemeSetting.vue";
 import { useLogout } from "@cool/shared/composables/useLogout";
 import { usePermission } from "@cool/shared/composables/usePermission";
@@ -43,7 +44,7 @@ import {
 import { useAsyncRouteStore } from "@cool/shared/store/modules/asyncRoute";
 import { useProjectSettingStore } from "@cool/shared/store/modules/projectSetting";
 import { useUserStore } from "@cool/shared/store/modules/user";
-import { getPlatformUrl } from "@/auth/oidc";
+import { getLicenseUrl, getPlatformUrl } from "@/auth/oidc";
 import { useMindcoreSessions, type RecentSessionItem } from "@/composables/useMindcoreSessions";
 import MindcoreSearchDialog from "./MindcoreSearchDialog.vue";
 
@@ -201,12 +202,15 @@ function openPlatform(path = "/") {
   window.open(getPlatformUrl(path), "_blank", "noopener");
 }
 
+function openLicense(path = "/") {
+  window.open(getLicenseUrl(path), "_blank", "noopener");
+}
+
 const appSwitcherItems: AppSwitcherItem[] = [
   {
     id: "platform",
     name: "Cool Platform",
     description: "身份认证与平台控制台",
-    icon: createKubaiMenuIcon("layers"),
     external: true,
     action: () => openPlatform("/overview/index"),
   },
@@ -214,9 +218,15 @@ const appSwitcherItems: AppSwitcherItem[] = [
     id: "mindcore",
     name: "MindCore",
     description: "智能应用与智能中枢",
-    icon: createKubaiMenuIcon("brain"),
     current: true,
     action: () => void goNewChat(),
+  },
+  {
+    id: "license",
+    name: "Cool License",
+    description: "应用授权与离线证书签发管理",
+    external: true,
+    action: () => openLicense("/"),
   },
 ];
 
@@ -461,26 +471,7 @@ onUnmounted(() => {
               title="新建对话首页"
               @click="goNewChat"
             >
-              <span
-                class="flex shrink-0 items-center justify-center bg-brand text-brand-foreground shadow-xs"
-                :class="sidebarCollapsed ? 'size-6 rounded-[7px]' : 'size-5 rounded-[6px]'"
-              >
-                <svg
-                  :class="sidebarCollapsed ? 'size-3' : 'size-[11px]'"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                  <path d="M12 12l8-4.5" />
-                  <path d="M12 12v9" />
-                  <path d="M12 12L4 7.5" />
-                </svg>
-              </span>
+              <img :src="mindcoreLogo" alt="" class="size-6 shrink-0" />
               <span v-if="!sidebarCollapsed">MindCore</span>
             </button>
 
@@ -900,14 +891,7 @@ onUnmounted(() => {
             class="flex items-center gap-1.5 text-sm font-semibold"
             @click="goNewChat"
           >
-            <span class="flex size-5 items-center justify-center rounded-[6px] bg-brand text-brand-foreground">
-              <svg class="size-[11px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                <path d="M12 12l8-4.5" />
-                <path d="M12 12v9" />
-                <path d="M12 12L4 7.5" />
-              </svg>
-            </span>
+            <img :src="mindcoreLogo" alt="" class="size-6" />
             <span>MindCore</span>
           </button>
         </div>

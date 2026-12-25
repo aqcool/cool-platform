@@ -6,6 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/artifact"
+	"github.com/aqcool/cool-agent-go/codeexecutor"
+	trpclocalexec "github.com/aqcool/cool-agent-go/codeexecutor/local"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
@@ -13,9 +16,6 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/adapter"
 	"github.com/redis/go-redis/v9"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	"trpc.group/trpc-go/trpc-agent-go/codeexecutor"
-	trpclocalexec "trpc.group/trpc-go/trpc-agent-go/codeexecutor/local"
 )
 
 // NewEngine creates the MindCore workflow engine wired with infra adapters.

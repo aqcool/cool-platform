@@ -84,7 +84,7 @@ func NewHTTPServer(
 	)
 
 	// Register only the current AI middle-platform asset and runtime handlers.
-	// Session state is backed by trpc-agent-go; non-runtime APIs are intentionally absent.
+	// Session state is backed by cool-agent-go; non-runtime APIs are intentionally absent.
 	v1.RegisterAgentServiceHTTPServer(srv, agentSvc)
 	v1.RegisterWorkflowServiceHTTPServer(srv, workflowSvc)
 	v1.RegisterKnowledgeServiceHTTPServer(srv, knowledgeSvc)

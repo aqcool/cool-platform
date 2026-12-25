@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Cool License">
+  <defs>
+    <clipPath id="license-shape">
+      <path d="M108 13
+        Q120 7 132 13
+        Q145 20 159 25
+        C179 32 169 62 149 55
+        Q138 51 126 45
+        Q120 42 114 45
+        Q91 57 61 64
+        Q54 65.5 54 73
+        V102
+        C54 142 76 172 114 193
+        Q120 196.5 126 193
+        C164 172 186 142 186 102
+        V93
+        A16 16 0 0 1 218 93
+        V102
+        C218 158 185 202 132 227
+        Q120 233 108 227
+        C55 202 22 158 22 102
+        V60
+        Q22 40 42 36
+        Q80 28.4 108 13Z"/>
+      <path d="M71 122
+        A15 15 0 0 1 93 101.6
+        L109 119
+        L148 76
+        A15 15 0 0 1 170.2 96.2
+        L120.1 151.4
+        A15 15 0 0 1 98 151.5Z"/>
+    </clipPath>
+    <radialGradient id="license-green" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(275.7 217.6) scale(269.8 166.3)">
+      <stop offset="0.600" stop-color="#2bb455"/>
+      <stop offset="0.672" stop-color="#2bb455" stop-opacity="0.9"/>
+      <stop offset="0.928" stop-color="#2bb455" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#2bb455" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="license-blue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(195.2 73.6) scale(121.0 143.7)">
+      <stop offset="0.390" stop-color="#3d83f4"/>
+      <stop offset="0.500" stop-color="#3d83f4" stop-opacity="0.9"/>
+      <stop offset="0.890" stop-color="#3d83f4" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#3d83f4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="license-red" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(114.3 31.3) scale(103.3 104.8)">
+      <stop offset="0.200" stop-color="#f44339"/>
+      <stop offset="0.344" stop-color="#f44339" stop-opacity="0.9"/>
+      <stop offset="0.856" stop-color="#f44339" stop-opacity="0.1"/>
+      <stop offset="1.000" stop-color="#f44339" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="license-dot" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop stop-color="#d54c68"/>
+      <stop offset=".52" stop-color="#9368ad"/>
+      <stop offset="1" stop-color="#4385eb"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#license-shape)">
+    <rect width="240" height="240" fill="#f5c224"/>
+    <rect width="240" height="240" fill="url(#license-green)"/>
+    <rect width="240" height="240" fill="url(#license-blue)"/>
+    <rect width="240" height="240" fill="url(#license-red)"/>
+  </g>
+  <circle cx="202" cy="49" r="18" fill="url(#license-dot)"/>
+</svg>

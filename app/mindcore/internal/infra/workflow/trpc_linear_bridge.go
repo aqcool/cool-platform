@@ -9,6 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/agent"
+	"github.com/aqcool/cool-agent-go/agent/graphagent"
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 	workflowgraph "github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/nodes"
@@ -17,12 +20,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	oteltrace "go.opentelemetry.io/otel/trace"
-	"trpc.group/trpc-go/trpc-agent-go/agent"
-	"trpc.group/trpc-go/trpc-agent-go/agent/graphagent"
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
 )
 
-// GraphAgentRuntime executes the typed workflow graph with trpc-agent-go
+// GraphAgentRuntime executes the typed workflow graph with cool-agent-go
 // graph scheduling and MindCore capability providers.
 // definitions may include condition and question-classifier routers, typed
 // all-of parallel joins, explicit variable-aggregator phi joins and typed Loop
@@ -48,7 +48,7 @@ type GraphAgentRunRequest struct {
 	Stream              nodes.StreamEmit
 }
 
-// GraphAgentRunResult is reconstructed from trpc-agent-go's terminal graph
+// GraphAgentRunResult is reconstructed from cool-agent-go's terminal graph
 // completion event.
 type GraphAgentRunResult struct {
 	Variables  map[string]any
@@ -132,7 +132,7 @@ func startTRPCBridgeNodeSpan(ctx context.Context, node *workflowgraph.Node) (con
 		"mindcore.workflow.node",
 		oteltrace.WithSpanKind(oteltrace.SpanKindInternal),
 		oteltrace.WithAttributes(
-			attribute.String("mindcore.runtime", "trpc-agent-go"),
+			attribute.String("mindcore.runtime", "cool-agent-go"),
 			attribute.String("mindcore.workflow.node_id", identity.NodeID),
 			attribute.String("mindcore.workflow.node_type", nodeType),
 			attribute.String("mindcore.workflow.invocation_id", identity.InvocationID),
@@ -596,7 +596,7 @@ func typedSubgraphInputMapper(parentIR, childIR *workflowgraph.AuthoringIR, node
 		}
 		// A custom input mapper replaces the framework's default runtime state,
 		// so it also owns the initial child checkpoint namespace. Resume fields
-		// are still injected by trpc-agent-go after this mapper returns.
+		// are still injected by cool-agent-go after this mapper returns.
 		childState[trpcgraph.CfgKeyCheckpointNS] = node.ID
 		if lineageID, ok := parent[trpcgraph.CfgKeyLineageID].(string); ok && lineageID != "" {
 			childState[trpcgraph.CfgKeyLineageID] = lineageID

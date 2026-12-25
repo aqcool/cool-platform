@@ -1,0 +1,209 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "license/v1/product.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/gen/license/v1;v1";
+
+message License {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 product_id = 3;
+  string product_name = 4;
+  string product_slug = 5;
+  int64 plan_id = 6;
+  int64 owner_user_id = 7;
+  int64 issued_by_user_id = 8;
+  string license_key = 9;
+  string kind = 10;
+  string name = 11;
+  string customer_email = 12;
+  int32 status = 13;
+  int32 max_machines = 14;
+  int32 max_uses = 15;
+  repeated string features = 16;
+  string fingerprint = 17;
+  string cert_alg = 18;
+  string legacy_license_id = 19;
+  google.protobuf.Timestamp expires_at = 20;
+  google.protobuf.Struct metadata = 21;
+  google.protobuf.Timestamp created_at = 22;
+  google.protobuf.Timestamp updated_at = 23;
+}
+
+message ListLicensesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  int64 product_id = 3;
+  int64 tenant_id = 4;
+  string kind = 5;
+  int32 status = 6;
+  string keyword = 7;
+  int64 owner_user_id = 8;
+}
+
+message ListLicensesResponse {
+  repeated License items = 1;
+  int32 total = 2;
+}
+
+message GetLicenseRequest {
+  int64 id = 1;
+}
+
+message IssueLicenseRequest {
+  int64 product_id = 1;
+  int64 plan_id = 2;
+  int64 tenant_id = 3;
+  int64 owner_user_id = 4;
+  string kind = 5;
+  string name = 6;
+  string customer_email = 7;
+  int32 duration_days = 8;
+  int32 max_machines = 9;
+  int32 max_uses = 10;
+  repeated string features = 11;
+  string fingerprint = 12;
+  string cert_alg = 13;
+  google.protobuf.Struct metadata = 14;
+  // 批量签发数量，默认 1，最大 50
+  int32 count = 15;
+}
+
+message IssueLicenseResponse {
+  repeated License items = 1;
+}
+
+message RenewLicenseRequest {
+  int64 id = 1;
+  // 顺延天数（与 expires_at 二选一；均为 0/空时设为永久）
+  int32 extend_days = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  bool perpetual = 4;
+}
+
+message UpdateLicenseStatusRequest {
+  int64 id = 1;
+  int32 status = 2;
+  string reason = 3;
+}
+
+message ExportLicenseFileRequest {
+  int64 id = 1;
+  // 可选覆盖导出算法：base64+ed25519 或 aes-256-gcm+ed25519
+  string cert_alg = 2;
+  // 可选：导出时绑定/覆盖的机器指纹
+  string fingerprint = 3;
+}
+
+message ExportLicenseFileResponse {
+  string license_key = 1;
+  string filename = 2;
+  string cert_alg = 3;
+  string content = 4;
+}
+
+message DailyIssuePoint {
+  string date = 1;
+  int32 count = 2;
+}
+
+message GetDashboardRequest {}
+
+message GetDashboardResponse {
+  int64 total_licenses = 1;
+  int64 active_licenses = 2;
+  int64 total_products = 3;
+  int64 total_customers = 4;
+  int64 expiring_soon_count = 5;
+  int64 export_count_30d = 6;
+  int64 issued_count_30d = 7;
+  repeated DailyIssuePoint trend = 8;
+  repeated Product products = 9;
+}
+
+message CustomerStat {
+  int64 tenant_id = 1;
+  int64 total_licenses = 2;
+  int64 active_licenses = 3;
+  google.protobuf.Timestamp last_issued_at = 4;
+}
+
+message ListCustomerStatsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+}
+
+message ListCustomerStatsResponse {
+  repeated CustomerStat items = 1;
+  int32 total = 2;
+}
+
+message UserLicenseStat {
+  int64 owner_user_id = 1;
+  int64 total_licenses = 2;
+  int64 active_licenses = 3;
+  google.protobuf.Timestamp last_issued_at = 4;
+}
+
+message ListUserStatsRequest {}
+
+message ListUserStatsResponse {
+  repeated UserLicenseStat items = 1;
+}
+
+service LicenseService {
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse) {
+    option (google.api.http) = {
+      get: "/v1/dashboard"
+    };
+  }
+  rpc ListLicenses(ListLicensesRequest) returns (ListLicensesResponse) {
+    option (google.api.http) = {
+      get: "/v1/licenses"
+    };
+  }
+  rpc GetLicense(GetLicenseRequest) returns (License) {
+    option (google.api.http) = {
+      get: "/v1/licenses/{id}"
+    };
+  }
+  rpc IssueLicense(IssueLicenseRequest) returns (IssueLicenseResponse) {
+    option (google.api.http) = {
+      post: "/v1/licenses/issue"
+      body: "*"
+    };
+  }
+  rpc RenewLicense(RenewLicenseRequest) returns (License) {
+    option (google.api.http) = {
+      post: "/v1/licenses/{id}/renew"
+      body: "*"
+    };
+  }
+  rpc UpdateLicenseStatus(UpdateLicenseStatusRequest) returns (License) {
+    option (google.api.http) = {
+      post: "/v1/licenses/{id}/status"
+      body: "*"
+    };
+  }
+  rpc ExportLicenseFile(ExportLicenseFileRequest) returns (ExportLicenseFileResponse) {
+    option (google.api.http) = {
+      post: "/v1/licenses/{id}/export"
+      body: "*"
+    };
+  }
+  rpc ListCustomerStats(ListCustomerStatsRequest) returns (ListCustomerStatsResponse) {
+    option (google.api.http) = {
+      get: "/v1/customers"
+    };
+  }
+  rpc ListUserStats(ListUserStatsRequest) returns (ListUserStatsResponse) {
+    option (google.api.http) = {
+      get: "/v1/users/stats"
+    };
+  }
+}

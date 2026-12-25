@@ -17,7 +17,7 @@ export interface AgentFormModel {
   opening_message: string;
   suggested_questions_json: string;
   status: AgentStatus;
-  /** trpc-agent-go Skill binding and planner/runtime extension JSON */
+  /** cool-agent-go Skill binding and planner/runtime extension JSON */
   bot_ext_info?: string;
   /** proto bot_mode: single_agent / multi_agent */
   bot_mode?: string;

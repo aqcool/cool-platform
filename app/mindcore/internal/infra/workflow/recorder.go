@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 )
 
 var ErrRunLeaseLost = errors.New("workflow run lease lost")

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// SkillFile is a file stored alongside SKILL.md in a trpc-agent-go skill
+// SkillFile is a file stored alongside SKILL.md in a cool-agent-go skill
 // directory. Markdown and text files can be loaded as context; scripts and
 // other files are staged into the skill workspace for execution.
 type SkillFile struct {

@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/gen/license/v1;v1";
+
+message AuditLog {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 license_id = 3;
+  string license_key = 4;
+  int64 actor_user_id = 5;
+  string action = 6;
+  string ip = 7;
+  google.protobuf.Struct detail = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message ListAuditLogsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  int64 license_id = 3;
+  string action = 4;
+}
+
+message ListAuditLogsResponse {
+  repeated AuditLog items = 1;
+  int32 total = 2;
+}
+
+service AuditService {
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse) {
+    option (google.api.http) = {
+      get: "/v1/audit-logs"
+    };
+  }
+}

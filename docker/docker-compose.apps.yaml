@@ -88,3 +88,27 @@ services:
       hatchet:
         condition: service_started
     restart: unless-stopped
+
+  license:
+    image: cool-platform/license:0.1.0
+    container_name: license
+    expose:
+      - "8500"
+      - "9500"
+    environment:
+      TZ: Asia/Shanghai
+      IDGEN_WORKER_ID: "3"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cool-platform2025}
+      LICENSE_DB: ${LICENSE_DB:-license}
+      LICENSE_MASTER_KEY: ${LICENSE_MASTER_KEY:-}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-}
+    volumes:
+      - ./config/license/config.yaml:/data/conf/config.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - cool-platform-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped

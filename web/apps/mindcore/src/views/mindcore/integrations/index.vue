@@ -1,39 +1,23 @@
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import {
-  ChevronDown,
-  Ellipsis,
-  ExternalLink,
-  Pencil,
-  X,
-} from "lucide-vue-next";
+import { computed, onActivated, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { Ellipsis, Power, Trash2 } from "lucide-vue-next";
 import { KubaiIcon } from "@cool/shared/components/kubai-icons";
 import { toast } from "vue-sonner";
 import {
-  DeleteIntegrationCapability,
-  GetIntegration,
+  DeleteIntegration,
+  DisableIntegration,
+  EnableIntegration,
   INTEGRATION_HEALTH,
   INTEGRATION_STATUS,
   ListIntegrations,
   ListIntegrationTemplates,
-  type Integration,
-  type IntegrationCapability,
   type IntegrationStatus,
   type IntegrationSummary,
   type IntegrationTemplate,
 } from "@cool/api/mindcore/v1/integration";
 import { Badge } from "@cool/ui/components/ui/badge";
 import { Button } from "@cool/ui/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@cool/ui/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@cool/ui/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,7 +42,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@cool/ui/components/ui/select";
-import { Separator } from "@cool/ui/components/ui/separator";
 import { Skeleton } from "@cool/ui/components/ui/skeleton";
 import { useConfirm } from "@cool/shared/composables/useConfirm";
 import { cn } from "@cool/ui/lib/utils";
@@ -66,27 +49,18 @@ import {
   getProviderIcon,
   usesDarkProviderIconBackground,
 } from "@/views/mindcore/shared/model-icons";
-import IntegrationDetailSheet from "./components/IntegrationDetailSheet.vue";
-import ServiceCatalogDialog from "./components/ServiceCatalogDialog.vue";
 
-const route = useRoute();
 const router = useRouter();
+const confirm = useConfirm();
+
 const loading = ref(false);
 const keyword = ref("");
 const status = ref<"all" | IntegrationStatus>("all");
 const integrations = ref<IntegrationSummary[]>([]);
 const templates = ref<IntegrationTemplate[]>([]);
-const detailOpen = ref(false);
-const selectedIntegrationId = ref<string | null>(null);
-const expandedIds = ref<Set<string>>(new Set());
-const integrationDetails = ref<Record<string, Integration>>({});
-const detailLoadingIds = ref<Set<string>>(new Set());
-const catalogOpen = ref(false);
-const catalogIntegrationId = ref("");
-const deletingCapabilityIds = ref<Set<string>>(new Set());
-const confirm = useConfirm();
 
 const templateMap = computed(() => new Map(templates.value.map((item) => [item.key, item])));
+const hasFilter = computed(() => Boolean(keyword.value.trim()) || status.value !== "all");
 
 async function loadTemplates() {
   try {
@@ -119,67 +93,48 @@ function createIntegration() {
   void router.push({ name: "MindcoreIntegrationCreate" });
 }
 
-function editIntegration(item: IntegrationSummary | Integration) {
-  detailOpen.value = false;
-  void router.push({ name: "MindcoreIntegrationEdit", params: { id: item.id } });
-}
-
 function openDetail(id: string) {
-  selectedIntegrationId.value = id;
-  detailOpen.value = true;
+  void router.push({ name: "MindcoreIntegrationDetail", params: { id } });
 }
 
-async function openServiceCatalog(integrationId: string) {
-  if (!integrationDetails.value[integrationId]) {
-    await refreshIntegration(integrationId);
+function clearFilter() {
+  keyword.value = "";
+  status.value = "all";
+  void load();
+}
+
+async function toggleIntegrationStatus(item: IntegrationSummary) {
+  try {
+    if (item.status === INTEGRATION_STATUS.ACTIVE) {
+      await DisableIntegration(item.id);
+      toast.success("集成已停用");
+    } else {
+      await EnableIntegration(item.id);
+      toast.success("集成已启用");
+    }
+    await load();
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "状态更新失败");
   }
-  catalogIntegrationId.value = integrationId;
-  catalogOpen.value = true;
 }
 
-async function refreshIntegration(id: string) {
-  const detail = await GetIntegration(id);
-  integrationDetails.value = { ...integrationDetails.value, [id]: detail };
-  integrations.value = integrations.value.map((item) => (item.id === id ? detail : item));
-}
-
-function isCapabilityDeleting(id: string) {
-  return deletingCapabilityIds.value.has(id);
-}
-
-async function deleteCapability(item: IntegrationCapability) {
+async function deleteIntegration(item: IntegrationSummary) {
   const approved = await confirm.show({
-    title: "删除服务？",
-    content: `删除“${item.name}”后，项目和工作流将无法继续调用。`,
+    title: "删除集成？",
+    content: `确定要删除「${item.name}」吗？`,
     confirmText: "删除",
     confirmVariant: "destructive",
   });
   if (!approved) return;
 
-  deletingCapabilityIds.value = new Set(deletingCapabilityIds.value).add(item.id);
   try {
-    await DeleteIntegrationCapability(item.id);
-    toast.success("服务已删除");
-    await refreshIntegration(item.integration_id);
-  } finally {
-    const next = new Set(deletingCapabilityIds.value);
-    next.delete(item.id);
-    deletingCapabilityIds.value = next;
+    await DeleteIntegration(item.id);
+    toast.success("集成已删除");
+    await load();
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "删除集成失败");
   }
 }
-
-watch(
-  () => route.query.detail,
-  (detailId) => {
-    const targetId = Array.isArray(detailId) ? detailId[0] : detailId;
-    if (!targetId) return;
-    selectedIntegrationId.value = String(targetId);
-    detailOpen.value = true;
-    void load();
-    void router.replace({ query: { ...route.query, detail: undefined } });
-  },
-  { immediate: true }
-);
 
 function providerName(item: IntegrationSummary) {
   return templateMap.value.get(item.template_key)?.name || item.provider_key;
@@ -204,133 +159,91 @@ function endpointHost(value: string) {
   }
 }
 
-function statusLabel(value: string) {
-  if (value === INTEGRATION_STATUS.ACTIVE) return "启动";
-  if (value === INTEGRATION_STATUS.DISABLED) return "停用";
-  if (value === INTEGRATION_STATUS.ERROR) return "异常";
-  return "未启动";
-}
-
-function healthLabel(value: string) {
-  if (value === INTEGRATION_HEALTH.HEALTHY) return "正常";
-  if (value === INTEGRATION_HEALTH.UNHEALTHY) return "异常";
-  return "未验证";
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
-
-function capabilityTypeLabel(value: string) {
-  const labels: Record<string, string> = {
-    chat: "对话",
-    embedding: "向量",
-    rerank: "重排",
-    image_generation: "生图",
-    video_generation: "视频",
-    asr: "语音识别",
-    audio_event: "音频事件",
-    tts: "语音合成",
-    ocr: "OCR",
-    document_parse: "文档解析",
-    web_search: "搜索",
-    music_generation: "音乐",
-    realtime_voice: "实时语音",
-  };
-  return labels[value] || value;
-}
-
-function isExpanded(id: string) {
-  return expandedIds.value.has(id);
-}
-
-function isDetailLoading(id: string) {
-  return detailLoadingIds.value.has(id);
-}
-
-async function setExpanded(item: IntegrationSummary, open: boolean) {
-  const next = new Set(expandedIds.value);
-  if (open) next.add(item.id);
-  else next.delete(item.id);
-  expandedIds.value = next;
-  if (!open || integrationDetails.value[item.id] || detailLoadingIds.value.has(item.id)) return;
-
-  detailLoadingIds.value = new Set(detailLoadingIds.value).add(item.id);
-  try {
-    const detail = await GetIntegration(item.id);
-    integrationDetails.value = { ...integrationDetails.value, [item.id]: detail };
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : "加载集成详情失败");
-  } finally {
-    const loadingIds = new Set(detailLoadingIds.value);
-    loadingIds.delete(item.id);
-    detailLoadingIds.value = loadingIds;
+function statusMeta(item: IntegrationSummary) {
+  if (item.status === INTEGRATION_STATUS.ACTIVE) {
+    return {
+      label: "已启用",
+      class: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
+    };
   }
+  if (item.status === INTEGRATION_STATUS.ERROR || item.health === INTEGRATION_HEALTH.UNHEALTHY) {
+    return {
+      label: "异常",
+      class: "border-destructive/30 bg-destructive/10 text-destructive",
+    };
+  }
+  if (item.status === INTEGRATION_STATUS.DISABLED) {
+    return {
+      label: "已停用",
+      class: "border-border bg-muted text-muted-foreground",
+    };
+  }
+  return {
+    label: "未启动",
+    class: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+  };
 }
 
+let hasActivatedOnce = false;
 onMounted(load);
 onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
   void load();
 });
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 w-full flex-col gap-5">
+  <div class="flex h-full min-h-0 w-full flex-col gap-5 overflow-hidden">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-4">
-      <div>
+      <div class="min-w-0">
         <h1 class="text-2xl font-semibold tracking-tight text-foreground">集成管理</h1>
-        <p class="mt-1 text-[13px] text-muted-foreground">统一管理模型与外部服务接入。</p>
+        <p class="mt-1 text-[13px] text-muted-foreground">管理模型与外部服务连接</p>
       </div>
-      <Button size="sm" data-kubai-trigger class="h-9 shrink-0 rounded-xl px-3.5 text-xs font-medium shadow-sm" @click="createIntegration">
-        <KubaiIcon name="plus" :size="16" surface="surface" />新增
-      </Button>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-56 sm:w-64">
+          <KubaiIcon
+            name="search"
+            :size="16"
+            surface="surface"
+            trigger="none"
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            v-model="keyword"
+            class="h-9 rounded-xl border-border/50 bg-surface pl-9 shadow-[var(--mc-elev-pill)]"
+            placeholder="搜索名称或服务商"
+            @keyup.enter="load"
+          />
+        </div>
+        <Select v-model="status" @update:model-value="load">
+          <SelectTrigger
+            class="h-9 w-32 rounded-xl border-border/50 bg-surface shadow-[var(--mc-elev-pill)]"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem :value="INTEGRATION_STATUS.ACTIVE">已启用</SelectItem>
+              <SelectItem :value="INTEGRATION_STATUS.DRAFT">未启动</SelectItem>
+              <SelectItem :value="INTEGRATION_STATUS.DISABLED">已停用</SelectItem>
+              <SelectItem :value="INTEGRATION_STATUS.ERROR">异常</SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
     </header>
 
-    <div class="flex shrink-0 flex-wrap items-center gap-2.5">
-      <div class="relative min-w-[260px] flex-1 sm:max-w-md">
-        <KubaiIcon
-          name="search"
-          :size="16"
-          surface="surface"
-          trigger="none"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          v-model="keyword"
-          class="h-9 rounded-xl border-border/50 bg-surface pl-9 shadow-[var(--mc-elev-pill)]"
-          placeholder="搜索名称、服务商或地址"
-          @keyup.enter="load"
-        />
-      </div>
-      <Select v-model="status" @update:model-value="load">
-        <SelectTrigger
-          class="h-9 w-[140px] rounded-xl border-border/50 bg-surface shadow-[var(--mc-elev-pill)]"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value="all">全部状态</SelectItem>
-            <SelectItem :value="INTEGRATION_STATUS.ACTIVE">启动</SelectItem>
-            <SelectItem :value="INTEGRATION_STATUS.DRAFT">未启动</SelectItem>
-            <SelectItem :value="INTEGRATION_STATUS.DISABLED">停用</SelectItem>
-            <SelectItem :value="INTEGRATION_STATUS.ERROR">异常</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <Button variant="outline" class="h-9 rounded-xl border-border/50 bg-surface" @click="load">
-        查询
-      </Button>
-    </div>
-
-    <main class="min-h-0 flex-1 overflow-auto">
-      <div v-if="loading" class="grid items-start gap-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
-        <Skeleton v-for="index in 6" :key="index" class="h-[184px] w-full rounded-2xl" />
+    <main class="min-h-0 flex-1 overflow-y-auto">
+      <div
+        v-if="loading"
+        class="grid grid-cols-1 gap-3.5 pb-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        <Skeleton v-for="index in 8" :key="index" class="h-[132px] w-full rounded-2xl" />
       </div>
 
       <Empty
@@ -341,191 +254,118 @@ onActivated(() => {
           <EmptyMedia variant="icon" data-kubai-trigger>
             <KubaiIcon name="plug-zap" :size="22" variant="solid-tint" surface="surface" />
           </EmptyMedia>
-          <EmptyTitle>暂无集成</EmptyTitle>
-          <EmptyDescription>先创建服务连接，再添加可调用服务。</EmptyDescription>
+          <EmptyTitle>{{ hasFilter ? "没有匹配的集成" : "暂无集成" }}</EmptyTitle>
+          <EmptyDescription>
+            {{ hasFilter ? "调整筛选条件后再试。" : "新建服务连接以启用模型与外部能力。" }}
+          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button size="sm" data-kubai-trigger @click="createIntegration">
-            <KubaiIcon name="plus" :size="15" surface="surface" />新增
+          <Button v-if="hasFilter" variant="outline" class="h-9 rounded-xl" @click="clearFilter">
+            清空筛选
+          </Button>
+          <Button v-else size="sm" data-kubai-trigger class="h-9 rounded-xl px-4" @click="createIntegration">
+            <KubaiIcon name="plus" :size="15" surface="surface" />新建
           </Button>
         </EmptyContent>
       </Empty>
 
-      <div v-else class="grid items-start gap-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
-        <Collapsible
+      <div
+        v-else
+        class="grid grid-cols-1 gap-3.5 pb-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        <button
+          type="button"
+          data-kubai-trigger
+          class="group flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-2xl bg-surface p-4 text-muted-foreground shadow-[var(--card-shadow)] transition-all duration-200 hover:-translate-y-0.5 hover:text-foreground hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          @click="createIntegration"
+        >
+          <span
+            class="flex size-9 items-center justify-center rounded-xl bg-canvas text-muted-foreground transition-colors group-hover:bg-accent-soft group-hover:text-pill-active-icon"
+          >
+            <KubaiIcon name="plus" :size="18" surface="canvas" />
+          </span>
+          <span class="text-sm font-medium">新建</span>
+        </button>
+
+        <article
           v-for="item in integrations"
           :key="item.id"
-          class="min-w-0"
-          :open="isExpanded(item.id)"
-          @update:open="setExpanded(item, $event)"
+          role="button"
+          tabindex="0"
+          data-kubai-trigger
+          class="group flex min-h-[132px] cursor-pointer flex-col justify-between rounded-2xl bg-surface p-4 shadow-[var(--card-shadow)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          @click="openDetail(item.id)"
+          @keydown.enter="openDetail(item.id)"
+          @keydown.space.prevent="openDetail(item.id)"
         >
-          <Card data-kubai-trigger class="gap-0 overflow-hidden rounded-2xl border-0 bg-surface py-0 shadow-[var(--card-shadow)]">
-            <CardHeader class="flex flex-row items-start gap-3 p-5 pb-3">
-              <span
-                :class="
-                  cn(
-                    'flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted',
-                    providerIconNeedsDarkBackground(item) && 'bg-foreground'
-                  )
-                "
-              >
-                <img
-                  v-if="providerIcon(item)"
-                  :src="providerIcon(item)"
-                  :alt="providerName(item)"
-                  class="size-6 object-contain"
-                />
-                <KubaiIcon v-else name="plug-zap" :size="20" variant="solid-tint" surface="surface" />
-              </span>
+          <div class="flex items-start gap-3">
+            <span
+              :class="
+                cn(
+                  'flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-hover',
+                  providerIconNeedsDarkBackground(item) && 'bg-slate-950'
+                )
+              "
+            >
+              <img
+                v-if="providerIcon(item)"
+                :src="providerIcon(item)"
+                :alt="providerName(item)"
+                class="size-6 object-contain"
+              />
+              <KubaiIcon v-else name="plug-zap" :size="18" variant="solid-tint" surface="surface" />
+            </span>
 
-              <div class="min-w-0 flex-1">
-                <CardTitle class="truncate text-base">{{ item.name }}</CardTitle>
-                <CardDescription class="mt-1 truncate font-mono text-xs">
-                  {{ endpointHost(item.endpoint) }}
-                </CardDescription>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-semibold text-foreground">{{ item.name }}</div>
+              <div class="mt-0.5 truncate text-xs text-muted-foreground">
+                {{ providerName(item) }}
               </div>
+            </div>
 
-              <div class="shrink-0" @click.stop>
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
-                    <Button variant="ghost" size="icon-sm"><Ellipsis /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem @click="openDetail(item.id)">
-                        <ExternalLink />查看详情
-                      </DropdownMenuItem>
-                      <DropdownMenuItem @click="editIntegration(item)">
-                        <Pencil />编辑连接
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardHeader>
-
-            <CardContent class="flex flex-col gap-3 px-5 pb-4">
-              <div class="flex flex-wrap gap-1.5">
-                <Badge
-                  :variant="
-                    item.health === INTEGRATION_HEALTH.UNHEALTHY
-                      ? 'destructive'
-                      : item.health === INTEGRATION_HEALTH.HEALTHY
-                      ? 'secondary'
-                      : 'outline'
-                  "
-                >
-                  {{ healthLabel(item.health) }}
-                </Badge>
-                <Badge
-                  :variant="item.status === INTEGRATION_STATUS.ERROR ? 'destructive' : 'outline'"
-                >
-                  {{ statusLabel(item.status) }}
-                </Badge>
-                <Badge variant="outline">{{ item.capability_count }} 项服务</Badge>
-              </div>
-            </CardContent>
-
-            <CollapsibleContent>
-              <Separator />
-              <CardContent class="flex flex-col gap-4 px-5 py-4">
-                <div class="flex min-w-0 flex-col gap-1.5">
-                  <div class="text-xs font-medium text-muted-foreground">服务地址</div>
-                  <div class="break-all font-mono text-sm text-foreground">
-                    {{ item.endpoint }}
-                  </div>
-                  <p v-if="item.description" class="line-clamp-3 text-sm text-muted-foreground">
-                    {{ item.description }}
-                  </p>
-                </div>
-
-                <div class="flex min-w-0 flex-col gap-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="text-xs font-medium text-muted-foreground">可用服务</div>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      data-kubai-trigger
-                      aria-label="添加服务"
-                      :disabled="isDetailLoading(item.id)"
-                      @click="openServiceCatalog(item.id)"
-                    >
-                      <KubaiIcon name="plus" :size="15" surface="surface" />
-                    </Button>
-                  </div>
-                  <div v-if="isDetailLoading(item.id)" class="flex flex-wrap gap-2">
-                    <Skeleton v-for="index in 4" :key="index" class="h-6 w-24" />
-                  </div>
-                  <div
-                    v-else-if="integrationDetails[item.id]?.capabilities.length"
-                    class="flex flex-wrap gap-2"
+            <div class="shrink-0" @click.stop>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="size-7 rounded-lg text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                    aria-label="更多操作"
                   >
-                    <Badge
-                      v-for="capability in integrationDetails[item.id].capabilities"
-                      :key="capability.id"
-                      variant="outline"
-                      class="max-w-full pr-1"
+                    <Ellipsis class="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem @click="toggleIntegrationStatus(item)">
+                      <Power />{{ item.status === INTEGRATION_STATUS.ACTIVE ? "停用" : "启用" }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      class="text-destructive focus:text-destructive"
+                      @click="deleteIntegration(item)"
                     >
-                      <span class="truncate">{{ capability.name }}</span>
-                      <span class="text-muted-foreground">
-                        {{ capabilityTypeLabel(capability.capability_type) }}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        class="-my-1 -mr-0.5 size-5 rounded-full"
-                        :disabled="isCapabilityDeleting(capability.id)"
-                        :aria-label="`删除 ${capability.name}`"
-                        @click="deleteCapability(capability)"
-                      >
-                        <X />
-                      </Button>
-                    </Badge>
-                  </div>
-                  <p v-else class="text-sm text-muted-foreground">尚未配置可调用服务。</p>
-                </div>
-              </CardContent>
-            </CollapsibleContent>
+                      <Trash2 />删除
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
 
-            <Separator />
-            <CardFooter class="justify-between gap-3 px-5 py-3">
-              <span class="truncate font-mono text-xs text-muted-foreground">
-                更新于 {{ formatDate(item.updated_at) }}
-              </span>
-              <CollapsibleTrigger as-child>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="shrink-0"
-                  :aria-label="isExpanded(item.id) ? '收起详情' : '展开详情'"
-                >
-                  <ChevronDown
-                    :class="
-                      cn('transition-transform duration-200', isExpanded(item.id) && 'rotate-180')
-                    "
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            </CardFooter>
-          </Card>
-        </Collapsible>
+          <div class="mt-4 flex items-center justify-between gap-2 pt-1">
+            <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+              {{ endpointHost(item.endpoint) }}
+            </span>
+            <Badge
+              variant="outline"
+              class="shrink-0 rounded-md px-1.5 py-0 text-[11px] font-normal"
+              :class="statusMeta(item).class"
+            >
+              {{ statusMeta(item).label }}
+            </Badge>
+          </div>
+        </article>
       </div>
     </main>
-
-    <ServiceCatalogDialog
-      v-if="catalogIntegrationId"
-      v-model:open="catalogOpen"
-      :integration-id="catalogIntegrationId"
-      :provider-key="integrationDetails[catalogIntegrationId]?.provider_key"
-      :existing="integrationDetails[catalogIntegrationId]?.capabilities"
-      @imported="refreshIntegration(catalogIntegrationId)"
-    />
-    <IntegrationDetailSheet
-      v-model:open="detailOpen"
-      :integration-id="selectedIntegrationId"
-      @edit="editIntegration"
-      @changed="load"
-      @deleted="load"
-    />
   </div>
 </template>

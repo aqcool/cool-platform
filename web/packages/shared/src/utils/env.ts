@@ -54,6 +54,30 @@ export function getAppEnvConfig() {
   };
 }
 
+export type AppUrlEnvKey = 'VITE_PLATFORM_URL' | 'VITE_MINDCORE_URL' | 'VITE_LICENSE_URL';
+
+/**
+ * 读取跨应用 URL 等运行时配置：生产环境优先取 app.config.js，其次回退到构建期 VITE_* 环境变量。
+ */
+export function getRuntimeEnvValue(key: AppUrlEnvKey): string {
+  const envName = getConfigFileName(import.meta.env);
+  const runtimeConf = !import.meta.env.DEV ? (window as any)[envName] : undefined;
+  const runtimeValue = typeof runtimeConf?.[key] === 'string' ? runtimeConf[key].trim() : '';
+  if (runtimeValue) return runtimeValue;
+
+  const buildRaw = (import.meta.env as Record<string, unknown>)[key];
+  return typeof buildRaw === 'string' ? buildRaw.trim() : '';
+}
+
+/**
+ * 拼接生态应用跳转地址（优先运行时配置，其次构建期环境变量，最后兜底地址）。
+ */
+export function buildAppUrl(key: AppUrlEnvKey, fallbackOrigin: string, path = '/'): string {
+  const origin = (getRuntimeEnvValue(key) || fallbackOrigin).replace(/\/$/, '');
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return normalizedPath === '/' ? origin : `${origin}${normalizedPath}`;
+}
+
 export const devMode = 'development';
 export const prodMode = 'production';
 

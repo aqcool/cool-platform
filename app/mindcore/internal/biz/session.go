@@ -9,14 +9,14 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/aqcool/cool-agent-go/event"
+	"github.com/aqcool/cool-agent-go/model"
+	"github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"trpc.group/trpc-go/trpc-agent-go/event"
-	"trpc.group/trpc-go/trpc-agent-go/model"
-	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 type SessionRepo interface {

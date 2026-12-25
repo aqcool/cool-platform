@@ -142,7 +142,7 @@ func (t *documentTemplate) Validate(endpoint string, config, credential map[stri
 			return fmt.Errorf("missing required credential field: %s", t.credentialField)
 		}
 	}
-	return security.ValidateOutboundURL(context.Background(), endpoint, t.allowPrivate || mode == "custom")
+	return security.ValidateOutboundURL(context.Background(), endpoint, t.allowPrivate || mode == "custom" || security.DefaultAllowPrivateOutbound())
 }
 
 func (t *documentTemplate) TestConnection(ctx context.Context, endpoint string, config, credential map[string]any) (*infraintegration.TestResult, error) {
@@ -164,7 +164,7 @@ func (t *documentTemplate) DiscoverCapabilities(_ context.Context, endpoint stri
 
 func (t *documentTemplate) probe(ctx context.Context, endpoint, mode, token string) (*infraintegration.TestResult, error) {
 	baseURL := strings.TrimRight(strings.TrimSpace(endpoint), "/")
-	allowPrivate := t.allowPrivate || mode == "custom"
+	allowPrivate := t.allowPrivate || mode == "custom" || security.DefaultAllowPrivateOutbound()
 	if err := security.ValidateOutboundURL(ctx, baseURL, allowPrivate); err != nil {
 		return &infraintegration.TestResult{Success: false, Message: err.Error(), ErrorCode: "unsafe_endpoint"}, nil
 	}

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/knowledge"
+	"github.com/aqcool/cool-agent-go/knowledge/searchfilter"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
-	"trpc.group/trpc-go/trpc-agent-go/knowledge"
-	"trpc.group/trpc-go/trpc-agent-go/knowledge/searchfilter"
 )
 
 type stubAgentKnowledgeSearcher struct {

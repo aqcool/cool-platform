@@ -7,10 +7,6 @@
           设计、调试并发布智能体与应用能力
         </p>
       </div>
-      <Button size="sm" data-kubai-trigger class="h-9 shrink-0 rounded-xl px-3.5 text-xs font-medium shadow-sm" @click="openCreateDialog">
-        <KubaiIcon name="plus" :size="16" surface="surface" />
-        新建
-      </Button>
     </header>
 
     <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -61,6 +57,20 @@
             v-else-if="displayItems.length > 0"
             class="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-4"
           >
+            <button
+              type="button"
+              data-kubai-trigger
+              class="group flex min-h-[126px] flex-col items-center justify-center gap-2 rounded-2xl bg-surface p-4 text-muted-foreground shadow-[var(--card-shadow)] transition-all duration-150 hover:-translate-y-0.5 hover:text-foreground hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              @click="openCreateDialog"
+            >
+              <span
+                class="flex size-9 items-center justify-center rounded-xl bg-canvas text-muted-foreground transition-colors group-hover:bg-accent-soft group-hover:text-pill-active-icon"
+              >
+                <KubaiIcon name="plus" :size="18" surface="canvas" />
+              </span>
+              <span class="text-sm font-medium">新建</span>
+            </button>
+
             <Card
               v-for="item in displayItems"
               :key="item.id"

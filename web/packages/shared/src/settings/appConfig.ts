@@ -33,7 +33,6 @@ export interface AppSwitcherItem {
   id: string;
   name: string;
   description: string;
-  icon: Component;
   current?: boolean;
   external?: boolean;
   action: () => void;

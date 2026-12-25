@@ -124,7 +124,7 @@ func conditionalBranchForNode(g *Graph, routerID, nodeID string) (string, bool) 
 
 // ConditionalPathMap validates a conditional node's stable branch IDs against
 // its labeled VueFlow edges and returns the path map expected by
-// trpc-agent-go StateGraph.AddConditionalEdges.
+// cool-agent-go StateGraph.AddConditionalEdges.
 func ConditionalPathMap(g *Graph, nodeID string) (map[string]string, error) {
 	if g == nil {
 		return nil, fmt.Errorf("graph is nil")

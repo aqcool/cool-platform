@@ -50,4 +50,8 @@ export interface GlobEnvConfig {
   VITE_GLOB_IMG_URL?: string;
   // LiveKit WebSocket 地址
   VITE_GLOB_LIVEKIT_URL?: string;
+  // 跨应用入口地址（支持构建期环境变量与部署期 app.config.js 覆盖）
+  VITE_PLATFORM_URL?: string;
+  VITE_MINDCORE_URL?: string;
+  VITE_LICENSE_URL?: string;
 }

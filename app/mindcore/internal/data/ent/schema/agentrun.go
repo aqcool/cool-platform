@@ -25,7 +25,7 @@ func (AgentRun) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("id").Unique().Immutable().Comment("执行ID"),
 		field.Int64("agent_id").Comment("Agent ID"),
-		field.String("session_id").Default("").Optional().Comment("trpc-agent-go Session ID"),
+		field.String("session_id").Default("").Optional().Comment("cool-agent-go Session ID"),
 		field.Int64("workflow_execution_id").Optional().Nillable().Comment("工作流执行ID"),
 		field.String("user_id").Default("").Optional().Comment("调用用户ID"),
 		field.String("runtime_kind").Default("").MaxLen(64).Comment("运行模式: autonomous_agent/multi_agent/workflow"),

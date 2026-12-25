@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/gen/license/v1;v1";
+
+message Machine {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 license_id = 3;
+  string license_key = 4;
+  string license_name = 5;
+  string fingerprint = 6;
+  string name = 7;
+  string platform = 8;
+  string arch = 9;
+  string ip = 10;
+  int32 status = 11; // 1=已激活 2=已解绑
+  google.protobuf.Timestamp last_heartbeat_at = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message ValidateLicenseRequest {
+  string license_key = 1;
+  string fingerprint = 2;
+  string product_slug = 3;
+}
+
+message ValidateLicenseResponse {
+  bool valid = 1;
+  string code = 2; // VALID | NOT_FOUND | REVOKED | SUSPENDED | EXPIRED | MACHINE_LIMIT | MACHINE_NOT_ACTIVATED | PRODUCT_MISMATCH
+  string message = 3;
+  int64 license_id = 4;
+  string kind = 5;
+  string licensee = 6;
+  int32 max_machines = 7;
+  int32 active_machines = 8;
+  int32 max_uses = 9;
+  repeated string features = 10;
+  google.protobuf.Timestamp expires_at = 11;
+}
+
+message ActivateMachineRequest {
+  string license_key = 1;
+  string fingerprint = 2;
+  string name = 3;
+  string platform = 4;
+  string arch = 5;
+  string product_slug = 6;
+  // 是否同时返回绑定该机器码的离线 Machine File (.lic)
+  bool issue_offline_cert = 7;
+}
+
+message ActivateMachineResponse {
+  bool activated = 1;
+  string code = 2;
+  string message = 3;
+  Machine machine = 4;
+  int32 active_machines = 5;
+  int32 max_machines = 6;
+  repeated string features = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  string offline_cert = 9;
+}
+
+message HeartbeatMachineRequest {
+  string license_key = 1;
+  string fingerprint = 2;
+}
+
+message HeartbeatMachineResponse {
+  bool ok = 1;
+  string code = 2;
+  string message = 3;
+  google.protobuf.Timestamp server_time = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message DeactivateMachineRequest {
+  string license_key = 1;
+  string fingerprint = 2;
+}
+
+message DeactivateMachineResponse {
+  bool deactivated = 1;
+  string message = 2;
+}
+
+message ListMachinesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  int64 product_id = 3;
+  int64 license_id = 4;
+  int32 status = 5;
+}
+
+message ListMachinesResponse {
+  repeated Machine items = 1;
+  int32 total = 2;
+}
+
+message AdminDeactivateMachineRequest {
+  int64 id = 1;
+}
+
+message AdminDeactivateMachineResponse {
+  bool deactivated = 1;
+}
+
+service MachineService {
+  // === 客户端公开在线接口（凭 license_key + fingerprint 调用）===
+  rpc ValidateLicense(ValidateLicenseRequest) returns (ValidateLicenseResponse) {
+    option (google.api.http) = {
+      post: "/v1/runtime/validate"
+      body: "*"
+    };
+  }
+  rpc ActivateMachine(ActivateMachineRequest) returns (ActivateMachineResponse) {
+    option (google.api.http) = {
+      post: "/v1/runtime/activate"
+      body: "*"
+    };
+  }
+  rpc HeartbeatMachine(HeartbeatMachineRequest) returns (HeartbeatMachineResponse) {
+    option (google.api.http) = {
+      post: "/v1/runtime/heartbeat"
+      body: "*"
+    };
+  }
+  rpc DeactivateMachine(DeactivateMachineRequest) returns (DeactivateMachineResponse) {
+    option (google.api.http) = {
+      post: "/v1/runtime/deactivate"
+      body: "*"
+    };
+  }
+
+  // === 管理后台设备管理接口 ===
+  rpc ListMachines(ListMachinesRequest) returns (ListMachinesResponse) {
+    option (google.api.http) = {
+      get: "/v1/machines"
+    };
+  }
+  rpc AdminDeactivateMachine(AdminDeactivateMachineRequest) returns (AdminDeactivateMachineResponse) {
+    option (google.api.http) = {
+      post: "/v1/machines/{id}/deactivate"
+      body: "*"
+    };
+  }
+}

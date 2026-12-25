@@ -1,4 +1,5 @@
 import { createOidcClient, WEB_CONSOLE_CLIENT_ID } from '@cool/shared/auth/oidc';
+import { buildAppUrl } from '@cool/shared/utils/env';
 
 export const platformOidcClient = createOidcClient({
   clientId: WEB_CONSOLE_CLIENT_ID,
@@ -12,7 +13,9 @@ export function authorizeConsole(loginToken: string) {
 }
 
 export function getMindcoreUrl(path = '/') {
-  const base = (import.meta.env.VITE_MINDCORE_URL || 'http://localhost:8003').replace(/\/$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return normalizedPath === '/' ? base : `${base}${normalizedPath}`;
+  return buildAppUrl('VITE_MINDCORE_URL', 'http://localhost:8003', path);
+}
+
+export function getLicenseUrl(path = '/') {
+  return buildAppUrl('VITE_LICENSE_URL', 'http://localhost:8005', path);
 }

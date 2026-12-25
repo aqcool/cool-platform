@@ -66,6 +66,7 @@ declare global {
     VITE_STORAGE_PROXY_TARGET?: string;
     VITE_MINDCORE_URL?: string;
     VITE_PLATFORM_URL?: string;
+    VITE_LICENSE_URL?: string;
     VITE_APP_VERSION?: string;
     VITE_GLOB_IMG_URL: string;
     VITE_GLOB_LIVEKIT_URL?: string;

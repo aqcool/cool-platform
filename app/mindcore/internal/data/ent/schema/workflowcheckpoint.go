@@ -12,7 +12,7 @@ import (
 	"github.com/aqcool/cool-platform/pkg/mixin"
 )
 
-// WorkflowCheckpoint stores one trpc-agent-go StateGraph checkpoint tuple.
+// WorkflowCheckpoint stores one cool-agent-go StateGraph checkpoint tuple.
 // It is runtime state rather than an audit/event record and is intentionally
 // kept separate from trpc session history.
 type WorkflowCheckpoint struct {

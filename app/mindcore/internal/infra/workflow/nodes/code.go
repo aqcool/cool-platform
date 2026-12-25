@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/artifact"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/codeexec"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
 	workflowruntime "github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/runtime"
 	"github.com/aqcool/cool-platform/pkg/authn"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
 )
 
-// CodeExecutor delegates Workflow code execution to trpc-agent-go.
+// CodeExecutor delegates Workflow code execution to cool-agent-go.
 type CodeExecutor struct{}
 
 func (CodeExecutor) ExecuteTyped(ctx context.Context, node *graph.Node, invocation TypedInvocation, deps *Deps) (*TypedExecutionResult, error) {

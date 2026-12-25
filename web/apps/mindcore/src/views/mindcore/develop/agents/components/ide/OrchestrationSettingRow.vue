@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Component } from 'vue';
 import { ChevronDown, ChevronRight, Info, Plus } from 'lucide-vue-next';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@cool/ui/components/ui/collapsible';
 import { Button } from '@cool/ui/components/ui/button';
@@ -9,6 +10,8 @@ const open = defineModel<boolean>('open', { default: false });
 withDefaults(
   defineProps<{
     title: string;
+    icon?: Component;
+    count?: number;
     hint?: string;
     showAdd?: boolean;
     showInfo?: boolean;
@@ -40,14 +43,14 @@ const emit = defineEmits<{
       :class="
         cn(
           'flex items-center gap-1',
-          variant === 'card' ? 'min-h-11 pr-2' : compact ? 'h-10 px-2' : 'h-11 px-5'
+          variant === 'card' ? 'min-h-11 pr-2' : compact ? 'h-10 px-2' : 'h-11 px-3.5'
         )
       "
     >
       <CollapsibleTrigger
         :class="
           cn(
-            'flex min-w-0 flex-1 items-center gap-2.5 text-left transition-colors',
+            'flex min-w-0 flex-1 items-center gap-2 text-left transition-colors',
             variant === 'card'
               ? 'rounded-xl px-3.5 py-2 hover:bg-surface-hover'
               : compact
@@ -60,8 +63,20 @@ const emit = defineEmits<{
           <ChevronDown v-if="open" class="size-3.5 text-muted-foreground" />
           <ChevronRight v-else class="size-3.5 text-muted-foreground" />
         </span>
-        <span class="truncate text-sm font-medium leading-5 text-foreground">
+        <span
+          v-if="icon"
+          class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground shadow-2xs"
+        >
+          <component :is="icon" class="size-3.5" stroke-width="1.8" />
+        </span>
+        <span class="truncate text-[13px] font-medium leading-5 text-foreground">
           {{ title }}
+        </span>
+        <span
+          v-if="count && count > 0"
+          class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-medium tabular-nums text-pill-active-icon"
+        >
+          {{ count }}
         </span>
       </CollapsibleTrigger>
 
@@ -89,7 +104,7 @@ const emit = defineEmits<{
     </div>
 
     <CollapsibleContent>
-      <div :class="variant === 'grouped' && !compact ? 'px-5 pb-4 pl-11' : 'px-3 pb-2.5'">
+      <div :class="variant === 'grouped' && !compact ? 'px-3.5 pb-3.5 pl-9.5' : 'px-3 pb-2.5'">
         <p
           v-if="hint && variant === 'card'"
           class="pb-1.5 text-xs font-normal leading-relaxed text-muted-foreground"

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	"trpc.group/trpc-go/trpc-agent-go/codeexecutor"
+	"github.com/aqcool/cool-agent-go/artifact"
+	"github.com/aqcool/cool-agent-go/codeexecutor"
 )
 
 const (
@@ -31,7 +31,7 @@ const (
 	maxOutputBufSize = 256 << 10
 )
 
-// Executor adapts the trpc-agent-go workspace runtime to the Workflow Code
+// Executor adapts the cool-agent-go workspace runtime to the Workflow Code
 // node's structured input/output contract.
 type Executor interface {
 	Execute(context.Context, Request) (*Result, error)

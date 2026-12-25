@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/databasequerylog"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/nodeexecution"
@@ -13,7 +14,6 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/toolexecution"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowcheckpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
 )
 
 type workflowRunRepo struct {

@@ -9,10 +9,11 @@ import { listOAuthClients, type OAuthClient } from '@cool/api/polaris/v1/oauth-c
 import {
   FIRST_PARTY_CLIENT_IDS,
   WEB_CONSOLE_CLIENT_ID,
+  WEB_LICENSE_CLIENT_ID,
   WEB_MINDCORE_CLIENT_ID,
 } from '@cool/shared/auth/oidc';
 import { usePermission } from '@cool/shared/composables/usePermission';
-import { getMindcoreUrl } from '@/auth/oidc';
+import { getLicenseUrl, getMindcoreUrl } from '@/auth/oidc';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -59,7 +60,12 @@ const connectedApps = computed<ConnectedAppCard[]>(() => {
     name: client.name || client.client_id,
     subtitle: `${client.client_id} · ${client.is_confidential ? t('overview.serverApp') : t('overview.clientApp')}`,
     builtin: FIRST_PARTY_CLIENT_IDS.has(client.client_id),
-    externalUrl: client.client_id === WEB_MINDCORE_CLIENT_ID ? getMindcoreUrl('/') : undefined,
+    externalUrl:
+      client.client_id === WEB_MINDCORE_CLIENT_ID
+        ? getMindcoreUrl('/')
+        : client.client_id === WEB_LICENSE_CLIENT_ID
+          ? getLicenseUrl('/')
+          : undefined,
   }));
 });
 

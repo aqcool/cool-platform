@@ -9,7 +9,6 @@ import {
   ListArtifacts,
   ListArtifactVersions,
   DeleteArtifact,
-  BackfillArtifacts,
   DownloadArtifact,
   type Artifact,
 } from '@cool/api/mindcore/v1/artifact';
@@ -124,7 +123,6 @@ const itemCount = computed(() =>
       ? favorites.value.length
       : knowledges.value.length
 );
-const synchronizing = ref(false);
 const downloading = reactive(new Set<string>());
 const confirm = useConfirm();
 const deleting = reactive(new Set<string>());
@@ -313,18 +311,6 @@ async function download(item: Artifact) {
     downloading.delete(item.id);
   }
 }
-async function synchronize() {
-  synchronizing.value = true;
-  try {
-    const result = await BackfillArtifacts();
-    toast.success(`已同步 ${result.indexed ?? 0} 个历史制品`);
-    await load('artifacts');
-  } catch (error) {
-    toast.error(message(error));
-  } finally {
-    synchronizing.value = false;
-  }
-}
 function size(value: string) {
   const bytes = Number(value ?? 0);
   return bytes < 1024
@@ -362,21 +348,6 @@ function fileType(mime: string) {
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <Button
-          v-if="active === 'artifacts'"
-          variant="outline"
-          size="sm"
-          data-kubai-trigger
-          class="rounded-xl border-border/50 bg-surface/85"
-          :disabled="synchronizing"
-          @click="synchronize"
-          ><KubaiIcon
-            name="rotate-cw"
-            :size="15"
-            surface="surface"
-            :class="synchronizing ? 'animate-spin' : ''"
-          />{{ synchronizing ? '同步中' : '同步历史制品' }}</Button
-        >
         <Button
           variant="ghost"
           size="icon-sm"

@@ -6,12 +6,12 @@ import (
 	"io"
 	"strings"
 
+	"github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/authz"
 	"github.com/go-kratos/kratos/v3/errors"
-	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 // WorkflowRunEvent is the client-facing projection of a workflow stream.

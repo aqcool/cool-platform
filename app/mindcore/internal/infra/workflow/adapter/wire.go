@@ -3,6 +3,10 @@ package adapter
 import (
 	"log/slog"
 
+	"github.com/aqcool/cool-agent-go/artifact"
+	trpccodeexecutor "github.com/aqcool/cool-agent-go/codeexecutor"
+	"github.com/aqcool/cool-agent-go/session"
+	"github.com/aqcool/cool-agent-go/skill"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
 	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
@@ -12,10 +16,6 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	workflowcodeexec "github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/codeexec"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	trpccodeexecutor "trpc.group/trpc-go/trpc-agent-go/codeexecutor"
-	"trpc.group/trpc-go/trpc-agent-go/session"
-	"trpc.group/trpc-go/trpc-agent-go/skill"
 )
 
 // Deps holds repositories and callbacks for workflow runtime adapters.

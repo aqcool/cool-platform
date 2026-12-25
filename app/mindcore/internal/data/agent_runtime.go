@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/aqcool/cool-agent-go/artifact"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	agentbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/agent"
 	knowledgebiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/knowledge"
@@ -13,7 +14,6 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/adapter"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
 )
 
 type autonomousAgentRunner struct {

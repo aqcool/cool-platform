@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
@@ -22,7 +23,6 @@ import (
 	"go.einride.tech/aip/ordering"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 type AgentRepo interface {
@@ -117,7 +117,7 @@ type AutonomousAgentStreamRunner interface {
 }
 
 // AutonomousAgentRuntimeEvent is the stable business-layer projection of a
-// trpc-agent-go runtime event. It is also used by the public Agent SSE chat.
+// cool-agent-go runtime event. It is also used by the public Agent SSE chat.
 type AutonomousAgentRuntimeEvent struct {
 	Type    string
 	Content string

@@ -3,11 +3,11 @@ package external
 import "context"
 
 // AgentRunRequest carries the inputs an LLM node needs to run an autonomous
-// tool-calling loop via the trpc-agent-go Runner.
+// tool-calling loop via the cool-agent-go Runner.
 //
 // All fields are projections of data already available in the workflow node
 // (node.Data) or the execution context (agent runtime vars), so nodes can
-// populate this without importing any trpc-agent-go types.
+// populate this without importing any cool-agent-go types.
 type AgentRunRequest struct {
 	ModelName     string  // model name (falls back to agent default when empty)
 	SystemPrompt  string  // system instruction
@@ -33,13 +33,13 @@ type AgentRunRequest struct {
 type AgentRunResult struct {
 	Content      string        // final aggregated assistant content
 	ArtifactRefs []ArtifactRef // artifact:// refs emitted by trpc tools
-	TraceID      string        // OpenTelemetry trace id for the trpc-agent-go root span
-	SpanID       string        // OpenTelemetry span id for the trpc-agent-go root span
+	TraceID      string        // OpenTelemetry trace id for the cool-agent-go root span
+	SpanID       string        // OpenTelemetry span id for the cool-agent-go root span
 }
 
-// AgentRuntimeEvent is the framework-neutral projection of one trpc-agent-go
+// AgentRuntimeEvent is the framework-neutral projection of one cool-agent-go
 // event. The workflow and public Agent chat surfaces consume the same event
-// names, so neither surface needs to understand trpc-agent-go model types.
+// names, so neither surface needs to understand cool-agent-go model types.
 type AgentRuntimeEvent struct {
 	Type    string
 	Content string
@@ -58,7 +58,7 @@ type ArtifactRef struct {
 	Ref        string `json:"ref,omitempty"`
 }
 
-// AgentRunner optionally lets an Agent node delegate to the trpc-agent-go
+// AgentRunner optionally lets an Agent node delegate to the cool-agent-go
 // autonomous loop instead of a single chat turn. The implementation lives in
 // infra/agent; nodes access it via Providers.AgentRunner (nil when disabled).
 //

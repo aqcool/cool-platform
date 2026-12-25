@@ -23,11 +23,11 @@ import (
 
 	"log/slog"
 
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	artifactinmemory "trpc.group/trpc-go/trpc-agent-go/artifact/inmemory"
+	"github.com/aqcool/cool-agent-go/artifact"
+	artifactinmemory "github.com/aqcool/cool-agent-go/artifact/inmemory"
 )
 
-// NewArtifactService creates the trpc-agent-go artifact backend used by Agent
+// NewArtifactService creates the cool-agent-go artifact backend used by Agent
 // CodeExecutor, Skill, and workspace tools. It reuses MindCore's storage.s3
 // config and falls back to in-memory storage for local development/tests.
 func NewArtifactService(c *conf.Storage, data *Data, logger *slog.Logger) artifact.Service {

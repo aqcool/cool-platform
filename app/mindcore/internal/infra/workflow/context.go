@@ -26,7 +26,7 @@ type RunMetadata struct {
 }
 
 // NodeExecutionIdentity is the stable logical identity of one graph task.
-// trpc-agent-go retries a task within the same invocation/step. Keeping this
+// cool-agent-go retries a task within the same invocation/step. Keeping this
 // identity in context lets MindCore correlate node, tool and usage records
 // without confusing a retry with a new loop iteration.
 type NodeExecutionIdentity struct {

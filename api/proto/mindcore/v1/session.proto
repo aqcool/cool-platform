@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/aqcool/cool-platform/api/mindcore/v1;v1";
 
-// Session is backed by trpc-agent-go session storage.
+// Session is backed by cool-agent-go session storage.
 message Session {
   string id = 1;
   string app_name = 2;

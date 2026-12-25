@@ -10,7 +10,7 @@ import { createKubaiMenuIcon } from '@cool/shared/components/kubai-icons';
 import BaseLayout from '@cool/shared/layout/BaseLayout.vue';
 import { APP_LAYOUT_CONFIG_KEY, type AppLayoutConfig } from '@cool/shared/settings/appConfig';
 import { useUserStore } from '@cool/shared/store/modules/user';
-import { getMindcoreUrl } from '@/auth/oidc';
+import { getLicenseUrl, getMindcoreUrl } from '@/auth/oidc';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -42,8 +42,6 @@ function exitImpersonation() {
   window.location.href = '/core/user';
 }
 
-const platformIcon = createKubaiMenuIcon('layers');
-const mindcoreIcon = createKubaiMenuIcon('brain');
 const accountIcon = createKubaiMenuIcon('user-round');
 
 function todayStamp(): string {
@@ -97,6 +95,10 @@ function openMindcore(path = '/') {
   window.open(getMindcoreUrl(path), '_blank', 'noopener');
 }
 
+function openLicense(path = '/') {
+  window.open(getLicenseUrl(path), '_blank', 'noopener');
+}
+
 function openAccountCenter() {
   window.open(router.resolve('/account/profile').href, '_blank', 'noopener');
 }
@@ -119,7 +121,6 @@ const layoutConfig: AppLayoutConfig = {
         id: 'platform',
         name: 'Cool Platform',
         description: t('layout.header.platformDesc'),
-        icon: platformIcon,
         current: true,
         action: () => void router.push('/overview/index'),
       },
@@ -127,9 +128,15 @@ const layoutConfig: AppLayoutConfig = {
         id: 'mindcore',
         name: 'MindCore',
         description: t('layout.header.mindcoreDesc'),
-        icon: mindcoreIcon,
         external: true,
         action: () => openMindcore('/'),
+      },
+      {
+        id: 'license',
+        name: 'Cool License',
+        description: '应用授权与离线证书签发管理',
+        external: true,
+        action: () => openLicense('/'),
       },
     ];
   },

@@ -3,22 +3,22 @@
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold tracking-tight text-foreground">评测中心</h1>
-        <p class="mt-1 text-[13px] text-muted-foreground">用真实 Agent / Workflow 运行评测集，并保留指标、轨迹与运行记录。</p>
+        <p class="mt-1 text-[13px] text-muted-foreground">运行评测集，查看指标、轨迹与历史记录。</p>
       </div>
       <Button size="sm" data-kubai-trigger class="h-9 gap-2 rounded-xl px-3.5 text-xs font-medium shadow-sm" @click="createSetOpen = true">
-        <KubaiIcon name="plus" :size="16" surface="surface" />新建评测集
+        <KubaiIcon name="plus" :size="16" surface="surface" />新建
       </Button>
     </header>
 
       <div class="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.8fr)]">
-        <Card class="overflow-hidden rounded-2xl border-0 bg-surface shadow-[var(--card-shadow)]">
-          <CardHeader class="border-b border-[var(--hairline)] bg-surface-hover/35 px-4 py-3">
+        <div class="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]">
+          <div class="border-b border-[var(--hairline)] px-4 py-3">
             <div class="flex items-center justify-between gap-3">
-              <CardTitle class="text-base">评测集</CardTitle>
+              <div class="text-base font-semibold leading-none text-foreground">评测集</div>
               <Badge v-if="sets.length > 0" variant="secondary">{{ sets.length }}</Badge>
             </div>
-          </CardHeader>
-          <CardContent class="p-2">
+          </div>
+          <div class="p-2">
             <div v-if="loadingSets" class="flex h-40 items-center justify-center">
               <Loader2 class="size-5 animate-spin text-muted-foreground" />
             </div>
@@ -44,23 +44,23 @@
                 <span v-if="item.target_id">目标 #{{ item.target_id }}</span>
               </div>
             </button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         <div v-if="selectedSet" class="grid min-h-0 gap-4 lg:grid-cols-2">
-          <Card class="overflow-hidden rounded-2xl border-0 bg-surface shadow-[var(--card-shadow)]">
-            <CardHeader class="border-b border-[var(--hairline)] bg-surface-hover/35 px-4 py-3">
+          <div class="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]">
+            <div class="border-b border-[var(--hairline)] px-4 py-3">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <CardTitle class="truncate text-base">{{ selectedSet.name }} · 用例</CardTitle>
-                  <CardDescription class="mt-1">输入和期望输出以 JSON 保存，运行时复用生产链路。</CardDescription>
+                  <div class="truncate text-base font-semibold leading-none text-foreground">{{ selectedSet.name }} · 用例</div>
+                  <p class="mt-1 text-xs text-muted-foreground">配置输入与期望输出，用于批量评测。</p>
                 </div>
                 <Button size="sm" variant="outline" data-kubai-trigger class="shrink-0 gap-1 rounded-xl border-border/50 bg-surface" @click="caseOpen = true">
                   <KubaiIcon name="plus" :size="15" surface="surface" />添加
                 </Button>
               </div>
-            </CardHeader>
-            <CardContent class="max-h-[32rem] space-y-2.5 overflow-y-auto p-3.5">
+            </div>
+            <div class="max-h-[32rem] space-y-2.5 overflow-y-auto p-3.5">
               <div v-if="loadingDetail" class="flex h-32 items-center justify-center">
                 <Loader2 class="size-5 animate-spin text-muted-foreground" />
               </div>
@@ -75,15 +75,15 @@
                   <div><span class="font-medium text-foreground">期望：</span><code class="break-all">{{ item.expected_json || '未设置（仅记录运行）' }}</code></div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card class="overflow-hidden rounded-2xl border-0 bg-surface shadow-[var(--card-shadow)]">
-            <CardHeader class="border-b border-[var(--hairline)] bg-surface-hover/35 px-4 py-3">
+          <div class="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--card-shadow)]">
+            <div class="border-b border-[var(--hairline)] px-4 py-3">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <CardTitle class="text-base">运行与指标</CardTitle>
-                  <CardDescription class="mt-1">目标：{{ selectedSet.target_type || '未绑定' }} #{{ selectedSet.target_id || '-' }}</CardDescription>
+                  <div class="text-base font-semibold leading-none text-foreground">运行与指标</div>
+                  <p class="mt-1 text-xs text-muted-foreground">目标：{{ selectedSet.target_type || '未绑定' }} #{{ selectedSet.target_id || '-' }}</p>
                 </div>
                 <Button size="sm" data-kubai-trigger class="gap-1 rounded-xl shadow-sm" :disabled="running || !cases.length" @click="runSet">
                   <Loader2 v-if="running" class="size-3.5 animate-spin" />
@@ -91,8 +91,8 @@
                   {{ running ? '运行中' : '运行评测' }}
                 </Button>
               </div>
-            </CardHeader>
-            <CardContent class="max-h-[32rem] overflow-y-auto p-3.5">
+            </div>
+            <div class="max-h-[32rem] overflow-y-auto p-3.5">
               <div v-if="runSummary" class="mb-3 grid grid-cols-3 gap-2 rounded-xl border border-[var(--hairline)] bg-canvas/50 p-3 text-xs">
                 <div><p class="text-muted-foreground">通过率</p><p class="mt-1 text-lg font-semibold text-emerald-700">{{ Math.round(runSummary.pass_rate * 100) }}%</p></div>
                 <div><p class="text-muted-foreground">指标通过</p><p class="mt-1 text-lg font-semibold">{{ runSummary.metric_passed_cases }}/{{ runSummary.total_cases }}</p></div>
@@ -119,8 +119,8 @@
                   <p v-if="run.error_message" class="mt-2 text-xs text-destructive">{{ run.error_message }}</p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
         <Card v-else data-kubai-trigger class="flex min-h-80 items-center justify-center rounded-2xl border-0 bg-surface shadow-[var(--card-shadow)]">
@@ -133,7 +133,7 @@
 
       <Dialog v-model:open="createSetOpen">
         <DialogContent class="sm:max-w-xl">
-          <DialogHeader><DialogTitle>新建评测集</DialogTitle><DialogDescription>绑定一个真实 Agent 或 Workflow 作为评测目标。</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>新建评测集</DialogTitle><DialogDescription>选择要评测的智能体或工作流。</DialogDescription></DialogHeader>
           <div class="grid gap-4 py-2">
             <div class="grid gap-2"><Label>名称</Label><Input v-model="setForm.name" placeholder="例如：客服回归集" /></div>
             <div class="grid gap-2"><Label>描述</Label><Textarea v-model="setForm.description" class="min-h-20" placeholder="这组用例验证什么？" /></div>
@@ -148,14 +148,14 @@
 
       <Dialog v-model:open="caseOpen">
         <DialogContent class="max-h-[calc(100vh-3rem)] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>添加评测用例</DialogTitle><DialogDescription>所有 JSON 在后端保存时会再次校验。</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>添加评测用例</DialogTitle></DialogHeader>
           <div class="grid gap-4 py-2">
             <div class="grid gap-2"><Label>名称</Label><Input v-model="caseForm.name" placeholder="例如：退款政策问答" /></div>
             <div class="grid gap-2"><Label>输入 JSON</Label><Textarea v-model="caseForm.input_json" class="min-h-28 font-mono text-xs" spellcheck="false" /></div>
             <div class="grid gap-2"><Label>期望输出 JSON（可选）</Label><Textarea v-model="caseForm.expected_json" class="min-h-28 font-mono text-xs" spellcheck="false" /></div>
             <div class="grid gap-2"><Label>Rubrics JSON（可选）</Label><Textarea v-model="caseForm.rubrics_json" class="min-h-24 font-mono text-xs" spellcheck="false" placeholder='{"contains":["退款"]}' /></div>
           </div>
-        <DialogFooter><Button variant="outline" @click="caseOpen = false">取消</Button><Button :disabled="savingCase" @click="createCase">{{ savingCase ? '保存中…' : '添加用例' }}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" @click="caseOpen = false">取消</Button><Button :disabled="savingCase" @click="createCase">{{ savingCase ? '保存中…' : '确定' }}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </div>
@@ -179,7 +179,7 @@ import {
 } from '@cool/api/mindcore/v1/evaluation';
 import { Badge } from '@cool/ui/components/ui/badge';
 import { Button } from '@cool/ui/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@cool/ui/components/ui/card';
+import { Card } from '@cool/ui/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@cool/ui/components/ui/dialog';
 import { Input } from '@cool/ui/components/ui/input';
 import { Label } from '@cool/ui/components/ui/label';

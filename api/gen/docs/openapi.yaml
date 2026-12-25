@@ -1181,6 +1181,37 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/audit-logs:
+        get:
+            tags:
+                - AuditService
+            operationId: AuditService_ListAuditLogs
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: licenseId
+                  in: query
+                  schema:
+                    type: string
+                - name: action
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListAuditLogsResponse'
     /v1/audit/logs:
         get:
             tags:
@@ -2202,6 +2233,41 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.GetConfigurationValueResponse'
+    /v1/customers:
+        get:
+            tags:
+                - LicenseService
+            operationId: LicenseService_ListCustomerStats
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListCustomerStatsResponse'
+    /v1/dashboard:
+        get:
+            tags:
+                - LicenseService
+            operationId: LicenseService_GetDashboard
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.GetDashboardResponse'
     /v1/database/create:
         post:
             tags:
@@ -3955,6 +4021,223 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/mindcore.v1.Knowledge'
+    /v1/licenses:
+        get:
+            tags:
+                - LicenseService
+            operationId: LicenseService_ListLicenses
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: productId
+                  in: query
+                  schema:
+                    type: string
+                - name: tenantId
+                  in: query
+                  schema:
+                    type: string
+                - name: kind
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: ownerUserId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListLicensesResponse'
+    /v1/licenses/issue:
+        post:
+            tags:
+                - LicenseService
+            operationId: LicenseService_IssueLicense
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.IssueLicenseRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.IssueLicenseResponse'
+    /v1/licenses/{id}:
+        get:
+            tags:
+                - LicenseService
+            operationId: LicenseService_GetLicense
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.License'
+    /v1/licenses/{id}/export:
+        post:
+            tags:
+                - LicenseService
+            operationId: LicenseService_ExportLicenseFile
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.ExportLicenseFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ExportLicenseFileResponse'
+    /v1/licenses/{id}/renew:
+        post:
+            tags:
+                - LicenseService
+            operationId: LicenseService_RenewLicense
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.RenewLicenseRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.License'
+    /v1/licenses/{id}/status:
+        post:
+            tags:
+                - LicenseService
+            operationId: LicenseService_UpdateLicenseStatus
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.UpdateLicenseStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.License'
+    /v1/machines:
+        get:
+            tags:
+                - MachineService
+            description: === 管理后台设备管理接口 ===
+            operationId: MachineService_ListMachines
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: productId
+                  in: query
+                  schema:
+                    type: string
+                - name: licenseId
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListMachinesResponse'
+    /v1/machines/{id}/deactivate:
+        post:
+            tags:
+                - MachineService
+            operationId: MachineService_AdminDeactivateMachine
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.AdminDeactivateMachineRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.AdminDeactivateMachineResponse'
     /v1/oauth-client/authorizations:
         get:
             tags:
@@ -4753,6 +5036,86 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/polaris.v1.Permission'
+    /v1/plans:
+        get:
+            tags:
+                - PlanService
+            operationId: PlanService_ListPlans
+            parameters:
+                - name: productId
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListPlansResponse'
+        post:
+            tags:
+                - PlanService
+            operationId: PlanService_CreatePlan
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.CreatePlanRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Plan'
+    /v1/plans/{id}:
+        put:
+            tags:
+                - PlanService
+            operationId: PlanService_UpdatePlan
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.UpdatePlanRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Plan'
+        delete:
+            tags:
+                - PlanService
+            operationId: PlanService_DeletePlan
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.DeletePlanResponse'
     /v1/plugin/convert:
         post:
             tags:
@@ -4932,6 +5295,127 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/products:
+        get:
+            tags:
+                - ProductService
+            operationId: ProductService_ListProducts
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListProductsResponse'
+        post:
+            tags:
+                - ProductService
+            operationId: ProductService_CreateProduct
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.CreateProductRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Product'
+    /v1/products/{id}:
+        get:
+            tags:
+                - ProductService
+            operationId: ProductService_GetProduct
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Product'
+        put:
+            tags:
+                - ProductService
+            operationId: ProductService_UpdateProduct
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.UpdateProductRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Product'
+        delete:
+            tags:
+                - ProductService
+            operationId: ProductService_DeleteProduct
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.DeleteProductResponse'
+    /v1/products/{id}/key:
+        post:
+            tags:
+                - ProductService
+            operationId: ProductService_ImportProductKey
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.ImportProductKeyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.Product'
     /v1/prompt-template/create:
         post:
             tags:
@@ -5312,6 +5796,79 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/runtime/activate:
+        post:
+            tags:
+                - MachineService
+            operationId: MachineService_ActivateMachine
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.ActivateMachineRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ActivateMachineResponse'
+    /v1/runtime/deactivate:
+        post:
+            tags:
+                - MachineService
+            operationId: MachineService_DeactivateMachine
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.DeactivateMachineRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.DeactivateMachineResponse'
+    /v1/runtime/heartbeat:
+        post:
+            tags:
+                - MachineService
+            operationId: MachineService_HeartbeatMachine
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.HeartbeatMachineRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.HeartbeatMachineResponse'
+    /v1/runtime/validate:
+        post:
+            tags:
+                - MachineService
+            description: === 客户端公开在线接口（凭 license_key + fingerprint 调用）===
+            operationId: MachineService_ValidateLicense
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/license.v1.ValidateLicenseRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ValidateLicenseResponse'
     /v1/saml/apps:
         get:
             tags:
@@ -5984,6 +6541,18 @@ paths:
                 "200":
                     description: OK
                     content: {}
+    /v1/users/stats:
+        get:
+            tags:
+                - LicenseService
+            operationId: LicenseService_ListUserStats
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/license.v1.ListUserStatsResponse'
     /v1/webauthn/authenticate/finish:
         post:
             tags:
@@ -6627,6 +7196,656 @@ components:
     schemas:
         google.protobuf.Value:
             description: Represents a dynamically typed value which can be either null, a number, a string, a boolean, a recursive struct value, or a list of values.
+        license.v1.ActivateMachineRequest:
+            type: object
+            properties:
+                licenseKey:
+                    type: string
+                fingerprint:
+                    type: string
+                name:
+                    type: string
+                platform:
+                    type: string
+                arch:
+                    type: string
+                productSlug:
+                    type: string
+                issueOfflineCert:
+                    type: boolean
+                    description: 是否同时返回绑定该机器码的离线 Machine File (.lic)
+        license.v1.ActivateMachineResponse:
+            type: object
+            properties:
+                activated:
+                    type: boolean
+                code:
+                    type: string
+                message:
+                    type: string
+                machine:
+                    $ref: '#/components/schemas/license.v1.Machine'
+                activeMachines:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+                offlineCert:
+                    type: string
+        license.v1.AdminDeactivateMachineRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+        license.v1.AdminDeactivateMachineResponse:
+            type: object
+            properties:
+                deactivated:
+                    type: boolean
+        license.v1.AuditLog:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                licenseId:
+                    type: string
+                licenseKey:
+                    type: string
+                actorUserId:
+                    type: string
+                action:
+                    type: string
+                ip:
+                    type: string
+                detail:
+                    type: object
+                createdAt:
+                    type: string
+                    format: date-time
+        license.v1.CreatePlanRequest:
+            type: object
+            properties:
+                productId:
+                    type: string
+                name:
+                    type: string
+                kind:
+                    type: string
+                durationDays:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                priceCents:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+        license.v1.CreateProductRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                slug:
+                    type: string
+                signingAlg:
+                    type: string
+                privateKey:
+                    type: string
+                    description: 可选：导入已有 Ed25519 私钥（Hex 64/128 字符或 Base64/PEM）；留空则自动生成新密钥对
+                publicKey:
+                    type: string
+                legacyAccountId:
+                    type: string
+                legacyProductId:
+                    type: string
+                icon:
+                    type: string
+        license.v1.CustomerStat:
+            type: object
+            properties:
+                tenantId:
+                    type: string
+                totalLicenses:
+                    type: string
+                activeLicenses:
+                    type: string
+                lastIssuedAt:
+                    type: string
+                    format: date-time
+        license.v1.DailyIssuePoint:
+            type: object
+            properties:
+                date:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+        license.v1.DeactivateMachineRequest:
+            type: object
+            properties:
+                licenseKey:
+                    type: string
+                fingerprint:
+                    type: string
+        license.v1.DeactivateMachineResponse:
+            type: object
+            properties:
+                deactivated:
+                    type: boolean
+                message:
+                    type: string
+        license.v1.DeletePlanResponse:
+            type: object
+            properties:
+                deleted:
+                    type: boolean
+        license.v1.DeleteProductResponse:
+            type: object
+            properties:
+                deleted:
+                    type: boolean
+        license.v1.ExportLicenseFileRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                certAlg:
+                    type: string
+                    description: 可选覆盖导出算法：base64+ed25519 或 aes-256-gcm+ed25519
+                fingerprint:
+                    type: string
+                    description: 可选：导出时绑定/覆盖的机器指纹
+        license.v1.ExportLicenseFileResponse:
+            type: object
+            properties:
+                licenseKey:
+                    type: string
+                filename:
+                    type: string
+                certAlg:
+                    type: string
+                content:
+                    type: string
+        license.v1.GetDashboardResponse:
+            type: object
+            properties:
+                totalLicenses:
+                    type: string
+                activeLicenses:
+                    type: string
+                totalProducts:
+                    type: string
+                totalCustomers:
+                    type: string
+                expiringSoonCount:
+                    type: string
+                exportCount30d:
+                    type: string
+                issuedCount30d:
+                    type: string
+                trend:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.DailyIssuePoint'
+                products:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.Product'
+        license.v1.HeartbeatMachineRequest:
+            type: object
+            properties:
+                licenseKey:
+                    type: string
+                fingerprint:
+                    type: string
+        license.v1.HeartbeatMachineResponse:
+            type: object
+            properties:
+                ok:
+                    type: boolean
+                code:
+                    type: string
+                message:
+                    type: string
+                serverTime:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+        license.v1.ImportProductKeyRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                signingAlg:
+                    type: string
+                privateKey:
+                    type: string
+                publicKey:
+                    type: string
+                legacyAccountId:
+                    type: string
+        license.v1.IssueLicenseRequest:
+            type: object
+            properties:
+                productId:
+                    type: string
+                planId:
+                    type: string
+                tenantId:
+                    type: string
+                ownerUserId:
+                    type: string
+                kind:
+                    type: string
+                name:
+                    type: string
+                customerEmail:
+                    type: string
+                durationDays:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                fingerprint:
+                    type: string
+                certAlg:
+                    type: string
+                metadata:
+                    type: object
+                count:
+                    type: integer
+                    description: 批量签发数量，默认 1，最大 50
+                    format: int32
+        license.v1.IssueLicenseResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.License'
+        license.v1.License:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                productId:
+                    type: string
+                productName:
+                    type: string
+                productSlug:
+                    type: string
+                planId:
+                    type: string
+                ownerUserId:
+                    type: string
+                issuedByUserId:
+                    type: string
+                licenseKey:
+                    type: string
+                kind:
+                    type: string
+                name:
+                    type: string
+                customerEmail:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                fingerprint:
+                    type: string
+                certAlg:
+                    type: string
+                legacyLicenseId:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+                metadata:
+                    type: object
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        license.v1.ListAuditLogsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.AuditLog'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListCustomerStatsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.CustomerStat'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListLicensesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.License'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListMachinesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.Machine'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListPlansResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.Plan'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListProductsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.Product'
+                total:
+                    type: integer
+                    format: int32
+        license.v1.ListUserStatsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/license.v1.UserLicenseStat'
+        license.v1.Machine:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                licenseId:
+                    type: string
+                licenseKey:
+                    type: string
+                licenseName:
+                    type: string
+                fingerprint:
+                    type: string
+                name:
+                    type: string
+                platform:
+                    type: string
+                arch:
+                    type: string
+                ip:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                lastHeartbeatAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        license.v1.Plan:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                productId:
+                    type: string
+                name:
+                    type: string
+                kind:
+                    type: string
+                durationDays:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                priceCents:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        license.v1.Product:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenantId:
+                    type: string
+                name:
+                    type: string
+                slug:
+                    type: string
+                signingAlg:
+                    type: string
+                publicKey:
+                    type: string
+                legacyAccountId:
+                    type: string
+                legacyProductId:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                licenseCount:
+                    type: string
+                activeLicenseCount:
+                    type: string
+                planCount:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                icon:
+                    type: string
+        license.v1.RenewLicenseRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                extendDays:
+                    type: integer
+                    description: 顺延天数（与 expires_at 二选一；均为 0/空时设为永久）
+                    format: int32
+                expiresAt:
+                    type: string
+                    format: date-time
+                perpetual:
+                    type: boolean
+        license.v1.UpdateLicenseStatusRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                reason:
+                    type: string
+        license.v1.UpdatePlanRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                kind:
+                    type: string
+                durationDays:
+                    type: integer
+                    format: int32
+                maxMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                priceCents:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+        license.v1.UpdateProductRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                legacyAccountId:
+                    type: string
+                legacyProductId:
+                    type: string
+                icon:
+                    type: string
+        license.v1.UserLicenseStat:
+            type: object
+            properties:
+                ownerUserId:
+                    type: string
+                totalLicenses:
+                    type: string
+                activeLicenses:
+                    type: string
+                lastIssuedAt:
+                    type: string
+                    format: date-time
+        license.v1.ValidateLicenseRequest:
+            type: object
+            properties:
+                licenseKey:
+                    type: string
+                fingerprint:
+                    type: string
+                productSlug:
+                    type: string
+        license.v1.ValidateLicenseResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                code:
+                    type: string
+                message:
+                    type: string
+                licenseId:
+                    type: string
+                kind:
+                    type: string
+                licensee:
+                    type: string
+                maxMachines:
+                    type: integer
+                    format: int32
+                activeMachines:
+                    type: integer
+                    format: int32
+                maxUses:
+                    type: integer
+                    format: int32
+                features:
+                    type: array
+                    items:
+                        type: string
+                expiresAt:
+                    type: string
+                    format: date-time
         mindcore.v1.APIExtend:
             type: object
             properties:
@@ -9500,7 +10719,7 @@ components:
                 updatedAt:
                     type: string
                     format: date-time
-            description: Session is backed by trpc-agent-go session storage.
+            description: Session is backed by cool-agent-go session storage.
         mindcore.v1.SessionEvent:
             type: object
             properties:
@@ -14420,6 +15639,7 @@ tags:
     - name: ArtifactService
     - name: AttributeSchemaService
     - name: AuditService
+    - name: AuditService
       description: |-
         AuditService 审计日志服务
          统一查询和管理 IAM 双流审计事件：
@@ -14441,6 +15661,8 @@ tags:
     - name: IntegrationService
     - name: InvitationService
     - name: KnowledgeService
+    - name: LicenseService
+    - name: MachineService
     - name: OAuthClientService
       description: OAuthClientService OAuth 客户端服务
     - name: OAuthService
@@ -14449,7 +15671,9 @@ tags:
       description: OIDCService OpenID Connect 协议服务
     - name: PermissionService
       description: PermissionService 统一的权限服务
+    - name: PlanService
     - name: Plugin
+    - name: ProductService
     - name: PromptTemplateService
     - name: RoleService
     - name: SamlService

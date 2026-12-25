@@ -26,7 +26,7 @@ type AgentRun struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Agent ID
 	AgentID int64 `json:"agent_id,omitempty"`
-	// trpc-agent-go Session ID
+	// cool-agent-go Session ID
 	SessionID string `json:"session_id,omitempty"`
 	// 工作流执行ID
 	WorkflowExecutionID *int64 `json:"workflow_execution_id,omitempty"`

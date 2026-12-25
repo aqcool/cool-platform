@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/aqcool/cool-agent-go/event"
+	trpcsession "github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
@@ -13,8 +15,6 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"github.com/aqcool/cool-platform/pkg/authz"
-	"trpc.group/trpc-go/trpc-agent-go/event"
-	trpcsession "trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 type stubAgentRepo struct {

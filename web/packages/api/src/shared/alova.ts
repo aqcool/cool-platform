@@ -389,3 +389,22 @@ export const mindcoreAlova = createAlova({
     },
   },
 });
+
+export const licenseAlova = createAlova({
+  baseURL: '',
+  statesHook: VueHook,
+  requestAdapter: adapterFetch(),
+  timeout: 30000,
+  cacheFor: { GET: 0 },
+
+  beforeRequest(method) {
+    applyPlatformAuth(method);
+  },
+
+  responded: {
+    onSuccess: handlePlatformResponse,
+    onError: (error) => {
+      throw error;
+    },
+  },
+});

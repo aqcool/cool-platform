@@ -9,18 +9,18 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowcheckpoint"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent/workflowexecution"
 	infraworkflow "github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/yitter/idgenerator-go/idgen"
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
 )
 
 const checkpointWriteMergeAttempts = 8
 
 // workflowCheckpointSaver is the PostgreSQL/MySQL-compatible persistent
-// implementation of trpc-agent-go's graph.CheckpointSaver. Ent owns the table
+// implementation of cool-agent-go's graph.CheckpointSaver. Ent owns the table
 // lifecycle; the saver stores one complete CheckpointTuple per row so PutFull
 // is a single atomic row mutation.
 type workflowCheckpointSaver struct {

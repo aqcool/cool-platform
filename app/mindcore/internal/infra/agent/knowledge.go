@@ -11,10 +11,10 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 	"golang.org/x/sync/errgroup"
 
-	"trpc.group/trpc-go/trpc-agent-go/knowledge"
-	"trpc.group/trpc-go/trpc-agent-go/knowledge/document"
-	"trpc.group/trpc-go/trpc-agent-go/knowledge/retriever"
-	"trpc.group/trpc-go/trpc-agent-go/knowledge/searchfilter"
+	"github.com/aqcool/cool-agent-go/knowledge"
+	"github.com/aqcool/cool-agent-go/knowledge/document"
+	"github.com/aqcool/cool-agent-go/knowledge/retriever"
+	"github.com/aqcool/cool-agent-go/knowledge/searchfilter"
 )
 
 // idToString renders an int64 chunk id as a stable document id string.
@@ -35,7 +35,7 @@ type KnowledgeBinding struct {
 }
 
 // chunkRetriever adapts the project's knowledge search (chunk_searcher) into
-// trpc-agent-go's retriever.Retriever, so the agent loop can RAG over tenant
+// cool-agent-go's retriever.Retriever, so the agent loop can RAG over tenant
 // knowledge bases. Scoring/filtering behavior is delegated unchanged.
 type chunkRetriever struct {
 	searcher KnowledgeSearcher
@@ -49,7 +49,7 @@ func NewChunkRetriever(searcher KnowledgeSearcher, binding KnowledgeBinding) ret
 }
 
 // Retrieve satisfies retriever.Retriever. It delegates to the project's chunk
-// search and maps results into trpc-agent-go documents.
+// search and maps results into cool-agent-go documents.
 func (r *chunkRetriever) Retrieve(ctx context.Context, q *retriever.Query) (*retriever.Result, error) {
 	queryText := ""
 	if q != nil {
@@ -89,7 +89,7 @@ func (r *chunkRetriever) Retrieve(ctx context.Context, q *retriever.Query) (*ret
 func (r *chunkRetriever) Close() error { return nil }
 
 // projectKnowledge adapts the project's tenant-scoped knowledge search into
-// trpc-agent-go's knowledge.Knowledge interface used by LLMAgent.
+// cool-agent-go's knowledge.Knowledge interface used by LLMAgent.
 type projectKnowledge struct {
 	searcher KnowledgeSearcher
 	bindings []KnowledgeBinding
@@ -97,7 +97,7 @@ type projectKnowledge struct {
 
 var _ knowledge.Knowledge = (*projectKnowledge)(nil)
 
-// NewKnowledge exposes every Agent knowledge binding through one trpc-agent-go
+// NewKnowledge exposes every Agent knowledge binding through one cool-agent-go
 // Knowledge implementation. Retrieval policy remains attached to each binding.
 func NewKnowledge(searcher KnowledgeSearcher, bindings []KnowledgeBinding) knowledge.Knowledge {
 	return &projectKnowledge{searcher: searcher, bindings: append([]KnowledgeBinding(nil), bindings...)}
@@ -241,7 +241,7 @@ func (k *projectKnowledge) Search(ctx context.Context, req *knowledge.SearchRequ
 	return out, nil
 }
 
-// extractAgentKnowledgeSearchFilters 解析 trpc-agent-go 传入的 SearchFilter（Metadata 与 FilterCondition），
+// extractAgentKnowledgeSearchFilters 解析 cool-agent-go 传入的 SearchFilter（Metadata 与 FilterCondition），
 // 将 knowledge_id 拆出用于定向知识库路由，其余等值条件透传给底层 MetadataFilter。
 func extractAgentKnowledgeSearchFilters(filter *knowledge.SearchFilter) (map[string]any, map[int64]struct{}) {
 	if filter == nil {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/agent"
 
-	"trpc.group/trpc-go/trpc-agent-go/model"
+	"github.com/aqcool/cool-agent-go/model"
 )
 
 type agentModelResolver struct {

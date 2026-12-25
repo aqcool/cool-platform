@@ -11,7 +11,7 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/runtime"
 )
 
-// AgentExecutor runs the autonomous trpc-agent-go loop. The node receives
+// AgentExecutor runs the autonomous cool-agent-go loop. The node receives
 // explicit tool/skill selections when present and otherwise inherits the
 // capabilities of the Agent that owns the workflow run.
 type AgentExecutor struct{}

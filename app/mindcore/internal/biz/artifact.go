@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/aqcool/cool-agent-go/artifact"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/go-kratos/kratos/v3/errors"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
 )
 
 const ArtifactStorageStatusDeleted = "deleted"

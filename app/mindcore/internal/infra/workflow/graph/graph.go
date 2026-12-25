@@ -60,7 +60,7 @@ const (
 
 // Edge connects two node ports. Label selects condition branches, while the
 // handles preserve VueFlow's concrete input/output binding for data lineage and
-// future trpc-agent-go state mapping.
+// future cool-agent-go state mapping.
 type Edge struct {
 	Source       string
 	Target       string

@@ -123,25 +123,37 @@
             <!-- 授权方式 -->
             <div class="space-y-3">
                 <Label class="text-xs font-medium text-foreground">鉴权方式</Label>
-                <Select v-model="formValue.auth_type">
-                  <SelectTrigger class="h-9 rounded-xl border-[var(--hairline)] bg-canvas/55 shadow-none hover:bg-surface-hover">
-                    <SelectValue placeholder="请选择鉴权方式" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">不需要授权</SelectItem>
-                    <SelectSeparator />
-                    <SelectGroup>
-                      <SelectLabel>Service</SelectLabel>
-                      <SelectItem value="service_token">Service token / API key</SelectItem>
-                      <SelectItem value="service_oauth">OAuth 2.0 & OIDC</SelectItem>
-                    </SelectGroup>
-                    <SelectSeparator />
-                    <SelectGroup>
-                      <SelectLabel>OAuth</SelectLabel>
-                      <SelectItem value="oauth_standard">standard</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="鉴权方式">
+                  <button
+                    v-for="option in authTypeOptions"
+                    :key="option.value"
+                    type="button"
+                    role="radio"
+                    :aria-checked="formValue.auth_type === option.value"
+                    class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors"
+                    :class="
+                      formValue.auth_type === option.value
+                        ? 'border-pill-active-icon/50 bg-accent-soft/60 text-foreground'
+                        : 'border-[var(--hairline)] bg-canvas/45 text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                    "
+                    @click="formValue.auth_type = option.value"
+                  >
+                    <span class="truncate">{{ option.label }}</span>
+                    <span
+                      class="flex size-3.5 shrink-0 items-center justify-center rounded-full border"
+                      :class="
+                        formValue.auth_type === option.value
+                          ? 'border-pill-active-icon'
+                          : 'border-muted-foreground/40'
+                      "
+                    >
+                      <span
+                        v-if="formValue.auth_type === option.value"
+                        class="size-2 rounded-full bg-pill-active-icon"
+                      />
+                    </span>
+                  </button>
+                </div>
 
                 <!-- Token / API Key 配置 -->
                 <div v-if="formValue.auth_type === 'service_token'" class="space-y-4 pt-2">
@@ -537,7 +549,6 @@ import { Textarea } from '@cool/ui/components/ui/textarea';
 import { Input } from '@cool/ui/components/ui/input';
 import { Label } from '@cool/ui/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@cool/ui/components/ui/radio-group';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@cool/ui/components/ui/select';
 import { Puzzle, Code, Info } from 'lucide-vue-next';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@cool/ui/components/ui/tooltip';
 import { useUserStore } from '@cool/shared/store/modules/user';
@@ -558,6 +569,13 @@ const showModal = ref(false);
 const formBtnLoading = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const importDialogRef = ref();
+
+const authTypeOptions = [
+  { value: 'none', label: '不需要授权' },
+  { value: 'service_token', label: 'Service Token / API Key' },
+  { value: 'service_oauth', label: 'OAuth 2.0 & OIDC' },
+  { value: 'oauth_standard', label: 'OAuth Standard' },
+] as const;
 const codeDialogRef = ref();
 
 interface FormState {

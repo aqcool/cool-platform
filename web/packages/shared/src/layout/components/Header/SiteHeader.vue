@@ -24,6 +24,9 @@ import {
   DropdownMenuTrigger,
 } from '@cool/ui/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@cool/ui/components/ui/popover';
+import polarisLogo from '../../../assets/brands/polaris.svg';
+import mindcoreLogo from '../../../assets/brands/mindcore.svg';
+import licenseLogo from '../../../assets/brands/license.svg';
 import Search from './Search.vue';
 import ThemeSetting from '../../../components/ThemeSetting.vue';
 import NavUser from '../../../components/NavUser.vue';
@@ -59,6 +62,8 @@ const switchingTenant = ref(false);
 const locale = computed(() => i18nStore.getLocale());
 const showLocaleSwitch = computed(() => Boolean(userStore.loginConfig?.i18n_switch));
 const appSwitcherItems = computed(() => layoutConfig.appSwitcherItems || []);
+const appLogos: Record<string, string> = { platform: polarisLogo, mindcore: mindcoreLogo, license: licenseLogo };
+const currentLogo = computed(() => appLogos[appSwitcherItems.value.find(item => item.current)?.id ?? '']);
 const showTenantSelector = computed(() => userStore.isSuperAdmin);
 
 const appDisplayName = computed(() => {
@@ -215,12 +220,7 @@ onMounted(() => {
                     : 'bg-surface-hover text-foreground'
                 "
               >
-                <component
-                  :is="item.icon"
-                  :active="Boolean(item.current)"
-                  :surface="item.current ? 'pill' : 'surface'"
-                  class="h-[18px] w-[18px]"
-                />
+                <img :src="appLogos[item.id]" alt="" class="size-6" />
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
@@ -246,14 +246,7 @@ onMounted(() => {
         class="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-surface-hover"
         @click="handleAppHomeClick"
       >
-        <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-            <path d="M12 12l8-4.5" />
-            <path d="M12 12v9" />
-            <path d="M12 12L4 7.5" />
-          </svg>
-        </div>
+        <img v-if="currentLogo" :src="currentLogo" alt="" class="size-6 shrink-0" />
         <span class="truncate text-[14px] font-semibold tracking-tight text-foreground">
           {{ appDisplayName }}
         </span>

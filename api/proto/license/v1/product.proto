@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/gen/license/v1;v1";
+
+message Product {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  string name = 3;
+  string slug = 4;
+  string signing_alg = 5;
+  string public_key = 6;
+  string legacy_account_id = 7;
+  string legacy_product_id = 8;
+  int32 status = 9;
+  int64 license_count = 10;
+  int64 active_license_count = 11;
+  int64 plan_count = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  string icon = 15;
+}
+
+message ListProductsRequest {
+  string keyword = 1;
+  int32 status = 2;
+}
+
+message ListProductsResponse {
+  repeated Product items = 1;
+  int32 total = 2;
+}
+
+message GetProductRequest {
+  int64 id = 1;
+}
+
+message CreateProductRequest {
+  string name = 1;
+  string slug = 2;
+  string signing_alg = 3;
+  // 可选：导入已有 Ed25519 私钥（Hex 64/128 字符或 Base64/PEM）；留空则自动生成新密钥对
+  string private_key = 4;
+  string public_key = 5;
+  string legacy_account_id = 6;
+  string legacy_product_id = 7;
+  string icon = 8;
+}
+
+message UpdateProductRequest {
+  int64 id = 1;
+  string name = 2;
+  int32 status = 3;
+  string legacy_account_id = 4;
+  string legacy_product_id = 5;
+  string icon = 6;
+}
+
+message DeleteProductRequest {
+  int64 id = 1;
+}
+
+message DeleteProductResponse {
+  bool deleted = 1;
+}
+
+message ImportProductKeyRequest {
+  int64 id = 1;
+  string signing_alg = 2;
+  string private_key = 3;
+  string public_key = 4;
+  string legacy_account_id = 5;
+}
+
+service ProductService {
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse) {
+    option (google.api.http) = {
+      get: "/v1/products"
+    };
+  }
+  rpc GetProduct(GetProductRequest) returns (Product) {
+    option (google.api.http) = {
+      get: "/v1/products/{id}"
+    };
+  }
+  rpc CreateProduct(CreateProductRequest) returns (Product) {
+    option (google.api.http) = {
+      post: "/v1/products"
+      body: "*"
+    };
+  }
+  rpc UpdateProduct(UpdateProductRequest) returns (Product) {
+    option (google.api.http) = {
+      put: "/v1/products/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteProduct(DeleteProductRequest) returns (DeleteProductResponse) {
+    option (google.api.http) = {
+      delete: "/v1/products/{id}"
+    };
+  }
+  rpc ImportProductKey(ImportProductKeyRequest) returns (Product) {
+    option (google.api.http) = {
+      post: "/v1/products/{id}/key"
+      body: "*"
+    };
+  }
+}

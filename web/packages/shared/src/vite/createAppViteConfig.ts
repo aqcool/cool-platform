@@ -11,6 +11,7 @@ import Oxc from 'unplugin-oxc/vite';
 import tailwindcss from '@tailwindcss/vite';
 
 const GLOB_CONFIG_FILE_NAME = 'app.config.js';
+const RUNTIME_APP_URL_KEYS = ['VITE_PLATFORM_URL', 'VITE_MINDCORE_URL', 'VITE_LICENSE_URL'] as const;
 
 type ProxyList = [string, string][];
 
@@ -25,6 +26,7 @@ function createDevApiProxy(): ProxyList {
   return [
     ['/v1', 'http://127.0.0.1:8080'],
     ['/mindcore/v1', 'http://127.0.0.1:8080'],
+    ['/license/v1', 'http://127.0.0.1:8080'],
     ['/.well-known', 'http://127.0.0.1:8080'],
     ['/oauth', 'http://127.0.0.1:8080'],
   ];
@@ -123,7 +125,11 @@ function configHtmlPlugin(env: Record<string, any>, isBuild: boolean) {
   });
 }
 
-function getEnvConfig(appDir: string, match = 'VITE_GLOB_', confFiles = ['.env', '.env.production']) {
+function getEnvConfig(
+  appDir: string,
+  match = 'VITE_GLOB_',
+  confFiles = ['.env', '.env.production', '.env.production.local']
+) {
   const envConfig: Record<string, string> = {};
   for (const file of confFiles) {
     try {
@@ -138,7 +144,24 @@ function getEnvConfig(appDir: string, match = 'VITE_GLOB_', confFiles = ['.env',
       }
     } catch {}
   }
-  return Object.fromEntries(Object.entries(envConfig).filter(([k]) => k.startsWith(match)));
+
+  for (const [key, value] of Object.entries(process.env)) {
+    if (typeof value !== 'string') continue;
+    if (
+      key.startsWith(match) ||
+      (RUNTIME_APP_URL_KEYS as readonly string[]).includes(key)
+    ) {
+      envConfig[key] = value;
+    }
+  }
+
+  const runtimeConfig: Record<string, string> = Object.fromEntries(
+    Object.entries(envConfig).filter(([k]) => k.startsWith(match))
+  );
+  for (const key of RUNTIME_APP_URL_KEYS) {
+    runtimeConfig[key] = envConfig[key] ?? '';
+  }
+  return runtimeConfig;
 }
 
 function createBuildConfigPlugin(appDir: string): Plugin {

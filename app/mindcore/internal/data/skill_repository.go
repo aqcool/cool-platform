@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/aqcool/cool-agent-go/skill"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/data/ent"
 	"github.com/aqcool/cool-platform/pkg/authn"
 	"gopkg.in/yaml.v3"
-	"trpc.group/trpc-go/trpc-agent-go/skill"
 )
 
 type scopedSkillRepository struct {

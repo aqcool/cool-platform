@@ -286,7 +286,7 @@ func (t *ModelTemplate) Validate(endpoint string, config, credential map[string]
 	if strings.TrimSpace(endpoint) == "" {
 		return fmt.Errorf("endpoint is required")
 	}
-	return security.ValidateOutboundURL(context.Background(), endpoint, t.allowPrivate)
+	return security.ValidateOutboundURL(context.Background(), endpoint, t.allowPrivate || security.DefaultAllowPrivateOutbound())
 }
 
 func (t *ModelTemplate) TestConnection(ctx context.Context, endpoint string, config, credential map[string]any) (*infraintegration.TestResult, error) {
@@ -331,7 +331,13 @@ func (t *ModelTemplate) DiscoverCapabilities(ctx context.Context, endpoint strin
 	}
 	items := make([]infraintegration.CapabilityDraft, 0, len(models))
 	for _, model := range models {
-		itemMetadata, ok := metadata[strings.ToLower(model)]
+		lowerModel := strings.ToLower(model)
+		itemMetadata, ok := metadata[lowerModel]
+		if !ok {
+			if stripped := stripChannelPrefix(lowerModel); stripped != lowerModel {
+				itemMetadata, ok = metadata[stripped]
+			}
+		}
 		if t.def.ProviderKey == "siliconflow" {
 			// models.dev prices are USD. SiliconFlow China prices are maintained as
 			// a fixed CNY snapshot below, so never leak the USD values into this catalog.
@@ -391,15 +397,16 @@ func mergeModelIDs(providerModels, catalogModels []string) []string {
 }
 
 func (t *ModelTemplate) fetchModels(ctx context.Context, endpoint string, credential map[string]any) ([]string, *infraintegration.TestResult, error) {
+	allowPrivate := t.allowPrivate || security.DefaultAllowPrivateOutbound()
 	baseURL := strings.TrimRight(strings.TrimSpace(endpoint), "/")
-	if err := security.ValidateOutboundURL(ctx, baseURL, t.allowPrivate); err != nil {
+	if err := security.ValidateOutboundURL(ctx, baseURL, allowPrivate); err != nil {
 		return nil, &infraintegration.TestResult{Success: false, Message: err.Error(), ErrorCode: "unsafe_endpoint"}, nil
 	}
 	modelsURL := baseURL + "/models"
 	if t.modelsEndpoint != nil {
 		modelsURL = t.modelsEndpoint(baseURL)
 	}
-	if err := security.ValidateOutboundURL(ctx, modelsURL, t.allowPrivate); err != nil {
+	if err := security.ValidateOutboundURL(ctx, modelsURL, allowPrivate); err != nil {
 		return nil, &infraintegration.TestResult{Success: false, Message: err.Error(), ErrorCode: "unsafe_endpoint"}, nil
 	}
 	if t.modelQuery != "" {
@@ -415,8 +422,11 @@ func (t *ModelTemplate) fetchModels(ctx context.Context, endpoint string, creden
 	if orgID, _ := credential["org_id"].(string); orgID != "" {
 		req.Header.Set("OpenAI-Organization", orgID)
 	}
-	resp, err := security.NewOutboundHTTPClient(t.allowPrivate).Do(req)
+	resp, err := security.NewOutboundHTTPClient(allowPrivate).Do(req)
 	if err != nil {
+		if strings.Contains(err.Error(), "is not allowed") {
+			return nil, &infraintegration.TestResult{Success: false, Message: "目标地址被出站安全策略拦截", ErrorCode: "unsafe_endpoint"}, nil
+		}
 		return nil, &infraintegration.TestResult{Success: false, Message: "连接失败", ErrorCode: "connection_failed"}, nil
 	}
 	defer resp.Body.Close()
@@ -509,9 +519,14 @@ func capabilityFromModelID(id string, metadata modelMetadata, hasMetadata bool) 
 		draft.CapabilityType = "embedding"
 		draft.ExecutionMode = "sync"
 		draft.OutputModalities = []string{"vector"}
-	} else if strings.Contains(lower, "vision") || strings.Contains(lower, "vl") || strings.Contains(lower, "omni") {
-		draft.Features = []string{"vision"}
-		draft.InputModalities = []string{"text", "image"}
+	} else {
+		if isVisionModel(lower) {
+			draft.Features = appendModelFeature(draft.Features, "vision", true)
+			draft.InputModalities = []string{"text", "image"}
+		}
+		if isReasoningModel(lower) {
+			draft.Features = appendModelFeature(draft.Features, "reasoning", true)
+		}
 	}
 	if hasMetadata {
 		draft.MetadataAvailable = true
@@ -538,6 +553,14 @@ func capabilityFromModelID(id string, metadata modelMetadata, hasMetadata bool) 
 		draft.Features = appendModelFeature(draft.Features, "vision", containsString(metadata.InputModalities, "image"))
 	}
 	return draft
+}
+
+func isVisionModel(lowerID string) bool {
+	return containsAny(lowerID, "vision", "-vl", "/vl", "omni", "qvq", "4v", "glm-4.1v", "glm-4.5v")
+}
+
+func isReasoningModel(lowerID string) bool {
+	return containsAny(lowerID, "deepseek-r1", "-r1-", "/r1", "thinking", "qwq", "qvq", "reasoner", "/o1", "/o3", "/o4")
 }
 
 func isASRModel(lowerID string) bool {

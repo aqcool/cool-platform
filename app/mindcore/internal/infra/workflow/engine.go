@@ -14,8 +14,8 @@ import (
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/graph"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/nodes"
 
+	trpcgraph "github.com/aqcool/cool-agent-go/graph"
 	"log/slog"
-	trpcgraph "trpc.group/trpc-go/trpc-agent-go/graph"
 )
 
 // Engine executes VueFlow workflow definitions.

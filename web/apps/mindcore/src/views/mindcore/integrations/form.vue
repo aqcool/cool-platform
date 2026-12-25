@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowLeft, Box, Check, CheckCircle2, CloudOff, PlugZap, Search, Server } from "lucide-vue-next";
+import { Box, Check, CheckCircle2, ChevronRight, CloudOff, PlugZap, Search, Server } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import {
   CreateIntegration,
@@ -209,17 +209,63 @@ const additionalConfigFields = computed(() =>
 const credentialFields = computed(() => selectedTemplate.value?.credential_schema?.fields || []);
 const isModelIntegration = computed(
   () =>
-    selectedTemplate.value?.capability_categories.length === 1 &&
-    selectedTemplate.value.capability_categories[0] === "CAPABILITY_CATEGORY_MODEL"
+    selectedTemplate.value?.capability_categories?.length === 1 &&
+    selectedTemplate.value.capability_categories?.[0] === "CAPABILITY_CATEGORY_MODEL"
 );
 const verificationBusy = computed(() => testing.value || discovering.value);
 
+const capabilityTag = ref("all");
+
+const availableCapabilityTags = computed(() => {
+  const tags: Array<{ value: string; label: string }> = [{ value: "all", label: "全部" }];
+  if (selectedCapabilityKeys.value.length > 0) {
+    tags.push({ value: "__selected", label: "已选" });
+  }
+  const seenTypes = new Set<string>();
+  let hasVision = false;
+  let hasReasoning = false;
+  for (const item of discoveredCapabilities.value) {
+    if (item.capability_type && !seenTypes.has(item.capability_type)) {
+      seenTypes.add(item.capability_type);
+      tags.push({
+        value: `type:${item.capability_type}`,
+        label: capabilityTypeLabel(item.capability_type),
+      });
+    }
+    if (item.capability_type === "chat" && item.metadata_available) {
+      if (supportsVision(item)) hasVision = true;
+      if (supportsFeature(item, "reasoning")) hasReasoning = true;
+    }
+  }
+  if (hasVision) tags.push({ value: "feature:vision", label: "视觉" });
+  if (hasReasoning) tags.push({ value: "feature:reasoning", label: "思考" });
+  return tags;
+});
+
 const filteredCapabilities = computed(() => {
   const keyword = capabilityKeyword.value.trim().toLowerCase();
-  if (!keyword) return discoveredCapabilities.value;
-  return discoveredCapabilities.value.filter((item) =>
-    `${item.name} ${item.external_id} ${item.capability_type}`.toLowerCase().includes(keyword)
-  );
+  const tag = capabilityTag.value;
+  const selectedSet = tag === "__selected" ? new Set(selectedCapabilityKeys.value) : null;
+  return discoveredCapabilities.value.filter((item) => {
+    if (tag === "__selected" && !selectedSet?.has(capabilityKey(item))) return false;
+    if (tag.startsWith("type:") && item.capability_type !== tag.slice(5)) return false;
+    if (
+      tag === "feature:vision" &&
+      !(item.capability_type === "chat" && item.metadata_available && supportsVision(item))
+    ) {
+      return false;
+    }
+    if (
+      tag === "feature:reasoning" &&
+      !(item.capability_type === "chat" && item.metadata_available && supportsFeature(item, "reasoning"))
+    ) {
+      return false;
+    }
+    if (!keyword) return true;
+    return `${item.name} ${item.external_id} ${item.capability_type} ${capabilityTypeLabel(item.capability_type)}`
+      .toLowerCase()
+      .includes(keyword);
+  });
 });
 
 const selectedCapabilities = computed(() => {
@@ -291,6 +337,7 @@ function resetVerification() {
     selectedCapabilityKeys.value = [];
   }
   capabilityKeyword.value = "";
+  capabilityTag.value = "all";
 }
 
 function invalidateVerification() {
@@ -492,8 +539,8 @@ async function refreshEditCatalog(detail: Integration, generation: number) {
     discoveredCapabilities.value = mergeWithExistingCapabilities(
       discovery.items || [],
       detail.capabilities || []
-    ).toSorted((left, right) => left.name.localeCompare(right.name));
-    selectedCapabilityKeys.value = detail.capabilities.map(capabilityKey);
+    ).toSorted((left, right) => (left.name || "").localeCompare(right.name || ""));
+    selectedCapabilityKeys.value = (detail.capabilities || []).map(capabilityKey);
   } catch (error) {
     if (generation === loadGeneration && integration.value?.id === detail.id) {
       discoveryError.value = error instanceof Error ? error.message : "服务目录加载失败";
@@ -597,11 +644,11 @@ function templateServiceSummary(template: IntegrationTemplate) {
 }
 
 function supportsFeature(item: DiscoveredCapability, feature: string) {
-  return item.features.includes(feature);
+  return (item.features || []).includes(feature);
 }
 
 function supportsVision(item: DiscoveredCapability) {
-  return supportsFeature(item, "vision") || item.input_modalities.includes("image");
+  return supportsFeature(item, "vision") || (item.input_modalities || []).includes("image");
 }
 
 function formatTokenLimit(value?: number) {
@@ -739,18 +786,20 @@ async function save() {
       config: form.config,
       credential,
     };
-    const result = isEdit.value
-      ? await UpdateIntegration(integration.value!.id, payload)
-      : await CreateIntegration({
-          template_key: selectedTemplateKey.value,
-          ...payload,
-          credential: credential!,
-          capabilities: selectedCapabilityPayload(),
-          validate_connection: true,
-        });
-    if (isEdit.value) await syncEditCapabilities();
+    if (isEdit.value) {
+      await UpdateIntegration(integration.value!.id, payload);
+      await syncEditCapabilities();
+    } else {
+      await CreateIntegration({
+        template_key: selectedTemplateKey.value,
+        ...payload,
+        credential: credential!,
+        capabilities: selectedCapabilityPayload(),
+        validate_connection: true,
+      });
+    }
     toast.success(isEdit.value ? "集成已更新" : "集成已创建");
-    void router.push({ path: "/mindcore/integrations", query: { detail: result.id } });
+    void router.push("/mindcore/integrations");
   } catch (error) {
     toast.error(error instanceof Error ? error.message : "保存集成失败");
   } finally {
@@ -762,27 +811,19 @@ async function save() {
 <template>
   <div class="flex h-full min-h-0 w-full flex-col gap-5 overflow-hidden">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-4">
-      <div class="flex min-w-0 items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          class="size-9 shrink-0 rounded-xl"
-          aria-label="返回集成管理"
-          @click="goBack"
-        >
-          <ArrowLeft class="size-4" />
-        </Button>
-        <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-pill-active-icon">
-          <PlugZap class="size-5" />
-        </div>
-        <div class="min-w-0">
-          <h1 class="truncate text-2xl font-semibold tracking-tight text-foreground">
+      <div class="min-w-0">
+        <nav class="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="面包屑">
+          <button type="button" class="transition-colors hover:text-foreground" @click="goBack">
+            集成管理
+          </button>
+          <ChevronRight class="size-3.5 shrink-0 opacity-60" />
+          <span class="font-medium text-foreground">
             {{ isEdit ? "编辑集成" : "新建集成" }}
-          </h1>
-          <p class="mt-1 text-[13px] text-muted-foreground">
-            {{ isEdit ? "更新集成连接与已启用服务" : "选择服务商后，再配置连接与可用服务" }}
-          </p>
-        </div>
+          </span>
+        </nav>
+        <h1 class="mt-1.5 truncate text-2xl font-semibold tracking-tight text-foreground">
+          {{ isEdit ? "编辑集成" : "新建集成" }}
+        </h1>
       </div>
     </header>
 
@@ -1085,6 +1126,26 @@ async function save() {
           <Button variant="outline" class="h-9 rounded-xl" @click="toggleFilteredCapabilities">
             {{ allFilteredSelected ? "取消全选" : "全选" }}
           </Button>
+        </div>
+
+        <div
+          v-if="availableCapabilityTags.length > 1"
+          class="flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            v-for="tag in availableCapabilityTags"
+            :key="tag.value"
+            type="button"
+            class="inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium transition-colors"
+            :class="
+              capabilityTag === tag.value
+                ? 'border-pill-active-icon/40 bg-pill-active text-pill-active-icon'
+                : 'border-[var(--hairline)] bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+            "
+            @click="capabilityTag = tag.value"
+          >
+            {{ tag.label }}
+          </button>
         </div>
 
         <FieldSet class="gap-2.5">

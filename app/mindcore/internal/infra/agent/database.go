@@ -8,11 +8,11 @@ import (
 
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
 
-	"trpc.group/trpc-go/trpc-agent-go/tool"
+	"github.com/aqcool/cool-agent-go/tool"
 )
 
 // DatabaseToolSpec describes a MindCore database binding exposed to the agent
-// as a controlled trpc-agent-go tool. Query is always allowed; mutations require
+// as a controlled cool-agent-go tool. Query is always allowed; mutations require
 // a write access binding.
 type DatabaseToolSpec struct {
 	Name        string

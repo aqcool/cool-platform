@@ -90,7 +90,9 @@ function firstQueryValue(value: LocationQueryValue | LocationQueryValue[] | unde
 function normalizeAuditSource(value: string) {
   const raw = value.trim();
   if (!raw) return '';
-  if (raw.includes('session') || raw.includes('trpc-agent-go')) return 'trpc-agent-go/session';
+  if (raw.includes('session') || raw.includes('cool-agent-go') || raw.includes('trpc-agent-go')) {
+    return 'cool-agent-go/session';
+  }
   if (raw.includes('database')) return 'database_query_log';
   if (raw.includes('knowledge')) return 'tool_execution';
   if (raw.includes('tool') || raw.includes('plugin')) return 'tool_execution';
@@ -100,7 +102,7 @@ function normalizeAuditSource(value: string) {
 }
 
 function auditSourceLabel(source: string) {
-  if (source === 'trpc-agent-go/session') return 'Agent Session';
+  if (source === 'cool-agent-go/session') return 'Agent Session';
   if (source === 'tool_execution') return '工具/知识调用';
   if (source === 'database_query_log') return '数据库调用';
   if (source === 'workflow_execution') return '工作流运行';
@@ -178,10 +180,10 @@ const auditLookupPayload = computed(() => ({
     with_run_id: '优先通过 run_id 加载工作流链路，并在对应节点、工具或数据库结果中匹配记录 ID。',
     without_run_id: '没有 run_id 时使用记录来源定位对应的工具、数据库或工作流调用。',
     session:
-      '如果携带 session_id，可从 trpc-agent-go session 事件中继续定位 Agent/Workflow 运行上下文。',
+      '如果携带 session_id，可从会话事件中继续定位 Agent/Workflow 运行上下文。',
   },
   record_sources: {
-    session_events: 'trpc-agent-go/session',
+    session_events: 'cool-agent-go/session',
     workflow_executions: 'workflow_execution / workflow_node_execution',
     knowledge_retrievals: 'tool_execution.tool_name=knowledge_retrieval_*',
     plugin_calls: 'tool_execution',
@@ -281,7 +283,7 @@ const sessionContextPayload = computed(() => ({
       }
     : null,
   runtime_context: {
-    entry: selectedSession.value ? 'trpc-agent-go session' : 'workflow execution lookup',
+    entry: selectedSession.value ? 'cool-agent-go session' : 'workflow execution lookup',
     selected_agent_run_id: selectedAgentRun.value?.id || agentRunId.value || '',
     selected_workflow_execution_id: trace.value?.run_id || traceRunId.value || '',
     workflow_execution_count: sessionWorkflowExecutionIds.value.length,
@@ -289,7 +291,7 @@ const sessionContextPayload = computed(() => ({
     agent_runtime_event_count: agentRuntimeEventCount.value,
   },
   record_sources: {
-    session_events: 'trpc-agent-go session event',
+    session_events: 'cool-agent-go session event',
     workflow_executions: 'workflow_execution / workflow_node_execution',
     knowledge_retrievals: 'tool_execution.tool_name=knowledge_retrieval_*',
     plugin_calls: 'tool_execution',
@@ -391,7 +393,7 @@ const runtimeOverviewPayload = computed(() => ({
     trace_capability_count: traceCapabilityCount.value,
   },
   record_sources: {
-    session: 'trpc-agent-go/session',
+    session: 'cool-agent-go/session',
     workflow: 'workflow_execution / workflow_node_execution',
     tool: 'tool_execution',
     database: 'database_query_log',
@@ -773,7 +775,7 @@ async function deleteSession(sessionId: string) {
   if (!sessionId) return;
   const ok = await confirm.show({
     title: '删除运行 Session',
-    content: `确定删除 trpc-agent-go Session「${sessionId}」吗？`,
+    content: `确定删除会话「${sessionId}」吗？`,
     confirmText: '删除',
     cancelText: '取消',
     confirmVariant: 'destructive',

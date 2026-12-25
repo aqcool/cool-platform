@@ -1,6 +1,6 @@
 FROM golang:1.26-alpine AS builder
 
-ARG GOPROXY=https://goproxy.cn,direct
+ARG GOPROXY=https://goproxy.cn|https://proxy.golang.org,direct
 ARG VERSION=dev
 
 WORKDIR /src

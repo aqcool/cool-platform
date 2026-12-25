@@ -12,19 +12,19 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	oteltrace "go.opentelemetry.io/otel/trace"
 
-	"trpc.group/trpc-go/trpc-agent-go/agent"
-	"trpc.group/trpc-go/trpc-agent-go/agent/llmagent"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	"trpc.group/trpc-go/trpc-agent-go/codeexecutor"
-	"trpc.group/trpc-go/trpc-agent-go/event"
-	"trpc.group/trpc-go/trpc-agent-go/model"
-	"trpc.group/trpc-go/trpc-agent-go/planner"
-	"trpc.group/trpc-go/trpc-agent-go/planner/builtin"
-	"trpc.group/trpc-go/trpc-agent-go/planner/react"
-	"trpc.group/trpc-go/trpc-agent-go/runner"
-	"trpc.group/trpc-go/trpc-agent-go/session"
-	"trpc.group/trpc-go/trpc-agent-go/skill"
-	"trpc.group/trpc-go/trpc-agent-go/tool"
+	"github.com/aqcool/cool-agent-go/agent"
+	"github.com/aqcool/cool-agent-go/agent/llmagent"
+	"github.com/aqcool/cool-agent-go/artifact"
+	"github.com/aqcool/cool-agent-go/codeexecutor"
+	"github.com/aqcool/cool-agent-go/event"
+	"github.com/aqcool/cool-agent-go/model"
+	"github.com/aqcool/cool-agent-go/planner"
+	"github.com/aqcool/cool-agent-go/planner/builtin"
+	"github.com/aqcool/cool-agent-go/planner/react"
+	"github.com/aqcool/cool-agent-go/runner"
+	"github.com/aqcool/cool-agent-go/session"
+	"github.com/aqcool/cool-agent-go/skill"
+	"github.com/aqcool/cool-agent-go/tool"
 )
 
 // RunnerConfig assembles everything an Agent "autonomous tool-calling" run needs.
@@ -62,7 +62,7 @@ type RunnerConfig struct {
 	ToolRecorder                 ToolRecorder
 }
 
-// PlannerConfig controls trpc-agent-go planning support for a single Agent run.
+// PlannerConfig controls cool-agent-go planning support for a single Agent run.
 // It is intentionally opt-in because planners can alter prompts, thinking
 // parameters, and token usage.
 type PlannerConfig struct {
@@ -109,7 +109,7 @@ type ToolRecorder interface {
 	RecordAgentToolCall(context.Context, *ToolCallRecord) (int64, error)
 }
 
-// agentRunner wires an LLMAgent into a trpc-agent-go runner.
+// agentRunner wires an LLMAgent into a cool-agent-go runner.
 type agentRunner struct {
 	agent          agent.Agent
 	runner         runner.Runner
@@ -296,7 +296,7 @@ func (a *agentRunner) Close() error { return a.runner.Close() }
 
 func mindcoreSpanAttributes(cfg RunnerConfig) []attribute.KeyValue {
 	attrs := []attribute.KeyValue{
-		attribute.String("mindcore.runtime", "trpc-agent-go"),
+		attribute.String("mindcore.runtime", "cool-agent-go"),
 	}
 	if cfg.AgentID > 0 {
 		attrs = append(attrs, attribute.Int64("mindcore.agent_id", cfg.AgentID))

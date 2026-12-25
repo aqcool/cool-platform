@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"trpc.group/trpc-go/trpc-agent-go/model"
-	"trpc.group/trpc-go/trpc-agent-go/model/openai"
+	"github.com/aqcool/cool-agent-go/model"
+	"github.com/aqcool/cool-agent-go/model/openai"
 )
 
 // ModelConfig holds resolved LLM connection settings for constructing a model instance.
@@ -19,13 +19,13 @@ type ModelConfig struct {
 	DefaultModel string // Model name (e.g. qwen-plus, deepseek-chat)
 }
 
-// NewModel builds a per-tenant trpc-agent-go model instance from the resolved LLM config.
+// NewModel builds a per-tenant cool-agent-go model instance from the resolved LLM config.
 //
 // A fresh instance is constructed on every call so that concurrent tenants never
 // share endpoint/apiKey state (multi-tenant isolation, spec FR-002). The variant
 // is inferred from the endpoint: DashScope -> Qwen (so that enable_thinking maps
 // to the DashScope/Qwen-native "enabled_thinking" field), DeepSeek is left to
-// trpc-agent-go's built-in inference, otherwise the default OpenAI-compatible
+// cool-agent-go's built-in inference, otherwise the default OpenAI-compatible
 // variant is used.
 //
 // This does NOT read environment variables: the integration config is the single
@@ -74,7 +74,7 @@ func IsProviderRuntimeSupported(providerType string) bool {
 }
 
 // thinkingFieldModel adapts provider-specific thinking field names at the
-// project boundary. trpc-agent-go v1.10 emits enabled_thinking for its Qwen
+// project boundary. cool-agent-go emits enabled_thinking for its Qwen
 // variant, while DashScope's OpenAI-compatible API expects enable_thinking.
 // Keeping the translation here avoids leaking provider wire quirks into Agent
 // and Workflow request construction.
@@ -107,7 +107,7 @@ func isDashScopeEndpoint(endpoint string) bool {
 	return strings.Contains(strings.ToLower(endpoint), "dashscope")
 }
 
-// inferVariant picks the trpc-agent-go variant from endpoint signals.
+// inferVariant picks the cool-agent-go variant from endpoint signals.
 // Returns ok=false to fall back to openai.New's built-in inference (which already
 // detects DeepSeek from the base URL) when no provider-specific behavior is
 // required. Do not infer Qwen from the model name alone: OpenAI-compatible

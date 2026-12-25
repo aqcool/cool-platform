@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/session"
 	v1 "github.com/aqcool/cool-platform/api/gen/mindcore/v1"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	querybiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/query"
@@ -23,7 +24,6 @@ import (
 	"go.einride.tech/aip/ordering"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
 var (

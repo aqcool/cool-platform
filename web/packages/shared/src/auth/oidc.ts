@@ -6,9 +6,11 @@ import { storage } from '../utils/storage';
 
 export const WEB_CONSOLE_CLIENT_ID = 'app_0195a7e3c4b27d108f2a6c9e41b0d501';
 export const WEB_MINDCORE_CLIENT_ID = 'app_0195a7e3c4b27d108f2a6c9e41b0d502';
+export const WEB_LICENSE_CLIENT_ID = 'app_0195a7e3c4b27d108f2a6c9e41b0d503';
 export const FIRST_PARTY_CLIENT_IDS = new Set<string>([
   WEB_CONSOLE_CLIENT_ID,
   WEB_MINDCORE_CLIENT_ID,
+  WEB_LICENSE_CLIENT_ID,
 ]);
 
 /** 判断是否为平台内置第一方应用（优先读取后端显式 is_builtin 标记） */

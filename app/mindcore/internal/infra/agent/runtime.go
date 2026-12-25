@@ -9,21 +9,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aqcool/cool-agent-go/artifact"
+	trpccodeexecutor "github.com/aqcool/cool-agent-go/codeexecutor"
+	"github.com/aqcool/cool-agent-go/event"
+	"github.com/aqcool/cool-agent-go/model"
+	"github.com/aqcool/cool-agent-go/session"
+	"github.com/aqcool/cool-agent-go/skill"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/biz"
 	pluginbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/plugin"
 	workflowbiz "github.com/aqcool/cool-platform/app/mindcore/internal/biz/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow"
 	"github.com/aqcool/cool-platform/app/mindcore/internal/infra/workflow/external"
-	"trpc.group/trpc-go/trpc-agent-go/artifact"
-	trpccodeexecutor "trpc.group/trpc-go/trpc-agent-go/codeexecutor"
-	"trpc.group/trpc-go/trpc-agent-go/event"
-	"trpc.group/trpc-go/trpc-agent-go/model"
-	"trpc.group/trpc-go/trpc-agent-go/session"
-	"trpc.group/trpc-go/trpc-agent-go/skill"
 )
 
 // RuntimeDeps holds the runtime services and repositories needed to resolve an
-// Agent's bound capabilities and execute it through trpc-agent-go.
+// Agent's bound capabilities and execute it through cool-agent-go.
 type RuntimeDeps struct {
 	PluginRepo                   pluginbiz.PluginRepo
 	Plugin                       external.Plugin    // backs plugin tool invocation
@@ -52,7 +52,7 @@ type ModelResolver interface {
 
 // runtime implements external.AgentRunner: it resolves Agent bindings into
 // runtime capabilities, builds a per-run
-// trpc-agent-go Runner, executes it, and re-emits streamed tokens.
+// cool-agent-go Runner, executes it, and re-emits streamed tokens.
 type runtime struct {
 	deps RuntimeDeps
 	log  *slog.Logger

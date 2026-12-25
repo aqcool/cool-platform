@@ -27,35 +27,27 @@ function formatPrice(price: number) {
 }
 
 function formatQuantity(rate: CapabilityBillingRate) {
+  const qty = Number(rate.unit_quantity || 0);
   if (
     (rate.metric === "CAPABILITY_BILLING_METRIC_INPUT_TOKENS" ||
       rate.metric === "CAPABILITY_BILLING_METRIC_OUTPUT_TOKENS") &&
-    rate.unit_quantity === 1_000_000
+    qty === 1_000_000
   ) {
     return "百万 tokens";
   }
-  if (
-    rate.metric === "CAPABILITY_BILLING_METRIC_CHARACTER" &&
-    rate.unit_quantity === 1_000
-  ) {
+  if (rate.metric === "CAPABILITY_BILLING_METRIC_CHARACTER" && qty === 1_000) {
     return "千字符";
   }
-  if (
-    rate.metric === "CAPABILITY_BILLING_METRIC_AUDIO_DURATION_MS" &&
-    rate.unit_quantity % 60_000 === 0
-  ) {
-    const minutes = rate.unit_quantity / 60_000;
+  if (rate.metric === "CAPABILITY_BILLING_METRIC_AUDIO_DURATION_MS" && qty > 0 && qty % 60_000 === 0) {
+    const minutes = qty / 60_000;
     return minutes === 1 ? "分钟" : `${minutes} 分钟`;
   }
-  if (
-    rate.metric === "CAPABILITY_BILLING_METRIC_AUDIO_DURATION_MS" &&
-    rate.unit_quantity % 1_000 === 0
-  ) {
-    const seconds = rate.unit_quantity / 1_000;
+  if (rate.metric === "CAPABILITY_BILLING_METRIC_AUDIO_DURATION_MS" && qty > 0 && qty % 1_000 === 0) {
+    const seconds = qty / 1_000;
     return seconds === 1 ? "秒" : `${seconds} 秒`;
   }
   const unit = unitLabels[rate.metric];
-  return rate.unit_quantity === 1 ? unit : `${rate.unit_quantity} ${unit}`;
+  return qty === 1 ? unit : `${qty} ${unit}`;
 }
 
 export function visibleBillingRates(item: DiscoveredCapability) {

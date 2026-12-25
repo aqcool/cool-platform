@@ -10,8 +10,9 @@ const props = withDefaults(
     resourceType: FavoriteResourceType;
     resourceId: string;
     initialFavorited?: boolean;
+    iconOnly?: boolean;
   }>(),
-  { initialFavorited: undefined }
+  { initialFavorited: undefined, iconOnly: false }
 );
 const emit = defineEmits<{ changed: [favorited: boolean] }>();
 const favorited = ref(false);
@@ -56,16 +57,34 @@ watch(() => [props.resourceType, props.resourceId, props.initialFavorited], load
 </script>
 <template>
   <Button
-    variant="outline"
-    size="sm"
+    :variant="iconOnly ? 'ghost' : 'outline'"
+    :size="iconOnly ? 'icon-sm' : 'sm'"
+    :class="
+      iconOnly
+        ? [
+            'size-8 rounded-lg transition-colors',
+            favorited
+              ? 'text-pill-active-icon hover:bg-accent-soft/70 hover:text-pill-active-icon'
+              : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
+          ]
+        : ''
+    "
+    :title="failed ? '重试收藏状态' : favorited ? '取消收藏' : '收藏'"
+    :aria-label="failed ? '重试收藏状态' : favorited ? '取消收藏' : '收藏'"
     :disabled="busy"
     :aria-pressed="favorited"
     @click.stop="toggle"
   >
-    <Spinner v-if="busy" data-icon="inline-start" />
-    <RefreshCw v-else-if="failed" data-icon="inline-start" />
-    <BookmarkCheck v-else-if="favorited" data-icon="inline-start" />
-    <Bookmark v-else data-icon="inline-start" />
-    {{ failed ? '重试收藏状态' : favorited ? '取消收藏' : '收藏' }}
+    <Spinner v-if="busy" :data-icon="iconOnly ? undefined : 'inline-start'" class="size-4" />
+    <RefreshCw v-else-if="failed" :data-icon="iconOnly ? undefined : 'inline-start'" class="size-4" />
+    <BookmarkCheck
+      v-else-if="favorited"
+      :data-icon="iconOnly ? undefined : 'inline-start'"
+      class="size-4"
+    />
+    <Bookmark v-else :data-icon="iconOnly ? undefined : 'inline-start'" class="size-4" />
+    <template v-if="!iconOnly">
+      {{ failed ? '重试收藏状态' : favorited ? '取消收藏' : '收藏' }}
+    </template>
   </Button>
 </template>

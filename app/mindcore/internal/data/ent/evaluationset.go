@@ -32,7 +32,7 @@ type EvaluationSet struct {
 	TargetType string `json:"target_type,omitempty"`
 	// Target asset ID
 	TargetID int64 `json:"target_id,omitempty"`
-	// trpc-agent-go eval config JSON
+	// cool-agent-go eval config JSON
 	ConfigJSON string `json:"config_json,omitempty"`
 	// 1 active 2 disabled
 	Status int `json:"status,omitempty"`

@@ -18,3 +18,7 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'langfuse_shadow')
 SELECT 'CREATE DATABASE openfga'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'openfga')
 \gexec
+
+SELECT 'CREATE DATABASE license'
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'license')
+\gexec

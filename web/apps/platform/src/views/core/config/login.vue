@@ -1046,7 +1046,7 @@ import {
 import { THEME_PALETTES } from '@cool/shared/settings/projectSetting';
 import { useUserStore } from '@cool/shared/store/modules/user';
 import ImageUploader from '@/components/ImageUploader.vue';
-import defaultPlatformLogo from '@/assets/images/logo.png';
+import defaultPlatformLogo from '@cool/shared/assets/brands/polaris.svg';
 import { errorImg } from '@/utils/hotgo';
 import { TreeSelect } from '@cool/ui/components/tree-select';
 import { Button } from '@cool/ui/components/ui/button';

@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/aqcool/cool-platform/api/gen/license/v1;v1";
+
+message Plan {
+  int64 id = 1;
+  int64 tenant_id = 2;
+  int64 product_id = 3;
+  string name = 4;
+  string kind = 5;
+  int32 duration_days = 6;
+  int32 max_machines = 7;
+  int32 max_uses = 8;
+  repeated string features = 9;
+  int32 price_cents = 10;
+  int32 status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message ListPlansRequest {
+  int64 product_id = 1;
+  int32 status = 2;
+}
+
+message ListPlansResponse {
+  repeated Plan items = 1;
+  int32 total = 2;
+}
+
+message CreatePlanRequest {
+  int64 product_id = 1;
+  string name = 2;
+  string kind = 3;
+  int32 duration_days = 4;
+  int32 max_machines = 5;
+  int32 max_uses = 6;
+  repeated string features = 7;
+  int32 price_cents = 8;
+  int32 status = 9;
+}
+
+message UpdatePlanRequest {
+  int64 id = 1;
+  string name = 2;
+  string kind = 3;
+  int32 duration_days = 4;
+  int32 max_machines = 5;
+  int32 max_uses = 6;
+  repeated string features = 7;
+  int32 price_cents = 8;
+  int32 status = 9;
+}
+
+message DeletePlanRequest {
+  int64 id = 1;
+}
+
+message DeletePlanResponse {
+  bool deleted = 1;
+}
+
+service PlanService {
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse) {
+    option (google.api.http) = {
+      get: "/v1/plans"
+    };
+  }
+  rpc CreatePlan(CreatePlanRequest) returns (Plan) {
+    option (google.api.http) = {
+      post: "/v1/plans"
+      body: "*"
+    };
+  }
+  rpc UpdatePlan(UpdatePlanRequest) returns (Plan) {
+    option (google.api.http) = {
+      put: "/v1/plans/{id}"
+      body: "*"
+    };
+  }
+  rpc DeletePlan(DeletePlanRequest) returns (DeletePlanResponse) {
+    option (google.api.http) = {
+      delete: "/v1/plans/{id}"
+    };
+  }
+}

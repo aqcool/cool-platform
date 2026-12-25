@@ -2,7 +2,7 @@ import type { Edge, Node } from "@vue-flow/core";
 import type { Component } from "vue";
 import type { WorkflowComponentInput, WorkflowComponentOutput } from "@cool/api/mindcore/v1/workflow";
 
-// 当前 typed authoring IR 可以编译到 trpc-agent-go graph 的节点。
+// 当前 typed authoring IR 可以编译到 cool-agent-go graph 的节点。
 export type TRPCExecutableNodeType =
   | "start"
   | "end"

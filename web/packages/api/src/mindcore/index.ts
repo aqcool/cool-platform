@@ -3,4 +3,4 @@
 export * from './v1';
 
 // MindCore 只导出 AI 中台运行资产 API。
-// session.ts 对接 trpc-agent-go 会话管理，不再维护 MindCore 自有消息历史表。
+// session.ts 对接 cool-agent-go 会话管理，不再维护 MindCore 自有消息历史表。
